@@ -4,8 +4,7 @@ import { PI, TAU, rnd, clamp, hexA, easeOut } from './util.js';
 import { fs, arenaK } from './stats.js';
 import { ATK } from './data.js';
 import { drawBossBody } from './boss-art.js';
-import { rotMat, drawBand } from './geo3d.js';
-import { txt, GFX } from './gfx.js';
+import { txt } from './gfx.js';
 import { place } from './boss-zones.js';
 import { drawBossGhosts } from './ops-boss-move.js';
 import { isSkill, skillDrawTele, skillDraw } from './ops-skills.js';
@@ -41,25 +40,9 @@ export function drawBoss(b) {
   }
   if (quasar) { drawQuasar(b, R); g.restore(); return; }
   if (b.gh) drawBossGhosts(g, b, h);   // 블랙쉽 함선의 급이동 잔상
-  const gyro = GFX.v >= 2 && !b.d.ship && !dying;
-  if (gyro) gyroRings(b, R, h, false);
   drawBossBody(b);
-  if (gyro) gyroRings(b, R, h, true);
   if (b.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + clamp(b.flash * 5, 0, .9) + ')'; disc(0, 0, R); }
   g.restore();
-}
-
-/** 별을 감싼 두 겹의 기울어진 궤도 고리. 조각이 돌아가며 빛나고, 공격을 준비하면 빨리 돌며 밝아진다.
- * front=false 는 몸 뒤쪽 절반(몸보다 먼저 그린다) */
-function gyroRings(b, R, h, front) {
-  const T = G.T, c = b.cast > 0 ? 1 - b.cast / .9 : 0, sp = 1 + c * 4;
-  for (const [r0, tl, ln, ph] of [[1.42, .5, 1.15, 0], [1.66, -.62, 1.3, 2]]) {
-    const M = rotMat(0, tl + Math.sin(T * .3 + ph) * .1, ln);
-    drawBand(M, 0, 0, R * r0, R * (r0 + .07), 40, front, i => {
-      const w = .5 + .5 * Math.sin(i * TAU / 10 - T * 2.2 * sp + ph);
-      return 'hsla(' + h + ',100%,' + (62 + 26 * w) + '%,' + ((front ? .5 : .22) * (.35 + .65 * w) + c * .3) + ')';
-    });
-  }
 }
 
 /** TON 618: 양쪽으로 뻗는 제트, 기울어진 강착 원반, 검은 사건의 지평선 */

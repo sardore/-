@@ -18,18 +18,14 @@ function fillBody(R, col, path) {
 }
 const circle = R => () => g.arc(0, 0, R, 0, TAU);
 
-/** 표면: 몸통 안쪽에 자전하는 다면체 별(면마다 뜨거운 곳·식은 곳이 일렁인다)과 그림자. cells 가 클수록 빨리 돈다.
- * 예전 렌더러(?gfx=1)는 떠다니는 대류 얼룩 */
-const STAR_N = icosphere(2).c.map(([x, y, z]) => noise3(x, y, z, 1.7));
+/** 표면: 몸통 안쪽에 천천히 자전하는 다면체 별. 면마다 빛을 받아 은은하게 각이 지고, 몇 군데만 뜨겁게 빛난다. cells 가 클수록 빨리 돈다 */
+const STAR_N = icosphere(2).c.map(([x, y, z]) => noise3(x, y, z, 1.7, .3));
 function surface(R, h, cells = 6, clip = circle(R)) {
   g.save(); g.beginPath(); clip(); g.clip();
-  const T = G.T;
-  if (GFX.v >= 2) drawMesh(icosphere(2), rotMat(T * (.1 + cells * .025), .4, .35), 0, 0, R * 1.03, i => {
-    const k = STAR_N[i] + .35 * Math.sin(T * 1.6 + i * 1.3);
-    return k > .45 ? [...hslRgb(h + 18, 100, 82), 1, .5] : k > -.2 ? [...hslRgb(h + 8, 100, 62), 1, .22] : [...hslRgb(h - 8, 90, 26), 1, .4];
-  }, { amb: 1, rim: 0 });
-  else for (let i = 0; i < cells; i++) {
-    const a = i * 2.1 + T * (.25 + i * .03), r = R * (.3 + .4 * ((i * 37) % 10) / 10);
+  const hot = [...hslRgb(h + 18, 100, 84), .6, .32], base = [...hslRgb(h + 6, 90, 70), 0, .22];
+  if (GFX.v >= 2) drawMesh(icosphere(2), rotMat(G.T * (.06 + cells * .015), .4, .35), 0, 0, R * 1.03, i => STAR_N[i] > .45 ? hot : base, { amb: .25, rim: 0 });
+  else for (let i = 0; i < cells; i++) { // 예전 렌더러(?gfx=1): 떠다니는 대류 얼룩
+    const a = i * 2.1 + G.T * (.25 + i * .03), r = R * (.3 + .4 * ((i * 37) % 10) / 10);
     g.fillStyle = hsl(h + 14, 100, 78, .28); g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r * .9, R * (.18 + .06 * (i % 3)), 0, TAU); g.fill();
   }
   g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(R * .35, R * .4, R * 1.05, 0, TAU); g.arc(0, 0, R, 0, TAU, true); g.fill();

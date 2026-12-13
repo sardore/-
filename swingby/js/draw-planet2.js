@@ -1,4 +1,4 @@
-/* 행성 그리기 v2: 면마다 빛을 받는 로우폴리 3D 구가 기울어진 축으로 자전한다(geo3d.js). 대기 테두리, 구름층, 가스행성 고리의 앞뒤.
+/* 행성 그리기 v2: 면마다 빛을 받는 로우폴리 3D 구가 기울어진 축으로 자전한다(geo3d.js). 대기 테두리, 가스행성 고리의 앞뒤.
  * 예전 렌더러(draw-planet.js)는 그대로 있고, 죽은(부서진) 행성 표시는 그쪽을 쓴다. */
 import { G, g } from './state.js';
 import { PI, TAU, easeOut } from './util.js';
@@ -11,49 +11,40 @@ import { OPS_PLANET_TYPES } from './ops-data.js';
 const hsl = (h, s, l, a) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + (a == null ? 1 : a) + ')';
 const circle = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
 
-/** 행성마다 한 번 만드는 3D 모양: 기울기·자전 속도·면마다 바탕색(자전해도 무늬가 면에 붙어 돈다) */
+/** 행성마다 한 번 만드는 3D 모양: 기울기·자전 속도와 면마다의 바탕색.
+ * 색은 종류마다 두세 가지뿐이고 면마다 흔들지 않는다 — 입체감은 면이 받는 빛으로만 낸다 */
 function geo(p) {
   if (p.geo) return p.geo;
-  const t = p.t, h = p.hue, seed = p.ph * 7.13, rock = t === 'a';
-  const mesh = rock ? roughMesh(p) : icosphere(t === 'm' ? 3 : 2);
-  const cols = mesh.c.map(([cx, cy, cz], i) => {
-    const n = noise3(cx, cy, cz, seed, t === 'n' ? .35 : 1), n2 = noise3(cx * 2.1, cy * 2.1, cz * 2.1, seed + 9);
+  const t = p.t, h = p.hue, seed = p.ph * 7.13;
+  const mesh = t === 'a' ? roughMesh(p) : icosphere(2);
+  const C = {
+    n: [hslRgb(h, 60, 46), hslRgb(h - 95, 34, 52), hslRgb(h, 18, 94)],    // 바다 · 대륙 · 극지 얼음
+    g: [hslRgb(h + 6, 78, 76), hslRgb(h, 68, 62), hslRgb(h - 10, 58, 48)], // 밝은 띠 · 중간 · 어두운 띠
+    r: [[...hslRgb(28, 100, 66), .6], [...hslRgb(10, 100, 54), .55]],       // 스스로 빛나는 적색왜성: 뜨거운 곳 · 바탕
+    m: [hslRgb(h, 26, 50), hslRgb(h, 22, 36)],                           // 거대 암석 · 크레이터
+    a: [hslRgb(h, 28, 48)],
+  }[t] || [hslRgb(h, 50, 50)];
+  const cols = mesh.c.map(([cx, cy, cz]) => {
+    const n = noise3(cx, cy, cz, seed, .3);
     switch (t) {
-      case 'n': {   // 바다·대륙·극지방 얼음
-        if (Math.abs(cy) > .9 + .05 * n2) return [...hslRgb(h, 25, 92)];
-        return n > .18 ? [...hslRgb(h + 120 + 16 * n2, 46, 44 + 9 * n2)] : [...hslRgb(h, 76, 42 + 10 * n)];   // 대륙은 바다의 보색 쪽
-      }
-      case 'g': {   // 위도를 따라 흔들리는 줄무늬
-        const b = Math.sin(cy * 11 + n * 1.6), st = Math.abs(cy - .3) < .07 && Math.abs(Math.atan2(cz, cx) - 1) < .3;
-        return st ? [...hslRgb(h - 22, 90, 56)] : [...hslRgb(h + (b > 0 ? 6 : -8), b > 0 ? 90 : 78, b > 0 ? 74 + 5 * n2 : 58 + 6 * n2)];
-      }
-      case 'r': {   // 스스로 빛나는 적색왜성: 뜨거운 세포와 어두운 흑점
-        const hot = n + .4 * n2;
-        return hot > .5 ? [255, 236, 190, .85] : hot > -.1 ? [...hslRgb(14 + 10 * n2, 100, 58), .72] : [...hslRgb(4, 92, 34), .55];
-      }
-      case 'm': {   // 거대 암석: 크레이터 자리는 어둡게, 테두리는 밝게
-        const cr = noise3(cx * 2.6, cy * 2.6, cz * 2.6, seed + 3);
-        return cr > .55 ? [...hslRgb(h, 22, 26)] : cr > .42 ? [...hslRgb(h, 30, 64)] : [...hslRgb(h + 6 * n, 32, 44 + 6 * n2)];
-      }
-      default:      // 소행성
-        return [...hslRgb(h + 8 * n, 34, 40 + 10 * n2 + (i % 3) * 3)];
+      case 'n': return Math.abs(cy) > .92 ? C[2] : n > .25 ? C[1] : C[0];
+      case 'g': { const b = Math.sin(cy * 7 + .5 * Math.sin(cy * 3 + seed)); return b > .4 ? C[0] : b < -.4 ? C[2] : C[1]; }
+      case 'r': return n > .3 ? C[0] : C[1];
+      case 'm': return noise3(cx * 2, cy * 2, cz * 2, seed + 3, .3) > .45 ? C[1] : C[0];
+      default: return C[0];
     }
   });
-  const clouds = t === 'n' ? mesh.c.map(([cx, cy, cz]) => noise3(cx * 1.4, cy * 2.2, cz * 1.4, seed + 21, .4) > .5) : null;
-  return (p.geo = { mesh, cols, clouds, tilt: (hash(p, 3) - .5) * .9, lean: .25 + hash(p, 4) * .35, sp: (t === 'g' ? .32 : t === 'r' ? .2 : t === 'a' ? .9 : .42) * (hash(p, 5) < .5 ? -1 : 1) });
+  return (p.geo = { mesh, cols, tilt: (hash(p, 3) - .5) * .8, lean: .25 + hash(p, 4) * .3, sp: (t === 'g' ? .3 : t === 'r' ? .2 : t === 'a' ? .8 : .38) * (hash(p, 5) < .5 ? -1 : 1) });
 }
 /** 소행성: 꼭짓점을 행성마다 다르게 안팎으로 밀어 낸 울퉁불퉁한 다면체 */
 function roughMesh(p) {
-  const b = icosphere(1), v = b.v.map((q, i) => { const k = .72 + .45 * hash(p, i + 100); return [q[0] * k, q[1] * k * .85, q[2] * k]; });
+  const b = icosphere(1), v = b.v.map((q, i) => { const k = .78 + .34 * hash(p, i + 100); return [q[0] * k, q[1] * k * .88, q[2] * k]; });
   return { v, f: b.f, c: b.c };
 }
-const CLOUD = [255, 255, 255, 0, .42];
 
-/** 가스행성 고리: 기울어진 띠 두 겹. front=false 는 본체 뒤쪽 절반 */
+/** 가스행성 고리: 기울어진 띠 한 겹. front=false 는 본체 뒤쪽 절반 */
 function gasRing(p, R, M, front) {
-  const h = p.hue;
-  drawBand(M, p.x, p.y, R * 1.32, R * 1.62, 48, front, (i, a, l) => hsl(h + (i % 2 ? 6 : -4), 60, 50 + 30 * l, front ? .78 : .5));
-  drawBand(M, p.x, p.y, R * 1.68, R * 1.86, 48, front, (i, a, l) => hsl(h + 20, 70, 62 + 26 * l, front ? .55 : .32));
+  drawBand(M, p.x, p.y, R * 1.35, R * 1.75, 64, front, l => hsl(p.hue + 4, 55, 58 + 24 * l, front ? .72 : .45));
 }
 
 export function drawPlanet2(p) {
@@ -63,14 +54,6 @@ export function drawPlanet2(p) {
   // 포획 범위: 점선 + 지금 도는 행성은 안쪽이 살짝 차오른다
   g.setLineDash([5, 7]); g.lineDashOffset = -T * 14; g.lineWidth = t === 'm' ? 2 : 1.5;
   g.strokeStyle = hsl(h, 85, 70, (cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4); circle(x, y, cr); g.stroke(); g.setLineDash([]);
-  { // 포획 링 위를 도는 세 개의 쐐기 표식
-    const ta = (cur ? .85 : p.seen ? .25 : .55) + p.pulse * .4, ro = T * (cur ? .9 : .3) + p.ph;
-    g.fillStyle = hsl(h, 90, 78, ta);
-    for (let k = 0; k < 3; k++) {
-      const a = ro + k * TAU / 3, ca = Math.cos(a), sa = Math.sin(a), w = 3.5, d = 6;
-      g.beginPath(); g.moveTo(x + ca * (cr - d), y + sa * (cr - d)); g.lineTo(x + ca * cr - sa * w, y + sa * cr + ca * w); g.lineTo(x + ca * (cr + 3), y + sa * (cr + 3)); g.lineTo(x + ca * cr + sa * w, y + sa * cr - ca * w); g.closePath(); g.fill();
-    }
-  }
   if (cur) { const f = g.createRadialGradient(x, y, R, x, y, cr); f.addColorStop(0, hsl(h, 90, 65, 0)); f.addColorStop(1, hsl(h, 90, 65, .1)); g.fillStyle = f; circle(x, y, cr); g.fill(); }
   if (R < 2) return;                    // 막 생겨나는 중
   // 빛무리 + 대기 테두리
@@ -83,15 +66,10 @@ export function drawPlanet2(p) {
   }
   if (OPS_PLANET_TYPES.includes(t)) { drawOpsPlanet(p, R); return; }   // 블랙쉽 전용 행성은 본체를 따로 그린다
   const G3 = geo(p), M = rotMat(T * G3.sp + p.ph, G3.tilt, G3.lean);
-  const RM = rotMat(0, G3.tilt * .6 - .3, .38);   // 고리는 자전하지 않는다
+  const RM = rotMat(0, G3.tilt * .6 - .3, -.38);   // 고리는 자전하지 않고, 위에서 살짝 내려다본다(아래쪽 절반이 앞)
   if (t === 'g') gasRing(p, R, RM, false);
   // 본체: 면마다 빛을 받는 로우폴리 구. 적색왜성은 스스로 빛나서 어두운 면이 거의 없다
-  if (t !== 'a') { g.fillStyle = hsl(h, 50, t === 'r' ? 30 : 8); circle(x, y, R * .995); g.fill(); }   // 면 경계선이 될 바탕
-  drawMesh(G3.mesh, M, x, y, R, i => G3.cols[i], { sort: t === 'a', amb: t === 'r' ? .55 : .22, rim: t === 'r' ? .2 : .5 });
-  if (G3.clouds) { // 구름층: 본체보다 조금 크고 조금 빠르게 돈다
-    const CM = rotMat(T * G3.sp * 1.6 + p.ph * 2, G3.tilt, G3.lean);
-    drawMesh(G3.mesh, CM, x, y, R * 1.045, i => G3.clouds[i] ? CLOUD : null, { amb: .35, rim: .2 });
-  }
+  drawMesh(G3.mesh, M, x, y, R, i => G3.cols[i], { sort: t === 'a', amb: t === 'r' ? .6 : .3, rim: t === 'r' ? .1 : .22, seam: true });
   if (t === 'a') { // 균열: 떠나면 부서진다는 표시
     g.strokeStyle = 'rgba(255,235,200,.6)'; g.lineWidth = 1.2; g.beginPath();
     g.moveTo(x - R * .5, y - R * .3); g.lineTo(x, y + R * .05); g.lineTo(x + R * .45, y - R * .35); g.moveTo(x, y + R * .05); g.lineTo(x + R * .1, y + R * .6); g.stroke();
