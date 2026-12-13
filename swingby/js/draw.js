@@ -14,6 +14,25 @@ import { drawShop } from './shop-ui.js';
 import { drawTutoWorld, drawTutoScreen } from './tutorial-draw.js';
 import { drawOpsWorld, drawOpsFleet } from './ops-draw.js';
 
+/** 블룸: 화면을 1/8 로 줄여(단계마다 절반씩 줄여 고르게 흐린다) 자기 자신과 두 번 곱해 밝은 곳만 남기고, 원래 화면에 더한다.
+ * 별·불꽃·코로나처럼 밝은 것만 빛이 번진다. 글자(HUD)는 그 뒤에 그리므로 번지지 않는다.
+ * 캔버스 복사가 느린 기기(소프트웨어 렌더링)에서는 걸리는 시간을 재서 스스로 꺼진다 */
+const bl = [0, 1, 2].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d') }; });
+let bloomMs = 0, bloomN = 0, bloomOn = true;
+function bloom() {
+  if (!bloomOn) return;
+  const t0 = performance.now(), cv = g.canvas; let src = cv, w = cv.width, h = cv.height;
+  for (const L of bl) {
+    w = Math.max(1, w >> 1); h = Math.max(1, h >> 1);
+    if (L.c.width !== w || L.c.height !== h) { L.c.width = w; L.c.height = h; }
+    L.x.globalCompositeOperation = 'copy'; L.x.drawImage(src, 0, 0, w, h); src = L.c;
+  }
+  const L = bl[2]; L.x.globalCompositeOperation = 'multiply'; L.x.drawImage(L.c, 0, 0); L.x.drawImage(L.c, 0, 0);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .6; g.drawImage(L.c, 0, 0, cv.width, cv.height); g.restore();
+  bloomMs += performance.now() - t0;
+  if (++bloomN === 30) { if (bloomMs / 30 > 4) bloomOn = false; bloomMs = 0; bloomN = 0; }
+}
+
 export function draw() {
   const { VW, VH, S, DPR } = V;
   g.setTransform(DPR * S, 0, 0, DPR * S, 0, 0);
@@ -35,6 +54,7 @@ export function draw() {
   drawFx();
   drawTutoWorld();
   g.restore();
+  if (GFX.v >= 2) bloom();
 
   if (G.flashA > 0) { g.globalAlpha = Math.min(1, G.flashA); g.fillStyle = G.flashC; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; }
   drawFloorWarn();

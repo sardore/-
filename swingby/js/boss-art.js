@@ -4,6 +4,8 @@ import { G, g } from './state.js';
 import { PI, TAU } from './util.js';
 import { drawGen } from './boss-gen.js';
 import { drawOpsBoss } from './ops-boss-art.js';
+import { icosphere, rotMat, drawMesh, noise3, hslRgb } from './geo3d.js';
+import { GFX } from './gfx.js';
 
 const hsl = (h, s, l, a = 1) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + a + ')';
 
@@ -16,11 +18,18 @@ function fillBody(R, col, path) {
 }
 const circle = R => () => g.arc(0, 0, R, 0, TAU);
 
-/** 표면의 대류 무늬와 그림자 (몸통 안쪽에만) */
+/** 표면: 몸통 안쪽에 자전하는 다면체 별(면마다 뜨거운 곳·식은 곳이 일렁인다)과 그림자. cells 가 클수록 빨리 돈다.
+ * 예전 렌더러(?gfx=1)는 떠다니는 대류 얼룩 */
+const STAR_N = icosphere(2).c.map(([x, y, z]) => noise3(x, y, z, 1.7));
 function surface(R, h, cells = 6, clip = circle(R)) {
   g.save(); g.beginPath(); clip(); g.clip();
-  for (let i = 0; i < cells; i++) {
-    const a = i * 2.1 + G.T * (.25 + i * .03), r = R * (.3 + .4 * ((i * 37) % 10) / 10);
+  const T = G.T;
+  if (GFX.v >= 2) drawMesh(icosphere(2), rotMat(T * (.1 + cells * .025), .4, .35), 0, 0, R * 1.03, i => {
+    const k = STAR_N[i] + .35 * Math.sin(T * 1.6 + i * 1.3);
+    return k > .45 ? [...hslRgb(h + 18, 100, 82), 1, .5] : k > -.2 ? [...hslRgb(h + 8, 100, 62), 1, .22] : [...hslRgb(h - 8, 90, 26), 1, .4];
+  }, { amb: 1, rim: 0 });
+  else for (let i = 0; i < cells; i++) {
+    const a = i * 2.1 + T * (.25 + i * .03), r = R * (.3 + .4 * ((i * 37) % 10) / 10);
     g.fillStyle = hsl(h + 14, 100, 78, .28); g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r * .9, R * (.18 + .06 * (i % 3)), 0, TAU); g.fill();
   }
   g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(R * .35, R * .4, R * 1.05, 0, TAU); g.arc(0, 0, R, 0, TAU, true); g.fill();
@@ -136,7 +145,7 @@ const ART = {
       const lg = g.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L); lg.addColorStop(0, 'rgba(255,255,255,.9)'); lg.addColorStop(1, 'rgba(160,220,255,0)');
       g.strokeStyle = lg; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * L, Math.sin(a) * L); g.stroke();
     }
-    fillBody(R, b.d.col, star);
+    fillBody(R, b.d.col, star); if (GFX.v >= 2) surface(R, h, 4, star);
     g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(0, 0, R * .5, 0, TAU); g.fill();
     face('visor', R, h, b.state);
     const ca = t * 1.3; g.fillStyle = '#fff'; g.beginPath(); g.arc(Math.cos(ca) * R * 1.9, Math.sin(ca) * R * .95, 5, 0, TAU); g.fill();
@@ -152,7 +161,7 @@ const ART = {
     }
     g.restore();
     for (let i = 0; i < 3; i++) { g.save(); g.rotate(-.3); g.strokeStyle = 'rgba(190,215,255,' + (.5 - i * .1) + ')'; g.lineWidth = 3 - i * .6; g.beginPath(); g.ellipse(0, 0, R * (1.6 + i * .24), R * (.4 + i * .06), 0, PI, TAU); g.stroke(); g.restore(); }
-    fillBody(R, b.d.col, squash);
+    fillBody(R, b.d.col, squash); if (GFX.v >= 2) surface(R, h, 12, squash);
     g.save(); g.beginPath(); squash(); g.clip(); g.rotate(-.3);
     const band = g.createLinearGradient(0, -R * .3, 0, R * .3); band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(.5, 'rgba(255,255,255,.55)'); band.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = band; g.fillRect(-R, -R * .3, R * 2, R * .6); g.restore();
