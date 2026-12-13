@@ -44,16 +44,7 @@ export const BOSSES = [
   { n: '폴라리스',         e: 'POLARIS',          R: 42, hp: 240,  atk: 6,  hue: 52,  kind: 'twin',  col: ['#ffffff', '#fff2a0', '#b8a030'], pat: ['beam', 'hole', 'twin'], q: 2, line: '북극성, 동반성을 거느린 길잡이' },
   { n: '리겔',             e: 'RIGEL',            R: 58, hp: 560,  atk: 11,  hue: 222, kind: 'hex', col: ['#ffffff', '#a8c8ff', '#3050c8'], pat: ['comet', 'hole', 'jet', 'hex'], q: 3, line: '오리온의 발끝, 푸른 초거성' },
   { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 640,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'wind', 'beam', 'lobes'], q: 3, line: '언제 터질지 모르는 극대거성' },
-  { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 420,  atk: 9,    hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'hole', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' },
-  // 새 항성 (추가 챕터용 시안, 아직 성도 노드에 배치하지 않았다)
-  { n: '미라',           e: 'MIRA',           R: 50, hp: 300, atk: 8,  hue: 345, kind: 'mira',    col: ['#ffd0d8', '#ff4a6a', '#5a0a20'], pat: ['comet', 'meteor', 'collapse'], q: 2, line: '꼬리를 끄는 놀라운 변광성' },
-  { n: '알타이르',       e: 'ALTAIR',         R: 46, hp: 320, atk: 8,  hue: 48,  kind: 'altair',  col: ['#ffffff', '#fff0b0', '#c8a030'], pat: ['beam', 'comet', 'cross'], q: 2, line: '너무 빨리 돌아 납작해진 별' },
-  { n: '카펠라',         e: 'CAPELLA',        R: 54, hp: 380, atk: 9,  hue: 38,  kind: 'capella', col: ['#fff4d0', '#ffc850', '#9a6010'], pat: ['twin', 'collapse', 'meteor'], q: 2, line: '맞붙어 도는 두 노란 거성' },
-  { n: '데네브',         e: 'DENEB',          R: 58, hp: 520, atk: 11, hue: 200, kind: 'deneb',   col: ['#ffffff', '#e0f0ff', '#80a8d8'], pat: ['beam', 'spokes', 'nova'], q: 3, line: '백조의 꼬리, 눈부신 흰 초거성' },
-  { n: '스피카',         e: 'SPICA',          R: 50, hp: 400, atk: 9,  hue: 215, kind: 'spica',   col: ['#ffffff', '#a8c4ff', '#2a4ab0'], pat: ['comet', 'twin', 'hole'], q: 2, line: '서로 당겨 늘어난 푸른 쌍성' },
-  { n: '게 펄서',        e: 'CRAB PULSAR',    R: 44, hp: 360, atk: 9,  hue: 180, kind: 'pulsar',  col: ['#ffffff', '#b0fff4', '#1a7a8a'], pat: ['beam', 'pulse', 'spokes'], q: 2, line: '1초에 서른 번 도는 등대' },
-  { n: 'WR 124',         e: 'WR 124',         R: 52, hp: 460, atk: 10, hue: 20,  kind: 'wolf',    col: ['#fff0e0', '#ff9a50', '#8a2a08'], pat: ['meteor', 'wind', 'collapse'], q: 3, line: '껍질을 불어 날리는 폭풍의 별' },
-  { n: '힌드의 진홍별',  e: "HIND'S CRIMSON", R: 56, hp: 480, atk: 10, hue: 355, kind: 'hind',    col: ['#ff9a8a', '#c0141e', '#3a0208'], pat: ['flare', 'hole', 'collapse'], q: 3, line: '그을음에 가려진 핏빛 탄소별' }
+  { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 420,  atk: 9,    hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'hole', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' }
 ];
 /** 보스 고유 단계(난이도 눈금): 인덱스가 보스 강도·아레나·산소 보정의 기준이고, 성도 노드의 stage 가 이 눈금을 쓴다.
  * 이 표의 길이를 넘는 보스부터 무한 모드(endless.js)다 */
