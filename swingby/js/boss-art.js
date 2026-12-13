@@ -88,24 +88,21 @@ const FACE = {
 };
 const face = (name, R, h, state) => { if (state !== 'intro') FACE[name](R, h); };
 
-/** 기체를 쳐다보는 눈알. 흰자·홍채 그라데이션·동공·반사광을 갖추고, open(0~1) 만큼 위아래 눈꺼풀이 열린다.
+/** 기체를 쳐다보는 빛나는 눈. 기존 표정처럼 어두운 눈구멍 안에서 홍채가 빛나고, open(0~1) 만큼 열린다.
  * o: { iris 색상, rx/ry 비율, rot 기울기, slit 세로 동공, ring 홍채 무늬 수 } */
 function eyeball(b, x, y, r, o = {}) {
   if (b.state === 'intro') return;
-  const sh = G.ship, dx = sh ? sh.x - b.x - x : 0, dy = sh ? sh.y - b.y - y : 1, d = Math.hypot(dx, dy) || 1;
-  const rx = r * (o.rx || 1), ry = r * (o.ry || 1), open = o.open == null ? 1 : o.open, ih = o.iris == null ? 40 : o.iris;
+  const ih0 = b.d.hue, sh = G.ship, dx = sh ? sh.x - b.x - x : 0, dy = sh ? sh.y - b.y - y : 1, d = Math.hypot(dx, dy) || 1;
+  const rx = r * (o.rx || 1), ry = r * (o.ry || 1), open = o.open == null ? 1 : o.open, ih = o.iris == null ? ih0 + 20 : o.iris;
   g.save(); g.translate(x, y); g.rotate(o.rot || 0);
   g.beginPath(); g.ellipse(0, 0, rx, ry * Math.max(.06, open), 0, 0, TAU); g.save(); g.clip();
-  const sc = g.createRadialGradient(-rx * .3, -ry * .3, 0, 0, 0, rx); sc.addColorStop(0, '#ffffff'); sc.addColorStop(1, '#c8cbd8');
-  g.fillStyle = sc; g.fillRect(-rx, -ry, rx * 2, ry * 2);
+  g.fillStyle = 'rgba(20,0,8,.62)'; g.fillRect(-rx, -ry, rx * 2, ry * 2);
   const k = Math.min(rx, ry) * .38, px = dx / d * k * Math.cos(o.rot || 0) + dy / d * k * Math.sin(o.rot || 0), py = dy / d * k * Math.cos(o.rot || 0) - dx / d * k * Math.sin(o.rot || 0), ir = Math.min(rx, ry) * .62;
-  const ig = g.createRadialGradient(px, py, 0, px, py, ir); ig.addColorStop(0, hsl(ih + 20, 100, 72)); ig.addColorStop(.7, hsl(ih, 95, 48)); ig.addColorStop(1, hsl(ih - 10, 90, 22));
+  const ig = g.createRadialGradient(px, py, 0, px, py, ir); ig.addColorStop(0, hsl(ih + 20, 100, 92)); ig.addColorStop(.6, hsl(ih, 100, 72)); ig.addColorStop(1, hsl(ih, 100, 55, .5));
   g.fillStyle = ig; g.beginPath(); g.arc(px, py, ir, 0, TAU); g.fill();
   if (o.ring) { g.strokeStyle = hsl(ih + 30, 100, 80, .55); g.lineWidth = ir * .08; for (let i = 0; i < o.ring; i++) { const a = i / o.ring * TAU + G.T * .8; g.beginPath(); g.moveTo(px + Math.cos(a) * ir * .4, py + Math.sin(a) * ir * .4); g.lineTo(px + Math.cos(a) * ir * .9, py + Math.sin(a) * ir * .9); g.stroke(); } }
-  g.fillStyle = '#0a0410'; g.beginPath(); if (o.slit) g.ellipse(px, py, ir * .16, ir * .78, 0, 0, TAU); else g.arc(px, py, ir * .42, 0, TAU); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(px - ir * .3, py - ir * .35, ir * .2, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(15,2,8,.85)'; g.beginPath(); if (o.slit) g.ellipse(px, py, ir * .1, ir * .6, 0, 0, TAU); else g.arc(px, py, ir * .24, 0, TAU); g.fill();
   g.restore();
-  g.strokeStyle = 'rgba(30,8,20,.75)'; g.lineWidth = Math.max(1.5, r * .12); g.beginPath(); g.ellipse(0, 0, rx, ry * Math.max(.06, open), 0, 0, TAU); g.stroke();
   g.restore();
 }
 
@@ -163,7 +160,7 @@ const ART = {
     g.fillStyle = hl; g.beginPath(); g.arc(0, 0, R * 1.8, 0, TAU); g.fill(); g.restore();
     fillBody(R, b.d.col, circle(R)); surface(R, h, 5);
     g.fillStyle = 'rgba(20,0,10,' + (.35 * (1 - v)) + ')'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();   // 어두워지는 주기
-    for (const sg of [-1, 1]) eyeball(b, sg * R * .34, -R * .08, R * .22, { iris: 340, ry: .8, open: .15 + .85 * v, rot: sg * -.15 });   // 어두워지면 눈이 감긴다
+    for (const sg of [-1, 1]) eyeball(b, sg * R * .34, -R * .08, R * .22, { ry: .8, open: .15 + .85 * v, rot: sg * -.15 });   // 어두워지면 눈이 감긴다
   },
   /** 알타이르: 너무 빨리 돌아 납작해진 별. 적도를 따라 빛줄기가 미끄러지고, 얇은 원반이 몸을 가로지른다 */
   altair(b, R, h) {
@@ -177,7 +174,7 @@ const ART = {
       const gr = g.createLinearGradient(x - w * .6, 0, x + w * .6, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.7, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = gr; g.fillRect(x - w * .6, y - R * .025, w * 1.2, R * .05); }
     g.restore();
-    for (const sg of [-1, 1]) eyeball(b, sg * R * .4, -R * .14, R * .2, { iris: 30, rx: 1.35, ry: .62 });   // 납작하게 눌린 눈
+    for (const sg of [-1, 1]) eyeball(b, sg * R * .4, -R * .14, R * .2, { rx: 1.35, ry: .62 });   // 납작하게 눌린 눈
     disk(0, PI);   // 앞쪽 원반
   },
   /** 카펠라: 서로 맞닿아 땅콩 모양으로 이어진 두 거성. 목 부분에서 물질이 흐른다 */
@@ -203,7 +200,7 @@ const ART = {
     g.restore();
     for (let i = 0; i < 2; i++) { g.strokeStyle = hsl(h, 70, 90, .35 - i * .12); g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R * (1.35 + i * .3 + .06 * Math.sin(t * 1.5 + i)), 0, TAU); g.stroke(); }
     fillBody(R, b.d.col, circle(R)); surface(R, h, 4);
-    eyeball(b, 0, -R * .18, R * .24, { iris: 205, ry: 1.25, slit: true }); for (const sg of [-1, 1]) eyeball(b, sg * R * .45, -R * .02, R * .15, { iris: 205, ry: 1.2, slit: true, rot: sg * .25 });   // 왕관 아래 세 눈
+    eyeball(b, 0, -R * .18, R * .24, { ry: 1.25, slit: true }); for (const sg of [-1, 1]) eyeball(b, sg * R * .45, -R * .02, R * .15, { ry: 1.2, slit: true, rot: sg * .25 });   // 왕관 아래 세 눈
   },
   /** 스피카: 서로를 끌어당겨 달걀처럼 늘어난 푸른 쌍성. 작은 짝별이 바짝 붙어 돈다 */
   spica(b, R, h) {
@@ -212,7 +209,7 @@ const ART = {
     g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = hsl(h, 100, 80, .35); g.lineWidth = R * .14; g.beginPath(); g.moveTo(ex * R * .9, ey * R * .9); g.lineTo(cx, cy); g.stroke(); g.restore();
     g.strokeStyle = hsl(h, 80, 85, .25); g.lineWidth = 1.5; g.setLineDash([4, 6]); g.beginPath(); g.arc(0, 0, R * 1.55, 0, TAU); g.stroke(); g.setLineDash([]);
     fillBody(R, b.d.col, egg); surface(R, h, 9, egg);
-    for (const sg of [-1, 1]) eyeball(b, -ey * sg * R * .32, ex * sg * R * .32, R * .2, { iris: 220, rx: 1.4, ry: .75, rot: a });   // 짝별 쪽으로 늘어난 눈
+    for (const sg of [-1, 1]) eyeball(b, -ey * sg * R * .32, ex * sg * R * .32, R * .2, { rx: 1.4, ry: .75, rot: a });   // 짝별 쪽으로 늘어난 눈
     g.save(); g.translate(cx, cy); fillBody(R * .3, b.d.col, () => g.ellipse(0, 0, R * .3, R * .26, a, 0, TAU)); g.restore();
   },
   /** 게 펄서: 작고 단단한 중성자별. 등대처럼 도는 두 줄기 빛과 둘러싼 자기장 고리 */
@@ -224,7 +221,7 @@ const ART = {
     g.restore();
     const r = R * .7, flick = .85 + .15 * Math.abs(Math.cos(a));
     fillBody(r * flick, b.d.col, circle(r)); surface(r, h, 16);
-    eyeball(b, 0, 0, r * .5, { iris: 175, ring: 2 });   // 등대 렌즈 같은 외눈
+    eyeball(b, 0, 0, r * .5, { ring: 2 });   // 등대 렌즈 같은 외눈
   },
   /** 볼프-레이에: 바깥 껍질을 불어 날리는 별. 몸 둘레로 흩어지는 가스 덩어리 성운 */
   wolf(b, R, h) {
@@ -238,7 +235,7 @@ const ART = {
     }
     g.restore();
     fillBody(R * .85, b.d.col, circle(R * .85)); surface(R * .85, h, 10);
-    if (b.state !== 'intro') for (const sg of [-1, 1]) { eyeball(b, sg * R * .3, -R * .06, R * .18, { iris: 15, ry: .75, rot: sg * .3 });
+    if (b.state !== 'intro') for (const sg of [-1, 1]) { eyeball(b, sg * R * .3, -R * .06, R * .18, { ry: .75, rot: sg * .3 });
       g.strokeStyle = hsl(h, 80, 18); g.lineWidth = R * .07; g.lineCap = 'round'; const w = Math.sin(t * 9 + sg) * R * .03; g.beginPath(); g.moveTo(sg * R * .1, -R * .26 + w); g.lineTo(sg * R * .5, -R * .4 - w); g.stroke(); }   // 바람에 치켜 올라간 눈썹
   },
   /** 힌드의 진홍별: 그을음 구름에 반쯤 가려진 짙은 탄소별. 구름 틈으로 붉은 빛이 샌다 */
@@ -253,7 +250,7 @@ const ART = {
     }
     g.restore();
     const bl = Math.min(1, Math.abs(Math.sin(t * .7)) * 3);   // 그을음 틈으로 가끔 깜박이는 두 눈
-    for (const sg of [-1, 1]) eyeball(b, sg * R * .3 + R * .08, -R * .05, R * .17, { iris: 0, rx: 1.3, ry: .55, open: bl, slit: true, rot: sg * -.2 });
+    for (const sg of [-1, 1]) eyeball(b, sg * R * .3 + R * .08, -R * .05, R * .17, { rx: 1.3, ry: .55, open: bl, slit: true, rot: sg * -.2 });
   },
 
   /** 시리우스: 뾰족한 4각 별 몸. 중심의 밝은 핵에 바이저, 십자 회절 광선, 곁을 도는 동반성 */
