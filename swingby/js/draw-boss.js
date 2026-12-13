@@ -4,7 +4,8 @@ import { PI, TAU, rnd, clamp, hexA, easeOut } from './util.js';
 import { fs, arenaK } from './stats.js';
 import { ATK } from './data.js';
 import { drawBossBody } from './boss-art.js';
-import { txt } from './gfx.js';
+import { txt, GFX } from './gfx.js';
+import { hasStarShip } from './star-ship-art.js';
 import { place } from './boss-zones.js';
 import { drawBossGhosts } from './ops-boss-move.js';
 import { isSkill, skillDrawTele, skillDraw } from './ops-skills.js';
@@ -28,7 +29,7 @@ export function drawBoss(b) {
   g.translate(b.x + (dying ? rnd(-4, 4) : 0), b.y + (dying ? rnd(-4, 4) : 0));
   g.scale(sc * (1 + .1 * b.sq), sc * (1 - .1 * b.sq));
   if (dying) g.globalAlpha = clamp(1 - (b.st - 1.6) / 1, 0, 1);
-  const glow = GLOW[k] || 2.5, quasar = k === 'quasar';
+  const glow = GFX.v >= 2 && hasStarShip(k) ? 1.6 : GLOW[k] || 2.5, quasar = k === 'quasar';
   const gl = g.createRadialGradient(0, 0, R * .5, 0, 0, R * glow);
   gl.addColorStop(0, 'hsla(' + h + ',95%,' + (quasar ? '55' : '60') + '%,' + (quasar ? .35 : .5) + ')');
   gl.addColorStop(1, 'hsla(' + h + ',95%,60%,0)');
