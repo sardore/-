@@ -45,11 +45,11 @@ export const BOSSES = [
   { n: '리겔',             e: 'RIGEL',            R: 58, hp: 560,  atk: 11,  hue: 222, kind: 'hex', col: ['#ffffff', '#a8c8ff', '#3050c8'], pat: ['comet', 'hole', 'jet', 'hex'], q: 3, line: '오리온의 발끝, 푸른 초거성' },
   { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 640,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'wind', 'beam', 'lobes'], q: 3, line: '언제 터질지 모르는 극대거성' },
   { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 420,  atk: 9,    hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'hole', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' },
-  // 외계 기생체: 세력의 생명체가 항성에 들러붙은 중간 보스. host 의 항성 몸을 그대로 쓴다 (아직 성도 노드에 배치하지 않은 시안)
-  { n: '거머리별 루브라',    e: 'RUBRA THE LEECH',   R: 46, hp: 260, atk: 7,  hue: 350, kind: 'leech',  host: 'dwarf', col: ['#ffc8b8', '#e8503a', '#5a0a14'], pat: ['flare', 'meteor', 'pool'], q: 2, line: '붉은 왜성을 빨아먹는 촉수 덩어리' },
-  { n: '해파리별 메두사',    e: 'MEDUSA',            R: 48, hp: 300, atk: 7,  hue: 190, kind: 'medusa', host: 'ring',  col: ['#e8fbff', '#7ad8ff', '#1a5a8a'], pat: ['comet', 'spokes', 'collapse'], q: 2, line: '별을 갓으로 쓰는 거대한 해파리' },
-  { n: '알주머니별 브루드',  e: 'THE BROOD',         R: 54, hp: 380, atk: 8,  hue: 300, kind: 'brood',  host: 'pulse', col: ['#ffd0f4', '#c04ab0', '#40083a'], pat: ['meteor', 'pulse', 'hole'], q: 2, line: '맥동하는 별에 알을 슨 어미' },
-  { n: '아가리별 마우',      e: 'THE MAW',           R: 52, hp: 360, atk: 8,  hue: 30,  kind: 'horror', host: 'swirl', col: ['#ffe8b0', '#ff9a2a', '#6a2a08'], pat: ['beam', 'spiral', 'collapse'], q: 2, line: '별의 소용돌이 속에서 입을 벌린 포식자' }
+  // 외계 생명체 중간 보스 시안: 항성과 같은 둥근 몸·얼굴에 특징 하나 (아직 성도 노드에 배치하지 않았다)
+  { n: '해파리 루미',   e: 'LUMI',    R: 48, hp: 300, atk: 7, hue: 190, kind: 'jelly',   col: ['#e8fbff', '#7ad8ff', '#1a5a8a'], pat: ['comet', 'spokes', 'collapse'], q: 2, line: '촉수 셋을 늘어뜨린 우주 해파리' },
+  { n: '복어 푸코',     e: 'PUKO',    R: 46, hp: 280, atk: 7, hue: 45,  kind: 'puffer',  col: ['#fff4c0', '#ffc23a', '#8a5a10'], pat: ['meteor', 'pulse', 'flare'], q: 2, line: '건드리면 가시를 세우는 복어' },
+  { n: '박쥐 녹스',     e: 'NOX',     R: 44, hp: 320, atk: 8, hue: 275, kind: 'bat',     col: ['#ecd8ff', '#9a5aff', '#2a0a5a'], pat: ['beam', 'comet', 'cross'], q: 2, line: '어둠 속을 퍼덕이는 날개' },
+  { n: '외눈 안테',     e: 'ANTE',    R: 46, hp: 340, atk: 8, hue: 140, kind: 'antenna', col: ['#e0ffd8', '#5ae07a', '#0a5a2a'], pat: ['beam', 'hole', 'spiral'], q: 2, line: '더듬이로 신호를 엿듣는 외눈' }
 ];
 /** 보스 고유 단계(난이도 눈금): 인덱스가 보스 강도·아레나·산소 보정의 기준이고, 성도 노드의 stage 가 이 눈금을 쓴다.
  * 이 표의 길이를 넘는 보스부터 무한 모드(endless.js)다 */
