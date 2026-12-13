@@ -2,7 +2,7 @@
 import { freezeSpecial } from './special.js';
 import { G, V } from './state.js';
 import { W0, TAU, rnd, clamp, pickOf } from './util.js';
-import { BIOMES, BOSSES, STAGES, CHAPTERS } from './data.js';
+import { BIOMES, BOSSES, STAGES } from './data.js';
 import { capOf, bossO2, fs, arenaK } from './stats.js';
 import { arenaH } from './camera.js';
 import { beep, thump, noise, vibe } from './audio.js';
@@ -12,6 +12,7 @@ import { endlessNext, makeEndlessBoss } from './endless.js';
 import { makeSunBoss } from './sun.js';
 import { OPS_BOSSES, OPS } from './ops-data.js';
 import { opsPrepare } from './ops.js';
+import { curNode, runKills } from './progress.js';
 
 const ARENA_RING = .78;               // 보스전에서 서 있던 행성의 포획 링 폭 비율 (아레나 행성은 처음부터 좁게 만든다)
 export const SWAY_FROM = 1, SWAY_Y = 26;   // 보스가 움직이기 시작하는 스테이지(0부터)와 위아래 흔들림 폭
@@ -64,7 +65,7 @@ export function startBoss() {
   };
   G.bo2max = G.bo2 = endless ? bossO2(STAGES.length - 1, 0) : bossO2(stage, loop) + (tuto ? 8 : 0);   // 보스 순서에 따른 산소 보정은 기존 8보스(마지막 보스까지)에서 끝난다: 무한 모드는 보스를 깨도 더 늘지 않는다
   if (tuto) G.stats.shield = 1;   // 튜토리얼 앞부분에서는 몇 번을 떨어져도 되살려 줬지만 보스전에는 한 번만 G.bcombo = 0; s.hitF = false; s.charging = false; G.haz = [];
-  G.banner = { t: 0, dur: 3, a: tuto ? 'TUTORIAL' : ops ? 'TARGET ' + (stage + 1) + ' / ' + OPS_BOSSES.length : endless ? 'ENDLESS ' + d.endless : 'CHAPTER ' + (G.ch + 1) + '  ·  BOSS ' + (stage - CHAPTERS[G.ch].from + 1) + ' / ' + (CHAPTERS[G.ch].to - CHAPTERS[G.ch].from + 1), b: d.n, c: 'hsl(' + d.hue + ',100%,70%)', sub: d.line };
+  G.banner = { t: 0, dur: 3, a: tuto ? 'TUTORIAL' : ops ? 'TARGET ' + (stage + 1) + ' / ' + OPS_BOSSES.length : endless ? 'ENDLESS ' + d.endless : curNode().id.toUpperCase() + '  ·  BOSS ' + (runKills() + 1) + ' / ' + curNode().bosses.length, b: d.n, c: 'hsl(' + d.hue + ',100%,70%)', sub: d.line };
   if (ops) opsPrepare();
   G.shake = 8; flashScreen(.35, 'hsl(' + d.hue + ',100%,70%)'); thump(70, 28, 1.4, .4); noise(1.6, .25, 900, 60); vibe([40, 30, 80]);
 }

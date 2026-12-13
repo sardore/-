@@ -46,24 +46,46 @@ export const BOSSES = [
   { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 640,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'wind', 'beam', 'lobes'], q: 3, line: '언제 터질지 모르는 극대거성' },
   { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 420,  atk: 9,    hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'hole', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' }
 ];
-/** 스테이지마다 만날 수 있는 보스(BOSSES 인덱스). 2개면 갈림길에서 고른다. 이번 판에 이미 싸운 보스는 다시 나오지 않는다
- * (초거성 지대의 두 칸은 베텔게우스·에타 카리나를 하나씩 만난다). 스테이지 순서가 보스 강도·아레나·산소 보정의 기준이다.
- * 4번째(11)는 독 행성 지대의 도전 보스 — 갈림길 없이 지대를 지나 바로 만난다 */
+/** 보스 고유 단계(난이도 눈금): 인덱스가 보스 강도·아레나·산소 보정의 기준이고, 성도 노드의 stage 가 이 눈금을 쓴다.
+ * 이 표의 길이를 넘는 보스부터 무한 모드(endless.js)다 */
 export const STAGES = [[0], [1, 2], [7, 8], [11], [3, 4], [9], [5, 10], [5, 10], [6]];
-/** 챕터: 한 판 = 한 챕터. 보스 셋(from~to 스테이지)을 차례로 잡고, 기체는 그 안에서 1단부터 4단까지 진화한다.
- * 챕터를 깨면 다음 챕터가 열린다. 마지막 챕터(TON 618)를 깨면 그대로 무한 모드로 이어진다 */
-export const CHAPTERS = [
-  { n: '가까운 별들', from: 0, to: 2, c: '#7dd3ff' },
-  { n: '독성 성운', from: 3, to: 5, c: '#8ee86a' },
-  { n: '초거성의 끝', from: 6, to: 8, c: '#ff9a5a' }
+/** 성도(지도): 행성 하나가 스테이지 하나. 한 판 = 한 스테이지이고 보스를 차례로 잡는다. 기체는 판마다 1단부터 진화한다.
+ *  kind   stage(기본) · tuto(태양: 튜토리얼) · hole(블랙홀: 마지막) · fog(미지의 안개: 무한 모드)
+ *  r, x   지도 위치: r 아래에서부터의 줄, x 가로(0~1)
+ *  links  다음 노드. 다음 노드는 앞 노드 하나만 깨도 닿는다. lock 이 있는 노드는 닿은 뒤 열쇠 1개로 연다
+ *  stage  첫 보스의 난이도 단계(STAGES 눈금). 보스를 잡을 때마다 1씩 오른다
+ *  bosses 보스 칸별 후보(BOSSES 인덱스). 같은 판에서 이미 싸운 보스는 빼고 고른다
+ *  legs   칸마다 보스 앞 항로의 바이옴. 문자열이면 그 바이옴으로 곧장, 배열이면 그 둘을 갈림길에서 고른다
+ *  reward 처음 깼을 때의 보상: shards 별 조각 · key 열쇠 · unlock 새 기능(UNLOCKS) */
+export const MAP = [
+  { id: 'sun', kind: 'tuto', n: '태양', r: 0, x: .5, links: ['1-1'], reward: { shards: 20 } },
+  { id: '1-1', n: '첫 궤도', r: 1, x: .42, root: true, stage: 0, bosses: [[0]], legs: ['normal'], links: ['1-2'], reward: { shards: 40 } },
+  { id: '1-2', n: '밝은 이웃', r: 2, x: .58, stage: 0, bosses: [[0], [1]], legs: ['normal', ['nebula', 'redzone']], links: ['1-3A', '1-3B'], reward: { key: 1, shards: 150 } },
+  { id: '1-3A', n: '베가의 원반', r: 3, x: .27, lock: true, stage: 1, bosses: [[1], [2]], legs: ['nebula', 'nebula'], links: ['1-4'], reward: { shards: 120 } },
+  { id: '1-3B', n: '목동자리', r: 3, x: .73, lock: true, stage: 1, bosses: [[1, 2], [7]], legs: ['redzone', 'redzone'], links: ['1-4'], reward: { shards: 120 } },
+  { id: '1-4', n: '북극성 항로', r: 4, x: .5, stage: 1, bosses: [[1, 2], [7], [8]], legs: ['normal', ['nebula', 'redzone'], ['belt', 'void']], links: ['2-1'], reward: { key: 1, unlock: 'tier4' } },
+  { id: '2-1', n: '독 행성 지대', r: 5, x: .5, stage: 3, bosses: [[11]], legs: ['monster'], links: ['2-2A', '2-2B', '2-2C'], reward: { key: 1, unlock: 'ops' } },
+  { id: '2-2A', n: '소행성대', r: 6, x: .2, lock: true, stage: 3, bosses: [[11], [3]], legs: ['belt', 'belt'], links: ['2-3'], reward: { shards: 200 } },
+  { id: '2-2B', n: '붉은 심장', r: 6, x: .5, lock: true, stage: 3, bosses: [[11], [4]], legs: ['redzone', 'redzone'], links: ['2-3'], reward: { shards: 200 } },
+  { id: '2-2C', n: '공허 항로', r: 6, x: .8, lock: true, stage: 3, bosses: [[11], [9]], legs: ['void', 'void'], links: ['2-3'], reward: { shards: 200 } },
+  { id: '2-3', n: '성운 심부', r: 7, x: .5, stage: 4, bosses: [[3, 4], [9], [11]], legs: ['nebula', ['belt', 'void'], 'monster'], links: ['5-1'], reward: { key: 2, shards: 300 } },
+  { id: '5-1', n: '잔해의 띠', r: 8, x: .4, stage: 6, bosses: [[5]], legs: ['void'], links: ['5-2'], reward: { shards: 400 } },
+  { id: '5-2', n: '에타 카리나의 껍질', r: 9, x: .6, stage: 6, bosses: [[5], [10]], legs: ['redzone', ['void', 'nebula']], links: ['hole'], reward: { shards: 300 } },
+  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 10.2, x: .5, stage: 7, bosses: [[5, 10], [6]], legs: ['void', 'void'], links: ['fog'], reward: { shards: 1000 } },
+  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 11.6, x: .5, stage: 9, legs: [], links: [] }
 ];
-/** 스테이지가 속한 챕터 번호 */
-export const chapterAt = stage => Math.max(0, CHAPTERS.findIndex(c => stage >= c.from && stage <= c.to));
-/** 독 행성 지대: 이 스테이지(STAGES 인덱스)의 보스 앞에 반드시 나온다. len 은 지대를 지나는 행성 수 */
-export const MONSTER_ZONE = { stage: 3, len: 12 };
-/** 기체 진화에 필요한 이번 챕터의 보스 격파 수 (현재 단계 → 격파 수). 1단→2단은 첫 보스 전(행성 8개), 2단→3단은 챕터 첫 보스, 3단→4단은 두 번째 보스 */
+export const nodeById = id => MAP.find(n => n.id === id);
+/** 스테이지를 깨면 열리는 새 기능 */
+export const UNLOCKS = { tier4: { n: '4단 진화', sub: '보스를 둘 잡으면 4단 기체로' }, ops: { n: '블랙쉽 모드', sub: '타이틀 왼쪽 버튼' } };
+/** 보스가 고유 단계에 나오는 노드와 그 칸 (디버그로 보스를 바로 부를 때) */
+export function nodeOfBoss(bi) {
+  for (let i = 0; i < MAP.length; i++) { const n = MAP[i]; if (!n.bosses) continue; const s = n.bosses.findIndex((c, j) => c.includes(bi) && STAGES[n.stage + j] && STAGES[n.stage + j].includes(bi)); if (s >= 0) return { i, slot: s }; }
+  return { i: 1, slot: 0 };
+}
+/** 독 행성 지대: 이 바이옴 항로는 갈림길 없이 len 개의 행성을 지나 보스를 만난다 */
+export const MONSTER_ZONE = { len: 12 };
+/** 기체 진화에 필요한 이번 판의 보스 격파 수 (현재 단계 → 격파 수). 1단→2단은 첫 보스 전(행성 8개), 2단→3단은 첫 보스, 3단→4단은 두 번째 보스(4단 진화를 연 뒤) */
 export const EVOLVE_AT = { 2: 1, 3: 2 };
-export const LAST_STAGE = STAGES.length - 1;
 
 /* 공격 패턴: n 짧은 이름, c 색, cast 시전 문구, pow 피해 배율(보스 atk 에 곱한다), keep 발동 뒤 유지되는 턴 수(예고 지연 없이 바로 작동하는 지속형만) */
 export const ATK = Object.assign({

@@ -1,12 +1,12 @@
 /* 항성 보스전의 진행: 프레임 갱신·이동, 기체의 충돌(피해), 격파와 다음 구간으로의 전환. 아레나는 boss-arena.js, 공격은 boss-attacks.js */
 import { G } from './state.js';
 import { TAU, rnd, clamp, pickOf, save } from './util.js';
-import { BOSSES, STAGES, BIOMES, MONSTER_ZONE } from './data.js';
+import { STAGES } from './data.js';
 import { capOf, fs } from './stats.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, slowmo, addScore, toast } from './fx.js';
 import { scheduleFork } from './fork.js';
-import { afterBoss, chapterEnds, freshBoss } from './progress.js';
+import { afterBoss, nodeEnds, freshBoss, slotBosses, nextLeg, enterLeg } from './progress.js';
 import { heatRam, heatMul, flameColor } from './heat.js';
 import { isDashing, impactDamage, bounceShip, bounceSpeed, standoff } from './impact.js';
 import { SWAY_FROM, SWAY_Y, regrowAll, scrollArena, solidifyAll } from './boss-arena.js';
@@ -107,17 +107,18 @@ function finishBoss() {
     if (opsAfterBoss(b)) return;   // 마지막 보스: 클리어
     settleAfterBoss(s); opsProgress(); return;
   }
-  if (chapterEnds(stage)) { settleAfterBoss(s); afterBoss(stage); return; }   // 챕터의 마지막 보스: 다음 항로 없이 챕터 클리어
+  if (nodeEnds()) { settleAfterBoss(s); afterBoss(); return; }   // 노드의 마지막 보스: 다음 항로 없이 보상창
   G.biome = 'normal';
-  const next = G.kills % STAGES.length;
-  G.nextBi = endlessNext() ? -1 : freshBoss(STAGES[next])[0];   // -1: 다음 보스는 무한 모드의 무작위 카탈로그 보스
-  if (endlessNext()) { G.nextBoss = G.hops + ENDLESS.gap; scheduleFork(); }
-  else if (next === MONSTER_ZONE.stage) { // 독 행성 지대: 갈림길 없이 지대를 지나 도전 보스를 만난다
-    G.biome = 'monster'; G.nextBoss = G.hops + MONSTER_ZONE.len;
-    G.banner = { t: 0, dur: 2.8, a: 'ZONE', b: BIOMES.monster.n + ' 지대', c: BIOMES.monster.c, sub: '도전 보스  ' + BOSSES[G.nextBi].n };
-  } else { G.nextBoss = G.hops + 14; scheduleFork(); }   // 갈림길에서 고르면 nextBi 를 덮어쓴다
+  if (endlessNext()) { // 무한 모드: 다음 보스는 무작위 카탈로그 보스(-1). 깊이가 차면 인력이 줄기 시작한다
+    G.nextBi = -1; G.nextBoss = G.hops + ENDLESS.gap; scheduleFork();
+    if (G.endHop == null && G.kills - STAGES.length >= ENDLESS.gravFrom) G.endHop = G.hops;
+  } else {
+    const leg = nextLeg(); G.nextBi = freshBoss(slotBosses())[0];
+    if (Array.isArray(leg)) { G.nextBoss = G.hops + 14; scheduleFork(); }   // 갈림길에서 고르면 nextBi 를 덮어쓴다
+    else enterLeg(leg);
+  }
   settleAfterBoss(s);
-  afterBoss(stage);
+  afterBoss();
 }
 /** 보스전이 끝난 직후엔 궤도가 무너지지 않게 보호하고, 월드 생성을 아레나의 가장 높은 행성 위에서 이어 간다 */
 function settleAfterBoss(s) {

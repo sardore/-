@@ -16,16 +16,18 @@ import { drawAura } from './draw-world.js';
 import { drawCharge } from './charge-fx.js';
 import { openUpgrade, closeUpgrade, upgradeOpen, upgradeTap, drawUpgrade } from './shop-upgrade-ui.js';
 import { stepParts } from './fx.js';
-import { startRun } from './progress.js';
+import { startRun, hasUnlock } from './progress.js';
+import { newScroll, scrollDown, scrollMove, scrollWheel, scrollStep, scrollUp } from './scroll.js';
+import { drawLock } from './map-ui.js';
 import { beep } from './audio.js';
 
 const PW = 372, CHIP_H = 28, ROW = 52, ROW_SPEC = 58, HEAD = 40, GOLD = '#ffe27a';
 
 /** 화면 상태: 탭 · 스크롤 · 고른 상품 · 안내 문구 · 드래그 중인 손가락 · 미리보기용 입자 */
-const P = { tab: 'fx', target: 'hull', scroll: 0, vel: 0, tick: 0, sel: null, msg: '', msgT: 0, d: null, parts: [], fxr: [], last: 0, nextRing: 0, nextStar: 0, starOff: 0 };
+const P = { tab: 'fx', target: 'hull', sc: newScroll(), sel: null, msg: '', msgT: 0, parts: [], fxr: [], last: 0, nextRing: 0, nextStar: 0, starOff: 0 };
 
 /* ---------- 열기·닫기 ---------- */
-export function openShop() { closeUpgrade(); Object.assign(P, { tab: 'fx', target: 'hull', scroll: 0, vel: 0, tick: 0, sel: null, msg: '', d: null, parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
+export function openShop() { closeUpgrade(); Object.assign(P, { tab: 'fx', target: 'hull', sc: newScroll(), sel: null, msg: '', parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
 /** 디버그/테스트: 상점을 열고 그 상품을 골라 미리보기 한다 */
 export function previewItem(id, target) { const it = ITEMS[id]; if (!it) return; openShop(); P.tab = it.tab; P.sel = id; if (target) P.target = target; if (it.up) openUpgrade(it.up); }
 /** 닫으면 시작화면으로: 새 판을 만들어 구매한 초기 스펙을 반영한다 */
@@ -60,41 +62,20 @@ function rows() {
 const maxScroll = () => Math.max(0, rows().total - layout().list.h);
 
 /* ---------- 입력 ---------- */
-/* 스크롤: 손가락을 따라가고, 떼면 속도가 남아 서서히 멈춘다(관성). 휠은 칸마다 속도를 더해 연속으로 돌릴수록 빨라진다 */
-const FRICTION = 2.3, FLING_MAX = 6500, FLING_GAIN = 1.5;   // 마찰이 작을수록 오래 미끄러진다
-export function shopDown(x, y) { P.vel = 0; P.d = { x, y, s0: P.scroll, moved: false, ly: y, lt: performance.now(), v: 0 }; }
-export function shopMove(y) {
-  const d = P.d; if (!d || upgradeOpen()) return;
-  if (Math.abs(y - d.y) > 8) d.moved = true;
-  if (d.moved && inRect(layout().list, d.x, d.y)) {
-    P.scroll = clamp(d.s0 - (y - d.y), 0, maxScroll());
-    const now = performance.now(), dt = (now - d.lt) / 1000;
-    if (dt > 0) { d.v = d.v * .55 + (-(y - d.ly) / dt) * .45; d.ly = y; d.lt = now; }
-  }
-}
-export const shopWheel = dy => { P.vel = clamp(P.vel + dy * 4.5, -FLING_MAX, FLING_MAX); };
-/** 한 프레임의 관성 스크롤 */
-function stepScroll() {
-  const now = performance.now(), dt = clamp((now - (P.tick || now)) / 1000, 0, .05); P.tick = now;
-  if (P.d && P.d.moved) { P.vel = 0; return; }
-  if (Math.abs(P.vel) < 8) { P.vel = 0; return; }
-  const ms = maxScroll(), nx = P.scroll + P.vel * dt;
-  P.scroll = clamp(nx, 0, ms); if (nx < 0 || nx > ms) P.vel = 0;
-  P.vel *= Math.exp(-dt * FRICTION);
-}
+export const shopDown = (x, y) => scrollDown(P.sc, x, y);
+export function shopMove(y) { const d = P.sc.d; if (d && !upgradeOpen()) scrollMove(P.sc, y, maxScroll(), inRect(layout().list, d.x, d.y)); }
+export const shopWheel = dy => scrollWheel(P.sc, dy);
 /** 손가락을 뗐다: 거의 움직이지 않았으면 탭으로 처리 (x 가 없으면 취소) */
 export function shopUp(x, y) {
-  const d = P.d; P.d = null;
-  if (d && d.moved && x != null && performance.now() - d.lt < 120) P.vel = clamp(d.v * FLING_GAIN, -FLING_MAX, FLING_MAX);   // 멈칫하지 않고 뗐으면 속도가 남는다
-  if (!d || x == null || d.moved) return;
+  if (!scrollUp(P.sc, x)) return;
   if (upgradeOpen()) { upgradeTap(x, y); return; }   // 강화 창이 열려 있으면 탭은 전부 창으로
   const L = layout();
   if (inRect(L.back, x, y)) { closeShop(); return; }
-  if (y >= L.tabY && y <= L.tabY + 30 && x >= L.x && x <= L.x + PW) { const t = TABS[Math.min(TABS.length - 1, Math.floor((x - L.x) / L.tabW))]; if (t.k !== P.tab) { P.tab = t.k; P.scroll = 0; P.vel = 0; P.sel = null; beep(480, .05); } return; }
+  if (y >= L.tabY && y <= L.tabY + 30 && x >= L.x && x <= L.x + PW) { const t = TABS[Math.min(TABS.length - 1, Math.floor((x - L.x) / L.tabW))]; if (t.k !== P.tab) { P.tab = t.k; P.sc = newScroll(); P.sel = null; beep(480, .05); } return; }
   if (P.tab === 'paint' && y >= L.chipY && y <= L.chipY + CHIP_H && x >= L.x && x <= L.x + PW) { const t = PAINT_TARGETS[Math.min(PAINT_TARGETS.length - 1, Math.floor((x - L.x) / (PW / PAINT_TARGETS.length)))]; if (t.k !== P.target) { P.target = t.k; beep(560, .05); } return; }
   if (inRect(barBtn(L), x, y)) { act(); return; }
   if (inRect(L.list, x, y)) {
-    const ly = y - L.list.y + P.scroll, r = rows().out.find(q => q.it && ly >= q.y && ly < q.y + q.h);
+    const ly = y - L.list.y + P.sc.pos, r = rows().out.find(q => q.it && ly >= q.y && ly < q.y + q.h);
     if (r) { P.sel = r.it.id; beep(640, .04); if (r.it.up) openUpgrade(r.it.up); }   // 강화 행은 누르면 바로 강화 창
   }
 }
@@ -122,7 +103,7 @@ function act() {
 /* ---------- 그리기 ---------- */
 const shard = shardIcon;   // 별 조각 아이콘
 export function drawShop() {
-  stepScroll();
+  scrollStep(P.sc, maxScroll());
   const { VW, VH } = V, L = layout();
   if (window.__BUILD) txt('build ' + window.__BUILD, 10, VH - 10, 10, 'rgba(255,255,255,.32)', 'left', 600);
   g.fillStyle = 'rgba(5,6,15,.82)'; g.fillRect(0, 0, VW, VH);
@@ -160,16 +141,16 @@ function txt0(s, x, y, size) { g.font = '900 ' + size + 'px system-ui,-apple-sys
 
 function drawList(L) {
   const { out, total } = rows(), R = L.list;
-  P.scroll = clamp(P.scroll, 0, Math.max(0, total - R.h));
-  g.save(); g.beginPath(); g.rect(R.x - 4, R.y, R.w + 8, R.h); g.clip(); g.translate(R.x, R.y - P.scroll);
+  const pos = P.sc.pos;
+  g.save(); g.beginPath(); g.rect(R.x - 4, R.y, R.w + 8, R.h); g.clip(); g.translate(R.x, R.y - pos);
   for (const r of out) {
-    if (r.y + r.h < P.scroll || r.y > P.scroll + R.h) continue;
+    if (r.y + r.h < pos || r.y > pos + R.h) continue;
     if (r.head) { txt(r.head, 2, r.y + 20, 14, '#fff', 'left', 800); txt(r.note, 2, r.y + 34, 10, 'rgba(255,255,255,.45)', 'left', 500); continue; }
     drawRow(r);
   }
   g.restore();
   if (total > R.h) { // 스크롤 표시
-    const th = Math.max(24, R.h * R.h / total), ty = R.y + (R.h - th) * P.scroll / (total - R.h);
+    const th = Math.max(24, R.h * R.h / total), ty = R.y + (R.h - th) * pos / (total - R.h);
     rr(R.x + R.w + 3, ty, 3, th, 1.5); g.fillStyle = 'rgba(255,255,255,.28)'; g.fill();
   }
 }
@@ -311,6 +292,7 @@ export function drawTitleMenu() {
   MENU.forEach((m, i) => {
     const r = menuRect(i);
     const on = m.k === 'ops' && MODE.ops;   // 블랙쉽 버튼은 모드 전환 스위치: 켜져 있으면 테두리가 밝고 ON 표시가 붙는다
+    const locked = m.k === 'ops' && !on && !hasUnlock('ops');   // 2-1 을 깨기 전에는 자물쇠
     const hover = titleMenuContains(r, menuX, menuY);
     const face = g.createLinearGradient(0, r.y, 0, r.y + r.h);
     face.addColorStop(0, on ? '#343237' : hover ? '#292e48' : '#202539');
@@ -319,7 +301,10 @@ export function drawTitleMenu() {
     g.fillStyle = face; g.fill();
     g.lineWidth = on ? 1.8 : 1;
     g.strokeStyle = on || hover ? '#ffe7a4' : '#93815c'; g.stroke();
+    if (locked) g.globalAlpha = .35;
     if (m.k === 'shop') shard(r.x + r.w / 2, r.y + r.h / 2 - 1, 11); else if (m.k === 'ops') drawOpsIcon(r.x + r.w / 2, r.y + r.h / 2); else drawTutoIcon(r.x + r.w / 2, r.y + r.h / 2);
+    g.globalAlpha = 1;
+    if (locked) drawLock(r.x + r.w - 6, r.y + 6, '#c9d4e7');
     txt(m.n, r.x + r.w / 2, r.y + r.h + 13, 11, on || hover ? '#ffe8b0' : '#c9d4e7', 'center', 700);
     if (on) { rr(r.x + r.w - 20, r.y - 6, 26, 14, 7); g.fillStyle = '#e6dcc0'; g.fill(); txt('ON', r.x + r.w - 7, r.y + 5, 10, '#14110a', 'center', 900); }
   });
@@ -330,13 +315,13 @@ export function titleMenuHit(x, y) { const i = MENU.findIndex((m, j) => titleMen
 
 const deadBtn = () => ({ x: V.VW / 2 - 148, y: V.VH - 156, w: 140, h: 38 });
 const modeBtn = () => ({ x: V.VW / 2 + 8, y: V.VH - 156, w: 140, h: 38 });
-/** 사망 화면의 두 버튼: 별 조각 상점 · 모드 전환(다른 모드를 고른 채로 타이틀로) */
+/** 사망 화면의 두 버튼: 별 조각 상점 · 성도(다른 스테이지 고르기). 블랙쉽에서는 모드 전환(일반 모드를 고른 채로 타이틀로) */
 export function drawDeadShopBtn() {
-  const r = deadBtn(), m = modeBtn(), to = MODE.ops ? '일반 모드로' : '블랙쉽 모드로', C = '#e6dcc0';
+  const r = deadBtn(), m = modeBtn(), C = '#e6dcc0';
   rr(r.x, r.y, r.w, r.h, 12); g.fillStyle = 'rgba(255,226,122,.14)'; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 1.5; g.stroke();
   shard(r.x + 24, r.y + r.h / 2, 8); txt('별 조각 상점', r.x + r.w / 2 + 10, r.y + 24, 14, GOLD, 'center', 800);
   rr(m.x, m.y, m.w, m.h, 12); g.fillStyle = 'rgba(230,220,192,.12)'; g.fill(); g.strokeStyle = C; g.lineWidth = 1.5; g.stroke();
-  txt('모드 전환', m.x + m.w / 2, m.y + 17, 13, C, 'center', 800); txt(to, m.x + m.w / 2, m.y + 31, 10, 'rgba(230,220,192,.7)', 'center', 600);
+  txt(G.ops ? '모드 전환' : '성도', m.x + m.w / 2, m.y + 17, 13, C, 'center', 800); txt(G.ops ? '일반 모드로' : '다른 스테이지', m.x + m.w / 2, m.y + 31, 10, 'rgba(230,220,192,.7)', 'center', 600);
 }
 export const deadShopHit = (x, y) => inRect(deadBtn(), x, y);
 export const deadModeHit = (x, y) => inRect(modeBtn(), x, y);

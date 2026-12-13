@@ -49,12 +49,12 @@ function gasRing(p, R, M, front) {
 
 export function drawPlanet2(p) {
   if (p.dead) { drawPlanet(p); return; }
-  const s = G.ship, cur = s.mode === 'orb' && s.p === p, cr = capOf(p), T = G.T, h = p.hue, t = p.t;
+  const s = G.ship, cur = s.mode === 'orb' && s.p === p, T = G.T, h = p.hue, t = p.t;
   const sc = easeOut(p.born) * (1 + .12 * Math.sin(p.sq * PI * 2) * p.sq), R = p.R * sc, x = p.x, y = p.y;
-  // 포획 범위: 점선 + 지금 도는 행성은 안쪽이 살짝 차오른다
-  g.setLineDash([5, 7]); g.lineDashOffset = -T * 14; g.lineWidth = t === 'm' ? 2 : 1.5;
-  g.strokeStyle = hsl(h, 85, 70, (cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4); circle(x, y, cr); g.stroke(); g.setLineDash([]);
-  if (cur) { const f = g.createRadialGradient(x, y, R, x, y, cr); f.addColorStop(0, hsl(h, 90, 65, 0)); f.addColorStop(1, hsl(h, 90, 65, .1)); g.fillStyle = f; circle(x, y, cr); g.fill(); }
+  // 포획 범위: 점선 + 지금 도는 행성은 안쪽이 살짝 차오른다. cap 이 없는 행성(성도의 노드 그림)은 본체만
+  const cr = p.cap ? capOf(p) : 0;
+  if (cr) { g.setLineDash([5, 7]); g.lineDashOffset = -T * 14; g.lineWidth = t === 'm' ? 2 : 1.5; g.strokeStyle = hsl(h, 85, 70, (cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4); circle(x, y, cr); g.stroke(); g.setLineDash([]); }
+  if (cur && cr) { const f = g.createRadialGradient(x, y, R, x, y, cr); f.addColorStop(0, hsl(h, 90, 65, 0)); f.addColorStop(1, hsl(h, 90, 65, .1)); g.fillStyle = f; circle(x, y, cr); g.fill(); }
   if (R < 2) return;                    // 막 생겨나는 중
   // 빛무리 + 대기 테두리
   const gl = g.createRadialGradient(x, y, R * .6, x, y, R * 2.1);
