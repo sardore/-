@@ -3,6 +3,9 @@ import { G, g } from './state.js';
 import { TAU, easeOut } from './util.js';
 import { ringPath } from './land-fx.js';
 import { colorAt, isDuo } from './cos.js';
+import { SOLIDS, rotMat, drawMesh } from './geo3d.js';
+
+const GOLD = [255, 214, 92];
 
 /** 기체 꼬리: 넓고 옅은 빛 + 밝은 심지를 겹쳐 그린다 */
 export function drawTrail2(s, def, sp) {
@@ -62,12 +65,8 @@ export function drawStar2(t) {
   const T = G.T, r = 5 + 1.5 * Math.sin(T * 5 + t.ph), x = t.x, y = t.y;
   const gl = g.createRadialGradient(x, y, 0, x, y, r * 3.2); gl.addColorStop(0, 'rgba(255,226,122,.5)'); gl.addColorStop(1, 'rgba(255,226,122,0)');
   g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 3.2, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-over';
-  const shape = k => {
-    const q = r * k; g.beginPath();
-    g.moveTo(x, y - q); g.lineTo(x + q * .35, y - q * .35); g.lineTo(x + q, y); g.lineTo(x + q * .35, y + q * .35);
-    g.lineTo(x, y + q); g.lineTo(x - q * .35, y + q * .35); g.lineTo(x - q, y); g.lineTo(x - q * .35, y - q * .35); g.closePath();
-  };
-  g.fillStyle = '#ffe27a'; shape(1); g.fill(); g.fillStyle = '#fff6cc'; shape(.5); g.fill();
+  // 자전하는 쌍뿔 결정: 면마다 빛을 받아 금빛이 번쩍인다
+  drawMesh(SOLIDS.gem, rotMat(T * 2.2 + t.ph, .25, .3), x, y, r * 1.05, () => GOLD, { amb: .35, rim: .6, edge: 'rgba(255,250,220,.75)', ew: .7 });
   g.save(); g.translate(x, y); g.rotate(T * 1.6 + t.ph); g.strokeStyle = 'rgba(255,245,200,' + (.35 + .25 * Math.sin(T * 7 + t.ph)) + ')'; g.lineWidth = 1;
   g.beginPath(); g.moveTo(-r * 1.9, 0); g.lineTo(r * 1.9, 0); g.moveTo(0, -r * 1.9); g.lineTo(0, r * 1.9); g.stroke(); g.restore();
 }
