@@ -1,5 +1,6 @@
 /* 입력: 터치/마우스/키보드를 게임 동작으로 연결한다.
  * 누르는 동안 차지하고 떼면 발사. */
+import { storySeen, openStory, storyTap } from './story.js';
 import { G, V, cv } from './state.js';
 import { audioUnlock, toggleMute, beep } from './audio.js';
 import { pressStart, pressEnd } from './player.js';
@@ -23,9 +24,10 @@ export function pointerDown(px, py, key) {
       const mk = key ? null : titleMenuHit(x, y);
       if (mk === 'shop') openShop(); else if (mk === 'tuto') startTutorial();
       else if (mk === 'ops') { if (hasUnlock('ops') || MODE.ops) toggleMode(); else beep(160, .12, 'square', .05); }   // 블랙쉽은 2-1 을 깨야 열린다
-      else if (MODE.ops) startOps(); else { openMap(); beep(520, .08); }   // 일반 모드: 성도에서 스테이지를 고른다
+      else if (MODE.ops) startOps(); else if (!storySeen()) openStory(openMap); else { openMap(); beep(520, .08); }   // 일반 모드: 성도에서 스테이지를 고른다
       break;
     }
+    case 'story': storyTap(); break;
     case 'map': if (key) mapKey(); else mapDown(x, y); break;
     case 'shop': if (!key) shopDown(x, y); break;
     case 'play': pressStart(); break;
