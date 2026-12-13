@@ -127,42 +127,106 @@ const ART = {
     fillBody(R, b.d.col, circle(R)); surface(R, h, 6); face('angry', R, h, b.state);
   },
 
-  /* ---------- 외계 생명체 중간 보스: 항성과 같은 둥근 몸·얼굴에 특징 하나씩 ---------- */
-  /** 해파리: 납작한 갓 아래로 굵은 촉수 셋이 천천히 흔들린다 */
-  jelly(b, R, h) {
+  /* ---------- 새 항성 (추가 챕터용 시안) ---------- */
+  /** 미라: 밝기가 오르내리는 변광성. 지나온 길에 혜성 같은 긴 꼬리를 남긴다 */
+  mira(b, R, h) {
+    const t = G.T, v = .5 + .5 * Math.sin(t * 1.1);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) {
+      const w = R * (.95 - i * .12), L = R * (2.6 + i * .5 + .3 * Math.sin(t * 2 + i)), y0 = -R * .2;
+      const gr = g.createLinearGradient(0, y0, 0, y0 - L); gr.addColorStop(0, hsl(h + i * 6, 100, 70, .32)); gr.addColorStop(1, hsl(h + 20, 100, 60, 0));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(-w * .7, y0 - L * .5, Math.sin(t + i) * R * .3, y0 - L); g.quadraticCurveTo(w * .7, y0 - L * .5, w, 0); g.closePath(); g.fill();
+    }
+    g.globalAlpha = .25 + .45 * v; const hl = g.createRadialGradient(0, 0, R * .8, 0, 0, R * 1.8); hl.addColorStop(0, hsl(h, 100, 70, .8)); hl.addColorStop(1, hsl(h, 100, 60, 0));
+    g.fillStyle = hl; g.beginPath(); g.arc(0, 0, R * 1.8, 0, TAU); g.fill(); g.restore();
+    fillBody(R, b.d.col, circle(R)); surface(R, h, 5);
+    g.fillStyle = 'rgba(20,0,10,' + (.35 * (1 - v)) + ')'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();   // 어두워지는 주기
+    face('angry', R, h, b.state);
+  },
+  /** 알타이르: 너무 빨리 돌아 납작해진 별. 적도의 밝은 띠와 양옆으로 찢기는 불꽃 날개 */
+  altair(b, R, h) {
+    const t = G.T, ob = () => g.ellipse(0, 0, R * 1.12, R * .82, 0, 0, TAU);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const sg of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const L = R * (2 + i * .25 + .2 * Math.sin(t * 6 + i * 2)), y = (i - 1.5) * R * .14;
+      const gr = g.createLinearGradient(sg * R, 0, sg * L, 0); gr.addColorStop(0, hsl(h, 100, 85, .55)); gr.addColorStop(1, hsl(h + 10, 100, 70, 0));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(sg * R * .9, y - R * .16); g.quadraticCurveTo(sg * L * .7, y - R * .3 + i * R * .05, sg * L, y + Math.sin(t * 5 + i) * R * .1); g.quadraticCurveTo(sg * L * .7, y + R * .1, sg * R * .9, y + R * .16); g.closePath(); g.fill();
+    }
+    g.restore();
+    fillBody(R, b.d.col, ob); surface(R, h, 14, ob);
+    g.save(); g.beginPath(); ob(); g.clip();
+    for (let i = 0; i < 3; i++) { const bd = g.createLinearGradient(0, -R * .12, 0, R * .12); bd.addColorStop(0, 'rgba(255,255,255,0)'); bd.addColorStop(.5, 'rgba(255,255,255,' + (.6 - i * .2) + ')'); bd.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = bd; g.fillRect(-R * 1.2, (i - 1) * R * .32 - R * .12, R * 2.4, R * .24); }
+    g.restore(); face('angular', R, h, b.state);
+  },
+  /** 카펠라: 서로 맞닿아 땅콩 모양으로 이어진 두 거성. 목 부분에서 물질이 흐른다 */
+  capella(b, R, h) {
+    const t = G.T, a = t * .5, d = R * .55, c = Math.cos(a), s = Math.sin(a);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 18; i++) { const u = (t * .4 + i / 18) % 1, x = (u * 2 - 1) * d * c, y = (u * 2 - 1) * d * s, w = Math.sin(u * PI) * R * .35 * Math.sin(i * 2.7); g.fillStyle = hsl(h + 15, 100, 80, .5 * Math.sin(u * PI)); g.beginPath(); g.arc(x - s * w, y + c * w, R * .06, 0, TAU); g.fill(); }
+    g.restore();
+    g.save(); g.rotate(a); const nk = g.createLinearGradient(0, -R * .4, 0, R * .4); nk.addColorStop(0, b.d.col[2]); nk.addColorStop(.5, b.d.col[0]); nk.addColorStop(1, b.d.col[2]);
+    g.fillStyle = nk; g.beginPath(); g.moveTo(-d, -R * .45); g.quadraticCurveTo(0, -R * .12, d, -R * .5); g.lineTo(d, R * .5); g.quadraticCurveTo(0, R * .12, -d, R * .45); g.closePath(); g.fill(); g.restore();   // 맞닿은 목
+    for (const [k, r] of [[-1, R * .62], [1, R * .72]]) { g.save(); g.translate(k * c * d, k * s * d); fillBody(r, b.d.col, circle(r)); surface(r, h, 6); g.restore(); }
+    g.save(); g.translate(c * d, s * d); face('spark', R * .72, h, b.state); g.restore();
+    g.save(); g.translate(-c * d, -s * d); face('uneven', R * .62, h, b.state); g.restore();
+  },
+  /** 데네브: 흰 초거성. 뒤로 커다란 빛의 왕관이 천천히 돌고 바깥 고리가 숨 쉰다 */
+  deneb(b, R, h) {
     const t = G.T;
-    for (let i = -1; i <= 1; i++) {
-      const x = i * R * .45, w = Math.sin(t * 1.8 + i * 1.4) * R * .3;
-      g.strokeStyle = hsl(h, 80, 62, .85); g.lineWidth = R * .16; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(x, R * .4); g.quadraticCurveTo(x + w, R * 1.2, x - w * .6, R * 1.75); g.stroke();
+    g.save(); g.globalCompositeOperation = 'lighter'; g.rotate(t * .12);
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * TAU, L = R * (i % 2 ? 1.7 : 2.3) * (1 + .06 * Math.sin(t * 2 + i));
+      const gr = g.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L); gr.addColorStop(.35, hsl(h, 80, 92, .6)); gr.addColorStop(1, hsl(h, 100, 80, 0));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(Math.cos(a - .14) * R * .8, Math.sin(a - .14) * R * .8); g.lineTo(Math.cos(a) * L, Math.sin(a) * L); g.lineTo(Math.cos(a + .14) * R * .8, Math.sin(a + .14) * R * .8); g.closePath(); g.fill();
     }
-    const bell = () => { g.ellipse(0, 0, R, R * .78, 0, PI, TAU); g.quadraticCurveTo(R * .5, R * .5, 0, R * .42); g.quadraticCurveTo(-R * .5, R * .5, -R, 0); };
-    fillBody(R, b.d.col, bell); surface(R, h, 5, bell); face('spark', R, h, b.state);
+    g.restore();
+    for (let i = 0; i < 2; i++) { g.strokeStyle = hsl(h, 70, 90, .35 - i * .12); g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R * (1.35 + i * .3 + .06 * Math.sin(t * 1.5 + i)), 0, TAU); g.stroke(); }
+    fillBody(R, b.d.col, circle(R)); surface(R, h, 4); face('visor', R, h, b.state);
   },
-  /** 복어: 짧은 가시가 숨 쉬듯 솟았다 들어간다. 공격을 준비하면 한껏 부푼다 */
-  puffer(b, R, h) {
-    const k = .12 + .1 * Math.sin(G.T * 2.2) + (b.cast > 0 ? .2 : 0);
-    g.fillStyle = hsl(h, 70, 82);
-    for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, c = Math.cos(a), s = Math.sin(a); g.beginPath(); g.moveTo(c * R * .9 - s * R * .12, s * R * .9 + c * R * .12); g.lineTo(c * R * (1.1 + k), s * R * (1.1 + k)); g.lineTo(c * R * .9 + s * R * .12, s * R * .9 - c * R * .12); g.closePath(); g.fill(); }
-    fillBody(R, b.d.col, circle(R)); surface(R, h, 6); face('angry', R, h, b.state);
+  /** 스피카: 서로를 끌어당겨 달걀처럼 늘어난 푸른 쌍성. 작은 짝별이 바짝 붙어 돈다 */
+  spica(b, R, h) {
+    const t = G.T, a = t * 1.4, ex = Math.cos(a), ey = Math.sin(a), egg = () => g.ellipse(0, 0, R, R * .82, a, 0, TAU);
+    const cx = ex * R * 1.55, cy = ey * R * 1.55;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = hsl(h, 100, 80, .35); g.lineWidth = R * .14; g.beginPath(); g.moveTo(ex * R * .9, ey * R * .9); g.lineTo(cx, cy); g.stroke(); g.restore();
+    g.strokeStyle = hsl(h, 80, 85, .25); g.lineWidth = 1.5; g.setLineDash([4, 6]); g.beginPath(); g.arc(0, 0, R * 1.55, 0, TAU); g.stroke(); g.setLineDash([]);
+    fillBody(R, b.d.col, egg); surface(R, h, 9, egg); face('slit', R, h, b.state);
+    g.save(); g.translate(cx, cy); fillBody(R * .3, b.d.col, () => g.ellipse(0, 0, R * .3, R * .26, a, 0, TAU)); g.restore();
   },
-  /** 박쥐: 양옆 막 날개가 퍼덕인다 */
-  bat(b, R, h) {
-    const f = .75 + .25 * Math.sin(G.T * 4);
-    for (const sg of [-1, 1]) {
-      g.fillStyle = hsl(h, 55, 30); g.strokeStyle = hsl(h, 90, 66); g.lineWidth = 2;
-      g.beginPath(); g.moveTo(sg * R * .6, -R * .4); g.lineTo(sg * R * 2.1, -R * 1.0 * f); g.quadraticCurveTo(sg * R * 1.8, -R * .1, sg * R * 2.0, R * .35 * f); g.quadraticCurveTo(sg * R * 1.4, R * .05, sg * R * 1.2, R * .45); g.quadraticCurveTo(sg * R * .95, R * .1, sg * R * .6, R * .4); g.closePath(); g.fill(); g.stroke();
+  /** 게 펄서: 작고 단단한 중성자별. 등대처럼 도는 두 줄기 빛과 둘러싼 자기장 고리 */
+  pulsar(b, R, h) {
+    const t = G.T, a = t * 2.6;
+    for (let i = 0; i < 3; i++) for (const sg of [-1, 1]) { g.strokeStyle = hsl(h, 90, 75, .35 - i * .08); g.lineWidth = 2; g.beginPath(); g.ellipse(sg * R * (.9 + i * .35), 0, R * (.9 + i * .35), R * (.5 + i * .25), 0, 0, TAU); g.stroke(); }
+    g.save(); g.globalCompositeOperation = 'lighter'; g.rotate(a);
+    for (const sg of [-1, 1]) { const gr = g.createLinearGradient(0, 0, 0, sg * R * 4); gr.addColorStop(0, hsl(h, 100, 92, .9)); gr.addColorStop(1, hsl(h, 100, 70, 0)); g.fillStyle = gr; g.beginPath(); g.moveTo(-R * .12, 0); g.lineTo(-R * .7, sg * R * 4); g.lineTo(R * .7, sg * R * 4); g.lineTo(R * .12, 0); g.closePath(); g.fill(); }
+    g.restore();
+    const r = R * .7, flick = .85 + .15 * Math.abs(Math.cos(a));
+    fillBody(r * flick, b.d.col, circle(r)); surface(r, h, 16); face('spark', r, h, b.state);
+  },
+  /** 볼프-레이에: 바깥 껍질을 불어 날리는 별. 몸 둘레로 흩어지는 가스 덩어리 성운 */
+  wolf(b, R, h) {
+    const t = G.T;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 28; i++) {
+      const u = (t * .12 + i * .37) % 1, a = i * 2.39, r = R * (1.1 + u * 1.6), s = R * (.18 + .2 * u);
+      const gr = g.createRadialGradient(Math.cos(a) * r, Math.sin(a) * r, 0, Math.cos(a) * r, Math.sin(a) * r, s);
+      gr.addColorStop(0, hsl(h + (i % 3) * 25 - 20, 100, 72, .8 * (1 - u))); gr.addColorStop(1, hsl(h, 100, 60, 0));
+      g.fillStyle = gr; g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, s, 0, TAU); g.fill();
     }
-    fillBody(R, b.d.col, circle(R)); surface(R, h, 6); face('slit', R, h, b.state);
+    g.restore();
+    fillBody(R * .85, b.d.col, circle(R * .85)); surface(R * .85, h, 10); face('angry', R * .85, h, b.state);
   },
-  /** 더듬이 외눈: 머리 위 더듬이 두 개 끝에서 불빛이 깜박인다 */
-  antenna(b, R, h) {
-    for (const sg of [-1, 1]) {
-      const sw = Math.sin(G.T * 2 + sg) * R * .12, ex = sg * R * .75 + sw, ey = -R * 1.55;
-      g.strokeStyle = hsl(h, 60, 40); g.lineWidth = R * .07; g.lineCap = 'round'; g.beginPath(); g.moveTo(sg * R * .3, -R * .8); g.quadraticCurveTo(sg * R * .45, -R * 1.4, ex, ey); g.stroke();
-      g.fillStyle = hsl(h + 40, 100, 70, .6 + .4 * Math.sin(G.T * 5 + sg)); g.beginPath(); g.arc(ex, ey, R * .14, 0, TAU); g.fill();
+  /** 힌드의 진홍별: 그을음 구름에 반쯤 가려진 짙은 탄소별. 구름 틈으로 붉은 빛이 샌다 */
+  hind(b, R, h) {
+    const t = G.T;
+    fillBody(R, b.d.col, circle(R)); surface(R, h, 4);
+    g.save(); g.beginPath(); g.arc(0, 0, R * 1.25, 0, TAU); g.clip();
+    for (let i = 0; i < 7; i++) {
+      const a = i * .9 + t * (.15 + i * .02), r = R * (.5 + .4 * ((i * 3) % 4) / 4), x = Math.cos(a) * r, y = Math.sin(a) * r * .8, s = R * (.35 + .1 * (i % 3));
+      const gr = g.createRadialGradient(x, y, 0, x, y, s); gr.addColorStop(0, 'rgba(18,4,8,.75)'); gr.addColorStop(1, 'rgba(18,4,8,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill();
     }
-    fillBody(R, b.d.col, circle(R)); surface(R, h, 6); face('cyclops', R, h, b.state);
+    g.restore();
+    face('cyclops', R, h, b.state);
   },
 
   /** 시리우스: 뾰족한 4각 별 몸. 중심의 밝은 핵에 바이저, 십자 회절 광선, 곁을 도는 동반성 */
