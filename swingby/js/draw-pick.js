@@ -5,7 +5,7 @@ import { STAT_INFO } from './data.js';
 import { SHIPS, statsAfter } from './ships.js';
 import { drawShip, SHIP_SC } from './ship-art.js';
 import { drawRadar } from './radar.js';
-import { txt, chip, chipWidth, flightPanel, reducedMotion, telemetry } from './gfx.js';
+import { rr, txt, chip, chipWidth, reducedMotion, telemetry } from './gfx.js';
 import { statsFor } from './ops-fleet.js';
 import { OPS } from './ops-data.js';
 
@@ -56,10 +56,8 @@ function enterChoice(i) {
 }
 
 function choicePanel(r, color) {
-  flightPanel(r.x, r.y, r.w, r.h, 12);
-  g.fillStyle = '#141e29'; g.fill();
-  g.strokeStyle = '#435767'; g.lineWidth = 1; g.stroke();
-  g.fillStyle = color; g.fillRect(r.x, r.y, 3, r.h);
+  rr(r.x, r.y, r.w, r.h, 14); g.fillStyle = 'rgba(22,24,48,.96)'; g.fill();
+  g.strokeStyle = color; g.lineWidth = 2; g.stroke();
 }
 const shipHsl = d => 'hsl(' + d.L.h + ',90%,68%)';
 
@@ -105,7 +103,7 @@ function drawCards() {
     g.save();
     enterChoice(i);
     choicePanel(r, info.c);
-    g.strokeStyle = info.c; g.lineWidth = 1; g.strokeRect(r.x + 21, r.y + 29, 25, 25);
+    rr(r.x + 21, r.y + 29, 25, 25, 12.5); g.strokeStyle = info.c; g.lineWidth = 1.5; g.stroke();
     telemetry(String(i + 1), r.x + 33.5, r.y + 47, 15, info.c);
     txt(c.n, r.x + 64, r.y + 34, 18, '#fff', 'left', 800);
     txt(c.d, r.x + 64, r.y + 56, 12, 'rgba(255,255,255,.7)', 'left', 500);

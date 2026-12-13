@@ -60,10 +60,10 @@ function drawBossHud() {
   const elapsed = G.T - hpReadout.at;
   const shown = reducedMotion() ? now : Math.max(now, hpReadout.shown - elapsed * .66);
   hpReadout.shown = shown; hpReadout.at = G.T;
-  drawGauge(bx, by, bw, 8, now, b.hitT > 0 ? '#fff' : 'hsl(' + b.d.hue + ',70%,65%)', shown);
+  drawGauge(bx, by, bw, 10, now, b.hitT > 0 ? '#fff' : 'hsl(' + b.d.hue + ',70%,65%)', shown);
   g.fillStyle = '#111821';
-  for (const q of (b.d.kind === 'quasar' ? [.66, .33] : [.5])) g.fillRect(bx + bw * q - 1, by, 2, 8);
-  telemetry(Math.max(0, Math.ceil(b.hp)) + ' / ' + b.max, VW / 2, by + 20, 10, '#c6d0da');
+  for (const q of (b.d.kind === 'quasar' ? [.66, .33] : [.5])) g.fillRect(bx + bw * q - 1, by, 2, 10);
+  telemetry(Math.max(0, Math.ceil(b.hp)) + ' / ' + b.max, VW / 2, by + 22, 10, '#c6d0da');
   if (b.state !== 'fight') return;
   const cy = by + 30;
   let x = VW / 2 - (b.q.length * 70) / 2 + 35;
@@ -76,20 +76,23 @@ function drawBossHud() {
   // 산소 게이지: 보스전에서는 회복되지 않는다
   const ow = 244, ox = VW / 2 - ow / 2, oy = VH - 38, of = clamp(G.bo2 / G.bo2max, 0, 1), low = G.bo2 < 6;
   const oxygen = low ? '#ff8a75' : '#90d9e7';
-  drawGauge(ox, oy, ow, 7, of, oxygen);
+  drawGauge(ox, oy, ow, 10, of, oxygen);
   const warningX = ox + ow * clamp(6 / G.bo2max, 0, 1);
-  g.fillStyle = '#d0e0e6'; g.fillRect(warningX - 1, oy - 2, 1, 11);
+  g.fillStyle = '#d0e0e6'; g.fillRect(warningX - 1, oy - 2, 1, 14);
   txt(low ? '산소 부족' : '산소', ox, oy - 8, 12, oxygen, 'left', 800);
   telemetry(Math.max(0, G.bo2).toFixed(1) + ' s', ox + ow, oy - 8, 14, oxygen, 'right');
 }
 
 const hpReadout = { boss: null, shown: 0, at: 0 };
 
+/** 둥근 알약 모양 게이지. 채움은 알약 안으로 잘라 그려서 조금만 남아도 끝이 둥글다. trail 은 방금 깎인 만큼 잠시 남는 자국 */
 function drawGauge(x, y, w, h, fraction, color, trail = fraction) {
-  g.fillStyle = '#101923'; g.fillRect(x, y, w, h);
-  g.strokeStyle = '#6a7f8a'; g.lineWidth = 1; g.strokeRect(x - .5, y - .5, w + 1, h + 1);
-  if (trail > fraction) { g.fillStyle = '#b57e64'; g.fillRect(x, y, w * trail, h); }
-  g.fillStyle = color; g.fillRect(x, y, w * fraction, h);
+  const r = h / 2;
+  g.save(); rr(x, y, w, h, r); g.fillStyle = 'rgba(255,255,255,.14)'; g.fill(); g.clip();
+  if (trail > fraction) { g.fillStyle = '#b57e64'; rr(x - h, y, w * trail + h, h, r); g.fill(); }
+  if (fraction > 0) { g.fillStyle = color; rr(x - h, y, w * fraction + h, h, r); g.fill(); }
+  g.restore();
+  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.2; rr(x, y, w, h, r); g.stroke();
 }
 
 /** 산소가 얼마 안 남았을 때 화면 가장자리가 붉게 */
