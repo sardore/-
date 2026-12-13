@@ -88,6 +88,47 @@ const FACE = {
 };
 const face = (name, R, h, state) => { if (state !== 'intro') FACE[name](R, h); };
 
+/** 몸 둘레에서 꿈틀대는 촉수 n 개. dir 쪽으로 몰리고, sucker 면 빨판을 단다 */
+function tentacles(R, h, n, dir, len, spread, sucker) {
+  const T = G.T;
+  for (let i = 0; i < n; i++) {
+    const f = n > 1 ? i / (n - 1) - .5 : 0, a = dir + f * spread * 2, L = R * len * (.75 + .25 * Math.sin(i * 2.3)), ca = Math.cos(a), sa = Math.sin(a);
+    const wv = k => Math.sin(T * 2.2 + i * 1.3 + k * 2.6) * R * .28 * k;
+    const p = k => [ca * (R * .8 + L * k) - sa * wv(k), sa * (R * .8 + L * k) + ca * wv(k)];
+    const [x1, y1] = p(.5), [x2, y2] = p(1);
+    g.lineCap = 'round';
+    for (const [w, c] of [[R * .2, hsl(h, 55, 18)], [R * .11, hsl(h + 15, 70, 38)]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(ca * R * .7, sa * R * .7); g.quadraticCurveTo(x1 * 1.05, y1 * 1.05, x2, y2); g.stroke(); }
+    if (sucker) for (let k = .35; k < 1; k += .2) { const [x, y] = p(k); g.fillStyle = hsl(h + 30, 80, 72, .8); g.beginPath(); g.arc(x, y, R * .035, 0, TAU); g.fill(); }
+  }
+}
+/** 표면을 기어가는 핏줄: 몸 안쪽에서만 보인다 */
+function veins(R, h, n) {
+  g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip();
+  g.strokeStyle = hsl(h, 80, 30, .55 + .2 * Math.sin(G.T * 3)); g.lineWidth = R * .035; g.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + .5; g.beginPath(); g.moveTo(Math.cos(a) * R * 1.05, Math.sin(a) * R * 1.05);
+    g.bezierCurveTo(Math.cos(a + .5) * R * .7, Math.sin(a + .5) * R * .7, Math.cos(a - .4) * R * .5, Math.sin(a - .4) * R * .5, Math.cos(a + .2) * R * .25, Math.sin(a + .2) * R * .25); g.stroke();
+  }
+  g.restore();
+}
+/** 벌어지는 입. tall 이면 세로로 찢어진다. 공격을 준비하면 더 크게 벌린다 */
+function maw(b, R, h, w, y, teeth, tall) {
+  if (b.state === 'intro') return;
+  const open = Math.min(1, .45 + .25 * Math.sin(G.T * 2.4) + (b.cast > 0 ? .4 : 0)), rx = tall ? R * (.12 + .26 * open) : w, ry = tall ? R * .66 : R * (.08 + .22 * open);
+  g.fillStyle = '#1a030a'; g.beginPath(); g.ellipse(0, y, rx, ry, 0, 0, TAU); g.fill();
+  g.strokeStyle = hsl(h + 330, 70, 45); g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#f4f0dc';
+  for (let i = 0; i < teeth; i++) {
+    const u = (i + .5) / teeth * 2 - 1;
+    for (const sg of [-1, 1]) {
+      g.beginPath();
+      if (tall) { const yy = y + u * ry * .85, ex = Math.sqrt(1 - u * u) * rx; g.moveTo(sg * ex, yy - R * .04); g.lineTo(sg * (ex - R * .1), yy); g.lineTo(sg * ex, yy + R * .04); }
+      else { const xx = u * rx * .85, ey = Math.sqrt(1 - u * u) * ry; g.moveTo(xx - R * .035, y + sg * ey); g.lineTo(xx, y + sg * (ey - R * .1)); g.lineTo(xx + R * .035, y + sg * ey); }
+      g.closePath(); g.fill();
+    }
+  }
+}
+
 /* ---------- 보스별 몸 ---------- */
 const ART = {
   /** 태양(튜토리얼 보스): 눈부신 원반, 일렁이는 코로나와 홍염, 천천히 흐르는 흑점. 표정은 없다 */
@@ -125,6 +166,37 @@ const ART = {
       g.strokeStyle = hsl(h, 100, 70, .55); g.lineWidth = 4; g.beginPath(); g.moveTo(Math.cos(a) * R * .96, Math.sin(a) * R * .96); g.lineTo(Math.cos(a) * L, Math.sin(a) * L); g.stroke();
     }
     fillBody(R, b.d.col, circle(R)); surface(R, h, 6); face('angry', R, h, b.state);
+  },
+
+  /* ---------- 외계 기생체: 기존 항성 몸에 세력의 생명체가 들러붙은 중간 보스. 몸은 d.host 항성 그림을 그대로 쓴다 ---------- */
+  /** 거머리별: 붉은 왜성에 매달린 빨판 촉수, 몸을 뒤덮은 핏줄, 아래로 벌어지는 입 */
+  leech(b, R, h) {
+    tentacles(R, h, 7, .5 * PI, 1.2, 1.1, true);
+    ART[b.d.host](b, R, h); veins(R, h + 330, 7);
+    maw(b, R, h, R * .42, R * .5, 9);
+  },
+  /** 해파리별: 고리 별을 갓처럼 쓰고 긴 촉수를 늘어뜨린다. 갓 둘레에 빛나는 점 */
+  medusa(b, R, h) {
+    tentacles(R, h, 11, .5 * PI, 1.9, .9, false);
+    ART[b.d.host](b, R, h);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + G.T * .5; g.fillStyle = hsl(h + 60, 100, 75, .5 + .5 * Math.sin(G.T * 4 + i)); g.beginPath(); g.arc(Math.cos(a) * R * 1.02, Math.sin(a) * R * .8, R * .05, 0, TAU); g.fill(); }
+  },
+  /** 알주머니별: 맥동 별 표면에 알이 들끓고, 알마다 깜박이는 눈 */
+  brood(b, R, h) {
+    ART[b.d.host](b, R, h); veins(R, h + 90, 6);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4 + .3, r = R * (.55 + .35 * ((i * 7) % 5) / 5), x = Math.cos(a) * r, y = Math.sin(a) * r, er = R * (.1 + .04 * (i % 3)), bl = Math.max(.08, Math.abs(Math.sin(G.T * 1.3 + i * 1.9)));
+      g.fillStyle = hsl(h + 80, 45, 70, .92); g.beginPath(); g.arc(x, y, er, 0, TAU); g.fill(); g.strokeStyle = hsl(h + 80, 50, 25); g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = '#12060a'; g.beginPath(); g.ellipse(x, y, er * .55, er * .55 * bl, 0, 0, TAU); g.fill();
+    }
+  },
+  /** 아가리별: 소용돌이 별의 한가운데가 세로로 찢어져 이빨이 드러나고 갈고리 팔이 휘감는다 */
+  horror(b, R, h) {
+    ART[b.d.host](b, R, h); veins(R, h + 340, 5);
+    g.save(); g.rotate(G.T * .5);   // 별을 움켜쥔 갈고리 팔
+    for (let i = 0; i < 4; i++) { g.rotate(TAU / 4); g.fillStyle = hsl(h + 340, 40, 26); g.strokeStyle = hsl(h + 10, 90, 62); g.lineWidth = 1.6; g.beginPath(); g.moveTo(R * .55, -R * .3); g.quadraticCurveTo(R * 1.55, -R * .45, R * 1.3, R * .5); g.lineTo(R * 1.05, R * .3); g.quadraticCurveTo(R * 1.15, -R * .05, R * .7, R * .05); g.closePath(); g.fill(); g.stroke(); }
+    g.restore();
+    maw(b, R, h, R * .2, 0, 7, true);
   },
 
   /** 시리우스: 뾰족한 4각 별 몸. 중심의 밝은 핵에 바이저, 십자 회절 광선, 곁을 도는 동반성 */
