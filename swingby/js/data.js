@@ -49,42 +49,44 @@ export const BOSSES = [
 /** 보스 고유 단계(난이도 눈금): 인덱스가 보스 강도·아레나·산소 보정의 기준이고, 성도 노드의 stage 가 이 눈금을 쓴다.
  * 이 표의 길이를 넘는 보스부터 무한 모드(endless.js)다 */
 export const STAGES = [[0], [1, 2], [7, 8], [11], [3, 4], [9], [5, 10], [5, 10], [6]];
-/** 성도(지도): 행성 하나가 스테이지 하나. 한 판 = 한 스테이지이고 보스를 차례로 잡는다. 기체는 판마다 1단부터 진화한다.
- *  kind   stage(기본) · tuto(태양: 튜토리얼) · hole(블랙홀: 마지막) · fog(미지의 안개: 무한 모드)
+/** 성도(지도): 행성 하나가 스테이지 하나이고, 스테이지마다 보스 하나다. 한 판 = 한 스테이지.
+ * 기체(진화 경로·강화 카드)는 챕터마다 따로 저장되어 그 챕터의 다음 스테이지로 이어지고, 새 챕터는 1단부터 다시 키운다(progress.js).
+ *  kind   stage(기본) · tuto(태양: 튜토리얼) · hole(블랙홀: 마지막) · fog(미지의 안개: 무한 모드, 1단으로 시작해 보스가 끝없이 이어진다)
+ *  ch     챕터 번호: 기체 진행을 같이 쓰는 묶음
  *  r, x   지도 위치: r 아래에서부터의 줄, x 가로(0~1)
  *  links  다음 노드. 다음 노드는 앞 노드 하나만 깨도 닿는다. lock 이 있는 노드는 닿은 뒤 열쇠 1개로 연다
- *  stage  첫 보스의 난이도 단계(STAGES 눈금). 보스를 잡을 때마다 1씩 오른다
- *  bosses 보스 칸별 후보(BOSSES 인덱스). 같은 판에서 이미 싸운 보스는 빼고 고른다
- *  legs   칸마다 보스 앞 항로의 바이옴. 문자열이면 그 바이옴으로 곧장, 배열이면 그 둘을 갈림길에서 고른다
+ *  stage  보스의 난이도 단계(STAGES 눈금)
+ *  boss   보스 후보(BOSSES 인덱스). 둘 이상이면 갈림길에서 정해진다
+ *  leg    보스 앞 항로의 바이옴. 문자열이면 그 바이옴으로 곧장, 배열이면 그 둘을 갈림길에서 고른다
  *  reward 처음 깼을 때의 보상: shards 별 조각 · key 열쇠 · unlock 새 기능(UNLOCKS) */
 export const MAP = [
   { id: 'sun', kind: 'tuto', n: '태양', r: 0, x: .5, links: ['1-1'], reward: { shards: 20 } },
-  { id: '1-1', n: '첫 궤도', r: 1, x: .42, root: true, stage: 0, bosses: [[0]], legs: ['normal'], links: ['1-2'], reward: { shards: 40 } },
-  { id: '1-2', n: '밝은 이웃', r: 2, x: .58, stage: 0, bosses: [[0], [1]], legs: ['normal', ['nebula', 'redzone']], links: ['1-3A', '1-3B'], reward: { key: 1, shards: 150 } },
-  { id: '1-3A', n: '베가의 원반', r: 3, x: .27, lock: true, stage: 1, bosses: [[1], [2]], legs: ['nebula', 'nebula'], links: ['1-4'], reward: { shards: 120 } },
-  { id: '1-3B', n: '목동자리', r: 3, x: .73, lock: true, stage: 1, bosses: [[1, 2], [7]], legs: ['redzone', 'redzone'], links: ['1-4'], reward: { shards: 120 } },
-  { id: '1-4', n: '북극성 항로', r: 4, x: .5, stage: 1, bosses: [[1, 2], [7], [8]], legs: ['normal', ['nebula', 'redzone'], ['belt', 'void']], links: ['2-1'], reward: { key: 1, unlock: 'tier4' } },
-  { id: '2-1', n: '독 행성 지대', r: 5, x: .5, stage: 3, bosses: [[11]], legs: ['monster'], links: ['2-2A', '2-2B', '2-2C'], reward: { key: 1, unlock: 'ops' } },
-  { id: '2-2A', n: '소행성대', r: 6, x: .2, lock: true, stage: 3, bosses: [[11], [3]], legs: ['belt', 'belt'], links: ['2-3'], reward: { shards: 200 } },
-  { id: '2-2B', n: '붉은 심장', r: 6, x: .5, lock: true, stage: 3, bosses: [[11], [4]], legs: ['redzone', 'redzone'], links: ['2-3'], reward: { shards: 200 } },
-  { id: '2-2C', n: '공허 항로', r: 6, x: .8, lock: true, stage: 3, bosses: [[11], [9]], legs: ['void', 'void'], links: ['2-3'], reward: { shards: 200 } },
-  { id: '2-3', n: '성운 심부', r: 7, x: .5, stage: 4, bosses: [[3, 4], [9], [11]], legs: ['nebula', ['belt', 'void'], 'monster'], links: ['5-1'], reward: { key: 2, shards: 300 } },
-  { id: '5-1', n: '잔해의 띠', r: 8, x: .4, stage: 6, bosses: [[5]], legs: ['void'], links: ['5-2'], reward: { shards: 400 } },
-  { id: '5-2', n: '에타 카리나의 껍질', r: 9, x: .6, stage: 6, bosses: [[5], [10]], legs: ['redzone', ['void', 'nebula']], links: ['hole'], reward: { shards: 300 } },
-  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 10.2, x: .5, stage: 7, bosses: [[5, 10], [6]], legs: ['void', 'void'], links: ['fog'], reward: { shards: 1000 } },
-  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 11.6, x: .5, stage: 9, legs: [], links: [] }
+  { id: '1-1', ch: 1, n: '첫 궤도', r: 1, x: .42, root: true, stage: 0, boss: [0], leg: 'normal', links: ['1-2'], reward: { shards: 40 } },
+  { id: '1-2', ch: 1, n: '밝은 이웃', r: 2, x: .58, stage: 1, boss: [1], leg: ['nebula', 'redzone'], links: ['1-3A', '1-3B'], reward: { key: 1, shards: 100 } },
+  { id: '1-3A', ch: 1, n: '베가의 원반', r: 3, x: .27, lock: true, stage: 1, boss: [2], leg: 'nebula', links: ['1-4'], reward: { shards: 120 } },
+  { id: '1-3B', ch: 1, n: '목동자리', r: 3, x: .73, lock: true, stage: 2, boss: [7], leg: 'redzone', links: ['1-4'], reward: { shards: 120 } },
+  { id: '1-4', ch: 1, n: '북극성 항로', r: 4, x: .5, stage: 2, boss: [8], leg: ['belt', 'void'], links: ['2-1'], reward: { key: 1, unlock: 'tier4' } },
+  { id: '2-1', ch: 2, n: '독 행성 지대', r: 5, x: .5, stage: 3, boss: [11], leg: 'monster', links: ['2-2A', '2-2B', '2-2C'], reward: { key: 1, unlock: 'ops' } },
+  { id: '2-2A', ch: 2, n: '소행성대', r: 6, x: .2, lock: true, stage: 4, boss: [3], leg: 'belt', links: ['2-3'], reward: { shards: 200 } },
+  { id: '2-2B', ch: 2, n: '붉은 심장', r: 6, x: .5, lock: true, stage: 4, boss: [4], leg: 'redzone', links: ['2-3'], reward: { shards: 200 } },
+  { id: '2-2C', ch: 2, n: '공허 항로', r: 6, x: .8, lock: true, stage: 5, boss: [9], leg: 'void', links: ['2-3'], reward: { shards: 200 } },
+  { id: '2-3', ch: 2, n: '성운 심부', r: 7, x: .5, stage: 5, boss: [11], leg: ['nebula', 'monster'], links: ['5-1'], reward: { key: 2, shards: 300 } },
+  { id: '5-1', ch: 5, n: '잔해의 띠', r: 8, x: .4, stage: 6, boss: [5], leg: 'void', links: ['5-2'], reward: { shards: 400 } },
+  { id: '5-2', ch: 5, n: '에타 카리나의 껍질', r: 9, x: .6, stage: 7, boss: [10], leg: ['redzone', 'nebula'], links: ['hole'], reward: { shards: 300 } },
+  { id: 'hole', ch: 5, kind: 'hole', n: '블랙홀 TON 618', r: 10.2, x: .5, stage: 8, boss: [6], leg: 'void', links: ['fog'], reward: { shards: 1000 } },
+  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 11.6, x: .5, stage: 9, links: [] }
 ];
 export const nodeById = id => MAP.find(n => n.id === id);
 /** 스테이지를 깨면 열리는 새 기능 */
-export const UNLOCKS = { tier4: { n: '4단 진화', sub: '보스를 둘 잡으면 4단 기체로' }, ops: { n: '블랙쉽 모드', sub: '타이틀 왼쪽 버튼' } };
-/** 보스가 고유 단계에 나오는 노드와 그 칸 (디버그로 보스를 바로 부를 때) */
+export const UNLOCKS = { tier4: { n: '4단 진화', sub: '챕터에서 보스를 둘 잡으면 4단 기체로' }, ops: { n: '블랙쉽 모드', sub: '타이틀 왼쪽 버튼' } };
+/** 그 보스가 나오는 노드의 MAP 인덱스 (디버그로 보스를 바로 부를 때). 고유 단계로 나오는 노드를 먼저 고른다 */
 export function nodeOfBoss(bi) {
-  for (let i = 0; i < MAP.length; i++) { const n = MAP[i]; if (!n.bosses) continue; const s = n.bosses.findIndex((c, j) => c.includes(bi) && STAGES[n.stage + j] && STAGES[n.stage + j].includes(bi)); if (s >= 0) return { i, slot: s }; }
-  return { i: 1, slot: 0 };
+  const i = MAP.findIndex(n => n.boss && n.boss.includes(bi) && STAGES[n.stage] && STAGES[n.stage].includes(bi));
+  return i >= 0 ? i : Math.max(1, MAP.findIndex(n => n.boss && n.boss.includes(bi)));
 }
-/** 독 행성 지대: 이 바이옴 항로는 갈림길 없이 len 개의 행성을 지나 보스를 만난다 */
+/** 독 행성 지대: 이 바이옴 항로는 len 개의 행성을 지나야 보스를 만난다 */
 export const MONSTER_ZONE = { len: 12 };
-/** 기체 진화에 필요한 이번 판의 보스 격파 수 (현재 단계 → 격파 수). 1단→2단은 첫 보스 전(행성 8개), 2단→3단은 첫 보스, 3단→4단은 두 번째 보스(4단 진화를 연 뒤) */
+/** 기체 진화에 필요한 이번 챕터의 보스 격파 수 (현재 단계 → 격파 수). 1단→2단은 챕터 첫 스테이지의 행성 8개째, 2단→3단은 챕터 첫 보스, 3단→4단은 두 번째 보스(4단 진화를 연 뒤). 진화하지 않는 격파는 강화 카드 */
 export const EVOLVE_AT = { 2: 1, 3: 2 };
 
 /* 공격 패턴: n 짧은 이름, c 색, cast 시전 문구, pow 피해 배율(보스 atk 에 곱한다), keep 발동 뒤 유지되는 턴 수(예고 지연 없이 바로 작동하는 지속형만) */

@@ -7,7 +7,7 @@ import { fs } from './stats.js';
 import { mkPlanet } from './planets.js';
 import { addStars } from './scatter.js';
 import { endlessNext } from './endless.js';
-import { freshBoss, slotBosses, nextLeg } from './progress.js';
+import { curNode } from './progress.js';
 import { flashScreen, punch } from './fx.js';
 import { thump } from './audio.js';
 
@@ -15,11 +15,11 @@ export function scheduleFork() {
   G.fork = { state: 'queued', at: G.genI + 3, active: false, hub: null, branches: null };
 }
 
-/** 이번 갈림길의 좌/우 선택지. 바이옴은 노드가 정한 둘(성도 MAP 의 legs), 무한 모드는 아무 바이옴 둘. 보스는 그 칸의 후보 */
+/** 이번 갈림길의 좌/우 선택지. 바이옴은 노드가 정한 둘(성도 MAP 의 leg), 무한 모드는 아무 바이옴 둘. 보스는 노드의 후보 */
 function routeOptions() {
-  const endless = endlessNext(), leg = endless ? null : nextLeg();
+  const endless = endlessNext(), leg = endless ? null : curNode().leg;
   const pool = Array.isArray(leg) ? leg : Object.keys(BIOMES).filter(k => k !== 'normal' && !BIOMES[k].ops);
-  const biomes = shuffle(pool.slice()), left = endless ? [-1] : freshBoss(slotBosses()), bosses = left.length > 1 ? shuffle(left.slice()) : [left[0], left[0]];   // -1: 무한 모드의 보스는 가기 전까지 모른다
+  const biomes = shuffle(pool.slice()), left = endless ? [-1] : curNode().boss, bosses = left.length > 1 ? shuffle(left.slice()) : [left[0], left[0]];   // -1: 무한 모드의 보스는 가기 전까지 모른다
   return [0, 1].map(i => ({ biome: biomes[i], bi: bosses[i] }));
 }
 

@@ -20,6 +20,6 @@ export function applyDebugRun() {
   G.tier = 4; G.shipId = 'dbg';
   G.stats = statsAfter(baseStats(), SHIPS.dbg);
   if (zone && BIOMES[zone] && !q.has('boss')) { G.biome = zone; G.stats.ram = 100; return; }   // 지형 구경: 보스 조건은 건드리지 않는다
-  const at = nodeOfBoss(target); G.node = at.i; G.kills = MAP[at.i].stage + at.slot; G.nextBi = target;   // 그 보스가 고유 단계로 나오는 노드의 칸
+  G.node = nodeOfBoss(target); G.kills = MAP[G.node].stage; G.nextBi = target;   // 그 보스가 고유 단계로 나오는 노드
   G.hops = 1; G.nextBoss = 0; G.nextOffer = Infinity;
 }

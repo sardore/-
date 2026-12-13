@@ -1,6 +1,7 @@
 /* 화면 위 UI: HUD, 보스 체력·산소, 배너·시전 문구·토스트, 타이틀/사망/클리어 화면, 음소거 버튼 */
 import { G, V, g } from './state.js';
-import { W0, TAU, FONT, clamp, easeOut } from './util.js';
+import { W0, TAU, PI, FONT, clamp, easeOut } from './util.js';
+import { drawShip } from './ship-art.js';
 import { STAGES, ATK, BIOMES, BOSSES, EVOLVE_AT, UNLOCKS, nodeById } from './data.js';
 import { SHIPS } from './ships.js';
 import { isMuted } from './audio.js';
@@ -10,7 +11,7 @@ import { drawTitle2 } from './draw-title2.js';
 import { OPSREC, fmtTime, MODE } from './ops.js';
 import { drawOpsHud, drawOpsEnd } from './ops-draw.js';
 import { OPS_BOSSES } from './ops-data.js';
-import { curNode, runKills, MS } from './progress.js';
+import { curNode, MS } from './progress.js';
 import { drawKey, drawUnlockIcon } from './map-ui.js';
 
 export const MUTE_HIT = 58;      // 오른쪽 아래 음소거 버튼의 터치 영역(월드 단위)
@@ -42,7 +43,7 @@ export function drawHud() {
     const bl = G.nextBoss - G.hops;
     txt(bl > 0 ? '보스까지 ' + bl : '', OX + 14, 66, 12, 'rgba(255,150,130,.75)', 'left', 600);
     if (G.biome !== 'normal') { const bm = BIOMES[G.biome]; g.fillStyle = bm.c; g.beginPath(); g.arc(OX + 18, 82, 4, 0, TAU); g.fill(); txt(bm.n, OX + 28, 86, 12, bm.c, 'left', 700); }
-  } else txt(G.tuto ? '튜토리얼' : G.ops ? '보스 ' + (b.stage + 1) + ' / ' + OPS_BOSSES.length : b.d.endless ? 'ENDLESS ' + b.d.endless : curNode().id + '  ·  보스 ' + (runKills() + 1) + ' / ' + curNode().bosses.length, OX + 14, 48, 12, 'rgba(255,255,255,.6)', 'left', 600);
+  } else txt(G.tuto ? '튜토리얼' : G.ops ? '보스 ' + (b.stage + 1) + ' / ' + OPS_BOSSES.length : b.d.endless ? 'ENDLESS ' + b.d.endless : 'STAGE ' + curNode().id, OX + 14, 48, 12, 'rgba(255,255,255,.6)', 'left', 600);
   if (G.ops) drawOpsHud();
   else if (!G.tuto) {
     txt('최고 ' + G.best, OX + W0 - 14, 30, 14, 'rgba(255,255,255,.75)', 'right', 600);
@@ -191,33 +192,35 @@ export function drawScreens() {
 
 /** 보상창: 스테이지를 깨면 한 줄씩 차례로 튀어나온다 — 점수 · 별 조각(이번 판 + 첫 클리어) · 열쇠 · 새 기능 · 새로 닿은 스테이지 */
 const ROW_GAP = .32;
-export const rewardRows = () => { const r = G.reward; return 1 + (r.bonus ? 1 : 0) + (r.key ? 1 : 0) + (r.unlock ? 1 : 0) + (r.opened.length ? 1 : 0); };
+export const rewardRows = () => { const r = G.reward; return 2 + (r.bonus ? 1 : 0) + (r.key ? 1 : 0) + (r.unlock ? 1 : 0) + (r.opened.length ? 1 : 0); };
 /** 모든 줄이 다 나왔는가 (그 뒤에 누르면 성도로) */
 export const rewardShown = () => G.clearT > .5 + rewardRows() * ROW_GAP;
 function drawReward() {
   const { VW, VH } = V, T = G.T, t = G.clearT, n = curNode(), r = G.reward, a = clamp(t * 1.5, 0, 1), GOLD = '#ffe27a';
   g.fillStyle = 'rgba(5,6,15,' + (.84 * a) + ')'; g.fillRect(0, 0, VW, VH); g.globalAlpha = a;
-  const y0 = VH * .2;
-  telemetry((n.kind === 'hole' ? 'FINAL' : 'STAGE ' + n.id) + '  CLEAR', VW / 2, y0, 14, '#9fe8ff');
-  txt(n.n, VW / 2, y0 + 36, n.n.length > 8 ? 30 : 38, '#fff', 'center', 900);
-  telemetry(String(G.score), VW / 2, y0 + 104, 56, '#f1f1e9', 'center', 340);
-  txt(G.newBest ? '★ 신기록 ★' : '최고 ' + (MS.best[n.id] || G.best), VW / 2, y0 + 130, 15, G.newBest ? GOLD : 'rgba(255,255,255,.6)', 'center', 700);
   const rows = [];
   rows.push(['shard', '별 조각', '+' + G.shardGain, GOLD, G.shardGain]);
   if (r.bonus) rows.push(['shard', '첫 클리어 보너스', '+' + r.bonus, GOLD, r.bonus]);
   if (r.key) rows.push(['key', '열쇠', '+' + r.key, GOLD]);
   if (r.unlock) rows.push(['unlock', '새 기능 · ' + UNLOCKS[r.unlock].n, UNLOCKS[r.unlock].sub, '#d8c8ff']);
+  const sh = SHIPS[G.shipId]; if (curNode().ch && sh) rows.push(['ship', '기체 Lv' + sh.t + ' · ' + sh.n, '챕터의 다음 스테이지로 이어진다', '#cfe0ff']);
   if (r.opened.length) rows.push(['path', '새 길', r.opened.map(id => { const m = nodeById(id); return m.kind === 'fog' ? m.n : m.kind === 'hole' ? m.n : m.id + ' ' + m.n; }).join(' · '), '#9fe8ff']);
-  const pw = Math.min(VW - 40, 360), px = VW / 2 - pw / 2, rh = 50;
+  const step = 56, y0 = Math.max(30, Math.min(VH * .2, VH - 96 - 166 - rows.length * step)), rh = Math.min(48, (VH - 96 - 166 - y0) / rows.length - 6);   // 낮은 화면(PC)에서는 위로 올리고 줄을 줄인다
+  telemetry((n.kind === 'hole' ? 'FINAL' : 'STAGE ' + n.id) + '  CLEAR', VW / 2, y0, 14, '#9fe8ff');
+  txt(n.n, VW / 2, y0 + 36, n.n.length > 8 ? 30 : 38, '#fff', 'center', 900);
+  telemetry(String(G.score), VW / 2, y0 + 104, 56, '#f1f1e9', 'center', 340);
+  txt(G.newBest ? '★ 신기록 ★' : '최고 ' + (MS.best[n.id] || G.best), VW / 2, y0 + 130, 15, G.newBest ? GOLD : 'rgba(255,255,255,.6)', 'center', 700);
+  const pw = Math.min(VW - 40, 360), px = VW / 2 - pw / 2;
   rows.forEach((row, i) => {
     const k = clamp((t - .5 - i * ROW_GAP) / .25, 0, 1); if (k <= 0) return;
-    const y = y0 + 166 + i * (rh + 8), pop = 1 + (1 - easeOut(k)) * .12;
+    const y = y0 + 166 + i * (rh + 6), pop = 1 + (1 - easeOut(k)) * .12;
     g.save(); g.globalAlpha = a * k; g.translate(VW / 2, y + rh / 2); g.scale(pop, pop); g.translate(-VW / 2, -(y + rh / 2));
     rr(px, y, pw, rh, rh / 2); g.fillStyle = row[0] === 'unlock' ? 'rgba(38,30,72,.95)' : 'rgba(18,21,40,.95)'; g.fill(); g.strokeStyle = row[3] + '66'; g.lineWidth = 1.2; g.stroke();
     const ix = px + 30, iy = y + rh / 2;
     if (row[0] === 'shard') shardIcon(ix, iy, 9); else if (row[0] === 'key') drawKey(ix, iy, 9, GOLD); else if (row[0] === 'unlock') drawUnlockIcon(r.unlock, ix, iy, T);
+    else if (row[0] === 'ship') { g.save(); g.translate(ix, iy); g.rotate(-PI / 2); drawShip(g, sh, .8, T, .7); g.restore(); }
     else { g.fillStyle = row[3]; g.beginPath(); g.arc(ix, iy, 6, 0, TAU); g.fill(); }
-    if (row[0] === 'unlock' || row[0] === 'path') { txt(row[1], px + 56, y + 21, 14, '#fff', 'left', 800); txt(row[2], px + 56, y + 38, 11, row[3], 'left', 600); }
+    if (row[0] === 'unlock' || row[0] === 'path' || row[0] === 'ship') { txt(row[1], px + 56, y + 21, 14, '#fff', 'left', 800); txt(row[2], px + 56, y + 38, 11, row[3], 'left', 600); }
     else {
       txt(row[1], px + 56, y + 31, 15, '#fff', 'left', 800);
       const v = row[4] != null ? Math.round(row[4] * clamp((t - .5 - i * ROW_GAP) / .6, 0, 1)) : null;   // 숫자가 올라가며 쌓인다

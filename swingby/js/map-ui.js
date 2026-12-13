@@ -4,7 +4,7 @@
 import { G, V, g } from './state.js';
 import { TAU, PI, clamp, easeOut } from './util.js';
 import { MAP, nodeById, BIOMES, BOSSES, UNLOCKS } from './data.js';
-import { MS, isDone, reached, nodeOpen, unlockNode, selectNode, startRun } from './progress.js';
+import { MS, isDone, reached, nodeOpen, unlockNode, selectNode, startRun, chapterShip } from './progress.js';
 import { startTutorial } from './tutorial.js';
 import { mkPlanet } from './planets.js';
 import { drawPlanet2 } from './draw-planet2.js';
@@ -130,7 +130,7 @@ function drawLink(a, b) {
 
 function planetOf(n) {
   if (!M.planets[n.id]) {
-    const bio = n.legs && typeof n.legs[0] === 'string' ? n.legs[0] : 'normal', t = LOOK[bio] || 'n', p = mkPlanet(9, 0, 0, bio, t);
+    const bio = typeof n.leg === 'string' ? n.leg : 'normal', t = LOOK[bio] || 'n', p = mkPlanet(9, 0, 0, bio, t);
     p.R = t === 'g' ? 21 : t === 'm' ? 27 : t === 'r' ? 19 : 24; p.cap = 0; p.seen = true;
     if (bio === 'monster') p.hue = 118;
     M.planets[n.id] = p;
@@ -214,16 +214,13 @@ function drawSheet(n) {
   txt(n.n, s.x + 20, s.y + 54, 21, '#fff', 'left', 900);
   if (done) { txt('클리어', s.x + s.w - 20, s.y + 28, 12, '#5ee08a', 'right', 800); if (MS.best[n.id]) telemetry('BEST ' + MS.best[n.id], s.x + s.w - 20, s.y + 52, 12, 'rgba(255,255,255,.6)', 'right'); }
   let y = s.y + 84;
-  if (n.bosses) { // 보스 칸마다: 항로 바이옴 색 점 + 보스 이름
-    let x = s.x + 20;
-    n.bosses.forEach((cands, i) => {
-      if (i) { txt('›', x + 2, y + 5, 16, 'rgba(255,255,255,.35)', 'left', 700); x += 14; }
-      const leg = n.legs[i], bios = Array.isArray(leg) ? leg : [leg];
-      bios.forEach((b, j) => { g.fillStyle = BIOMES[b].c; g.beginPath(); g.arc(x + 5 + j * 7, y, 4, 0, TAU); g.fill(); });
-      x += 8 + bios.length * 7;
-      const name = cands.map(bi => BOSSES[bi].n).join(' / ');
-      txt(name, x, y + 5, 12, '#e8ecff', 'left', 700); g.font = '700 12px sans-serif'; x += g.measureText(name).width + 8;
-    });
+  if (n.boss) { // 항로 바이옴 색 점 + 보스 이름, 오른쪽에 이 챕터의 기체(다음 판에 그대로 탄다)
+    const bios = Array.isArray(n.leg) ? n.leg : [n.leg];
+    bios.forEach((b, j) => { g.fillStyle = BIOMES[b].c; g.beginPath(); g.arc(s.x + 25 + j * 9, y, 4.5, 0, TAU); g.fill(); });
+    txt(n.boss.map(bi => BOSSES[bi].n).join(' / '), s.x + 28 + bios.length * 9, y + 5, 13, '#e8ecff', 'left', 800);
+    const sh = chapterShip(n.ch);
+    if (sh) { g.save(); g.translate(s.x + s.w - 104, y); g.rotate(-PI / 2); drawShip(g, sh, .6, G.T, .55); g.restore(); txt('Lv' + sh.t + ' ' + sh.n, s.x + s.w - 90, y + 5, 12, 'rgba(255,255,255,.75)', 'left', 700); }
+    else txt('Lv1 새 기체', s.x + s.w - 20, y + 5, 12, 'rgba(255,255,255,.5)', 'right', 700);
   } else if (n.kind === 'fog') txt('1단 기체로 출발해 끝없이 강해지는 보스와 싸운다', s.x + 20, y + 5, 12, 'rgba(255,255,255,.7)', 'left', 600);
   else if (n.kind === 'tuto') txt('조작을 배우고 태양과 싸운다', s.x + 20, y + 5, 12, 'rgba(255,255,255,.7)', 'left', 600);
   y += 32;

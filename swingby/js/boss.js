@@ -6,12 +6,12 @@ import { capOf, fs } from './stats.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, slowmo, addScore, toast } from './fx.js';
 import { scheduleFork } from './fork.js';
-import { afterBoss, nodeEnds, freshBoss, slotBosses, nextLeg, enterLeg } from './progress.js';
+import { afterBoss, nodeEnds } from './progress.js';
 import { heatRam, heatMul, flameColor } from './heat.js';
 import { isDashing, impactDamage, bounceShip, bounceSpeed, standoff } from './impact.js';
 import { SWAY_FROM, SWAY_Y, regrowAll, scrollArena, solidifyAll } from './boss-arena.js';
 import { queueAttack, beamAngle, updateHaz } from './boss-attacks.js';
-import { endlessNext, ENDLESS } from './endless.js';
+import { ENDLESS } from './endless.js';
 import { tutorialClear } from './tutorial.js';
 import { opsAfterBoss, opsProgress } from './ops.js';
 import { opsFinalForm } from './ops-core.js';
@@ -107,16 +107,10 @@ function finishBoss() {
     if (opsAfterBoss(b)) return;   // 마지막 보스: 클리어
     settleAfterBoss(s); opsProgress(); return;
   }
-  if (nodeEnds()) { settleAfterBoss(s); afterBoss(); return; }   // 노드의 마지막 보스: 다음 항로 없이 보상창
-  G.biome = 'normal';
-  if (endlessNext()) { // 무한 모드: 다음 보스는 무작위 카탈로그 보스(-1). 깊이가 차면 인력이 줄기 시작한다
-    G.nextBi = -1; G.nextBoss = G.hops + ENDLESS.gap; scheduleFork();
-    if (G.endHop == null && G.kills - STAGES.length >= ENDLESS.gravFrom) G.endHop = G.hops;
-  } else {
-    const leg = nextLeg(); G.nextBi = freshBoss(slotBosses())[0];
-    if (Array.isArray(leg)) { G.nextBoss = G.hops + 14; scheduleFork(); }   // 갈림길에서 고르면 nextBi 를 덮어쓴다
-    else enterLeg(leg);
-  }
+  if (nodeEnds()) { settleAfterBoss(s); afterBoss(); return; }   // 스테이지의 보스: 진화·카드를 고른 뒤 보상창
+  G.biome = 'normal';   // 무한 모드: 다음 보스는 무작위 카탈로그 보스(-1). 깊이가 차면 인력이 줄기 시작한다
+  G.nextBi = -1; G.nextBoss = G.hops + ENDLESS.gap; scheduleFork();
+  if (G.endHop == null && G.kills - STAGES.length >= ENDLESS.gravFrom) G.endHop = G.hops;
   settleAfterBoss(s);
   afterBoss();
 }

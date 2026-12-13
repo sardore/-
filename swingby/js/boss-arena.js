@@ -12,7 +12,7 @@ import { endlessNext, makeEndlessBoss } from './endless.js';
 import { makeSunBoss } from './sun.js';
 import { OPS_BOSSES, OPS } from './ops-data.js';
 import { opsPrepare } from './ops.js';
-import { curNode, runKills } from './progress.js';
+import { curNode } from './progress.js';
 
 const ARENA_RING = .78;               // 보스전에서 서 있던 행성의 포획 링 폭 비율 (아레나 행성은 처음부터 좁게 만든다)
 export const SWAY_FROM = 1, SWAY_Y = 26;   // 보스가 움직이기 시작하는 스테이지(0부터)와 위아래 흔들림 폭
@@ -56,7 +56,6 @@ export function startBoss() {
   P.seen = true; list.sort((a, b) => b.y - a.y); G.planets = list;
   if (G.biome === 'belt') list.forEach(q => { q.brittle = true; }); // 소행성대의 보스: 아레나 행성도 떠나면 부서진다
   const hp = Math.round(d.hp * (1 + .6 * loop));
-  if (bi >= 0) G.fought.push(bi);
   G.boss = {
     bi, stage, loop, d, hp, max: hp, R: d.R, hr: d.kind === 'quasar' ? d.R * 1.35 : d.R, x: G.w / 2, y: by, hx: G.w / 2, hy: by, mt: 0, mv: 1,
     idle: 0, cast: 0, st: 0, state: 'intro', flash: 0, sq: 0, q: [], turn: 0, phase: 0, hitT: 0, last: '', ph: rnd(0, TAU),
@@ -65,7 +64,7 @@ export function startBoss() {
   };
   G.bo2max = G.bo2 = endless ? bossO2(STAGES.length - 1, 0) : bossO2(stage, loop) + (tuto ? 8 : 0);   // 보스 순서에 따른 산소 보정은 기존 8보스(마지막 보스까지)에서 끝난다: 무한 모드는 보스를 깨도 더 늘지 않는다
   if (tuto) G.stats.shield = 1;   // 튜토리얼 앞부분에서는 몇 번을 떨어져도 되살려 줬지만 보스전에는 한 번만 G.bcombo = 0; s.hitF = false; s.charging = false; G.haz = [];
-  G.banner = { t: 0, dur: 3, a: tuto ? 'TUTORIAL' : ops ? 'TARGET ' + (stage + 1) + ' / ' + OPS_BOSSES.length : endless ? 'ENDLESS ' + d.endless : curNode().id.toUpperCase() + '  ·  BOSS ' + (runKills() + 1) + ' / ' + curNode().bosses.length, b: d.n, c: 'hsl(' + d.hue + ',100%,70%)', sub: d.line };
+  G.banner = { t: 0, dur: 3, a: tuto ? 'TUTORIAL' : ops ? 'TARGET ' + (stage + 1) + ' / ' + OPS_BOSSES.length : endless ? 'ENDLESS ' + d.endless : (curNode().kind === 'hole' ? 'FINAL' : 'STAGE ' + curNode().id), b: d.n, c: 'hsl(' + d.hue + ',100%,70%)', sub: d.line };
   if (ops) opsPrepare();
   G.shake = 8; flashScreen(.35, 'hsl(' + d.hue + ',100%,70%)'); thump(70, 28, 1.4, .4); noise(1.6, .25, 900, 60); vibe([40, 30, 80]);
 }

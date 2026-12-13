@@ -67,7 +67,7 @@ export function installDebug() {
       haz: G.haz.length
     }),
     /** 지정한 보스(BOSSES 인덱스)와 바로 싸운다 */
-    jump(bi) { if (G.st === 'title') G.st = 'play'; const at = nodeOfBoss(bi); G.node = at.i; G.kills = MAP[at.i].stage + at.slot; G.nextBi = bi; G.hops = Math.max(G.hops, 1); G.nextBoss = 0; },
+    jump(bi) { if (G.st === 'title') G.st = 'play'; G.node = nodeOfBoss(bi); G.kills = MAP[G.node].stage; G.nextBi = bi; G.hops = Math.max(G.hops, 1); G.nextBoss = 0; },
     sim(sec, o) { o = o || {}; const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { if (!o.nobot) botAct(); step(1 / 60); if (o.draw && i % o.draw === 0) draw(); } return this.get(); },
     draw: () => draw(),
     set(o) { if (o.hp != null && G.boss) G.boss.hp = o.hp; if (o.o2 != null) G.bo2 = o.o2; if (o.shield != null) G.stats.shield = o.shield; if (o.hops != null) G.hops = o.hops; if (o.stats) Object.assign(G.stats, o.stats); },
