@@ -19,13 +19,6 @@ export function telemetry(text, x, y, size, color, align = 'center', maxWidth) {
   return width;
 }
 
-/** 모서리를 한쪽만 깎은 계기판 외곽선 */
-export function flightPanel(x, y, w, h, cut = 8) {
-  g.beginPath();
-  g.moveTo(x, y); g.lineTo(x + w - cut, y); g.lineTo(x + w, y + cut);
-  g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.closePath();
-}
-
 /** 둥근 사각형 경로 */
 export function rr(x, y, w, h, r) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
