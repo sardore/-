@@ -3,11 +3,11 @@
 import { G, V, cv } from './state.js';
 import { audioUnlock, toggleMute, beep } from './audio.js';
 import { pressStart, pressEnd } from './player.js';
-import { choose, offer, startRun } from './progress.js';
+import { choose, offer, startRun, selectChapter, chapterOpen, CH } from './progress.js';
 import { startTutorial, tutoPress } from './tutorial.js';
 import { startOps, MODE, toggleMode } from './ops.js';
 import { pickLayout } from './draw-pick.js';
-import { MUTE_HIT } from './draw-ui.js';
+import { MUTE_HIT, chapterHit } from './draw-ui.js';
 import { openShop, closeShop, shopDown, shopMove, shopUp, shopWheel, moveTitlePointer, titleMenuHit, deadShopHit, deadModeHit } from './shop-ui.js';
 
 /** 눌렀을 때. screen 좌표(px,py)는 화면 픽셀, key 가 true 면 키보드 입력 */
@@ -18,7 +18,13 @@ export function pointerDown(px, py, key) {
   if (G.st === 'play') G.held = true;
   if (!key && x > V.VW - MUTE_HIT && y > V.VH - MUTE_HIT) { toggleMute(); return; }
   switch (G.st) {
-    case 'title': { const mk = key ? null : titleMenuHit(x, y); if (mk === 'shop') openShop(); else if (mk === 'tuto') startTutorial(); else if (mk === 'ops') toggleMode(); else if (MODE.ops) startOps(); else { G.st = 'play'; beep(520, .1); } break; }
+    case 'title': {
+      const mk = key ? null : titleMenuHit(x, y), ch = key || MODE.ops ? 0 : chapterHit(x, y);
+      if (mk === 'shop') openShop(); else if (mk === 'tuto') startTutorial(); else if (mk === 'ops') toggleMode();
+      else if (ch) { selectChapter(ch); startRun(); beep(440, .06); }   // 챕터를 바꾸면 그 챕터로 새 판을 준비한다
+      else if (MODE.ops) startOps(); else if (chapterOpen(CH.sel)) { G.st = 'play'; beep(520, .1); } else beep(160, .12, 'square', .05);
+      break;
+    }
     case 'shop': if (!key) shopDown(x, y); break;
     case 'play': pressStart(); break;
     case 'pick': {
@@ -27,7 +33,7 @@ export function pointerDown(px, py, key) {
       pickLayout().rects.forEach((r, i) => { if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) choose(i); });
       break;
     }
-    case 'clear': if (G.clearT > 1) { if (G.tuto || G.ops) startRun(); else { offer(); if (G.st === 'clear') G.st = 'play'; } } break;
+    case 'clear': if (G.clearT > 1) { if (G.tuto || G.ops || G.chClear) startRun(); else { offer(); if (G.st === 'clear') G.st = 'play'; } } break;
     case 'dead': if (G.deadT > .7) { if (G.tuto) startTutorial(); else if (!key && deadShopHit(x, y)) openShop(); else if (!key && deadModeHit(x, y)) { startRun(); toggleMode(); G.st = 'title'; } else if (G.ops) { if (!startOps()) startRun(); } else { startRun(); G.st = 'play'; } } break;
   }
 }

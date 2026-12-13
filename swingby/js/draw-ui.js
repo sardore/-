@@ -1,7 +1,7 @@
 /* 화면 위 UI: HUD, 보스 체력·산소, 배너·시전 문구·토스트, 타이틀/사망/클리어 화면, 음소거 버튼 */
 import { G, V, g } from './state.js';
 import { W0, TAU, FONT, clamp, easeOut } from './util.js';
-import { STAGES, ATK, BIOMES, BOSSES, EVOLVE_AT } from './data.js';
+import { STAGES, ATK, BIOMES, BOSSES, EVOLVE_AT, CHAPTERS } from './data.js';
 import { SHIPS } from './ships.js';
 import { isMuted } from './audio.js';
 import { rr, txt, GFX, reducedMotion, telemetry } from './gfx.js';
@@ -10,6 +10,7 @@ import { drawTitle2 } from './draw-title2.js';
 import { OPSREC, fmtTime, MODE } from './ops.js';
 import { drawOpsHud, drawOpsEnd } from './ops-draw.js';
 import { OPS_BOSSES } from './ops-data.js';
+import { CH, chapterOpen } from './progress.js';
 
 export const MUTE_HIT = 58;      // 오른쪽 아래 음소거 버튼의 터치 영역(월드 단위)
 
@@ -40,7 +41,7 @@ export function drawHud() {
     const bl = G.nextBoss - G.hops;
     txt(bl > 0 ? '보스까지 ' + bl : '', OX + 14, 66, 12, 'rgba(255,150,130,.75)', 'left', 600);
     if (G.biome !== 'normal') { const bm = BIOMES[G.biome]; g.fillStyle = bm.c; g.beginPath(); g.arc(OX + 18, 82, 4, 0, TAU); g.fill(); txt(bm.n, OX + 28, 86, 12, bm.c, 'left', 700); }
-  } else txt(G.tuto ? '튜토리얼' : G.ops ? '보스 ' + (b.stage + 1) + ' / ' + OPS_BOSSES.length : b.d.endless ? 'ENDLESS ' + b.d.endless : '보스 ' + (b.stage + 1) + ' / ' + STAGES.length, OX + 14, 48, 12, 'rgba(255,255,255,.6)', 'left', 600);
+  } else txt(G.tuto ? '튜토리얼' : G.ops ? '보스 ' + (b.stage + 1) + ' / ' + OPS_BOSSES.length : b.d.endless ? 'ENDLESS ' + b.d.endless : '보스 ' + (b.stage - CHAPTERS[G.ch].from + 1) + ' / ' + (CHAPTERS[G.ch].to - CHAPTERS[G.ch].from + 1), OX + 14, 48, 12, 'rgba(255,255,255,.6)', 'left', 600);
   if (G.ops) drawOpsHud();
   else if (!G.tuto) {
     txt('최고 ' + G.best, OX + W0 - 14, 30, 14, 'rgba(255,255,255,.75)', 'right', 600);
@@ -93,6 +94,29 @@ function drawGauge(x, y, w, h, fraction, color, trail = fraction) {
   if (fraction > 0) { g.fillStyle = color; rr(x - h, y, w * fraction + h, h, r); g.fill(); }
   g.restore();
   g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.2; rr(x, y, w, h, r); g.stroke();
+}
+
+/* ---------- 타이틀의 챕터 카드 ---------- */
+const CARD_W = 300, CARD_H = 66;
+const chapterCard = () => ({ x: V.VW / 2 - CARD_W / 2, y: V.VH - 186, w: CARD_W, h: CARD_H });
+/** 챕터 카드의 좌우 화살표를 눌렀으면 -1 / +1, 아니면 0 */
+export function chapterHit(x, y) {
+  const r = chapterCard();
+  if (y < r.y - 6 || y > r.y + r.h + 6) return 0;
+  if (x >= r.x - 10 && x < r.x + 54) return -1;
+  if (x > r.x + r.w - 54 && x <= r.x + r.w + 10) return 1;
+  return 0;
+}
+/** 고른 챕터: 번호·이름·최고 점수. 잠긴 챕터는 어둡게. 양옆 화살표로 넘긴다 */
+function drawChapterCard() {
+  const r = chapterCard(), i = CH.sel, c = CHAPTERS[i], open = chapterOpen(i), cx = V.VW / 2;
+  rr(r.x, r.y, r.w, r.h, r.h / 2); g.fillStyle = 'rgba(14,18,36,.82)'; g.fill();
+  g.strokeStyle = open ? c.c : 'rgba(255,255,255,.22)'; g.lineWidth = 1.5; g.stroke();
+  const arrow = (x, d, on) => { g.fillStyle = on ? '#eef7ff' : 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(x + d * 7, r.y + r.h / 2); g.lineTo(x - d * 5, r.y + r.h / 2 - 9); g.lineTo(x - d * 5, r.y + r.h / 2 + 9); g.closePath(); g.fill(); };
+  arrow(r.x + 28, -1, i > 0); arrow(r.x + r.w - 28, 1, i < Math.min(CHAPTERS.length - 1, CH.open));
+  telemetry('CHAPTER ' + (i + 1), cx, r.y + 20, 11, open ? c.c : '#6c7884');
+  txt(c.n, cx, r.y + 43, 19, open ? '#fff' : '#7d8894', 'center', 800);
+  txt(open ? (CH.best[i] > 0 ? '최고 ' + CH.best[i] : '보스 ' + (c.to - c.from + 1)) : '챕터 ' + i + ' 클리어 시 열림', cx, r.y + 60, 11, open ? 'rgba(255,255,255,.55)' : '#8b97a3', 'center', 600);
 }
 
 /** 산소가 얼마 안 남았을 때 화면 가장자리가 붉게 */
@@ -152,19 +176,30 @@ export function drawScreens() {
     g.save();
     g.globalAlpha = reducedMotion() ? 1 : .9 + .1 * Math.sin(T * 2.8);
     g.shadowBlur = 12; g.shadowColor = 'rgba(125,211,255,.52)';
-    txt('화면을 터치해서 출발', VW / 2, VH - 86, 19, '#eef7ff');
+    txt(MODE.ops || chapterOpen(CH.sel) ? '화면을 터치해서 출발' : '아직 잠긴 챕터', VW / 2, VH - 86, 19, MODE.ops || chapterOpen(CH.sel) ? '#eef7ff' : '#8b97a3');
     g.restore();
+    if (!MODE.ops) drawChapterCard();
     drawTitleMenu();
     if (window.__BUILD) txt('build ' + window.__BUILD, 10, VH - 10, 10, 'rgba(255,255,255,.32)', 'left', 600);   // 어느 버전을 받았는지 확인용
-    if (G.debug && BOSSES[G.nextBi]) txt('DEBUG · ' + BOSSES[G.nextBi].n, VW / 2, VH - (MODE.ops ? 138 : 116), 12, '#ffd24a', 'center', 800);
+    if (G.debug && BOSSES[G.nextBi]) txt('DEBUG · ' + BOSSES[G.nextBi].n, VW / 2, VH - (MODE.ops ? 138 : 196), 12, '#ffd24a', 'center', 800);
     const rec = MODE.ops ? { best: OPSREC.best, boss: OPSREC.boss, n: OPS_BOSSES.length, extra: OPSREC.time > 0 ? '  ·  최단 ' + fmtTime(OPSREC.time) : '' } : { best: G.best, boss: G.bestBoss, n: STAGES.length, extra: '' };   // 고른 모드의 기록을 같은 표기로
-    if (rec.best > 0) txt('최고 기록 ' + rec.best + (rec.boss > 0 ? '  ·  보스 ' + Math.min(rec.boss, rec.n) + '/' + rec.n + (rec.boss >= rec.n ? ' 클리어' : '') : '') + rec.extra, VW / 2, VH - 52, 14, 'rgba(255,255,255,.6)', 'center', 500);
+    if (rec.best > 0 && MODE.ops) txt('최고 기록 ' + rec.best + (rec.boss > 0 ? '  ·  보스 ' + Math.min(rec.boss, rec.n) + '/' + rec.n + (rec.boss >= rec.n ? ' 클리어' : '') : '') + rec.extra, VW / 2, VH - 52, 14, 'rgba(255,255,255,.6)', 'center', 500);
   }
   if (G.st === 'clear' && G.tuto) { // 튜토리얼 클리어: 태양 격파와 보상
     const a = clamp(G.clearT * 1.5, 0, 1); g.fillStyle = 'rgba(5,6,15,' + (.7 * a) + ')'; g.fillRect(0, 0, VW, VH); g.globalAlpha = a;
     txt('튜토리얼 완료', VW / 2, VH * .3, 40, '#ffe27a', 'center', 900);
     txt('별 조각 +' + G.shardGain, VW / 2, VH * .3 + 76, 34, '#ffe27a', 'center', 900);
     txt(G.tuto.cleared + '번째 클리어', VW / 2, VH * .3 + 106, 14, 'rgba(255,255,255,.6)', 'center', 600);
+    if (G.clearT > 1) { g.globalAlpha = .6 + .4 * Math.sin(T * 4); txt('터치해서 타이틀로', VW / 2, VH - 80, 16, '#fff'); }
+    g.globalAlpha = 1;
+  } else if (G.st === 'clear' && G.chClear) { // 챕터 클리어: 점수·보상과 다음 챕터
+    const a = clamp(G.clearT * 1.5, 0, 1), c = CHAPTERS[G.ch], nx = CHAPTERS[G.ch + 1]; g.fillStyle = 'rgba(5,6,15,' + (.7 * a) + ')'; g.fillRect(0, 0, VW, VH); g.globalAlpha = a;
+    telemetry('CHAPTER ' + (G.ch + 1) + '  CLEAR', VW / 2, VH * .28 - 34, 14, c.c);
+    txt(c.n, VW / 2, VH * .28, 40, '#fff', 'center', 900);
+    telemetry(String(G.score), VW / 2, VH * .28 + 92, 64, '#f1f1e9', 'center', 360); txt(G.newBest ? '★ 신기록 ★' : '최고 ' + G.best, VW / 2, VH * .28 + 122, 16, G.newBest ? '#ffe27a' : 'rgba(255,255,255,.6)', 'center', 700);
+    txt('행성 ' + G.hops + '개  ·  최대 콤보 x' + G.maxCombo, VW / 2, VH * .28 + 152, 14, 'rgba(255,255,255,.75)', 'center', 500);
+    if (G.shardGain > 0) txt('별 조각 +' + G.shardGain, VW / 2, VH * .28 + 178, 14, '#ffe27a', 'center', 800);
+    if (nx) { telemetry('NEXT  CHAPTER ' + (G.ch + 2), VW / 2, VH * .28 + 232, 12, nx.c); txt(nx.n + ' 열림', VW / 2, VH * .28 + 256, 18, '#fff', 'center', 800); }
     if (G.clearT > 1) { g.globalAlpha = .6 + .4 * Math.sin(T * 4); txt('터치해서 타이틀로', VW / 2, VH - 80, 16, '#fff'); }
     g.globalAlpha = 1;
   } else if (G.st === 'clear') {
@@ -184,6 +219,7 @@ export function drawScreens() {
     g.globalAlpha = 1;
   } else if (G.st === 'dead') {
     const a = clamp(G.deadT * 2, 0, 1); g.fillStyle = 'rgba(5,6,15,' + (.72 * a) + ')'; g.fillRect(0, 0, VW, VH); g.globalAlpha = a;
+    telemetry('CHAPTER ' + (G.ch + 1), VW / 2, VH * .3 - 40, 13, CHAPTERS[G.ch].c);
     txt('항해 종료', VW / 2, VH * .3, 40, '#fff', 'center', 900); txt(G.deadWhy, VW / 2, VH * .3 + 30, 15, '#ff8f8f', 'center', 500);
     const b = G.boss; if (b && b.state === 'fight') txt(b.d.n + ' 남은 체력 ' + Math.max(1, Math.round(b.hp / b.max * 100)) + '%', VW / 2, VH * .3 + 52, 13, 'rgba(255,200,170,.85)', 'center', 600);
     telemetry(String(G.score), VW / 2, VH * .3 + 110, 64, '#f1f1e9', 'center', 360); txt(G.newBest ? '★ 신기록 ★' : '최고 ' + G.best, VW / 2, VH * .3 + 140, 16, G.newBest ? '#ffe27a' : 'rgba(255,255,255,.6)', 'center', 700);

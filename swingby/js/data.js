@@ -46,13 +46,23 @@ export const BOSSES = [
   { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 640,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'wind', 'beam', 'lobes'], q: 3, line: '언제 터질지 모르는 극대거성' },
   { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 420,  atk: 9,    hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'hole', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' }
 ];
-/** 스테이지마다 만날 수 있는 보스(BOSSES 인덱스). 2개면 갈림길에서 고른다. 한 판에 8스테이지 = 8종을 만난다.
+/** 스테이지마다 만날 수 있는 보스(BOSSES 인덱스). 2개면 갈림길에서 고른다. 이번 판에 이미 싸운 보스는 다시 나오지 않는다
+ * (초거성 지대의 두 칸은 베텔게우스·에타 카리나를 하나씩 만난다). 스테이지 순서가 보스 강도·아레나·산소 보정의 기준이다.
  * 4번째(11)는 독 행성 지대의 도전 보스 — 갈림길 없이 지대를 지나 바로 만난다 */
-export const STAGES = [[0], [1, 2], [7, 8], [11], [3, 4], [9], [5, 10], [6]];
+export const STAGES = [[0], [1, 2], [7, 8], [11], [3, 4], [9], [5, 10], [5, 10], [6]];
+/** 챕터: 한 판 = 한 챕터. 보스 셋(from~to 스테이지)을 차례로 잡고, 기체는 그 안에서 1단부터 4단까지 진화한다.
+ * 챕터를 깨면 다음 챕터가 열린다. 마지막 챕터(TON 618)를 깨면 그대로 무한 모드로 이어진다 */
+export const CHAPTERS = [
+  { n: '가까운 별들', from: 0, to: 2, c: '#7dd3ff' },
+  { n: '독성 성운', from: 3, to: 5, c: '#8ee86a' },
+  { n: '초거성의 끝', from: 6, to: 8, c: '#ff9a5a' }
+];
+/** 스테이지가 속한 챕터 번호 */
+export const chapterAt = stage => Math.max(0, CHAPTERS.findIndex(c => stage >= c.from && stage <= c.to));
 /** 독 행성 지대: 이 스테이지(STAGES 인덱스)의 보스 앞에 반드시 나온다. len 은 지대를 지나는 행성 수 */
 export const MONSTER_ZONE = { stage: 3, len: 12 };
-/** 기체 진화에 필요한 누적 보스 격파 수 (현재 단계 → 격파 수). 2단→3단은 보스 2, 3단→4단은 보스 5 격파 때(4단 뒤로는 카드가 자주 나와 쉬워지므로 늦춘다) */
-export const EVOLVE_AT = { 2: 2, 3: 5 };
+/** 기체 진화에 필요한 이번 챕터의 보스 격파 수 (현재 단계 → 격파 수). 1단→2단은 첫 보스 전(행성 8개), 2단→3단은 챕터 첫 보스, 3단→4단은 두 번째 보스 */
+export const EVOLVE_AT = { 2: 1, 3: 2 };
 export const LAST_STAGE = STAGES.length - 1;
 
 /* 공격 패턴: n 짧은 이름, c 색, cast 시전 문구, pow 피해 배율(보스 atk 에 곱한다), keep 발동 뒤 유지되는 턴 수(예고 지연 없이 바로 작동하는 지속형만) */

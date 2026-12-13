@@ -1,11 +1,11 @@
 /* 성장: 기체 진화(테크트리), 강화 카드, 보스 격파 후 진행 규칙 */
 import { G, newRun } from './state.js';
-import { CARDS, STAT_INFO, LAST_STAGE, EVOLVE_AT } from './data.js';
+import { CARDS, STAT_INFO, LAST_STAGE, EVOLVE_AT, CHAPTERS, STAGES, MONSTER_ZONE } from './data.js';
 import { SHIPS } from './ships.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, ringFx, flashScreen, punch, slowmo, shakeAdd, popText } from './fx.js';
 import { startBoss } from './boss-arena.js';
-import { save } from './util.js';
+import { save, load, clamp, pickOf } from './util.js';
 import { applyDebugRun } from './debug-run.js';
 import { applyStartSpecs, settleRun } from './shop.js';
 import { opsCheck, closeRescue } from './ops.js';
@@ -44,8 +44,38 @@ export function evolveTo(d) {
   if (G.tier >= 4 && !G.ops) G.nextOffer = G.hops + 4;   // 블랙쉽은 주기적인 카드 없이 보스를 쓰러뜨릴 때만 준다
 }
 
-/** 새 판 시작: 상점의 영구 초기 스펙을 얹고, 디버그판이면 초고스펙 설정으로 덮어쓴다 */
-export function startRun() { newRun(); applyStartSpecs(G.stats); applyDebugRun(); }
+/* ---------- 챕터 ---------- */
+/** 열린 챕터 수 · 챕터별 최고 점수 · 타이틀에서 고른 챕터 (swingby_chapter 에 저장) */
+export const CH = readChapters();
+function readChapters() {
+  let v = null;
+  try { v = JSON.parse(load('swingby_chapter', 'null')); } catch (e) { v = null; }   // 저장값이 깨졌으면 처음 상태
+  const open = clamp((v && v.open) | 0, 1, CHAPTERS.length);
+  return { open, best: CHAPTERS.map((c, i) => (v && v.best && +v.best[i]) || 0), sel: clamp((v && v.sel) | 0, 0, open - 1) };
+}
+const saveChapters = () => save('swingby_chapter', JSON.stringify(CH));
+/** 타이틀에서 챕터를 넘긴다. 아직 안 열린 챕터는 하나만 미리 보여 준다(고르면 출발하지 않는다) */
+export function selectChapter(d) { CH.sel = clamp(CH.sel + d, 0, Math.min(CHAPTERS.length - 1, CH.open)); if (CH.sel < CH.open) saveChapters(); }
+export const chapterOpen = i => i < CH.open;
+/** 이번 챕터에서 쓰러뜨린 보스 수 */
+export const chapterKills = () => G.kills - CHAPTERS[G.ch].from;
+/** 판이 끝났다(사망·챕터 클리어): 이번 챕터의 최고 점수를 적는다 */
+export function recordChapter() {
+  if (G.debug || G.tuto || G.ops) return;
+  if (G.score > CH.best[G.ch]) CH.best[G.ch] = G.score;
+  saveChapters();
+}
+/** 이번 판에 아직 싸우지 않은 보스를 고른다 (모두 싸웠으면 아무나) */
+export function freshBoss(bis) { const left = bis.filter(b => !G.fought.includes(b)); return left.length ? left : bis; }
+
+/** 새 판 시작: 고른 챕터의 첫 스테이지에서 시작하고, 상점의 영구 초기 스펙을 얹는다. 디버그판이면 초고스펙 설정으로 덮어쓴다 */
+export function startRun() {
+  newRun(); applyStartSpecs(G.stats);
+  const c = CHAPTERS[G.ch = chapterOpen(CH.sel) ? CH.sel : 0];
+  G.kills = c.from; G.nextBi = pickOf(STAGES[c.from]);
+  if (c.from === MONSTER_ZONE.stage) { G.biome = 'monster'; G.nextBoss = MONSTER_ZONE.len; }   // 독성 성운: 지대를 지나 도전 보스를 만난다
+  applyDebugRun();
+}
 
 export function choose(i) {
   if (G.pickMode === 'rescue') { closeRescue(); return; }
@@ -62,12 +92,21 @@ export function checkProgress() {
   else if (G.hops >= G.nextBoss && G.st === 'play') startBoss();
 }
 
-/** 보스를 쓰러뜨린 직후: 클리어 / 진화(EVOLVE_AT) / 강화 카드 */
+/** 마지막 챕터가 아닌 챕터의 마지막 보스인가 (그러면 갈림길 없이 챕터 클리어) */
+export const chapterEnds = stage => G.ch < CHAPTERS.length - 1 && stage === CHAPTERS[G.ch].to;
+
+/** 보스를 쓰러뜨린 직후: 챕터 클리어 / 최종 클리어 / 진화(EVOLVE_AT) / 강화 카드 */
 export function afterBoss(stage) {
-  if (stage === LAST_STAGE && !G.cleared) {
+  if (chapterEnds(stage)) {
+    G.chClear = true; G.st = 'clear'; G.clearT = 0;
+    if (G.score > G.best && !G.debug) { G.best = G.score; G.newBest = true; save('swingby_best', G.best); }
+    if (!G.debug) { CH.open = Math.max(CH.open, G.ch + 2); CH.sel = G.ch + 1; }
+    recordChapter(); settleRun();
+  } else if (stage === LAST_STAGE && !G.cleared) {
     G.cleared = true; G.st = 'clear'; G.clearT = 0; G.endHop = G.hops;   // 여기서부터 무한 모드
     if (G.score > G.best && !G.debug) { G.best = G.score; G.newBest = true; save('swingby_best', G.best); }
-    settleRun();
-  } else if (EVOLVE_AT[G.tier] && G.kills >= EVOLVE_AT[G.tier]) startEvo();
+    if (!G.debug) CH.open = CHAPTERS.length;
+    recordChapter(); settleRun();
+  } else if (EVOLVE_AT[G.tier] && chapterKills() >= EVOLVE_AT[G.tier]) startEvo();
   else if (G.tier >= 4) offer('보스 격파 — 강화 선택', true);
 }
