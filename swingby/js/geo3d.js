@@ -1,5 +1,5 @@
 /* 3D 도형 도우미: 측지 구(icosphere)·다면체 메시, 회전, 정사영, 면 단위 명암.
- * 행성(draw-planet2.js)·별 조각(draw-fx2.js)·배경 다면체(draw-backdrop2.js)·보스 고리(draw-boss.js)가 같이 쓴다.
+ * 행성(draw-planet2.js)·별 조각(draw-fx2.js)·보스 표면(boss-art.js)이 같이 쓴다.
  * 카메라는 +z 쪽에서 화면을 본다(z 가 클수록 앞). 빛은 왼쪽 위 앞에서 온다. */
 import { g } from './state.js';
 
@@ -28,12 +28,8 @@ export function icosphere(sub) {
   return mesh;
 }
 
-/** 작은 다면체(배경·별 조각용): 꼭짓점과 면(다각형) */
+/** 작은 다면체(별 조각용): 꼭짓점과 면(다각형) */
 export const SOLIDS = {
-  oct: { v: [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], f: [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]] },
-  tet: { v: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(norm), f: [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]] },
-  cube: { v: [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(v => v.map(c => c * .62)), f: [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 4, 7, 3]] },
-  ico: { v: icosphere(0).v, f: icosphere(0).f },
   gem: { v: [[0, -1.25, 0], [0, 1.25, 0], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * Math.PI * 2) * .62, 0, Math.sin(i / 6 * Math.PI * 2) * .62])],   // 쌍뿔 결정
     f: Array.from({ length: 6 }, (_, i) => [[0, 2 + i, 2 + (i + 1) % 6], [1, 2 + (i + 1) % 6, 2 + i]]).flat() },
 };
@@ -81,11 +77,10 @@ export function noise3(x, y, z, seed, rough = 1) {
 /**
  * 메시를 그린다. mesh.v 꼭짓점(단위), mesh.f 면, M 회전, (x,y,R) 화면 위치와 크기.
  * color(i, n) 은 면 i 의 [r,g,b, emit?, alpha?] — n 은 회전 후 법선. 뒷면은 건너뛴다.
- * sort=true 면 앞뒤 순서로 정렬한다(볼록하지 않은 메시: 울퉁불퉁한 소행성). edge 는 모서리 선 색.
- * 면 사이의 가는 틈은 일부러 남긴다: 밑에 어두운 바탕을 깔면 면의 경계선으로 보여 다면체 느낌이 난다
+ * sort=true 면 앞뒤 순서로 정렬한다(볼록하지 않은 메시: 울퉁불퉁한 소행성). edge 는 모서리 선 색, seam 은 같은 색으로 면 사이 틈을 메운다(반투명일 때는 겹친 선이 보이므로 메우지 않는다)
  */
 const scratch = [];
-export function drawMesh(mesh, M, x, y, R, color, { sort = false, amb = .2, rim = .35, edge = null, ew = .6, ctx = g, back = false } = {}) {
+export function drawMesh(mesh, M, x, y, R, color, { sort = false, amb = .2, rim = .35, edge = null, ew = .6, seam = false, ctx = g, back = false } = {}) {
   const V = mesh.v, n = V.length;
   for (let i = 0; i < n; i++) { const v = V[i]; scratch[i] = rot(M, v); }
   const list = [];
@@ -107,38 +102,21 @@ export function drawMesh(mesh, M, x, y, R, color, { sort = false, amb = .2, rim 
     for (let j = 1; j < f.length; j++) ctx.lineTo(x + scratch[f[j]][0] * R, y + scratch[f[j]][1] * R);
     ctx.closePath(); ctx.fillStyle = s; ctx.fill();
     if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = ew; ctx.stroke(); }
+    else if (seam && ctx.globalAlpha === 1) { ctx.strokeStyle = s; ctx.lineWidth = .7; ctx.stroke(); }   // 같은 색으로 면 사이 틈을 메운다
   }
 }
 
-/** 기울어진 고리(가스행성 고리·보스 자이로 고리): 띠를 seg 조각으로 나눠 앞쪽(front) 또는 뒤쪽만 그린다 */
-export function drawBand(M, x, y, r0, r1, seg, front, colorAt, ctx = g) {
+/** 기울어진 고리(가스행성 고리): 띠를 seg 조각으로 나눠 앞쪽(front) 또는 뒤쪽 절반만 한 경로로 채운다(조각 사이 이음선이 없다).
+ * 고리는 평면이라 빛을 받는 정도 l 이 하나뿐이다 — color(l) 이 채울 색을 돌려준다 */
+export function drawBand(M, x, y, r0, r1, seg, front, color, ctx = g) {
+  const nm = rot(M, [0, 1, 0]), l = Math.abs(nm[0] * LIGHT[0] + nm[1] * LIGHT[1] + nm[2] * LIGHT[2]);
+  const pt = (a, r) => { const q = rot(M, [Math.cos(a) * r, 0, Math.sin(a) * r]); return [x + q[0], y + q[1]]; };
+  ctx.beginPath();
   for (let i = 0; i < seg; i++) {
-    const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2, am = (a0 + a1) / 2;
-    const mz = rot(M, [Math.cos(am), 0, Math.sin(am)])[2];
-    if ((mz > 0) !== front) continue;
-    const p = [[a0, r0], [a1, r0], [a1, r1], [a0, r1]].map(([a, r]) => rot(M, [Math.cos(a) * r, 0, Math.sin(a) * r]));
-    const nm = rot(M, [0, 1, 0]);
-    const s = colorAt(i, am, Math.abs(nm[0] * LIGHT[0] + nm[1] * LIGHT[1] + nm[2] * LIGHT[2]));
-    if (!s) continue;
-    ctx.beginPath(); ctx.moveTo(x + p[0][0], y + p[0][1]); for (let j = 1; j < 4; j++) ctx.lineTo(x + p[j][0], y + p[j][1]); ctx.closePath();
-    ctx.fillStyle = s; ctx.fill(); ctx.strokeStyle = s; ctx.lineWidth = .6; ctx.stroke();
+    const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
+    if ((rot(M, [Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2)])[2] > 0) !== front) continue;
+    const p = [pt(a0, r0), pt(a1, r0), pt(a1, r1), pt(a0, r1)];
+    ctx.moveTo(p[0][0], p[0][1]); for (let j = 1; j < 4; j++) ctx.lineTo(p[j][0], p[j][1]); ctx.closePath();
   }
-}
-
-/** 다면체의 모서리만 선으로 그린다(배경의 먼 구조물). 앞쪽 모서리일수록 진하다 */
-const edgeCache = new WeakMap();
-export function drawWire(mesh, M, x, y, R, rgb, a, ctx = g) {
-  let E = edgeCache.get(mesh);
-  if (!E) {
-    const seen = new Set(); E = [];
-    for (const f of mesh.f) for (let j = 0; j < f.length; j++) { const p = f[j], q = f[(j + 1) % f.length], k = p < q ? p + ',' + q : q + ',' + p; if (!seen.has(k)) { seen.add(k); E.push([p, q]); } }
-    edgeCache.set(mesh, E);
-  }
-  const P = mesh.v.map(v => rot(M, v));
-  ctx.lineWidth = 1;
-  for (const [p, q] of E) {
-    const z = (P[p][2] + P[q][2]) / 2;
-    ctx.strokeStyle = 'rgba(' + rgb + ',' + a * (.35 + .65 * (z + 1) / 2) + ')';
-    ctx.beginPath(); ctx.moveTo(x + P[p][0] * R, y + P[p][1] * R); ctx.lineTo(x + P[q][0] * R, y + P[q][1] * R); ctx.stroke();
-  }
+  ctx.fillStyle = color(l); ctx.fill('nonzero');
 }
