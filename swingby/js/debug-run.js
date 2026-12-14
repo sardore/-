@@ -2,10 +2,10 @@
  *   ?debug            TON 618 (마지막 보스)
  *   ?debug&boss=3     BOSSES 인덱스로 다른 보스
  *   ?debug&zone=bog   보스 없이 그 지대(BIOMES 키)에서 시작해 지형을 구경한다
- *   ?escape           베텔게우스의 외피 탈출을 바로 체험한다: 그 보스를 만날 즈음의 평범한 4단 기체로 시작해, 싸움이 시작되면 곧바로 외피 탈출
+ *   ?escape           베텔게우스의 외피 탈출을 바로 체험한다: 그 보스를 만날 즈음의 평범한 3단 기체로 시작해, 싸움이 시작되면 곧바로 외피 탈출
  * 이 판의 기록은 저장하지 않는다. 죽으면 같은 조건으로 다시 시작한다. */
 import { G } from './state.js';
-import { BOSSES, BIOMES, baseStats, bossSlot } from './data.js';
+import { BOSSES, BIOMES, TIER_MAX, baseStats, bossSlot } from './data.js';
 import { SHIPS, statsAfter } from './ships.js';
 
 const q = new URLSearchParams(location.search);
@@ -26,11 +26,11 @@ export function applyDebugRun() {
   G.hops = 1; G.nextBoss = 0; G.nextOffer = Infinity;
 }
 
-/** ?escape: 첫 기체에서 첫 갈래로만 진화한 4단 기체(그 무렵의 평범한 기체)로 베텔게우스 앞에 선다 */
+/** ?escape: 첫 기체에서 첫 갈래로만 진화한 마지막 단계(TIER_MAX) 기체(그 무렵의 평범한 기체)로 베텔게우스 앞에 선다 */
 function escapeRun() {
   G.debug = true;
   let d = SHIPS[G.shipId], st = G.stats;
-  while (d.t < 4 && d.kids.length) { d = SHIPS[d.kids[0]]; st = statsAfter(st, d); }
+  while (d.t < TIER_MAX && d.kids.length) { d = SHIPS[d.kids[0]]; st = statsAfter(st, d); }
   G.tier = d.t; G.shipId = d.id; G.stats = st;
   const bi = BOSSES.findIndex(b => b.escape), sl = bossSlot(bi);
   G.node = sl.node; G.kills = sl.kills; G.nextBi = bi; G.hops = 1; G.nextBoss = 0; G.nextOffer = Infinity; G.tryEscape = true;

@@ -1,6 +1,6 @@
 /* 성장: 기체 진화(테크트리), 강화 카드, 보스 격파 후 진행 규칙 */
 import { G, newRun } from './state.js';
-import { CARDS, STAT_INFO, EVOLVE_AT, CARD_EVERY, MAP, nodeById, MONSTER_ZONE, BOSS_GAP, GUEST, THEMES, BIOMES } from './data.js';
+import { CARDS, STAT_INFO, TIER_MAX, TUTO_EVO, CARD_EVERY, MAP, nodeById, MONSTER_ZONE, BOSS_GAP, GUEST, THEMES, BIOMES } from './data.js';
 import { SHIPS } from './ships.js';
 import { ENDLESS } from './endless.js';
 import { beep, thump, noise, vibe } from './audio.js';
@@ -43,7 +43,7 @@ export function evolveTo(d) {
   flashScreen(.7, '#fff'); punch(.07); slowmo(.45, .9); shakeAdd(10); vibe([30, 30, 70]);
   burst(s.x, s.y, col, 40, 320); burst(s.x, s.y, '#fff', 22, 240); ringFx(s.x, s.y, '#fff', 6, 170, .7, 5); ringFx(s.x, s.y, col, 6, 120, .55, 3);
   thump(90, 30, .5, .4); noise(.6, .25, 6000, 200); [0, 1, 2, 3].forEach(i => setTimeout(() => beep(520 * Math.pow(1.26, i), .16, 'triangle', .1), i * 90));
-  if (G.tier >= tierCap() && !G.ops && curNode().kind === 'fog') G.nextOffer = G.hops + CARD_EVERY;   // 무한 모드는 끝 단계에 닿으면 CARD_EVERY 행성마다 카드. 스테이지는 보스마다 진화나 카드 하나, 블랙쉽은 보스를 쓰러뜨릴 때만
+  if (G.tier >= TIER_MAX && !G.ops && curNode().kind === 'fog') G.nextOffer = G.hops + CARD_EVERY;   // 무한 모드는 끝 단계에 닿으면 CARD_EVERY 행성마다 카드. 스테이지는 보스마다 진화나 카드 하나, 블랙쉽은 보스를 쓰러뜨릴 때만
 }
 
 /* ---------- 성도(지도) ---------- */
@@ -86,8 +86,6 @@ export function unlockNode(n) {
   MS.keys--; MS.used.push(n.id); saveMap(); return true;
 }
 export const hasUnlock = k => MS.un.includes(k);
-/** 이번 판에 갈 수 있는 마지막 진화 단계: 4단 진화를 열기 전에는 3단이 끝이다 */
-export const tierCap = () => G.debug || hasUnlock('tier4') ? 4 : 3;
 export function selectNode(id) { MS.sel = id; saveMap(); }
 /** 이번 판의 노드 */
 export const curNode = () => MAP[G.node];
@@ -135,10 +133,28 @@ export function choose(i) {
 }
 
 /* ---------- 진행 규칙 ---------- */
+/** 첫 보스 전 다음 진화의 행성 차례. 첫 보스 전 진화를 다 했으면 null */
+const preEvoHop = () => (G.tuto ? TUTO_EVO : curNode().evo.at)[G.tier - 1] ?? null;
+/** 방금 잡은 보스 뒤에 진화하는가: 스테이지는 노드의 evo.boss, 무한 모드는 이번 판 격파 수(ENDLESS.evolve) */
+function evolvesNow() {
+  const n = curNode();
+  if (G.tier >= TIER_MAX || !SHIPS[G.shipId].kids.length) return false;
+  return n.kind === 'fog' ? G.ckills >= (ENDLESS.evolve[G.tier] || Infinity) : !!n.evo.boss[G.kills - n.stage - 1];
+}
+/** HUD 의 다음 진화 안내 */
+export function evoHint() {
+  const hop = preEvoHop();
+  if (hop != null) return '진화까지 ' + Math.max(0, hop - G.hops) + '행성';
+  const n = curNode(), i = G.tier < TIER_MAX && n.kind !== 'fog' ? n.evo.boss.indexOf(1, G.kills - n.stage) : -1, k = n.kind === 'fog' && G.tier < TIER_MAX ? ENDLESS.evolve[G.tier] : 0;
+  if (i >= 0) return '다음 진화: 보스 ' + (i + 1) + ' 격파';
+  if (k) return '다음 진화: 보스 ' + k + ' 격파';
+  return isFinite(G.nextOffer) ? '다음 강화 ' + Math.max(0, G.nextOffer - G.hops) + '행성' : '다음 강화: 보스 격파';   // 스테이지는 끝 단계 뒤 보스마다 카드, 무한 모드는 CARD_EVERY 행성마다
+}
 /** 오빗 중 매 프레임: 진화·강화·보스 등장 조건 확인 */
 export function checkProgress() {
   if (G.ops) { if (!opsCheck() && G.hops >= G.nextBoss && G.st === 'play') startBoss(); return; }   // 블랙쉽: 진화는 보스 격파·보급 부두, 카드 주기는 없다
-  if (G.tier === 1 && G.hops >= (G.tuto ? 4 : 8)) startEvo();          // 첫 보스 직전에 2단 진화 (튜토리얼은 더 일찍)
+  const hop = preEvoHop();
+  if (hop != null && G.hops >= hop) startEvo();          // 첫 보스 전 진화: 스테이지마다 한두 번(MAP 의 evo.at)
   else if (G.hops >= G.nextOffer) { G.nextOffer += CARD_EVERY; offer('강화 선택'); }
   else if (G.hops >= G.nextBoss && G.st === 'play') startBoss();
 }
@@ -146,8 +162,7 @@ export function checkProgress() {
 /** 보스를 쓰러뜨린 직후: 기체가 자란다(진화할 차례면 진화, 아니면 강화 카드). 스테이지의 세 번째 보스면 고른 뒤 보상창(clearNode)으로, 아니면 계속 간다 */
 export function afterBoss() {
   G.ckills++;
-  const at = curNode().kind === 'fog' ? ENDLESS.evolve : EVOLVE_AT;
-  if (at[G.tier] && G.tier < tierCap() && G.ckills >= at[G.tier] && SHIPS[G.shipId].kids.length) startEvo();
+  if (evolvesNow()) startEvo();
   else offer('보스 격파 — 강화 선택', true);
   if (!nodeEnds()) return;
   if (G.st === 'pick') G.pendClear = true; else clearNode();   // 더 받을 카드가 없으면 바로 보상창
