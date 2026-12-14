@@ -2,7 +2,7 @@
 import { G } from './state.js';
 import { PI, TAU, rnd, clamp, pickOf } from './util.js';
 import { ATK } from './data.js';
-import { spd, shipR, fs, arenaK } from './stats.js';
+import { spd, shipR, fs, arenaK, guardMul } from './stats.js';
 import { beep, thump, sweep, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, popText, toast } from './fx.js';
 import { die } from './death.js';
@@ -186,10 +186,10 @@ export function ejectFrom(p) {
 }
 
 /* ---------- 피격 / 충돌 ---------- */
-/** 보스 공격에 맞았다: 보스마다 다른 atk(초) × 패턴 배율만큼 산소를 잃는다 */
+/** 보스 공격에 맞았다: 보스마다 다른 atk(초) × 패턴 배율만큼 산소를 잃는다(장비의 피해 감소만큼 덜) */
 export function hurt(x, y, pow = 1) {
   const s = G.ship, b = G.boss; if (s.inv > 0 || G.st !== 'play' || !b) return;
-  const dm = b.d.atk * pow * (1 + .15 * b.loop);
+  const dm = b.d.atk * pow * (1 + .15 * b.loop) * guardMul();
   s.inv = 1.3; s.gd = 0; G.bo2 -= dm; G.bcombo = 0; G.combo = 0; s.charging = false; heatReset();
   G.shake = 15; hitstop(.1); flashScreen(.5, '#ff4040'); punch(.06); vibe(70);
   burst(s.x, s.y, '#ff6a6a', 22, 260); sparks(s.x, s.y, '#fff', 12, 320, Math.atan2(s.y - y, s.x - x), .8); ringFx(s.x, s.y, '#ff6a6a', 6, 60, .35, 3);

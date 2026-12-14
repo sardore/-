@@ -13,7 +13,10 @@ export const STATS = [ // 레이더 차트 축 순서
 ];
 const SHIELD = { k: 'shield', n: '추진기', c: '#ff9d7a' };
 export const STAT_INFO = Object.fromEntries(STATS.concat([SHIELD]).map(s => [s.k, s]));
-export const baseStats = () => ({ spd: 100, ram: 100, grav: 100, decay: 100, o2: 100, mult: 100, shield: 0 });
+/** guard·bo2·shard 는 장비 부가능력(%): 보스 공격 피해 감소 · 보스전 산소 · 별 조각 획득 */
+/** 보스 공격 피해 감소의 상한(%) */
+export const GUARD_CAP = 40;
+export const baseStats = () => ({ spd: 100, ram: 100, grav: 100, decay: 100, o2: 100, mult: 100, shield: 0, guard: 0, bo2: 0, shard: 0 });
 
 /** 업그레이드 카드(4단 진화 이후). step 은 퍼센트포인트, cap 은 상한 */
 export const CARDS = [
@@ -30,6 +33,9 @@ export const CARDS = [
 export const BOSS_MUL = 1.3;
 /** 처음 나온 스테이지보다 뒤 스테이지에 다시 나오는 보스의 공격력 배율(boss-arena.js startBoss) */
 export const RETURN_ATK = 1.3;
+/** 장비를 감안한 보스 강화: 노드 단계(tier) t 의 보스 체력 ×(1 + HP×(t−1)), 공격 ×(1 + ATK×(t−1)), 정수로 반올림.
+ *  공격력이 방지턱이다: 뒤 스테이지일수록 크게 올라 장비(피해 감소·보스전 산소·산소)를 갖춰야 버틴다. 1단계는 그대로, 12단계(TON 618)는 체력 ×1.44 · 공격 ×1.77 */
+export const BOSS_GEAR = { hp: .04, atk: .07 };
 
 /* ---------- 보스 ----------
  * kind: 그리는 방식, pat: 쓰는 패턴, q: 동시에 예고해 두는 공격 수, atk: 한 번 맞을 때 깎이는 산소(초) */

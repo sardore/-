@@ -7,8 +7,8 @@ import { SHIPS } from './ships.js';
 import { isMuted } from './audio.js';
 import { cut, poly, txt, reducedMotion, telemetry, shardIcon } from './gfx.js';
 import { drawTitleMenu, drawDeadShopBtn } from './shop-ui.js';
-import { drawGearIcon } from './shop-gear-ui.js';
-import { GEAR_GRADES, gearName } from './shop-data.js';
+import { drawGearIcon } from './gear-art.js';
+import { GEAR_GRADES, gearFull } from './shop-data.js';
 import { drawTitle2 } from './draw-title2.js';
 import { OPSREC, fmtTime, MODE } from './ops.js';
 import { drawOpsHud, drawOpsEnd } from './ops-draw.js';
@@ -219,7 +219,7 @@ function drawReward() {
   const rows = [];
   rows.push(['shard', '별 조각', '+' + G.shardGain, GOLD, G.shardGain]);
   if (r.bonus) rows.push(['shard', '첫 클리어 보너스', '+' + r.bonus, GOLD, r.bonus]);
-  if (G.gearGain.length) { const top = G.gearGain.reduce((a, d) => d.g > a.g ? d : a); rows.push(['gear', '장비 ' + G.gearGain.length + '개', G.gearGain.slice(0, 3).map(d => d.it ? gearName(d) : '별 조각 +' + d.shards).join(' · ') + (G.gearGain.length > 3 ? ' 외 ' + (G.gearGain.length - 3) : ''), GEAR_GRADES[top.g].c, null, top]); }
+  if (G.gearGain.length) { const top = G.gearGain.reduce((a, d) => d.g > a.g ? d : a); rows.push(['gear', '장비 ' + G.gearGain.length + '개', G.gearGain.slice(0, 3).map(d => d.it ? gearFull(d) : '별 조각 +' + d.shards).join(' · ') + (G.gearGain.length > 3 ? ' 외 ' + (G.gearGain.length - 3) : ''), GEAR_GRADES[top.g].c, null, top]); }
   if (r.key) rows.push(['key', '열쇠', '+' + r.key, GOLD]);
   if (r.unlock) rows.push(['unlock', '새 기능 · ' + UNLOCKS[r.unlock].n, UNLOCKS[r.unlock].sub, '#d8c8ff']);
   const sh = SHIPS[G.shipId]; if (curNode().ch && sh) rows.push(['ship', '기체 Lv' + sh.t + ' · ' + sh.n, '챕터의 다음 스테이지로 이어진다', '#cfe0ff']);
@@ -237,7 +237,7 @@ function drawReward() {
     cut(px, y, pw, rh, rh / 2); g.fillStyle = row[0] === 'unlock' ? 'rgba(38,30,72,.95)' : 'rgba(18,21,40,.95)'; g.fill(); g.strokeStyle = row[3] + '66'; g.lineWidth = 1.2; g.stroke();
     const ix = px + 30, iy = y + rh / 2;
     if (row[0] === 'shard') shardIcon(ix, iy, 9); else if (row[0] === 'key') drawKey(ix, iy, 9, GOLD); else if (row[0] === 'unlock') drawUnlockIcon(r.unlock, ix, iy, T);
-    else if (row[0] === 'gear') drawGearIcon(ix, iy, 11, row[5].s, row[5].g);
+    else if (row[0] === 'gear') drawGearIcon(ix, iy, 11, row[5].s, row[5].g, row[5].k);
     else if (row[0] === 'ship') { g.save(); g.translate(ix, iy); g.rotate(-PI / 2); drawShip(g, sh, .8, T, .7); g.restore(); }
     else { g.fillStyle = row[3]; poly(ix, iy, 7, 4); g.fill(); }
     if (row[0] === 'unlock' || row[0] === 'path' || row[0] === 'ship' || row[0] === 'gear') { txt(row[1], px + 56, y + 21, 14, '#fff', 'left', 800); txt(row[2], px + 56, y + 38, 11, row[3], 'left', 600); }

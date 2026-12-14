@@ -2,7 +2,7 @@
 import { G, newRun } from './state.js';
 import { CARDS, STAT_INFO, TIER_MAX, TUTO_EVO, CARD_EVERY, MAP, nodeById, MONSTER_ZONE, BOSS_GAP, GUEST, THEMES, BIOMES } from './data.js';
 import { SHIPS } from './ships.js';
-import { GEAR_GRADES, gearName } from './shop-data.js';
+import { GEAR_GRADES, gearFull } from './shop-data.js';
 import { ENDLESS } from './endless.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, ringFx, flashScreen, punch, slowmo, shakeAdd, popText } from './fx.js';
@@ -161,7 +161,7 @@ export function afterBoss() {
   G.ckills++;
   if (!G.debug) { // 장비: 스테이지의 마지막 보스는 반드시, 나머지는 확률. 가방이 차 있으면 별 조각으로
     const d = dropGear(curNode().tier, nodeEnds());
-    if (d) { G.gearGain.push(d); popText(G.ship.x, G.ship.y - 54, d.it ? '장비 · ' + gearName(d) : '별 조각 +' + d.shards, d.it ? GEAR_GRADES[d.g].c : '#ffe27a', 17); }
+    if (d) { G.gearGain.push(d); popText(G.ship.x, G.ship.y - 54, d.it ? '장비 · ' + gearFull(d) : '별 조각 +' + d.shards, d.it ? GEAR_GRADES[d.g].c : '#ffe27a', 17); }
   }
   if (evolvesNow()) startEvo();
   else offer('보스 격파 — 강화 선택', true);
