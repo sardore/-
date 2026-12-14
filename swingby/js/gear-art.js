@@ -141,7 +141,25 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
   orbit.filter(o => o[2] < 0).forEach(o => shard(B, r, o[0], o[1], .2));
   // 몸통 (윗면 = 열린 속)
   faces(C, [[hexTop(Y0, .95), -.7], ...sides(Y0, Y1)], r, .7);
-  if (open > 0) { g.globalAlpha = open; path(hexTop(Y0, .95), r); g.fillStyle = B; g.fill(); g.globalAlpha = 1; }
+  if (open > 0) {   // 열린 속: 안쪽 뒷벽과 바닥이 보이고, 바닥에서 빛이 솟아 앞 테두리 뒤로 나온다
+    const RI = .86, D = .5, FL = Y0 + D;
+    g.save(); path(hexTop(Y0, RI), r); g.clip();
+    faces(C, [[hexTop(FL, RI), -.3], ...[3, 4, 5].map(i => [[hp(i, Y0, RI), hp(i + 1, Y0, RI), hp(i + 1, FL, RI), hp(i, FL, RI)], [-.45, -.75, -.6][i - 3]])], r, .3);
+    const fg = g.createRadialGradient(0, FL * r, 0, 0, FL * r, r * .9); fg.addColorStop(0, '#ffffff'); fg.addColorStop(.25, hx(.9 * open)); fg.addColorStop(1, B + '00');
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, open * 1.4); g.fillStyle = fg; g.fillRect(-r, (Y0 - .5) * r, 2 * r, 1.2 * r);
+    g.restore();
+    g.save(); g.beginPath(); [hp(0, Y0), hp(1, Y0), hp(2, Y0), hp(3, Y0), [-4, Y0], [-4, -6], [4, -6], [4, Y0]].forEach(([px, py], j) => j ? g.lineTo(px * r, py * r) : g.moveTo(px * r, py * r)); g.closePath(); g.clip();
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 9; i++) {
+      const a = -Math.PI / 2 + (i - 4) * .16 + Math.sin(T * 1.7 + i * 1.3) * .05, L = r * (1.5 + .45 * Math.sin(T * 3 + i * 2.1)) * open;
+      for (const [w, al] of [[.09, .18], [.035, .42]]) {   // 넓고 흐린 빛 + 가늘고 밝은 심
+        const ex = Math.cos(a) * L, ey = FL * r + Math.sin(a) * L, f = g.createLinearGradient(0, FL * r, ex, ey);
+        f.addColorStop(0, hx(al * open)); f.addColorStop(.55, hx(al * .6 * open)); f.addColorStop(1, B + '00'); g.fillStyle = f;
+        g.beginPath(); g.moveTo(0, FL * r); g.lineTo(Math.cos(a - w) * L, FL * r + Math.sin(a - w) * L); g.lineTo(Math.cos(a + w) * L, FL * r + Math.sin(a + w) * L); g.closePath(); g.fill();
+      }
+    }
+    g.restore();
+  }
   const dark = tone(C, -.82);
   if (box.k === 'basic') {
     for (let i = 0; i < 3; i++) {   // 경고 줄무늬 띠
@@ -174,7 +192,7 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
     g.restore();
   }
   // 이음선: 뚜껑 밑에서 상자 빛이 샌다
-  g.save(); g.globalCompositeOperation = 'lighter'; path([hp(0, Y0 - .02), hp(1, Y0 - .02), hp(2, Y0 - .02), hp(3, Y0 - .02), hp(3, Y0 + .05), hp(2, Y0 + .05), hp(1, Y0 + .05), hp(0, Y0 + .05)], r); g.fillStyle = hx(.45 + .5 * pulse); g.fill(); g.restore();
+  if (open < 1) { g.save(); g.globalAlpha = 1 - open; g.globalCompositeOperation = 'lighter'; path([hp(0, Y0 - .02), hp(1, Y0 - .02), hp(2, Y0 - .02), hp(3, Y0 - .02), hp(3, Y0 + .05), hp(2, Y0 + .05), hp(1, Y0 + .05), hp(0, Y0 + .05)], r); g.fillStyle = hx(.45 + .5 * pulse); g.fill(); g.restore(); }
   // 뚜껑
   g.save(); g.translate(0, -lift); g.rotate(-open * .25);
   const L0 = -.42, L1 = Y0 - .03;
@@ -187,15 +205,6 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
   g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(0, -.3 * r); g.lineTo(-.3 * r, 0); g.lineTo(0, 0); g.closePath(); g.fill();
   g.restore();
   g.restore();
-  if (open > 0) { // 열린 틈에서 솟는 빛줄기
-    g.save(); g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 7; i++) {
-      const a = -Math.PI / 2 + (i - 3) * .2 + Math.sin(T * 2 + i) * .04, L = r * (1.7 + .5 * Math.sin(T * 5 + i * 2)) * open, w = .07 + .03 * (i % 2);
-      const f = g.createLinearGradient(0, Y0 * r, Math.cos(a) * L, Y0 * r + Math.sin(a) * L); f.addColorStop(0, hx(.75 * open)); f.addColorStop(1, B + '00'); g.fillStyle = f;
-      g.beginPath(); g.moveTo(-.3 * r, Y0 * r); g.lineTo(Math.cos(a - w) * L, Y0 * r + Math.sin(a - w) * L); g.lineTo(Math.cos(a + w) * L, Y0 * r + Math.sin(a + w) * L); g.lineTo(.3 * r, Y0 * r); g.closePath(); g.fill();
-    }
-    g.restore();
-  }
   orbit.filter(o => o[2] >= 0).forEach(o => shard(B, r, o[0], o[1], .2));
   g.restore();
 }

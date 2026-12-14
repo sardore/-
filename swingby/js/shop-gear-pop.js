@@ -134,7 +134,8 @@ function drawBox() {
 function drawOne(d, cx, cy, t) {
   const a = ease(t / .4), gr = GEAR_GRADES[d.g], T = G.T, y = cy - 20 * a;
   g.save(); g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 12; i++) { const an = i * TAU / 12 + T * .4, L = (150 + 30 * Math.sin(T * 3 + i)) * a; g.fillStyle = gr.c + '30'; g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + Math.cos(an - .07) * L, y + Math.sin(an - .07) * L); g.lineTo(cx + Math.cos(an + .07) * L, y + Math.sin(an + .07) * L); g.closePath(); g.fill(); }
+  const rg = g.createRadialGradient(cx, y, 20, cx, y, 20 + 120 * a); rg.addColorStop(0, gr.c + '80'); rg.addColorStop(.35, gr.c + '40'); rg.addColorStop(1, gr.c + '00');   // 빛살: 가운데서 멀어질수록 흐려져 끝이 사라진다
+  for (let i = 0; i < 12; i++) { const an = i * TAU / 12 + T * .4, L = (150 + 30 * Math.sin(T * 3 + i)) * a, w = i % 2 ? .05 : .09; g.fillStyle = rg; g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + Math.cos(an - w) * L, y + Math.sin(an - w) * L); g.lineTo(cx + Math.cos(an + w) * L, y + Math.sin(an + w) * L); g.closePath(); g.fill(); }
   g.restore();
   const w = 96 * (.6 + .4 * a);
   if (d.it) drawCell(cx - w / 2, y - w / 2, w, d.it, {}); else salvageCell(cx - w / 2, y - w / 2, w, d);

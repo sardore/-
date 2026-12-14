@@ -207,7 +207,7 @@ export function skillDraw(h) {
       g.save(); g.globalAlpha = ap;
       g.beginPath(); g.moveTo(b.x, b.y); g.arc(b.x, b.y, h.len, a - hf, a + hf); g.closePath(); g.clip();
       const gg = g.createLinearGradient(b.x, b.y, b.x + Math.cos(a) * h.len, b.y + Math.sin(a) * h.len);
-      gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(.25, hexA(h.col, live ? .7 : .22)); gg.addColorStop(1, hexA(h.col, live ? .22 : .05));
+      gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(.25, hexA(h.col, live ? .7 : .22)); gg.addColorStop(.8, hexA(h.col, live ? .22 : .05)); gg.addColorStop(1, hexA(h.col, 0));
       g.fillStyle = gg; g.fillRect(b.x - h.len, b.y - h.len, h.len * 2, h.len * 2); g.restore();
       g.save(); g.globalAlpha = live ? ap : .7; g.strokeStyle = hexA('#fff', .8); g.lineWidth = live ? 2.2 : 1.4; if (!live) dashed(9, 8, -T * 30);
       for (const e of [-1, 1]) line(b.x, b.y, b.x + Math.cos(a + e * hf) * h.len, b.y + Math.sin(a + e * hf) * h.len); solid(); g.restore(); break;
@@ -229,7 +229,7 @@ export function skillDraw(h) {
     case 'o_bolt': {
       const a = Math.atan2(h.vy, h.vx);
       g.save(); g.translate(h.x, h.y); g.rotate(a); g.shadowColor = h.col; g.shadowBlur = 12;
-      g.fillStyle = hexA(h.col, .5); g.fillRect(-16, -2, 14, 4); g.fillStyle = '#fff'; disc(0, 0, 5 * fk); g.fillStyle = h.col; disc(0, 0, 3 * fk); g.restore(); break;
+      const tl = g.createLinearGradient(0, 0, -22 * fk, 0); tl.addColorStop(0, hexA(h.col, .8)); tl.addColorStop(1, hexA(h.col, 0)); g.fillStyle = tl; g.beginPath(); g.moveTo(0, -3.5 * fk); g.lineTo(-22 * fk, 0); g.lineTo(0, 3.5 * fk); g.closePath(); g.fill(); g.fillStyle = '#fff'; disc(0, 0, 5 * fk); g.fillStyle = h.col; disc(0, 0, 3 * fk); g.restore(); break;
     }
     case 'o_crate': { // 컨테이너: 줄무늬 상자. 아직 터지지 않았지만 십자 범위가 옅게 보이고, 마지막 턴에는 깜빡인다
       const last = h.turns <= 1, bl = last ? .5 + .5 * Math.sin(T * 16) : 0, s = 13 * fk * h.born;

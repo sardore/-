@@ -13,10 +13,10 @@ export const STATS = [ // 레이더 차트 축 순서
 ];
 const SHIELD = { k: 'shield', n: '추진기', c: '#ff9d7a' };
 export const STAT_INFO = Object.fromEntries(STATS.concat([SHIELD]).map(s => [s.k, s]));
-/** guard·bo2·shard 는 장비 부가능력(%): 보스 공격 피해 감소 · 보스전 산소 · 별 조각 획득 */
+/** guard·shard 는 장비 부가능력(%): 보스 공격 피해 감소 · 별 조각 획득 */
 /** 보스 공격 피해 감소의 상한(%) */
 export const GUARD_CAP = 40;
-export const baseStats = () => ({ spd: 100, ram: 100, grav: 100, decay: 100, o2: 100, mult: 100, shield: 0, guard: 0, bo2: 0, shard: 0 });
+export const baseStats = () => ({ spd: 100, ram: 100, grav: 100, decay: 100, o2: 100, mult: 100, shield: 0, guard: 0, shard: 0 });
 
 /** 업그레이드 카드(4단 진화 이후). step 은 퍼센트포인트, cap 은 상한 */
 export const CARDS = [
@@ -37,7 +37,7 @@ export const RETURN_ATK = 1.3;
  *  tools/boss-curve.mjs 가 계산한다: 스테이지별 별 조각 수입(실측)과 장비 드롭·강화 비용으로 평균 플레이어가 그 단계에서 가진 장비의
  *  버티는 힘(피해 감소·산소·보스전 산소)과 때리는 힘(충돌)을 구해 1단계 대비 비율로 맞추고, 공격에는 단계당 3% 방지턱을 더 얹었다.
  *  → 평균만큼 장비를 모으면 1단계와 같은 체감, 덜 모았으면 보스 공격에 막힌다 */
-export const BOSS_GEAR = { hp: [1, 1.03, 1.05, 1.08, 1.1, 1.12, 1.14, 1.16, 1.18, 1.2, 1.22, 1.24], atk: [1, 1.06, 1.12, 1.18, 1.25, 1.32, 1.38, 1.45, 1.53, 1.61, 1.7, 1.79] };
+export const BOSS_GEAR = { hp: [1, 1.03, 1.05, 1.08, 1.1, 1.12, 1.14, 1.16, 1.18, 1.2, 1.22, 1.24], atk: [1, 1.05, 1.1, 1.15, 1.21, 1.26, 1.31, 1.37, 1.43, 1.49, 1.55, 1.62] };
 export const bossGear = (k, tier) => BOSS_GEAR[k][Math.max(0, Math.min(BOSS_GEAR[k].length, tier || 1) - 1)];
 
 /* ---------- 보스 ----------

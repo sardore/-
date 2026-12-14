@@ -119,7 +119,7 @@ export function drawGearList(W) {
   // 장착 효과 합계(부가능력 포함)
   const t = gearTotals(), main = ['spd', 'ram', 'grav', 'decay', 'o2'].filter(k => t[k]).map(k => STAT_INFO[k].n + ' +' + t[k]), extra = [];
   if (t.shield) extra.push('추진기 +' + t.shield);
-  for (const k of ['guard', 'bo2', 'shard']) if (t[k]) extra.push(GEAR_SUBS[k].n + ' +' + t[k] + '%');
+  for (const k of ['guard', 'shard']) if (t[k]) extra.push(GEAR_SUBS[k].n + ' +' + t[k] + '%');
   txt('장착 효과', 2, SEG + 14, 12, '#fff', 'left', 800);
   txt(main.length ? main.join(' · ') : '장착한 장비 없음', 64, SEG + 14, 10.5, '#9dffc8', 'left', 700);
   txt(extra.join(' · '), 64, SEG + 30, 10.5, '#ffd9a0', 'left', 700);
@@ -177,5 +177,5 @@ export function drawGearBar(B) {
   telemetry('LOADOUT', B.x + 14, B.y + 19, 11, '#9fe8ff', 'left');
   txt('장착 ' + on + '/' + GEAR_SLOTS.length, B.x + 14, B.y + 36, 13, on === GEAR_SLOTS.length ? '#9dffc8' : '#fff', 'left', 800);
   txt('피해 감소 ' + guard + '%', B.x + B.w - 14, B.y + 20, 10.5, guard ? '#9dffc8' : 'rgba(255,255,255,.45)', 'right', 700);
-  txt('보스전 산소 +' + (t.bo2 || 0) + '% · 산소 +' + (t.o2 || 0) + '%p', B.x + B.w - 14, B.y + 35, 10.5, t.bo2 || t.o2 ? '#9dffc8' : 'rgba(255,255,255,.45)', 'right', 700);
+  txt('산소 +' + (t.o2 || 0) + '%p', B.x + B.w - 14, B.y + 35, 10.5, t.o2 ? '#9dffc8' : 'rgba(255,255,255,.45)', 'right', 700);
 }

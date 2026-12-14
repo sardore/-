@@ -121,11 +121,11 @@ for (const [ship] of DECOR_LIST) SLOTS.push({ k: 'decor_' + ship, tab: 'ship', n
  * 보스를 잡으면 떨어지고(GEAR_DROP), 상점의 보급 상자(GEAR_BOXES)로도 얻는다. 같은 칸·같은 등급 셋을 합치면 다음 등급 하나가 된다. 점수 배율은 없다(별 수입이 곧 점수라 복리가 된다) */
 export const GEAR_SLOTS = [
   { k: 'engine', n: '엔진',      stat: 'spd',   top: 20, c: '#8affc8', kinds: [{ n: '이온 추진기', sig: 'decay' }, { n: '플라즈마 분사기', sig: 'ram' }, { n: '워프 드라이브', sig: 'grav' }] },
-  { k: 'ram',    n: '충각',      stat: 'ram',   top: 60, c: '#ff6a6a', kinds: [{ n: '강철 충각', sig: 'guard' }, { n: '결정 송곳', sig: 'spd' }, { n: '중력 망치', sig: 'bo2' }] },
+  { k: 'ram',    n: '충각',      stat: 'ram',   top: 60, c: '#ff6a6a', kinds: [{ n: '강철 충각', sig: 'guard' }, { n: '결정 송곳', sig: 'spd' }, { n: '중력 망치', sig: 'grav' }] },
   { k: 'coil',   n: '중력 코일', stat: 'grav',  top: 40, c: '#7dd3ff', kinds: [{ n: '자석 코일', sig: 'shard' }, { n: '쌍성 코일', sig: 'o2' }, { n: '특이점 코일', sig: 'ram' }] },
   { k: 'gyro',   n: '자이로',    stat: 'decay', top: 40, c: '#9dffb0', kinds: [{ n: '기계식 자이로', sig: 'guard' }, { n: '광학 자이로', sig: 'grav' }, { n: '양자 자이로', sig: 'spd' }] },
-  { k: 'tank',   n: '산소 탱크', stat: 'o2',    top: 40, c: '#b8a8ff', kinds: [{ n: '압축 탱크', sig: 'bo2' }, { n: '재순환기', sig: 'decay' }, { n: '생명 유지 장치', sig: 'guard' }] },
-  { k: 'module', n: '비상 모듈', stat: 'o2',    top: 20, c: '#ff9d7a', shield: [0, 0, 1, 1, 2], kinds: [{ n: '비상 추진기', sig: 'spd' }, { n: '보호막 발생기', sig: 'guard' }, { n: '탈출 포드', sig: 'bo2' }] }   // 산소 몫은 탱크의 절반, 희귀부터 비상 추진기
+  { k: 'tank',   n: '산소 탱크', stat: 'o2',    top: 40, c: '#b8a8ff', kinds: [{ n: '압축 탱크', sig: 'spd' }, { n: '재순환기', sig: 'decay' }, { n: '생명 유지 장치', sig: 'guard' }] },
+  { k: 'module', n: '비상 모듈', stat: 'o2',    top: 20, c: '#ff9d7a', shield: [0, 0, 1, 1, 2], kinds: [{ n: '비상 추진기', sig: 'spd' }, { n: '보호막 발생기', sig: 'guard' }, { n: '탈출 포드', sig: 'decay' }] }   // 산소 몫은 탱크의 절반, 희귀부터 비상 추진기
 ];
 /** 부가능력: 이름 · 등급별 값(희귀·영웅·전설, %p 또는 %). 단계로는 오르지 않고 합성하면 새 등급 값이 된다 */
 export const GEAR_SUBS = {
@@ -135,7 +135,6 @@ export const GEAR_SUBS = {
   decay: { n: '궤도',            v: [5, 8, 12] },
   o2:    { n: '산소',            v: [5, 8, 12] },
   guard: { n: '보스 공격 피해 감소', v: [4, 6, 10], pct: 1 },
-  bo2:   { n: '보스전 산소',       v: [6, 10, 15], pct: 1 },
   shard: { n: '별 조각 획득',      v: [5, 8, 12], pct: 1 }
 };
 /** 등급별 부가능력 수 */
