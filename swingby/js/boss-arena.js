@@ -52,7 +52,7 @@ export function startBoss() {
   G.stars = []; G.holes = []; G.mons = [];
   P.cap = P.R + (P.cap - P.R) * ARENA_RING; s.r = Math.min(s.r, Math.max(P.R + 14, capOf(P) - 6));   // 서 있던 행성의 포획 범위도 같이 줄인다
   const { by, sway } = layArena(P, d.R, stage, grow);
-  if (bi >= 0 && bossSlot(bi).node !== G.node) d.atk = Math.round(d.atk * RETURN_ATK * 10) / 10;   // 앞 스테이지에서 나왔던 보스가 뒤 스테이지에 다시 나왔다
+  if (bi >= 0 && bossSlot(bi).node !== G.node) d.atk = Math.round(d.atk * RETURN_ATK);   // 앞 스테이지에서 나왔던 보스가 뒤 스테이지에 다시 나왔다
   const hp = Math.round(d.hp * (1 + .6 * loop));
   G.boss = {
     bi, stage, loop, d, hp, max: hp, R: d.R, hr: d.kind === 'quasar' ? d.R * 1.35 : d.R, mt: 0, mv: 1,
