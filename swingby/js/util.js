@@ -18,3 +18,5 @@ export function load(key, def) { try { const v = localStorage.getItem(key); retu
 export function save(key, val) { try { localStorage.setItem(key, String(val)); } catch (e) { /* 저장 불가 환경 */ } }
 /** 각도 차이(to - from)를 -π ~ π 로 접는다 */
 export const angDiff = (to, from) => { let d = to - from; while (d > PI) d -= TAU; while (d < -PI) d += TAU; return d; };
+/** 케플러 방정식 M = E − e·sinE 를 뉴턴법으로 푼다(이심 근점 이각 E) */
+export const kepler = (M, e) => { let E = M + e * Math.sin(M); for (let i = 0; i < 6; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); return E; };

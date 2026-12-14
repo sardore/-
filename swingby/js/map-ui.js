@@ -20,7 +20,7 @@ import { newScroll, scrollDown, scrollMove, scrollWheel, scrollStep, scrollUp } 
 
 const GAP = 150, BASE = 150, PR = 34, NODE_HIT = PR + 12, GOLD = '#ffe27a';   // PR 노드 행성 반지름
 /** 지역: 노드 id 첫 글자 → 색. 지역마다 은은한 빛이 깔리고 노드 글자 색이 된다 */
-const REGION = { 1: { c: '#7dd3ff', r: 1 }, 2: { c: '#ffe08a', r: 2.4 }, 3: { c: '#8ee86a', r: 3.8 }, 4: { c: '#ffb8a0', r: 5.2 }, 5: { c: '#ff8a7a', r: 6.6 }, 6: { c: '#6affe0', r: 8 }, 7: { c: '#ff9a5a', r: 9.4 }, 8: { c: '#9cc4ff', r: 10.8 } };
+const REGION = { 1: { c: '#7dd3ff', r: 1 }, 2: { c: '#ffe08a', r: 2.4 }, 3: { c: '#8ee86a', r: 3.8 }, 4: { c: '#ffb8a0', r: 5.2 }, 5: { c: '#ff8a7a', r: 6.6 }, 6: { c: '#6affe0', r: 8 }, 7: { c: '#ff9a5a', r: 9.4 }, 8: { c: '#9cc4ff', r: 10.8 }, 9: { c: '#c8a0ff', r: 12.2 }, 10: { c: '#ff9ac8', r: 13.6 }, 11: { c: '#ffc890', r: 15 } };
 const colorOf = n => n.kind === 'tuto' ? '#ffd36a' : n.kind === 'hole' ? '#c89aff' : n.kind === 'fog' ? '#c8c8e8' : REGION[parseInt(n.id, 10)].c;
 
 const M = { sc: newScroll(1), sheet: null, sheetT: 0, glide: null, flash: null, planets: {} };
