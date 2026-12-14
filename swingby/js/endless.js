@@ -24,7 +24,7 @@ const COMMON = ['meteor', 'comet', 'beam', 'jet', 'flare', 'hole', 'collapse', '
 /** 카탈로그 약어와 실제 목록의 번호 범위(가중치) */
 const CATALOGS = [['HD', 359083, 3], ['HIP', 118322, 3], ['HR', 9110, 1], ['GJ', 1291, 1], ['SAO', 258997, 1]];
 
-/** 무한 모드에서 보스를 잡은 뒤 다음 구간의 바이옴: 일반·블랙쉽 전용을 뺀 바이옴 중 무작위 */
+/** 무한 모드: 보스를 잡을 때마다 스테이지 지대 가운데 하나로 */
 export function endlessBiome() { const pool = Object.keys(BIOMES).filter(k => k !== 'normal' && !BIOMES[k].ops); return pool[Math.random() * pool.length | 0]; }
 /** 지금 판이 무한 모드(TON 618 격파 이후의 보스)인지 */
 export const endlessNext = () => G.kills >= STAGE_N;

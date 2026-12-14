@@ -2,6 +2,7 @@
 import { G } from './state.js';
 import { rnd, clamp, TAU } from './util.js';
 import { fs } from './stats.js';
+import { BIOMES } from './data.js';
 
 export function addStars(a, b, tag) {
   const k = Math.random() < .75 ? 1 + (Math.random() * 3 | 0) : 0;
@@ -11,7 +12,7 @@ export function addStars(a, b, tag) {
   }
 }
 export function maybeHole(prev, p, dy) {
-  const odds = Math.min(.14 + G.genI * .006, .45) * (G.biome === 'void' ? 2.2 : 1);
+  const odds = Math.min(.14 + G.genI * .006, .45) * (BIOMES[G.biome].holes || 1);
   if (G.genI <= 7 || Math.random() >= odds || p.drift) return;
   const h = { x: clamp(G.w - (prev.x + p.x) / 2 + rnd(-40, 40) * fs(), 30, G.w - 30), y: G.genY + dy / 2 + rnd(-30, 30) * fs(), r: 13 * fs() };
   const d1 = Math.hypot(h.x - p.x, h.y - p.y), d2 = Math.hypot(h.x - prev.x, h.y - prev.y);

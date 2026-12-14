@@ -3,7 +3,7 @@
  * 새 파일인 이유: 이 화면을 맡는 기존 모듈이 없다(타이틀은 한 화면짜리). 스크롤은 상점과 같은 scroll.js 를 쓴다. */
 import { G, V, g } from './state.js';
 import { TAU, PI, clamp, easeOut } from './util.js';
-import { MAP, nodeById, BIOMES, BOSSES, UNLOCKS, THEMES } from './data.js';
+import { MAP, nodeById, BIOMES, BOSSES, UNLOCKS } from './data.js';
 import { MS, isDone, reached, nodeOpen, unlockNode, selectNode, startRun } from './progress.js';
 import { startTutorial } from './tutorial.js';
 import { mkPlanet } from './planets.js';
@@ -22,8 +22,6 @@ const GAP = 150, BASE = 150, NODE_HIT = 36, GOLD = '#ffe27a';
 /** 지역: 노드 id 첫 글자 → 이름·색. 지도 왼쪽에 지역 이름이 깔린다 */
 const REGION = { 1: { n: '가까운 별들', c: '#7dd3ff', r: 1 }, 2: { n: '북쪽 하늘', c: '#ffe08a', r: 2.4 }, 3: { n: '독성 성운', c: '#8ee86a', r: 3.8 }, 4: { n: '거성의 들판', c: '#ff8a7a', r: 5.2 }, 5: { n: '초거성의 끝', c: '#ff9a5a', r: 6.6 } };
 const colorOf = n => n.kind === 'tuto' ? '#ffd36a' : n.kind === 'hole' ? '#c89aff' : n.kind === 'fog' ? '#c8c8e8' : REGION[n.id[0]].c;
-/** 노드 행성 그림: 첫 항로 바이옴의 행성 종류 */
-const LOOK = { normal: 'n', nebula: 'g', redzone: 'r', belt: 'a', void: 'm', monster: 'n' };
 
 const M = { sc: newScroll(1), sheet: null, sheetT: 0, glide: null, flash: null, planets: {} };
 
@@ -131,9 +129,8 @@ function drawLink(a, b) {
 
 function planetOf(n) {
   if (!M.planets[n.id]) {
-    const bio = typeof n.leg === 'string' ? n.leg : 'normal', t = LOOK[bio] || 'n', p = mkPlanet(9, 0, 0, bio, t);
-    p.R = t === 'g' ? 21 : t === 'm' ? 27 : t === 'r' ? 19 : 24; p.cap = 0; p.seen = true;
-    const th = THEMES[n.id]; if (t === 'n' && th) p.hue = (th.ph[0] + th.ph[1]) / 2;   // 지도 행성도 그 스테이지의 행성 색
+    const z = n.zone || 'normal', p = mkPlanet(9, 0, 0, z, 'n');   // 지도 행성은 그 지대의 겉모습과 가운데 색
+    p.R = 24; p.cap = 0; p.seen = true; p.hue = (BIOMES[z].ph[0] + BIOMES[z].ph[1]) / 2;
     M.planets[n.id] = p;
   }
   return M.planets[n.id];
@@ -211,14 +208,14 @@ function drawTopBar() {
 function drawSheet(n) {
   const s = sheetRect(), c = colorOf(n), st = stateOf(n), done = isDone(n);
   cut(s.x, s.y, s.w, s.h, 18); g.fillStyle = 'rgba(16,19,38,.97)'; g.fill(); g.strokeStyle = c; g.lineWidth = 1.5; g.stroke();
-  telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.kind === 'fog' ? 'ENDLESS' : 'STAGE ' + n.id, s.x + 20, s.y + 28, 11, c, 'left');
+  const tw = telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.kind === 'fog' ? 'ENDLESS' : 'STAGE ' + n.id, s.x + 20, s.y + 28, 11, c, 'left');
+  if (n.zone) txt(BIOMES[n.zone].n, s.x + 30 + tw, s.y + 28, 12, BIOMES[n.zone].c, 'left', 800);   // 지대 이름
   txt(n.n, s.x + 20, s.y + 54, 21, '#fff', 'left', 900);
   if (done) { txt('클리어', s.x + s.w - 20, s.y + 28, 12, '#5ee08a', 'right', 800); if (MS.best[n.id]) telemetry('BEST ' + MS.best[n.id], s.x + s.w - 20, s.y + 52, 12, 'rgba(255,255,255,.6)', 'right'); }
   let y = s.y + 84;
-  if (n.boss) { // 항로 바이옴 색 점 + 차례대로 나오는 보스 셋
-    const bios = Array.isArray(n.leg) ? n.leg : [n.leg];
-    bios.forEach((b, j) => { g.fillStyle = BIOMES[b].c; poly(s.x + 25 + j * 9, y, 5, 4); g.fill(); });
-    txt(n.boss.map(bi => BOSSES[bi].n).join('  ›  '), s.x + 28 + bios.length * 9, y + 5, 13, '#e8ecff', 'left', 800);
+  if (n.boss) { // 지대 색 점 + 차례대로 나오는 보스 셋
+    g.fillStyle = BIOMES[n.zone].c; poly(s.x + 25, y, 5, 4); g.fill();
+    txt(n.boss.map(bi => BOSSES[bi].n).join('  ›  '), s.x + 37, y + 5, 13, '#e8ecff', 'left', 800);
   } else if (n.kind === 'fog') txt('1단 기체로 출발해 끝없이 강해지는 보스와 싸운다', s.x + 20, y + 5, 12, 'rgba(255,255,255,.7)', 'left', 600);
   else if (n.kind === 'tuto') txt('조작을 배우고 태양과 싸운다', s.x + 20, y + 5, 12, 'rgba(255,255,255,.7)', 'left', 600);
   y += 32;

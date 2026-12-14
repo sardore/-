@@ -11,30 +11,68 @@ import { OPS_PLANET_TYPES } from './ops-data.js';
 const hsl = (h, s, l, a) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + (a == null ? 1 : a) + ')';
 const circle = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
 
+/* ---------- 일반 행성의 겉모습: 지대(BIOMES.skin)마다 다르다 ----------
+ * pal(h) 쓰는 색 몇 가지 · col(C, 면 중심 x·y·z, 잡음, 씨앗, 면 번호) 면 색([r,g,b, 스스로 빛남?]) · mesh 모양(없으면 매끈한 구) · draw 그리기 옵션(edge 는 hue 를 받아 모서리 색) */
+const SKINS = {
+  sea: {   // 바다 · 대륙 · 극지 얼음
+    pal: h => [hslRgb(h, 60, 46), hslRgb(h - 95, 34, 52), hslRgb(h, 18, 94)],
+    col: (C, x, y, z, n) => Math.abs(y) > .92 ? C[2] : n > .25 ? C[1] : C[0] },
+  dune: {  // 바람이 깎은 모래 능선 줄무늬와 검은 암반
+    pal: h => [hslRgb(h + 4, 70, 64), hslRgb(h - 2, 62, 50), hslRgb(h - 10, 34, 30)],
+    col: (C, x, y, z, n) => n > .5 ? C[2] : Math.sin(y * 11 + n * 3.2) > .1 ? C[0] : C[1] },
+  ice: {   // 하얀 얼음 판 사이로 푸르게 빛나는 균열
+    pal: h => [hslRgb(h, 30, 90), hslRgb(h, 48, 74), [...hslRgb(h + 12, 85, 56), .55]],
+    col: (C, x, y, z, n, sd) => Math.abs(noise3(x * 1.3, y * 1.3, z * 1.3, sd + 5, .2)) < .1 ? C[2] : n > .15 ? C[0] : C[1] },
+  bog: {   // 어두운 이끼 땅과 스스로 빛나는 독 웅덩이
+    pal: h => [hslRgb(h + 10, 42, 24), hslRgb(h - 18, 38, 34), [...hslRgb(h - 8, 100, 56), .75]],
+    col: (C, x, y, z, n) => n > .38 ? C[2] : n > -.05 ? C[1] : C[0] },
+  lava: {  // 식은 현무암과 갈라진 틈의 용암
+    pal: h => [hslRgb(h + 14, 14, 20), hslRgb(h + 10, 12, 30), [...hslRgb(h + 14, 100, 56), .95]],
+    col: (C, x, y, z, n, sd) => Math.abs(noise3(x * 1.2, y * 1.2, z * 1.2, sd + 9, .2)) < .12 ? C[2] : n > .1 ? C[1] : C[0] },
+  crystal: {   // 꼭짓점이 솟은 보석: 면마다 밝기가 갈리고 몇 면은 빛난다
+    pal: h => [hslRgb(h, 70, 72), hslRgb(h + 12, 62, 54), hslRgb(h - 12, 78, 38), [...hslRgb(h + 20, 90, 78), .6]],
+    col: (C, x, y, z, n, sd, i) => { const r = frac(Math.sin(i * 91.7 + sd) * 4375.5); return r < .14 ? C[3] : C[r * 3 | 0] || C[2]; },
+    mesh: p => spiky(p, 1, .32), draw: { sort: true, edge: h => hsl(h + 20, 90, 86, .22) } },
+  ember: {     // 불타는 띠와 빛나는 폭풍 소용돌이
+    pal: h => [hslRgb(h, 80, 66), hslRgb(h + 28, 88, 56), hslRgb(h - 18, 58, 36), [...hslRgb(h + 40, 100, 66), .8]],
+    col: (C, x, y, z, n) => (x - .35) ** 2 + (y - .25) ** 2 + (z - .85) ** 2 < .12 ? C[3] : ((b => b > .35 ? C[0] : b < -.35 ? C[2] : C[1])(Math.sin(y * 8 + n * 1.6))) },
+  void: {      // 흑요석 덩어리: 어두운 면 사이로 보랏빛 모서리
+    pal: h => [hslRgb(h, 24, 13), hslRgb(h + 10, 30, 20), [...hslRgb(h, 90, 58), .5]],
+    col: (C, x, y, z, n) => n > .45 ? C[2] : n > 0 ? C[1] : C[0],
+    mesh: p => spiky(p, 1, .12), draw: { sort: true, edge: h => hsl(h, 100, 74, .32) } }
+};
+const frac = v => v - Math.floor(v);
+
 /** 행성마다 한 번 만드는 3D 모양: 기울기·자전 속도와 면마다의 바탕색.
  * 색은 종류마다 두세 가지뿐이고 면마다 흔들지 않는다 — 입체감은 면이 받는 빛으로만 낸다 */
 function geo(p) {
   if (p.geo) return p.geo;
-  const t = p.t, h = p.hue, seed = p.ph * 7.13;
-  const mesh = t === 'a' ? roughMesh(p) : icosphere(2);
-  const C = {
-    n: [hslRgb(h, 60, 46), hslRgb(h - 95, 34, 52), hslRgb(h, 18, 94)],    // 바다 · 대륙 · 극지 얼음
+  const t = p.t, h = p.hue, seed = p.ph * 7.13, sk = t === 'n' && (SKINS[p.skin] || SKINS.sea);
+  const mesh = t === 'a' ? roughMesh(p) : sk && sk.mesh ? sk.mesh(p) : icosphere(2);
+  const C = sk ? sk.pal(h) : {
     g: [hslRgb(h + 6, 78, 76), hslRgb(h, 68, 62), hslRgb(h - 10, 58, 48)], // 밝은 띠 · 중간 · 어두운 띠
     r: [[...hslRgb(28, 100, 66), .6], [...hslRgb(10, 100, 54), .55]],       // 스스로 빛나는 적색왜성: 뜨거운 곳 · 바탕
     m: [hslRgb(h, 26, 50), hslRgb(h, 22, 36)],                           // 거대 암석 · 크레이터
     a: [hslRgb(h, 28, 48)],
   }[t] || [hslRgb(h, 50, 50)];
-  const cols = mesh.c.map(([cx, cy, cz]) => {
+  const cols = mesh.c.map(([cx, cy, cz], i) => {
     const n = noise3(cx, cy, cz, seed, .3);
+    if (sk) return sk.col(C, cx, cy, cz, n, seed, i);
     switch (t) {
-      case 'n': return Math.abs(cy) > .92 ? C[2] : n > .25 ? C[1] : C[0];
       case 'g': { const b = Math.sin(cy * 7 + .5 * Math.sin(cy * 3 + seed)); return b > .4 ? C[0] : b < -.4 ? C[2] : C[1]; }
       case 'r': return n > .3 ? C[0] : C[1];
       case 'm': return noise3(cx * 2, cy * 2, cz * 2, seed + 3, .3) > .45 ? C[1] : C[0];
       default: return C[0];
     }
   });
-  return (p.geo = { mesh, cols, tilt: (hash(p, 3) - .5) * .8, lean: .25 + hash(p, 4) * .3, sp: (t === 'g' ? .3 : t === 'r' ? .2 : t === 'a' ? .8 : .38) * (hash(p, 5) < .5 ? -1 : 1) });
+  const d = sk && sk.draw;
+  return (p.geo = { mesh, cols, sort: !!(d && d.sort), edge: d && d.edge ? d.edge(h) : null,
+    tilt: (hash(p, 3) - .5) * .8, lean: .25 + hash(p, 4) * .3, sp: (t === 'g' ? .3 : t === 'r' ? .2 : t === 'a' ? .8 : .38) * (hash(p, 5) < .5 ? -1 : 1) });
+}
+/** 각진 다면체: sub 번 쪼갠 구의 꼭짓점 몇 개를 행성마다 다르게 밖으로 뽑아 낸다(결정·흑요석) */
+function spiky(p, sub, k) {
+  const b = icosphere(sub), v = b.v.map((q, i) => { const r = hash(p, i + 200), m = 1 + (r > .6 ? k * (r - .6) / .4 : -k * .25 * r); return [q[0] * m, q[1] * m, q[2] * m]; });
+  return { v, f: b.f, c: b.c };
 }
 /** 소행성: 꼭짓점을 행성마다 다르게 안팎으로 밀어 낸 울퉁불퉁한 다면체 */
 function roughMesh(p) {
@@ -69,7 +107,7 @@ export function drawPlanet2(p) {
   const RM = rotMat(0, G3.tilt * .6 - .3, -.38);   // 고리는 자전하지 않고, 위에서 살짝 내려다본다(아래쪽 절반이 앞)
   if (t === 'g') gasRing(p, R, RM, false);
   // 본체: 면마다 빛을 받는 로우폴리 구. 적색왜성은 스스로 빛나서 어두운 면이 거의 없다
-  drawMesh(G3.mesh, M, x, y, R, i => G3.cols[i], { sort: t === 'a', amb: t === 'r' ? .6 : .3, rim: t === 'r' ? .1 : .22, seam: true });
+  drawMesh(G3.mesh, M, x, y, R, i => G3.cols[i], { sort: t === 'a' || G3.sort, edge: G3.edge, ew: Math.max(.5, R * .02), amb: t === 'r' ? .6 : .3, rim: t === 'r' ? .1 : .22, seam: true });
   if (t === 'a') { // 균열: 떠나면 부서진다는 표시
     g.strokeStyle = 'rgba(255,235,200,.6)'; g.lineWidth = 1.2; g.beginPath();
     g.moveTo(x - R * .5, y - R * .3); g.lineTo(x, y + R * .05); g.lineTo(x + R * .45, y - R * .35); g.moveTo(x, y + R * .05); g.lineTo(x + R * .1, y + R * .6); g.stroke();
