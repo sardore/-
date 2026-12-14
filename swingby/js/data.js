@@ -76,18 +76,19 @@ export const STAGE_N = 9;
  *  boss   나오는 차례대로 보스 셋(BOSSES 인덱스)
  *  zone   스테이지의 지대(BIOMES 키): 행성 겉모습·종류·지형 패턴·기믹
  *  guest  첫·두 번째 보스를 잡은 뒤 구간 가운데에 차례로 끼어드는 공용 지대(GUEST)
+ *  evo    진화 계획(대부분 3단으로 스테이지를 마친다): at 첫 보스 전에 진화하는 행성 차례(한 칸에 한 단) · boss 스테이지 보스마다 잡은 뒤 진화하는가(1) 강화 카드인가(0)
  *  reward 처음 깼을 때의 보상: shards 별 조각 · key 열쇠 · unlock 새 기능(UNLOCKS) */
 export const MAP = [
   { id: 'sun', kind: 'tuto', n: '태양', r: 0, x: .5, links: ['1'], reward: { shards: 20 } },
-  { id: '1', n: '가까운 별들', r: 1, x: .5, root: true, stage: 0, boss: [0, 1, 2], zone: 'sea', guest: ['nebula', 'belt'], links: ['2A', '2B'], reward: { key: 1, unlock: 'tier4', shards: 100 } },
-  { id: '2A', n: '목동자리', r: 2.4, x: .27, lock: true, stage: 2, boss: [12, 13, 7], zone: 'dune', guest: ['belt', 'monster'], links: ['3'], reward: { key: 1, shards: 150 } },
-  { id: '2B', n: '북극성 항로', r: 2.4, x: .73, lock: true, stage: 2, boss: [14, 15, 8], zone: 'ice', guest: ['void', 'belt'], links: ['3'], reward: { key: 1, shards: 150 } },
-  { id: '3', n: '독 행성 지대', r: 3.8, x: .5, stage: 3, boss: [16, 17, 11], zone: 'bog', guest: ['nebula', 'redzone'], links: ['4A', '4B'], reward: { key: 1, unlock: 'ops', shards: 200 } },
-  { id: '4A', n: '붉은 거성들', r: 5.2, x: .27, lock: true, stage: 4, boss: [18, 3, 4], zone: 'lava', guest: ['redzone', 'monster'], links: ['5'], reward: { key: 1, shards: 250 } },
-  { id: '4B', n: '푸른 성단', r: 5.2, x: .73, lock: true, stage: 4, boss: [19, 20, 9], zone: 'crystal', guest: ['void', 'nebula'], links: ['5'], reward: { key: 1, shards: 250 } },
-  { id: '5', n: '초거성의 끝', r: 6.6, x: .5, stage: 5, boss: [21, 10, 5], zone: 'flare', guest: ['redzone', 'nebula'], links: ['hole'], reward: { shards: 400 } },
-  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 8, x: .5, stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], reward: { shards: 1000 } },
-  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 9.4, x: .5, stage: STAGE_N, links: [] }
+  { id: '1', n: '가까운 별들', r: 1, x: .5, root: true, stage: 0, boss: [0, 1, 2], zone: 'sea', guest: ['nebula', 'belt'], links: ['2A', '2B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 100 } },
+  { id: '2A', n: '목동자리', r: 2.4, x: .27, lock: true, stage: 2, boss: [12, 13, 7], zone: 'dune', guest: ['belt', 'monster'], links: ['3'], evo: { at: [8], boss: [1, 0, 0] }, reward: { key: 1, shards: 150 } },
+  { id: '2B', n: '북극성 항로', r: 2.4, x: .73, lock: true, stage: 2, boss: [14, 15, 8], zone: 'ice', guest: ['void', 'belt'], links: ['3'], evo: { at: [8], boss: [1, 0, 0] }, reward: { key: 1, shards: 150 } },
+  { id: '3', n: '독 행성 지대', r: 3.8, x: .5, stage: 3, boss: [16, 17, 11], zone: 'bog', guest: ['nebula', 'redzone'], links: ['4A', '4B'], evo: { at: [8], boss: [1, 0, 0] }, reward: { key: 1, unlock: 'ops', shards: 200 } },
+  { id: '4A', n: '붉은 거성들', r: 5.2, x: .27, lock: true, stage: 4, boss: [18, 3, 4], zone: 'lava', guest: ['redzone', 'monster'], links: ['5'], evo: { at: [4, 8], boss: [0, 0, 0] }, reward: { key: 1, shards: 250 } },
+  { id: '4B', n: '푸른 성단', r: 5.2, x: .73, lock: true, stage: 4, boss: [19, 20, 9], zone: 'crystal', guest: ['void', 'nebula'], links: ['5'], evo: { at: [4, 8], boss: [0, 0, 0] }, reward: { key: 1, shards: 250 } },
+  { id: '5', n: '초거성의 끝', r: 6.6, x: .5, stage: 5, boss: [21, 10, 5], zone: 'flare', guest: ['redzone', 'nebula'], links: ['hole'], evo: { at: [4, 8], boss: [0, 0, 0] }, reward: { shards: 400 } },
+  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 8, x: .5, stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [4, 8], boss: [0, 0, 0] }, reward: { shards: 1000 } },
+  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 9.4, x: .5, stage: STAGE_N, links: [], evo: { at: [8] } }
 ];
 export const nodeById = id => MAP.find(n => n.id === id);
 /* ---------- 스테이지 테마: 스테이지마다 하늘·발밑 행성·하늘 연출·행성 색이 다르다 (그리기 draw-backdrop.js · draw-theme.js) ----------
@@ -120,7 +121,7 @@ export const THEMES = {
 };
 for (const k in THEMES) THEMES[k].id = k;
 /** 스테이지를 깨면 열리는 새 기능 */
-export const UNLOCKS = { tier4: { n: '4단 진화', sub: '스테이지에서 보스를 둘 잡으면 4단 기체로' }, ops: { n: '블랙쉽 모드', sub: '타이틀 왼쪽 버튼' } };
+export const UNLOCKS = { ops: { n: '블랙쉽 모드', sub: '타이틀 왼쪽 버튼' } };
 /** 디버그로 보스를 바로 부를 때: 그 보스가 나오는 노드의 MAP 인덱스와, 그 보스 차례의 난이도 칸 */
 export function bossSlot(bi) {
   const i = Math.max(1, MAP.findIndex(n => n.boss && n.boss.includes(bi))), n = MAP[i];
@@ -147,8 +148,10 @@ export const GIM = {
 export const GUEST = { from: 3, len: 5 };
 /** 스테이지 안에서 보스를 잡은 뒤 다음 보스까지 지나는 행성 수 */
 export const BOSS_GAP = 10;
-/** 기체 진화에 필요한 이번 판의 보스 격파 수 (현재 단계 → 격파 수). 1단→2단은 행성 8개째, 2단→3단은 첫 보스, 3단→4단은 두 번째 보스(4단 진화를 연 뒤). 진화하지 않는 격파는 강화 카드 */
-export const EVOLVE_AT = { 2: 1, 3: 2 };
+/** 스테이지·무한 모드에서 오르는 마지막 진화 단계(블랙쉽은 ops-data.js opsTarget). 진화 차례는 노드마다 MAP 의 evo, 무한 모드 보스 뒤는 ENDLESS.evolve */
+export const TIER_MAX = 3;
+/** 튜토리얼의 첫 보스 전 진화 차례(행성 수) */
+export const TUTO_EVO = [4];
 /** 끝 단계에 닿은 뒤 행성을 몇 개 지날 때마다 강화 카드를 줄지 */
 export const CARD_EVERY = 8;
 
