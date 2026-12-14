@@ -23,9 +23,9 @@ export function telemetry(text, x, y, size, color, align = 'center', maxWidth) {
 export function rr(x, y, w, h, r) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
-/** 별 조각 아이콘 (상점·강화 창) */
-export function shardIcon(x, y, r) {
-  g.fillStyle = '#ffe27a'; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * .72, y - r * .15); g.lineTo(x + r * .4, y + r); g.lineTo(x - r * .4, y + r); g.lineTo(x - r * .72, y - r * .15); g.closePath(); g.fill();
+/** 별 조각 아이콘 (상점·강화 창). c 를 주면 그 색으로(금빛 버튼 위) */
+export function shardIcon(x, y, r, c) {
+  g.fillStyle = c || '#ffe27a'; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * .72, y - r * .15); g.lineTo(x + r * .4, y + r); g.lineTo(x - r * .4, y + r); g.lineTo(x - r * .72, y - r * .15); g.closePath(); g.fill();
   g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * .72, y - r * .15); g.lineTo(x, y + r * .1); g.closePath(); g.fill();
 }
 /** 글자 한 줄 */
