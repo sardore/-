@@ -160,7 +160,7 @@ export function checkProgress() {
 export function afterBoss() {
   G.ckills++;
   if (!G.debug) { // 장비: 스테이지의 마지막 보스는 반드시, 나머지는 확률. 가방이 차 있으면 별 조각으로
-    const d = dropGear(curNode().tier, nodeEnds());
+    const d = dropGear(nodeEnds());
     if (d) { G.gearGain.push(d); popText(G.ship.x, G.ship.y - 54, d.it ? '장비 · ' + gearFull(d) : '별 조각 +' + d.shards, d.it ? GEAR_GRADES[d.g].c : '#ffe27a', 17); }
   }
   if (evolvesNow()) startEvo();

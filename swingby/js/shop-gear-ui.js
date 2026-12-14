@@ -5,13 +5,12 @@ import { G, g } from './state.js';
 import { TAU, FONT } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon } from './gfx.js';
 import { GEAR_SLOTS, GEAR_GRADES, GEAR_BOXES, GEAR_BAG, GEAR_SUBS, SUB_N } from './shop-data.js';
-import { SHOP, gearById, gearOn, mergeMates, gearFx, gearTotals, boxWeights } from './shop.js';
-import { STAT_INFO, bossGear, GUARD_CAP, nodeById } from './data.js';
+import { SHOP, gearById, gearOn, mergeMates, gearFx, gearTotals } from './shop.js';
+import { STAT_INFO, GUARD_CAP } from './data.js';
 import { SHIPS } from './ships.js';
 import { SHIP_SC } from './ship-art.js';
 import { cfgFor, drawShipCos } from './cos.js';
 import { drawAura } from './draw-world.js';
-import { MS } from './progress.js';
 import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate } from './gear-art.js';
@@ -24,8 +23,6 @@ const Q = { view: 'bag', flash: null, flashT: 0 };
 export function gearReset() { Object.assign(Q, { view: 'bag', flash: null, flashT: 0 }); }
 /** 방금 얻거나 바뀐 장비를 반짝이게 (장비 창도 부른다) */
 export function gearShine(it) { Q.flash = it.id; Q.flashT = G.T; }
-/** 보급 상자의 등급은 지금까지 깬 가장 먼 스테이지 단계를 따른다 */
-export const boxTier = () => Math.max(1, ...MS.done.map(id => (nodeById(id) || {}).tier || 1));
 const SLOT_I = Object.fromEntries(GEAR_SLOTS.map((q, i) => [q.k, i]));
 /** 가방 순서: 장착 → 높은 등급 → 칸 순서 → 높은 단계 */
 const sorted = () => SHOP.gear.bag.slice().sort((a, b) => gearOn(b) - gearOn(a) || b.g - a.g || SLOT_I[a.s] - SLOT_I[b.s] || b.lv - a.lv || a.id - b.id);
@@ -133,9 +130,8 @@ export function drawGearList(W) {
 }
 /** 보급 화면: 상자 카드 셋 — 상자 그림 · 이름 · 설명 · 등급 확률 막대 · 1개/10개 버튼 */
 function drawBoxes(W) {
-  const tier = boxTier();
   GEAR_BOXES.forEach((bx, i) => {
-    const c = cardRect(W, i), w = boxWeights(bx, tier), sum = w.reduce((a, b) => a + b, 0);
+    const c = cardRect(W, i), w = bx.w, sum = w.reduce((a, b) => a + b, 0);
     cut(c.x, c.y, c.w, c.h, 14);
     const bg = g.createLinearGradient(c.x, c.y, c.x + c.w, c.y + c.h); bg.addColorStop(0, bx.band + '26'); bg.addColorStop(.5, 'rgba(16,19,42,.97)'); bg.addColorStop(1, 'rgba(12,14,32,.97)'); g.fillStyle = bg; g.fill();
     g.strokeStyle = bx.band + '88'; g.lineWidth = 1.3; g.stroke();
@@ -165,7 +161,7 @@ export function gearListTap(W, lx, ly) {
   const seg = [0, 1].find(i => { const r = segRect(W, i); return lx >= r.x && lx <= r.x + r.w && ly >= r.y && ly <= r.y + r.h; });
   if (seg != null) { const v = seg ? 'box' : 'bag'; if (v !== Q.view) { Q.view = v; beep(480, .05); } return; }
   if (Q.view === 'box') {
-    GEAR_BOXES.forEach((bx, i) => { const c = cardRect(W, i); for (const n of [1, 10]) { const b = cardBtn(c, n); if (lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) openReveal(bx, n, boxTier()); } });
+    GEAR_BOXES.forEach((bx, i) => { const c = cardRect(W, i); for (const n of [1, 10]) { const b = cardBtn(c, n); if (lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) openReveal(bx, n); } });
     return;
   }
   const col = Math.floor(lx / (CELL + GAP)), row = Math.floor((ly - gridY()) / (CELL + GAP));
@@ -177,9 +173,9 @@ export const gearView = () => Q.view;
 
 /* ---------- 아래 막대: 고른 스테이지 보스의 공격(방지턱)과 지금 버티는 힘 ---------- */
 export function drawGearBar(B) {
-  const n = nodeById(MS.sel) || nodeById('1'), t = gearTotals(), atk = bossGear('atk', n.tier), guard = Math.min(GUARD_CAP, t.guard || 0);
-  telemetry(n.kind === 'fog' ? 'ENDLESS' : 'STAGE ' + n.id, B.x + 14, B.y + 19, 11, '#9fe8ff', 'left');
-  txt('보스 공격 ×' + atk.toFixed(2), B.x + 14, B.y + 36, 13, atk >= 1.5 ? '#ff8f8f' : atk > 1 ? '#ffc48a' : '#fff', 'left', 800);
+  const t = gearTotals(), guard = Math.min(GUARD_CAP, t.guard || 0), on = Object.keys(SHOP.gear.on).length;
+  telemetry('LOADOUT', B.x + 14, B.y + 19, 11, '#9fe8ff', 'left');
+  txt('장착 ' + on + '/' + GEAR_SLOTS.length, B.x + 14, B.y + 36, 13, on === GEAR_SLOTS.length ? '#9dffc8' : '#fff', 'left', 800);
   txt('피해 감소 ' + guard + '%', B.x + B.w - 14, B.y + 20, 10.5, guard ? '#9dffc8' : 'rgba(255,255,255,.45)', 'right', 700);
   txt('보스전 산소 +' + (t.bo2 || 0) + '% · 산소 +' + (t.o2 || 0) + '%p', B.x + B.w - 14, B.y + 35, 10.5, t.bo2 || t.o2 ? '#9dffc8' : 'rgba(255,255,255,.45)', 'right', 700);
 }

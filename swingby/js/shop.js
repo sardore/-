@@ -3,7 +3,7 @@
 import { G } from './state.js';
 import { load, save } from './util.js';
 import { shardMul } from './stats.js';
-import { ITEMS, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, gearWeights, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES } from './shop-data.js';
+import { ITEMS, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES } from './shop-data.js';
 
 /** 장비 칸 표 · 무작위 하나 (장비를 불러오는 restore() 보다 먼저 있어야 한다) */
 const GS = Object.fromEntries(GEAR_SLOTS.map(q => [q.k, q]));
@@ -140,15 +140,13 @@ function rollGear(w) {
   return { s, g, k: it ? it.k : 0, it, shards: it ? 0 : GEAR_SALVAGE[g] };
 }
 /** 보스를 잡았다: 확률(또는 반드시)로 장비를 얻는다 */
-export function dropGear(tier, sure) { if (!sure && Math.random() >= GEAR_DROP) return null; const r = rollGear(gearWeights(tier)); persist(); return r; }
-/** 보급 상자의 등급 가중치 (보급 상자는 깬 가장 먼 스테이지 단계를 따른다) */
-export const boxWeights = (box, tier) => box.w || gearWeights(tier);
+export function dropGear(sure) { if (!sure && Math.random() >= GEAR_DROP) return null; const r = rollGear(GEAR_DROP_W); persist(); return r; }
 /** 보급 상자 n 개(1 또는 10)를 연다. 'poor' 또는 얻은 장비 목록 */
-export function openGearBox(box, n, tier) {
+export function openGearBox(box, n) {
   const cost = n === 10 ? box.ten : box.price;
   if (SHOP.shards < cost) return 'poor';
   SHOP.shards -= cost;
-  const out = []; for (let i = 0; i < n; i++) out.push(rollGear(boxWeights(box, tier)));
+  const out = []; for (let i = 0; i < n; i++) out.push(rollGear(box.w));
   persist(); return out;
 }
 export function gearEquip(it) { SHOP.gear.on[it.s] = it.id; persist(); }
