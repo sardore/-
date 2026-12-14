@@ -18,6 +18,7 @@ import { onLand } from './ops-gimmick.js';
 import { DASH_MIN } from './impact.js';
 import { heatUp, heatReset, heatMul, emitFlames } from './heat.js';
 import { cfg, shipHue, emitDecor, starHsl } from './cos.js';
+import { BIOMES } from './data.js';
 import { spawnLand } from './land-fx.js';
 
 const CHARGE_T = .8;      // 돌진 세기 1.0 인 기체의 차지가 가득 차는 시간(초). 세기에 반비례한다(강한 돌진일수록 빨리 찬다)
@@ -73,6 +74,7 @@ function release(charge) {
 /* ---------- 포획 ---------- */
 function latch(p, dx, dy, d) {
   const s = G.ship;
+  const was = s.p && s.p.z;
   s.mode = 'orb'; s.p = p; s.r = Math.max(d, minOrbit(p)); s.a = Math.atan2(dy, dx); s.dir = (dx * s.vy - dy * s.vx) >= 0 ? 1 : -1;
   const quick = s.swept < TAU * 1.05;
   s.swept = 0; s.air = 0; s.last = null; s.boost = 1; s.charging = false; s.charge = 0; s.gd = 0; s.net = false; s.bumped = false; heatReset();
@@ -86,6 +88,7 @@ function latch(p, dx, dy, d) {
     return;
   }
   if (!p.seen) {
+    if (was && p.z !== was) toast(BIOMES[p.z].n, BIOMES[p.z].c);   // 다른 지대에 들어섰다(공용 지대 구간의 시작과 끝)
     p.seen = true; G.hops++; G.combo = quick ? G.combo + 1 : 1; G.maxCombo = Math.max(G.maxCombo, G.combo);
     const close = d < p.R + 24, combo = G.combo;
     addScore((p.t === 'r' ? 20 : 10) * combo + (close ? 10 : 0), p.x, p.y - p.R - 16, combo > 1 ? '#7dd3ff' : '#fff', close ? '근접 스윙!' : combo > 1 ? 'x' + combo + ' 콤보' : null, close ? 19 : 15);

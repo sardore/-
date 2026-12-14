@@ -1,5 +1,5 @@
 /* 한 프레임 그리기 순서: 배경 → 월드(줌/흔들림 적용) → 화면 효과 → UI → 오버레이 */
-import { G, V, g } from './state.js';
+import { G, V, g, hereZone } from './state.js';
 import { rnd } from './util.js';
 import { drawBackdrop2, drawWalls2 } from './draw-backdrop2.js';
 import { BIOMES } from './data.js';
@@ -43,7 +43,7 @@ export function draw() {
   const sx = G.shake > 0 ? rnd(-G.shake, G.shake) : 0, sy = G.shake > 0 ? rnd(-G.shake, G.shake) : 0;
   const z = (1 + G.zoom) * G.vz;
   g.translate(VW / 2, VH / 2); g.scale(z, z); g.translate(-G.w / 2 + sx, -VH / 2 - G.camY + sy);
-  const wc = G.biome === 'normal' ? 'rgba(125,211,255,.16)' : BIOMES[G.biome].c + '55'; g.strokeStyle = wc; g.lineWidth = G.biome === 'normal' ? 2 : 3;
+  const hz = hereZone(), wc = hz === 'normal' ? 'rgba(125,211,255,.16)' : BIOMES[hz].c + '55'; g.strokeStyle = wc; g.lineWidth = hz === 'normal' ? 2 : 3;
   g.beginPath(); g.moveTo(0, viewTop() - 20); g.lineTo(0, viewBot() + 20); g.moveTo(G.w, viewTop() - 20); g.lineTo(G.w, viewBot() + 20); g.stroke();
   drawWalls2();
   drawWorld();

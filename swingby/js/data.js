@@ -75,17 +75,18 @@ export const STAGE_N = 9;
  *  stage  첫 보스의 난이도 칸(STAGE_N 눈금). 두 번째·세 번째 보스는 한 칸씩 위
  *  boss   나오는 차례대로 보스 셋(BOSSES 인덱스)
  *  zone   스테이지의 지대(BIOMES 키): 행성 겉모습·종류·지형 패턴·기믹
+ *  guest  첫·두 번째 보스를 잡은 뒤 구간 가운데에 차례로 끼어드는 공용 지대(GUEST)
  *  reward 처음 깼을 때의 보상: shards 별 조각 · key 열쇠 · unlock 새 기능(UNLOCKS) */
 export const MAP = [
   { id: 'sun', kind: 'tuto', n: '태양', r: 0, x: .5, links: ['1'], reward: { shards: 20 } },
-  { id: '1', n: '가까운 별들', r: 1, x: .5, root: true, stage: 0, boss: [0, 1, 2], zone: 'sea', links: ['2A', '2B'], reward: { key: 1, unlock: 'tier4', shards: 100 } },
-  { id: '2A', n: '목동자리', r: 2.4, x: .27, lock: true, stage: 2, boss: [12, 13, 7], zone: 'dune', links: ['3'], reward: { key: 1, shards: 150 } },
-  { id: '2B', n: '북극성 항로', r: 2.4, x: .73, lock: true, stage: 2, boss: [14, 15, 8], zone: 'ice', links: ['3'], reward: { key: 1, shards: 150 } },
-  { id: '3', n: '독 행성 지대', r: 3.8, x: .5, stage: 3, boss: [16, 17, 11], zone: 'bog', links: ['4A', '4B'], reward: { key: 1, unlock: 'ops', shards: 200 } },
-  { id: '4A', n: '붉은 거성들', r: 5.2, x: .27, lock: true, stage: 4, boss: [18, 3, 4], zone: 'lava', links: ['5'], reward: { key: 1, shards: 250 } },
-  { id: '4B', n: '푸른 성단', r: 5.2, x: .73, lock: true, stage: 4, boss: [19, 20, 9], zone: 'crystal', links: ['5'], reward: { key: 1, shards: 250 } },
-  { id: '5', n: '초거성의 끝', r: 6.6, x: .5, stage: 5, boss: [21, 10, 5], zone: 'flare', links: ['hole'], reward: { shards: 400 } },
-  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 8, x: .5, stage: 6, boss: [22, 23, 6], zone: 'void', links: ['fog'], reward: { shards: 1000 } },
+  { id: '1', n: '가까운 별들', r: 1, x: .5, root: true, stage: 0, boss: [0, 1, 2], zone: 'sea', guest: ['nebula', 'belt'], links: ['2A', '2B'], reward: { key: 1, unlock: 'tier4', shards: 100 } },
+  { id: '2A', n: '목동자리', r: 2.4, x: .27, lock: true, stage: 2, boss: [12, 13, 7], zone: 'dune', guest: ['belt', 'monster'], links: ['3'], reward: { key: 1, shards: 150 } },
+  { id: '2B', n: '북극성 항로', r: 2.4, x: .73, lock: true, stage: 2, boss: [14, 15, 8], zone: 'ice', guest: ['void', 'belt'], links: ['3'], reward: { key: 1, shards: 150 } },
+  { id: '3', n: '독 행성 지대', r: 3.8, x: .5, stage: 3, boss: [16, 17, 11], zone: 'bog', guest: ['nebula', 'redzone'], links: ['4A', '4B'], reward: { key: 1, unlock: 'ops', shards: 200 } },
+  { id: '4A', n: '붉은 거성들', r: 5.2, x: .27, lock: true, stage: 4, boss: [18, 3, 4], zone: 'lava', guest: ['redzone', 'monster'], links: ['5'], reward: { key: 1, shards: 250 } },
+  { id: '4B', n: '푸른 성단', r: 5.2, x: .73, lock: true, stage: 4, boss: [19, 20, 9], zone: 'crystal', guest: ['void', 'nebula'], links: ['5'], reward: { key: 1, shards: 250 } },
+  { id: '5', n: '초거성의 끝', r: 6.6, x: .5, stage: 5, boss: [21, 10, 5], zone: 'flare', guest: ['redzone', 'nebula'], links: ['hole'], reward: { shards: 400 } },
+  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 8, x: .5, stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], reward: { shards: 1000 } },
   { id: 'fog', kind: 'fog', n: '미지의 안개', r: 9.4, x: .5, stage: STAGE_N, links: [] }
 ];
 export const nodeById = id => MAP.find(n => n.id === id);
@@ -127,6 +128,8 @@ export function bossSlot(bi) {
 }
 /** 독 행성이 떠다니는 지대(mons)는 len 개의 행성을 지나야 첫 보스를 만난다 */
 export const MONSTER_ZONE = { len: 12 };
+/** 공용 지대 구간: 보스를 잡은 뒤 from 번째 행성부터 len 개 */
+export const GUEST = { from: 3, len: 5 };
 /** 스테이지 안에서 보스를 잡은 뒤 다음 보스까지 지나는 행성 수 */
 export const BOSS_GAP = 10;
 /** 기체 진화에 필요한 이번 판의 보스 격파 수 (현재 단계 → 격파 수). 1단→2단은 행성 8개째, 2단→3단은 첫 보스, 3단→4단은 두 번째 보스(4단 진화를 연 뒤). 진화하지 않는 격파는 강화 카드 */
@@ -187,7 +190,8 @@ export const PLANET_DEC = Object.assign({ n: 1, r: 1.8, g: .5, a: 1.15, m: .08 }
  * n 이름 · c 색 · sc 점수 배율 · look (sky·haze·cl 은 테마가 없는 블랙쉽 풍경, dust 먼지(색, 크기, 떠오르는 속도) · vig 가장자리 색(색, 세기))
  * skin 일반 행성 겉모습(draw-planet2.js SKINS) · ph 일반 행성 색상(hue) 범위 · gh 가스행성 색상 범위 · ah 소행성 색상 범위
  * mix 행성 종류 비율 · pat 지형 패턴의 가중치·시작 순번 바꾸기(world.js PATTERNS) · holes 블랙홀 확률 배율
- * brittle 보스 아레나 행성도 떠나면 부서진다 · mons 독 행성이 떠다니고, 지대를 다 지나야(MONSTER_ZONE) 첫 보스 */
+ * brittle 보스 아레나 행성도 떠나면 부서진다 · mons 독 행성이 떠다니고, 스테이지 지대면 지대를 다 지나야(MONSTER_ZONE) 첫 보스
+ * shared 공용 지대: 스테이지 지대 사이에 끼어드는 구간(MAP 의 guest) */
 const LK = (sky0, sky1, haze, cl, dust, vig) => ({ sky: [sky0, sky1], haze, cl, dust, vig });
 export const BIOMES = Object.assign({
   normal:  { n: '일반', c: '#9fb4ff', sc: 1, skin: 'sea', ph: [190, 240], mix: { n: .64, r: .2, g: .16 },
@@ -212,6 +216,21 @@ export const BIOMES = Object.assign({
   flare:   { n: '초거성 화염대', c: '#ff8ac8', sc: 1.35, skin: 'ember', ph: [300, 350], gh: [305, 345], mix: { g: .45, r: .3, n: .25 },
              pat: { giant: { w: 3, from: 6 } },
              look: LK('#0e0418', '#3a0f2c', [330, 70, 50], .14, ['#ffc0e0', 1.2, 2], ['#a8186a', .36]) },
-  void:    { n: '사건의 지평선', c: '#a88aff', sc: 1.5, skin: 'void', ph: [245, 285], gh: [262, 290], ah: [250, 275], mix: { n: .62, a: .2, g: .18 }, holes: 2.2,
-             look: LK('#000002', '#06021a', [265, 70, 40], .05, ['#a88aff', .8, 0], ['#000000', .65]) }
+  horizon: { n: '사건의 지평선', c: '#a88aff', sc: 1.5, skin: 'void', ph: [245, 285], gh: [262, 290], ah: [250, 275], mix: { n: .62, a: .2, g: .18 }, holes: 2.2,
+             look: LK('#000002', '#06021a', [265, 70, 40], .05, ['#a88aff', .8, 0], ['#000000', .65]) },
+  // 공용 지대: 여러 스테이지의 보스 사이 구간에 잠깐 끼어든다(MAP 의 guest, GUEST)
+  belt:    { n: '소행성대', c: '#e0a878', sc: 1.25, shared: true, skin: 'rock', ph: [22, 42], ah: [18, 42], mix: { a: .65, n: .35 },
+             pat: { cluster: { w: 3, from: 0 } },
+             look: LK('#1c1006', '#3a230e', [30, 75, 46], .13, ['#f0c690', 1.9, -1], ['#4a2400', .4]) },
+  nebula:  { n: '가스 성운', c: '#b68aff', sc: .9, shared: true, skin: 'sea', ph: [265, 320], gh: [255, 300], mix: { g: .65, n: .35 },
+             pat: { giant: { w: 3, from: 0 } },
+             look: LK('#16063c', '#34105a', [305, 85, 52], .3, ['#ecd0ff', 1.1, 1], ['#7a28b8', .35]) },
+  redzone: { n: '적색 지대', c: '#ff7a6a', sc: 1.4, shared: true, skin: 'rock', ph: [0, 22], mix: { r: .45, n: .4, g: .15 },
+             pat: { zigzag: { w: 3, from: 0 } },
+             look: LK('#2c0507', '#4c0b10', [4, 92, 48], .24, ['#ffb070', 1.5, 3], ['#ff2a14', .38]) },
+  monster: { n: '독 행성대', c: '#8dff7a', sc: 1.3, shared: true, mons: true, skin: 'sea', ph: [130, 170], mix: { n: .75, g: .15, r: .1 },
+             look: LK('#031208', '#0a2614', [135, 70, 36], .22, ['#b8ff9a', 1.4, 1], ['#22ff5a', .34]) },
+  void:    { n: '공허대', c: '#8a8aff', sc: 1.5, shared: true, skin: 'rock', ph: [232, 262], mix: { n: .7, r: .15, g: .15 }, holes: 2.2,
+             pat: { column: { w: 3, from: 0 } },
+             look: LK('#010105', '#05031a', [255, 70, 32], .14, ['#8a8aff', .8, 0], ['#000000', .65]) }
 }, OPS_BIOMES);

@@ -210,7 +210,10 @@ function drawSheet(n) {
   const s = sheetRect(), c = colorOf(n), st = stateOf(n), done = isDone(n);
   cut(s.x, s.y, s.w, s.h, 18); g.fillStyle = 'rgba(16,19,38,.97)'; g.fill(); g.strokeStyle = c; g.lineWidth = 1.5; g.stroke();
   const tw = telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.kind === 'fog' ? 'ENDLESS' : 'STAGE ' + n.id, s.x + 20, s.y + 28, 11, c, 'left');
-  if (n.zone) txt(BIOMES[n.zone].n, s.x + 30 + tw, s.y + 28, 12, BIOMES[n.zone].c, 'left', 800);   // 지대 이름
+  if (n.zone) { // 지대 이름 + 중간에 끼어드는 공용 지대(작은 점)
+    txt(BIOMES[n.zone].n, s.x + 30 + tw, s.y + 28, 12, BIOMES[n.zone].c, 'left', 800); const zw = g.measureText(BIOMES[n.zone].n).width;
+    (n.guest || []).forEach((k, j) => { g.fillStyle = BIOMES[k].c; poly(s.x + 42 + tw + zw + j * 10, s.y + 24, 3.5, 4); g.fill(); });
+  }
   txt(n.n, s.x + 20, s.y + 54, 21, '#fff', 'left', 900);
   if (done) { txt('클리어', s.x + s.w - 20, s.y + 28, 12, '#5ee08a', 'right', 800); if (MS.best[n.id]) telemetry('BEST ' + MS.best[n.id], s.x + s.w - 20, s.y + 52, 12, 'rgba(255,255,255,.6)', 'right'); }
   let y = s.y + 84;

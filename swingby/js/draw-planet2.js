@@ -17,6 +17,9 @@ const SKINS = {
   sea: {   // 바다 · 대륙 · 극지 얼음
     pal: h => [hslRgb(h, 60, 46), hslRgb(h - 95, 34, 52), hslRgb(h, 18, 94)],
     col: (C, x, y, z, n) => Math.abs(y) > .92 ? C[2] : n > .25 ? C[1] : C[0] },
+  rock: {  // 크레이터가 팬 맨 암석(공용 지대·거대 암석행성)
+    pal: h => [hslRgb(h, 26, 50), hslRgb(h, 22, 36)],
+    col: (C, x, y, z, n, sd) => noise3(x * 2, y * 2, z * 2, sd + 3, .3) > .45 ? C[1] : C[0] },
   dune: {  // 바람이 깎은 모래 능선 줄무늬와 검은 암반
     pal: h => [hslRgb(h + 4, 70, 64), hslRgb(h - 2, 62, 50), hslRgb(h - 10, 34, 30)],
     col: (C, x, y, z, n) => n > .5 ? C[2] : Math.sin(y * 11 + n * 3.2) > .1 ? C[0] : C[1] },
@@ -47,12 +50,11 @@ const frac = v => v - Math.floor(v);
  * 색은 종류마다 두세 가지뿐이고 면마다 흔들지 않는다 — 입체감은 면이 받는 빛으로만 낸다 */
 function geo(p) {
   if (p.geo) return p.geo;
-  const t = p.t, h = p.hue, seed = p.ph * 7.13, sk = t === 'n' && (SKINS[p.skin] || SKINS.sea);
+  const t = p.t, h = p.hue, seed = p.ph * 7.13, sk = t === 'n' ? SKINS[p.skin] || SKINS.sea : t === 'm' ? SKINS.rock : null;
   const mesh = t === 'a' ? roughMesh(p) : sk && sk.mesh ? sk.mesh(p) : icosphere(2);
   const C = sk ? sk.pal(h) : {
     g: [hslRgb(h + 6, 78, 76), hslRgb(h, 68, 62), hslRgb(h - 10, 58, 48)], // 밝은 띠 · 중간 · 어두운 띠
     r: [[...hslRgb(28, 100, 66), .6], [...hslRgb(10, 100, 54), .55]],       // 스스로 빛나는 적색왜성: 뜨거운 곳 · 바탕
-    m: [hslRgb(h, 26, 50), hslRgb(h, 22, 36)],                           // 거대 암석 · 크레이터
     a: [hslRgb(h, 28, 48)],
   }[t] || [hslRgb(h, 50, 50)];
   const cols = mesh.c.map(([cx, cy, cz], i) => {
@@ -61,7 +63,6 @@ function geo(p) {
     switch (t) {
       case 'g': { const b = Math.sin(cy * 7 + .5 * Math.sin(cy * 3 + seed)); return b > .4 ? C[0] : b < -.4 ? C[2] : C[1]; }
       case 'r': return n > .3 ? C[0] : C[1];
-      case 'm': return noise3(cx * 2, cy * 2, cz * 2, seed + 3, .3) > .45 ? C[1] : C[0];
       default: return C[0];
     }
   });

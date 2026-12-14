@@ -1,5 +1,5 @@
 /* 화면 위 UI: HUD, 보스 체력·산소, 배너·시전 문구·토스트, 타이틀/사망/클리어 화면, 음소거 버튼 */
-import { G, V, g } from './state.js';
+import { G, V, g, hereZone } from './state.js';
 import { W0, TAU, PI, FONT, clamp, easeOut } from './util.js';
 import { drawShip } from './ship-art.js';
 import { ATK, BIOMES, BOSSES, EVOLVE_AT, UNLOCKS, nodeById } from './data.js';
@@ -42,7 +42,7 @@ export function drawHud() {
     txt(nx, OX + 14, 48, 12, 'rgba(255,255,255,.55)', 'left', 500);
     const bl = G.nextBoss - G.hops;
     txt(bl > 0 ? '보스까지 ' + bl : '', OX + 14, 66, 12, 'rgba(255,150,130,.75)', 'left', 600);
-    if (G.biome !== 'normal') { const bm = BIOMES[G.biome]; g.fillStyle = bm.c; poly(OX + 18, 82, 5, 4); g.fill(); txt(bm.n, OX + 28, 86, 12, bm.c, 'left', 700); }
+    if (hereZone() !== 'normal') { const bm = BIOMES[hereZone()]; g.fillStyle = bm.c; poly(OX + 18, 82, 5, 4); g.fill(); txt(bm.n, OX + 28, 86, 12, bm.c, 'left', 700); }
   } else txt(G.tuto ? '튜토리얼' : G.ops ? '보스 ' + (b.stage + 1) + ' / ' + OPS_BOSSES.length : b.d.endless ? 'ENDLESS ' + b.d.endless : bossTag(), OX + 14, 48, 12, 'rgba(255,255,255,.6)', 'left', 600);
   if (G.ops) drawOpsHud();
   else if (!G.tuto) {

@@ -41,7 +41,7 @@ export function applySpecial(kind, p, mk) {
     }
     case 'moon': {
       const Rm = p.R + 64 * k;
-      moon = mk(p.i, p.x, p.y, G.biome, 'n');
+      moon = mk(p.i, p.x, p.y, p.z, 'n');
       moon.R = rnd(13, 16) * k; moon.cap = moon.R + 52 * k; moon.hue = 268;
       p.cap = p.R + Math.max(ring * .38, 26 * k); p.hue = 262;   // 위성이 도는 행성은 포획 범위가 확 줄어든다
       pre = Rm * .6; post = Rm * .6; ext = Rm + reach(moon.R, moon.cap - moon.R);
