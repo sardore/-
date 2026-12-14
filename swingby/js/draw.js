@@ -6,6 +6,7 @@ import { BIOMES } from './data.js';
 import { viewTop, viewBot } from './camera.js';
 import { drawWorld, drawPlayer, drawFx } from './draw-world.js';
 import { drawBoss, drawTele, drawHaz, drawFloorWarn } from './draw-boss.js';
+import { drawEscapeBack, drawEscapeFront } from './draw-escape.js';
 import { drawHud, drawLowO2, drawMuteButton, drawOverlays, drawScreens } from './draw-ui.js';
 import { drawPick } from './draw-pick.js';
 import { drawMap } from './map-ui.js';
@@ -46,10 +47,11 @@ export function draw() {
   const hz = hereZone(), wc = hz === 'normal' ? 'rgba(125,211,255,.16)' : BIOMES[hz].c + '55'; g.strokeStyle = wc; g.lineWidth = hz === 'normal' ? 2 : 3;
   g.beginPath(); g.moveTo(0, viewTop() - 20); g.lineTo(0, viewBot() + 20); g.moveTo(G.w, viewTop() - 20); g.lineTo(G.w, viewBot() + 20); g.stroke();
   drawWalls2();
+  const b = G.boss;
+  if (b && b.esc) drawEscapeBack(b);   // 베텔게우스 외피 탈출: 외피·용암 회랑
   drawWorld();
   if (G.ops) drawOpsWorld();   // 블랙쉽: 벽·소형함·포탄
-  const b = G.boss;
-  if (b) { if (b.state === 'fight') for (const a of b.q) drawTele(a, b); drawBoss(b); for (const h of G.haz) drawHaz(h); }
+  if (b) { if (b.state === 'fight') for (const a of b.q) drawTele(a, b); drawBoss(b); for (const h of G.haz) drawHaz(h); if (b.esc) drawEscapeFront(b); }
   if (G.ops && G.st !== 'dead') drawOpsFleet();   // 동행 함선은 본체 뒤에
   if (G.st !== 'dead') drawPlayer();
   drawFx();

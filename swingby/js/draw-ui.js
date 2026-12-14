@@ -13,6 +13,7 @@ import { drawOpsHud, drawOpsEnd } from './ops-draw.js';
 import { OPS_BOSSES } from './ops-data.js';
 import { curNode, MS, bossTag } from './progress.js';
 import { drawKey, drawUnlockIcon } from './map-ui.js';
+import { hudHide, escaping, escProgress } from './escape.js';
 
 export const MUTE_HIT = 58;      // 오른쪽 아래 음소거 버튼의 터치 영역(월드 단위)
 
@@ -53,7 +54,20 @@ export function drawHud() {
 }
 
 function drawBossHud() {
-  const b = G.boss, { VW, VH, OX } = V, T = G.T, bw = 240, bx = VW / 2 - bw / 2, by = 52;   // 보스전 HUD: 이름·체력·예고 칩을 위쪽에 촘촘히
+  const b = G.boss, hide = hudHide(b);
+  if (hide < 1) { g.save(); g.globalAlpha = 1 - hide; g.translate(0, -120 * hide * hide); drawBossTop(b); g.restore(); }   // 베텔게우스 외피 탈출 동안은 위로 올라가 사라진다
+  if (escaping(b) && b.esc.ph === 'run') drawEscapeBar(b);
+  drawBossO2();
+}
+/** 외피 탈출: 위쪽에 목적지까지 올라온 정도 */
+function drawEscapeBar(b) {
+  const { VW } = V, bw = 220, bx = VW / 2 - bw / 2, by = 50, f = escProgress(b.esc), c = ATK.swell.c;
+  txt('▲ 목적지까지', VW / 2, by - 8, 13, '#ffd0c0', 'center', 800);
+  drawGauge(bx, by, bw, 10, f, c);
+  telemetry(Math.round(f * 100) + '%', VW / 2, by + 24, 11, '#ffc0a8');
+}
+function drawBossTop(b) {
+  const { VW, OX } = V, T = G.T, bw = 240, bx = VW / 2 - bw / 2, by = 52;   // 보스전 HUD: 이름·체력·예고 칩을 위쪽에 촘촘히
   txt(b.d.n, VW / 2 - 6, by - 8, 14, '#fff', 'center', 800);
   g.font = '800 14px ' + FONT; txt('공격 ' + b.d.atk + '초', VW / 2 + 6 + g.measureText(b.d.n).width / 2, by - 8, 11, 'rgba(255,150,130,.9)', 'left', 700);
   const now = clamp(b.hp / b.max, 0, 1);
@@ -76,7 +90,10 @@ function drawBossHud() {
   }
   if (G.bcombo > 0) txt('연속 x' + G.bcombo, OX + 14, 92, 12, '#ff9d7a', 'left', 700);
   if (G.haz.some(h => h.k === 'horizon')) { g.globalAlpha = .65 + .35 * Math.sin(T * 5); txt('▼ 사건의 지평선  맵 ×2', VW / 2, cy + 38, 11, '#c090ff', 'center', 800); g.globalAlpha = 1; }
-  // 산소 게이지: 보스전에서는 회복되지 않는다
+}
+/** 산소 게이지: 보스전에서는 회복되지 않는다 */
+function drawBossO2() {
+  const { VW, VH } = V;
   const ow = 244, ox = VW / 2 - ow / 2, oy = VH - 38, of = clamp(G.bo2 / G.bo2max, 0, 1), low = G.bo2 < 6;
   const oxygen = low ? '#ff8a75' : '#90d9e7';
   drawGauge(ox, oy, ow, 10, of, oxygen);

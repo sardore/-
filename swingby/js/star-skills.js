@@ -15,7 +15,6 @@
  *   heart      심장 박동(안타레스) — 박동마다 행성이 심장 쪽으로 끌려갔다 돌아온다. 부푼 심장에 닿은 행성은 타 버린다
  *   cage       육각 감옥(리겔) — 기체가 있는 행성을 푸른 육각 벽이 가두고 돌며 조여 든다. 한쪽 틈으로 빠져나가야 한다
  *   ejecta     대분출(에타 카리나) — 용암 덩어리가 양옆으로 쏟아져 아레나 벽과 행성에 튕기며 한동안 돌아다닌다
- *   swell      외피 팽창(베텔게우스) — 붉은 외피가 아레나 위쪽 절반까지 부풀었다 줄어든다. 그 안의 행성은 타고 기체는 다친다
  * 흐름은 ops-skills.js 와 같다: boss-attacks.js 가 starTele/starExec/starUpdate/starTurn/starPing 을, draw-boss.js 가 starDrawTele/starDraw 를 부른다.
  * 오래 남는 것(식·그을음·결정·울타리)의 턴 수는 data.js ATK 의 keep(발동한 턴도 한 턴으로 센다). 위험 요소는 G.haz 에 k 가 's_' 로 시작하는 항목이다. 옮긴 행성은 사라질 때 제자리로 돌려놓아 다시 자랄 때 원래 자리에 난다. */
 import { G, g } from './state.js';
@@ -27,7 +26,7 @@ import { ATK } from './data.js';
 import { burst, sparks, ringFx, shakeAdd, flashScreen, punch } from './fx.js';
 import { beep, thump, noise, vibe } from './audio.js';
 
-export const STAR_SKILLS = new Set(['duet', 'tail', 'wings', 'eclipse', 'soot', 'pinwheel', 'facet', 'seven', 'tide', 'lighthouse', 'stream', 'storm', 'stomp', 'heart', 'cage', 'ejecta', 'swell']);
+export const STAR_SKILLS = new Set(['duet', 'tail', 'wings', 'eclipse', 'soot', 'pinwheel', 'facet', 'seven', 'tide', 'lighthouse', 'stream', 'storm', 'stomp', 'heart', 'cage', 'ejecta']);
 export const isStar = k => STAR_SKILLS.has(k);
 
 const GOLD = '#ffd24a', BLUE = '#7ab8ff';
@@ -43,7 +42,6 @@ const STOMP = { at: 1, gap: .82, appr: .7, n: [3, 4, 5] };   // 첫 쿵 · 박�
 const HEART = { at: .7, gap: 1.1, in: .34, out: .55, pull: .6, max: 260, swell: 2.2, n: [2, 3, 3] };   // 수축 · 이완 · 끌려가는 비율·최대 거리 · 부푼 심장 반지름(보스의 배수)
 const CAGE = { arm: .55, dur: 2.7, pad: 74, w: [.7, .9, 1.05], wall: 6 };   // 조이기 시작 · 조이는 시간 · 처음 벽과 궤도 사이 · 단계별 회전 속도
 const EJECTA = { v: 250, r: 18, life: 5.2, fade: .6, n: [3, 4, 5] };
-const SWELL = { grow: 1.3, hold: 2.3, shrink: .9, reach: [.42, .48, .54] };   // 보스 아래 아레나 높이 중 덮는 비율(단계별)
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const live = list => list.filter(p => !p.dead && !p.ghost);
@@ -75,12 +73,6 @@ const byPh = (arr, ph) => arr[Math.min(ph, arr.length - 1)];
 const heartPull = (d, fk) => Math.min(d * HEART.pull, HEART.max * fk);
 const heartR = b => b.hr * HEART.swell;
 const heartBurns = (p, home, b, fk) => { const d = dist(home, b); return d - heartPull(d, fk) < heartR(b) + p.R; };
-/** 외피 팽창: 지금 반지름 */
-function swellR(h) {
-  const t = h.t, g1 = SWELL.grow, g2 = g1 + SWELL.hold, g3 = g2 + SWELL.shrink;
-  const e = t < g1 ? 1 - Math.pow(1 - t / g1, 3) : t < g2 ? 1 : t < g3 ? 1 - Math.pow((t - g2) / SWELL.shrink, 2) : 0;
-  return h.r0 + (h.R - h.r0) * e;
-}
 /** 육각 감옥: 지금 꼭짓점 반지름 */
 function cageR(h, fk) { const f = clamp((h.t - CAGE.arm) / CAGE.dur, 0, 1); return h.r0 + (h.p.R + 4 * fk - h.r0) * f * f; }
 const cageV = (h, r, i) => { const an = h.rot + i * TAU / 6; return { x: h.p.x + Math.cos(an) * r, y: h.p.y + Math.sin(an) * r }; };
@@ -118,7 +110,6 @@ export function starTele(k, b, al) {
     case 'heart': return { n: byPh(HEART.n, ph) };
     case 'cage': return { ps: [tg], gap: Math.floor(rnd(0, 6)), dir: Math.random() < .5 ? 1 : -1 };
     case 'ejecta': return { n: byPh(EJECTA.n, ph) };
-    case 'swell': return { reach: byPh(SWELL.reach, ph) };
   }
   return {};
 }
@@ -149,7 +140,6 @@ export function starExec(a, b, c, pow) {
       const sd = i % 2 ? 1 : -1, an = PI / 2 + sd * rnd(.45, 1.25), v = EJECTA.v * rnd(.85, 1.15) * fk;
       G.haz.push({ k: 's_rock', x: b.x + Math.cos(an) * b.hr, y: b.y + Math.sin(an) * b.hr, vx: Math.cos(an) * v, vy: Math.sin(an) * v, r: EJECTA.r * rnd(.85, 1.2) * fk, ang: rnd(0, TAU), spin: rnd(-3, 3), seed: rnd(0, 99), col: c, pow, t: 0 });
     } burst(b.x, b.y + b.hr * .5, c, 40, 360); thump(60, 24, .7, .45); noise(.9, .3, 2200, 150); shakeAdd(11); flashScreen(.15, c); break;
-    case 'swell': G.haz.push({ k: 's_swell', r0: b.hr, R: b.hr + (G.arenaBot - b.y - b.hr) * a.reach, col: c, pow, t: 0 }); thump(45, 18, 1.6, .45); noise(1.5, .18, 700, 80); break;
   }
 }
 
@@ -381,18 +371,6 @@ export function starUpdate(h, dt, b, s) {
       if (h.t > EJECTA.life) h.dead = true;
       break;
     }
-    case 's_swell': {
-      const r = swellR(h);
-      if (h.t < SWELL.grow + SWELL.hold) for (const p of G.planets) {
-        if (p.dead || p.ghost || dist(p, b) > r - p.R * .3) continue;
-        const on = s.mode === 'orb' && s.p === p; kill(p, null); if (on) hurt(b.x, b.y, h.pow);
-        burst(p.x, p.y, h.col, 16, 200);
-      }
-      if (dist(s, b) < r - sr * .3 && dist(s, b) > b.hr + sr + 4) hurt(b.x, b.y, h.pow);
-      if (Math.random() < dt * 40) { const an = rnd(0, TAU); G.parts.push({ x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r, vx: Math.cos(an) * rnd(20, 60), vy: Math.sin(an) * rnd(20, 60), t: 0, l: .6, c: Math.random() < .5 ? h.col : '#ffc070', s: 3 }); }
-      if (h.t > SWELL.grow + SWELL.hold + SWELL.shrink) h.dead = true;
-      break;
-    }
   }
 }
 
@@ -566,20 +544,6 @@ export function starDraw(h) {
       g.strokeStyle = 'rgba(90,20,6,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(pts[1][0] * .5, pts[1][1] * .5); g.lineTo(0, 0); g.lineTo(pts[4][0] * .55, pts[4][1] * .55); g.stroke();
       g.restore(); break;
     }
-    case 's_swell': {
-      if (!b) break;
-      const r = swellR(h); if (r <= b.hr + 2) break;
-      const path = () => { g.beginPath(); for (let i = 0; i <= 72; i++) { const an = i / 72 * TAU, rr = r * (1 + .022 * Math.sin(an * 5 + T * 2) + .014 * Math.sin(an * 9 - T * 3)); i ? g.lineTo(b.x + Math.cos(an) * rr, b.y + Math.sin(an) * rr) : g.moveTo(b.x + Math.cos(an) * rr, b.y + Math.sin(an) * rr); } g.closePath(); };
-      const gl = g.createRadialGradient(b.x, b.y, b.hr, b.x, b.y, r);
-      gl.addColorStop(0, 'rgba(255,90,30,0)'); gl.addColorStop(.55, 'rgba(255,100,40,.14)'); gl.addColorStop(.92, 'rgba(255,140,60,.3)'); gl.addColorStop(1, 'rgba(255,210,140,.45)');
-      g.fillStyle = gl; path(); g.fill();
-      g.save(); path(); g.clip(); g.globalCompositeOperation = 'lighter';   // 대류 세포: 외피 안에서 끓는 큰 쌀알 무늬
-      for (let i = 0; i < 30; i++) { const hs = Math.sin(i * 91.7) * 43758.5, f = hs - Math.floor(hs), an = i * 2.4 + T * .05 * (i % 2 ? 1 : -1), rr = b.hr + (r - b.hr) * (.15 + .8 * f), cr = (16 + 14 * f) * fk * (r / (b.hr + 200 * fk));
-        g.fillStyle = 'rgba(255,170,80,' + (.06 + .05 * Math.sin(T * 2 + i)) + ')'; disc(b.x + Math.cos(an) * rr, b.y + Math.sin(an) * rr, cr); }
-      g.restore();
-      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,140,60,.2)'; g.lineWidth = 14 * fk; path(); g.stroke(); g.strokeStyle = 'rgba(255,220,160,.75)'; g.lineWidth = 2.5; path(); g.stroke(); g.restore();
-      break;
-    }
   }
 }
 /** 발구르기: 보스 아래에 남은 쿵 수를 발굽 모양으로 */
@@ -674,12 +638,6 @@ export function starDrawTele(a, b, ui) {
       g.beginPath(); g.arc(b.x, b.y, b.hr + 50 * fk, PI / 2 + sd * .45, PI / 2 + sd * 1.25, sd < 0); g.stroke(); solid();
       const an = PI / 2 + sd * 1.25, r = b.hr + 50 * fk; g.fillStyle = hexA(c, .9); disc(b.x + Math.cos(an) * r, b.y + Math.sin(an) * r, 5 * fk);
     } below(); break;
-    case 'swell': {
-      const R = b.hr + (G.arenaBot - b.y - b.hr) * a.reach; g.fillStyle = hexA(c, .05 + .05 * pul); disc(b.x, b.y, R);
-      g.strokeStyle = hexA(c, .6 + .3 * pul); g.lineWidth = 3; dashed(10, 8, -T * 30); ring(b.x, b.y, R); solid();
-      for (const p of live(G.planets)) if (dist(p, b) < R - p.R * .3) mark(p, p.R + 8 * fk, '#ff5a2a');
-      cnt(b.x, b.y + R - 26 * fk); break;
-    }
   }
 }
 /** 날갯짓 방향 화살표 */
