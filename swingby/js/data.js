@@ -196,7 +196,7 @@ export const ATK = Object.assign({
   startrail: { n: '일주 운동', c: '#fff2a0', cast: '별의 일주',     pow: 1.1 },   // 폴라리스: 틈 하나씩 난 별 궤적 동심원이 돌며 조여 든다
   guide:    { n: '길잡이',   c: '#fff6c0', cast: '길잡이 별',      pow: 1.3 },   // 폴라리스: 가리킨 행성 둘레만 남기고 아레나 전체가 휩쓸린다
   fade:     { n: '급감광',   c: '#c8b060', cast: '급감광',         pow: 0, keep: 2 },     // 북쪽왕관자리 R: 별빛이 꺼지며 모든 행성의 포획 폭이 줄어든다 (star-tricks.js)
-  ejecta:   { n: '대분출',   c: '#ff7a3a', cast: '대분출',         pow: 1, opt: { n: [7, 8, 9] } },     // 에타 카리나: 튕겨 다니는 용암 덩어리, 행성에 처음 부딪히면 둘로 갈라진다
+  ejecta:   { n: '대분출',   c: '#ff7a3a', cast: '대분출',         pow: 1 },     // 에타 카리나: 튕겨 다니는 용암 덩어리
   // 변형(of): 다른 보스의 장치를 이 보스의 컨셉에 맞춘 이름·색·피해와 일부 수치(opt)로 쓴다(star-skills.js)
   hyades:   { n: '히아데스', c: '#ffb070', cast: '히아데스 돌진',  pow: 1.1, of: 'seven', opt: { n: [4, 6], r: 16 } },   // 알데바란: 앞에 겹쳐 보이는 히아데스 성단의 큰 별들이 돌진 (일곱 자매의 변형)
   companion: { n: '동반성',  c: '#ff7a5a', cast: '동반성 조석',    pow: 1.4, of: 'tide' },     // 안타레스: 동반성 안타레스 B 가 두 행성을 끌어 부딪친다 (조석의 변형)
@@ -204,7 +204,7 @@ export const ATK = Object.assign({
   dimming:  { n: '대감광',   c: '#b08a70', cast: '대감광 먼지',    pow: 0, keep: 5, of: 'soot', opt: { more: 1 } },   // 베텔게우스: 크게 어두워졌던 때의 먼지가 행성을 하나 더, 더 오래 덮는다 (그을음의 변형)
   accrete:  { n: '강착',     c: '#d070ff', cast: '강착 원반 흡입', pow: 1.3, of: 'stream', opt: { more: 1 } },   // TON 618: 행성을 하나 더 삼킨다 (흡입의 변형)
   devour:   { n: '포식',     c: '#7dff7a', cast: '행성 포식',      pow: 1.1, of: 'stream', opt: { spit: { n: 9, spread: 1.4, v: 340 } } },   // 포식성 그롬: 행성을 끌어와 삼키고 더 넓게 뱉는다 (흡입의 변형)
-  retch:    { n: '게워 내기', c: '#9aff6a', cast: '게워 내기',      pow: 1, of: 'ejecta', opt: { n: [5, 6, 7] } },   // 포식성 그롬: 삼킨 덩어리를 튕겨 다니게 게워 낸다 (대분출의 변형)
+  retch:    { n: '게워 내기', c: '#9aff6a', cast: '게워 내기',      pow: 1, of: 'ejecta', opt: { n: [7, 8, 9] } },   // 포식성 그롬: 삼킨 덩어리를 튕겨 다니게 게워 낸다 (대분출의 변형)
   gcage:    { n: '석류석 감옥', c: '#ff5a7a', cast: '석류석 감옥',  pow: 1.2, of: 'cage' },   // 가넷 별: 결정 벽이 돌며 조여 든다 (육각 감옥의 변형)
   dustshell: { n: '먼지 껍질', c: '#d0b8ff', cast: '먼지 껍질',     pow: 1, of: 'throb', opt: { n: [2, 3, 3], gap: 1, v: 260 } },   // WR 104: 바람개비가 남긴 먼지 껍질이 틈 하나씩 연달아 퍼진다 (맥동 고리의 변형)
   swell:    { n: '외피 팽창', c: '#ff6a2a', cast: '외피 팽창',      pow: 1 },     // 베텔게우스: 처음 분노할 때 한 번, 외피 탈출(escape.js)의 이름·색

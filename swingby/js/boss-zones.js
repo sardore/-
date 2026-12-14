@@ -79,11 +79,8 @@ export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
       for (const p of ps.slice(0, 2)) zs.push({ shape: 'o', x: p.x, y: p.y, r1: p.R + 24 * fk, r2: p.R + 110 * fk, fuse: 1.0, blast: .5 });
       break;
     }
-    case 'lobes': { // 쌍엽 분출: 보스 양옆 세로 기둥 한 쌍이 부풀듯 바깥으로 차례로 번져 나간다 — 물결이 지나간 안쪽으로 건너가야 한다
-      const n = 5, step = (G.w / 2 - 40 * fk) / n;
-      for (let i = 0; i < n; i++) for (const sd of [-1, 1]) zs.push({ shape: 'b', rel: true, vert: true, x: sd * (40 * fk + (i + .5) * step), w: step * .65, delay: i * .6, fuse: 1.1, blast: .18 });
-      break;
-    }
+    case 'lobes': // 쌍엽 분출: 보스 양옆으로 세로 기둥 두 줄
+      zs.push({ shape: 'b', rel: true, vert: true, x: -92 * fk, w: 30 * fk, fuse: 1.1, blast: .9 }, { shape: 'b', rel: true, vert: true, x: 92 * fk, w: 30 * fk, delay: .3, fuse: 1.1, blast: .9 }); break;
     case 'flicker': { // 연속 플레어: 노린 행성과 가까운 두 행성이 차례로 짧게 터진다
       const ps = [tg, ...pl.filter(p => p !== tg).sort((p, q) => Math.hypot(p.x - tg.x, p.y - tg.y) - Math.hypot(q.x - tg.x, q.y - tg.y)).slice(0, 2)];
       ps.forEach((p, i) => zs.push({ shape: 'c', x: p.x, y: p.y, r: 50 * fk, delay: i * .4, fuse: .8, blast: .25 })); break;
