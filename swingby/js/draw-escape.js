@@ -1,13 +1,12 @@
 /* 베텔게우스 외피 탈출(escape.js)의 그림: 외피, 용암 회랑(빛나는 길·용암 잔해 벽), 목적지 표시 */
 import { G, g } from './state.js';
-import { TAU, W0, clamp, hexA } from './util.js';
+import { TAU, W0, clamp, hexA, easeOut } from './util.js';
 import { ATK } from './data.js';
 import { fs } from './stats.js';
 import { viewTop, viewBot, viewL, viewR, viewW, arenaH } from './camera.js';
-import { txt } from './gfx.js';
 import { ESC } from './escape.js';
 import { roughMesh } from './draw-planet2.js';
-import { rotMat, drawMesh, noise3 } from './geo3d.js';
+import { rotMat, drawMesh, noise3, lit } from './geo3d.js';
 
 const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
 
@@ -31,15 +30,18 @@ export function drawEnvelope(x, y, r0, r) {
 /* ---------- 용암 잔해 덩어리: 소행성(draw-planet2.js roughMesh)과 같은 울퉁불퉁한 다면체를 현무암 빛으로 그린다 ----------
  * 모양은 ROCKS 가지만 만들어 돌려 쓰고, 면마다 잡음이 낮은 곳은 스스로 빛나는 용암이다 */
 const ROCKS = 8, BASALT = [[96, 62, 54], [70, 44, 40]], MAGMA = [[214, 74, 30, .5], [255, 140, 56, .8]];
+/** 막다른 길을 두른 덩어리는 터지기 직전처럼 달아올라 있다: 용암 면이 훨씬 많고 겉도 붉다(어느 길이 막혔는지 알려 주는 단서) */
+const HOT = { cut: [-.12, .08], basalt: [[124, 56, 44], [96, 40, 34]] };
 const rockGeo = [];
-function rockShape(v) {
-  if (rockGeo[v]) return rockGeo[v];
-  const mesh = roughMesh({ ph: v * 1.37 + .21 }), seed = v * 2.1 + 1;
-  const cols = mesh.c.map(([x, y, z]) => { const n = noise3(x, y, z, seed, .3); return n < -.5 ? MAGMA[1] : n < -.36 ? MAGMA[0] : n > .15 ? BASALT[1] : BASALT[0]; });
-  return (rockGeo[v] = { mesh, cols });
+function rockShape(v, hot) {
+  const key = v + (hot ? ROCKS : 0);
+  if (rockGeo[key]) return rockGeo[key];
+  const mesh = roughMesh({ ph: v * 1.37 + .21 }), seed = v * 2.1 + 1, [c1, c0] = hot ? HOT.cut : [-.5, -.36], B = hot ? HOT.basalt : BASALT;
+  const cols = mesh.c.map(([x, y, z]) => { const n = noise3(x, y, z, seed, .3); return n < c1 ? MAGMA[1] : n < c0 ? MAGMA[0] : n > .15 ? B[1] : B[0]; });
+  return (rockGeo[key] = { mesh, cols });
 }
 function drawRock(c, ch) {
-  const R = rockShape(ch.v % ROCKS);
+  const R = rockShape(ch.v % ROCKS, ch.d >= 0);
   drawMesh(R.mesh, rotMat(ch.a, ch.a * .7 - 1, .3 + (ch.a % 1)), ch.x, ch.y, ch.r, i => R.cols[i], { sort: true, amb: .3, rim: .3, seam: true, ctx: c });
 }
 
@@ -67,7 +69,7 @@ export function drawEscapeBack(b) {
   const top = viewTop() - 80, bot = viewBot() + 80, T = G.T;
   if (e.ph === 'intro') { drawEnvelope(b.x, b.y, b.hr, e.env); return; }
   const fk = fs(), hw = ESC.hw * fk;
-  // 길: 용암빛이 은은하게 비치는 바닥(갈림길도 똑같이 보인다)
+  // 길 바닥: 본 길은 목적지 쪽으로 빛 알갱이가 흘러 올라가고, 막다른 길은 터지기 직전처럼 붉게 맥박친다(단서)
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
   const ribbon = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); let on = false; for (const p of pts) { if (p.y < top - hw || p.y > bot + hw) { on = false; continue; } on ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); on = true; } g.stroke(); };
   const vis = pts => pts.filter(p => p.y > top - hw * 2 && p.y < bot + hw * 2);
@@ -76,7 +78,15 @@ export function drawEscapeBack(b) {
   for (const d of e.decoys) {
     if (d.boom) continue;
     const pts = []; for (let y = d.yF; y >= d.yE; y -= 36 * fk) pts.push({ x: d.D(y), y });
-    const v = vis(pts); ribbon(v, hw * 1.8, 'rgba(255,80,30,.07)'); ribbon(v, hw, 'rgba(255,130,60,.05)');
+    const v = vis(pts), pul = .5 + .5 * Math.sin(T * 5 + d.id * 2);
+    ribbon(v, hw * 1.8, 'rgba(255,40,20,' + (.05 + .09 * pul) + ')'); ribbon(v, hw * .9, 'rgba(255,60,30,' + (.03 + .07 * pul) + ')');
+  }
+  const gap = 64 * fk, off = (T * 150 * fk) % gap;   // 본 길의 흐름
+  for (let y = Math.floor(bot / gap) * gap - off; y > Math.max(top, e.yG); y -= gap) {
+    const x = e.X(y), a = .35 + .25 * Math.sin(y * .05 + T * 3), gl = g.createRadialGradient(x, y, 0, x, y, 12 * fk);
+    gl.addColorStop(0, 'rgba(255,236,190,' + a + ')'); gl.addColorStop(1, 'rgba(255,150,70,0)');
+    g.fillStyle = gl; disc(x, y, 12 * fk);
+    g.strokeStyle = 'rgba(255,200,140,' + a * .6 + ')'; g.lineWidth = 2.4 * fk; g.beginPath(); g.moveTo(x, y); g.lineTo(e.X(y + 22 * fk), y + 22 * fk); g.stroke();
   }
   g.restore();
   // 벽: 세로 TILE 마다 미리 그려 둔 그림을 깐다(덩어리가 수천 개라 매 프레임 그릴 수 없다). 막다른 길이 무너져 e.ver 가 바뀌면 보이는 조각만 다시 그린다
@@ -96,20 +106,18 @@ export function drawEscapeFront(b) {
   const e = b.esc; if (!e || e.ph === 'out' || !e.goal) return;
   const p = e.goal, T = G.T, fk = fs(), c = ATK.swell.c, pul = .5 + .5 * Math.sin(T * 5);
   drawRush(b, e);
+  if (e.decoys) for (const d of e.decoys) if (d.boom) for (const q of d.chain) if (q.done) drawBlast(q.x, q.y, d.bt - q.at, ESC.hw * fk, q.at * 37 + d.id);
   if (e.ph === 'intro' && e.t > 2.75) return;   // 위로 날아가 사라진 뒤
   const au = g.createRadialGradient(p.x, p.y, p.R * .8, p.x, p.y, p.R * 3.4);
   au.addColorStop(0, hexA('#ff4a3a', .55 + .2 * pul)); au.addColorStop(1, hexA('#ff4a3a', 0));
   g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = au; disc(p.x, p.y, p.R * 3.4); g.restore();
   g.strokeStyle = hexA('#ff6a5a', .6 + .4 * pul); g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, p.R + 10 * fk + 6 * pul, 0, TAU); g.stroke();
   const top = viewTop();
-  if (p.y > top + 70 * fk) { // 보이면: 위에서 내려 꽂는 화살표와 글자
-    const ay = p.y - p.R - 34 * fk - 8 * Math.abs(Math.sin(T * 4)) * fk;
-    arrowDown(p.x, ay, c);
-    txt('목적지', p.x, ay - 30 * fk, 15 * fk, '#ffd0c0', 'center', 800);
+  if (p.y > top + 70 * fk) { // 보이면: 위에서 내려 꽂는 화살표
+    arrowDown(p.x, p.y - p.R - 34 * fk - 8 * Math.abs(Math.sin(T * 4)) * fk, c);
   } else { // 화면 위로 벗어났으면: 위쪽 가장자리에 방향 표시
     const x = clamp(p.x, viewL() + 40 * fk, viewR() - 40 * fk), y = top + 110 * viewW() / W0 + 4 * Math.sin(T * 5) * fk;   // 위쪽 진행 막대 아래
     g.fillStyle = hexA('#ff5a4a', .9); g.beginPath(); g.moveTo(x, y - 16 * fk); g.lineTo(x + 14 * fk, y + 6 * fk); g.lineTo(x - 14 * fk, y + 6 * fk); g.closePath(); g.fill();
-    txt('목적지', x, y + 24 * fk, 12 * fk, '#ffd0c0', 'center', 800);
   }
 }
 /** 화면을 위에서 아래로 쏟아져 내리는 불티 줄기: 위로 치고 올라가는 속도감. 화면 기준이라 상태 없이 시각만으로 자리를 정한다(창이 올라가는 속도 b.sv 만큼 더 빠르다) */
@@ -127,6 +135,38 @@ function drawRush(b, e) {
     g.strokeStyle = gr; g.lineWidth = (.8 + 1.8 * near) * fk; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + len); g.stroke();
   }
   g.restore();
+}
+
+/** 막다른 길의 폭발 한 번(a: 터진 뒤 지난 초, R: 크기). 흩어지는 연기 → 불덩이 → 충격파 → 로우폴리 파편 순서로 겹친다 */
+const BLAST = { life: 1.5, smoke: 6, shards: 7 };
+function drawBlast(x, y, a, R, seed) {
+  if (a < 0 || a > BLAST.life) return;
+  const h = k => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const ex = easeOut(a / .5), fo = 1 - clamp((a - .35) / (BLAST.life - .35), 0, 1);
+  for (let i = 0; i < BLAST.smoke; i++) { // 연기: 가장 오래 남고 천천히 부풀며 떠오른다
+    const an = h(i) * TAU, d = R * (.25 + .55 * h(i + 9)) * ex, r = R * (.3 + .25 * h(i + 5)) * (.6 + .8 * ex);
+    const sx = x + Math.cos(an) * d, sy = y + Math.sin(an) * d - a * 26, sg = g.createRadialGradient(sx, sy - r * .3, r * .1, sx, sy, r);
+    sg.addColorStop(0, 'rgba(120,52,36,' + .32 * fo + ')'); sg.addColorStop(1, 'rgba(40,16,14,0)');
+    g.fillStyle = sg; disc(sx, sy, r);
+  }
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const fb = clamp(1 - a / .9, 0, 1);
+  if (fb > 0) { // 불덩이
+    const r = R * (.45 + .85 * ex), gl = g.createRadialGradient(x, y, 0, x, y, r);
+    gl.addColorStop(0, 'rgba(255,255,240,' + fb + ')'); gl.addColorStop(.3, 'rgba(255,214,120,' + .9 * fb + ')'); gl.addColorStop(.65, 'rgba(255,100,36,' + .6 * fb + ')'); gl.addColorStop(1, 'rgba(200,40,20,0)');
+    g.fillStyle = gl; disc(x, y, r);
+  }
+  const sw = clamp(a / .4, 0, 1);
+  if (sw < 1) { g.strokeStyle = 'rgba(255,240,210,' + (1 - sw) + ')'; g.lineWidth = 4 * (1 - sw) + 1; g.beginPath(); g.arc(x, y, R * (.3 + 1.3 * easeOut(sw)), 0, TAU); g.stroke(); }   // 충격파
+  g.restore();
+  const sf = clamp(1 - (a - .7) / .6, 0, 1);
+  if (sf > 0) for (let i = 0; i < BLAST.shards; i++) { // 파편: 벽과 같은 현무암 조각이 달아오른 모서리를 달고 날아간다
+    const an = h(i + 20) * TAU, d = R * (.2 + 1.3 * h(i + 30)) * easeOut(a / .9), sz = R * (.08 + .1 * h(i + 40)), rt = a * (4 + 6 * h(i + 50)) + h(i) * TAU;
+    const px = x + Math.cos(an) * d, py = y + Math.sin(an) * d + a * a * 40;
+    g.globalAlpha = sf; g.fillStyle = lit(MAGMA[i % 2], .7 + .4 * Math.cos(rt)); g.strokeStyle = 'rgba(255,230,180,.9)'; g.lineWidth = 1.5;
+    g.beginPath(); for (let k = 0; k < 3; k++) { const q = rt + k * TAU / 3 + (k ? h(i + k) * .8 : 0); k ? g.lineTo(px + Math.cos(q) * sz, py + Math.sin(q) * sz) : g.moveTo(px + Math.cos(q) * sz, py + Math.sin(q) * sz); }
+    g.closePath(); g.fill(); g.stroke(); g.globalAlpha = 1;
+  }
 }
 
 function arrowDown(x, y, col) {
