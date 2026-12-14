@@ -1,5 +1,4 @@
 /* 한 프레임 그리기 순서: 배경 → 월드(줌/흔들림 적용) → 화면 효과 → UI → 오버레이 */
-import { drawStory } from './story.js';
 import { G, V, g } from './state.js';
 import { rnd } from './util.js';
 import { drawBackdrop2, drawWalls2 } from './draw-backdrop2.js';
@@ -38,7 +37,6 @@ export function draw() {
   g.setTransform(DPR * S, 0, 0, DPR * S, 0, 0);
   drawBackdrop2();
   if (G.st === 'shop') { drawShop(); drawMuteButton(); return; }   // 상점은 배경 위에 화면 전체를 덮는다
-  if (G.st === 'story') { drawStory(); drawMuteButton(); return; }   // 프롤로그 장면 카드
   if (G.st === 'map') { drawMap(); drawMuteButton(); return; }     // 성도도 화면 전체를 덮는다
   g.save();
   const sx = G.shake > 0 ? rnd(-G.shake, G.shake) : 0, sy = G.shake > 0 ? rnd(-G.shake, G.shake) : 0;

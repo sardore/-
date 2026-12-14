@@ -46,7 +46,7 @@ function aimed() {
 /** 한 프레임 분량의 봇 입력. 돌격 기체는 보스전에서 차지가 찬 뒤 정렬되면 놓는다 */
 function botAct() {
   const s = G.ship;
-  if (G.st === 'title' || G.st === 'map' || G.st === 'story') { pointerDown(0, 0, true); return; }
+  if (G.st === 'title' || G.st === 'map') { pointerDown(0, 0, true); return; }
   if (G.st === 'pick') { if (G.pickT > .5) choose(0); return; }
   if (G.st === 'clear' && G.clearT > 1) { pointerDown(0, 0, true); return; }   // 보상창은 줄이 다 나온 뒤에만 넘어간다
   if (G.st === 'dead' && G.deadT > .8) { pointerDown(0, 0, true); return; }

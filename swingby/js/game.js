@@ -1,5 +1,4 @@
 /* 게임 루프의 논리 부분: 한 프레임의 갱신(update)과 상태별 진행(step) */
-import { storyStep } from './story.js';
 import { G } from './state.js';
 import { viewBot, updateCamera } from './camera.js';
 import { stepShip } from './player.js';
@@ -58,7 +57,6 @@ export function step(dt) {
     }
     case 'play': update(sd / 2); if (G.st === 'play') update(sd / 2); break;
     case 'pick': G.pickT += dt; break;
-    case 'story': storyStep(dt); break;
     case 'shop': case 'map': break;   // 상점·성도 화면은 입력과 그리기(shop-ui.js · map-ui.js)만 쓴다
     case 'dead': G.deadT += dt; if (G.boss) G.boss.st += sd; break;
     case 'clear': G.clearT += dt; break;
