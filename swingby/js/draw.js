@@ -43,7 +43,7 @@ export function draw() {
   g.save();
   const sx = G.shake > 0 ? rnd(-G.shake, G.shake) : 0, sy = G.shake > 0 ? rnd(-G.shake, G.shake) : 0;
   const z = (1 + G.zoom) * G.vz;
-  g.translate(VW / 2, VH / 2); g.scale(z, z); g.translate(-G.w / 2 + sx, -VH / 2 - G.camY + sy);
+  g.translate(VW / 2, VH / 2); g.scale(z, z); g.translate(-G.camX + sx, -VH / 2 - G.camY + sy);
   const hz = hereZone(), wc = hz === 'normal' ? 'rgba(125,211,255,.16)' : BIOMES[hz].c + '55'; g.strokeStyle = wc; g.lineWidth = hz === 'normal' ? 2 : 3;
   g.beginPath(); g.moveTo(0, viewTop() - 20); g.lineTo(0, viewBot() + 20); g.moveTo(G.w, viewTop() - 20); g.lineTo(G.w, viewBot() + 20); g.stroke();
   drawWalls2();

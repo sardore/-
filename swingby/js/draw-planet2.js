@@ -76,7 +76,7 @@ function spiky(p, sub, k) {
   return { v, f: b.f, c: b.c };
 }
 /** 소행성: 꼭짓점을 행성마다 다르게 안팎으로 밀어 낸 울퉁불퉁한 다면체 */
-function roughMesh(p) {
+export function roughMesh(p) {
   const b = icosphere(1), v = b.v.map((q, i) => { const k = .78 + .34 * hash(p, i + 100); return [q[0] * k, q[1] * k * .88, q[2] * k]; });
   return { v, f: b.f, c: b.c };
 }

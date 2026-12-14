@@ -1,11 +1,12 @@
 /* 베텔게우스의 외피 탈출: 처음 분노할 때 딱 한 번 쓰는 단계 전환 패턴(BOSSES 의 escape).
  * 1) 도입(ESC.intro 초): 보스 HUD 가 위로 올라가 사라지고, 외피가 부풀며 보스가 화면 아래로 가라앉는다.
- *    행성 하나가 맨 위로 끌려와 붉게 빛나며 목적지로 표시되고, 위로 날아가 사라진다. 그동안 필드 폭(G.w)이 ESC.widen 배로 넓어져 시야가 넓어진다.
+ *    행성 하나가 맨 위로 끌려와 붉게 빛나며 목적지로 표시되고, 위로 날아가 사라진다. 그동안 필드 폭(G.w)은 ESC.widen 배로 넓어지고,
+ *    화면은 거꾸로 ESC.view 배 폭만 담아 기체를 크게 보이며 옆으로 따라간다(camera.js 의 G.viewW): 벽이 화면 밖까지 이어진다.
  * 2) 회랑: 서 있던 행성에서 목적지까지 구불구불한 길이 세로로 길게 놓인다. 길 양옆은 용암 잔해 덩어리 벽(닿으면 보스 공격처럼 피격),
  *    길 바깥은 큼직한 용암 덩어리로 메운다(두 길 사이에는 한 줄을 따로 세운다). 길 안에는 소행성(떠나면 부서진다)과 가끔 작은 행성이 디딤돌로 있다. 길은 가끔 두 갈래로 나뉘고 한쪽은 막다른 길이다:
  *    기체가 그 끝 높이를 지나면 막다른 길이 끝에서부터 터진다(안에 있으면 맞고, 벽이 같이 무너져 본 길로 빠져나갈 수 있다).
  *    보스는 회랑 아래에서 따라 올라오며 화면 아래쪽에 용암 폭발을 계속 일으킨다. 느리면 폭발에 맞고, 화면 아래로 떨어지면 표류해 죽는다.
- * 3) 목적지 행성에 앉으면 필드가 원래 폭으로 돌아오고, 그 행성을 기준으로 아레나를 다시 깐 뒤 보스전이 이어진다(HUD 가 내려온다).
+ * 3) 목적지 행성에 앉으면 필드와 화면이 원래 폭으로 돌아오고, 그 행성을 기준으로 아레나를 다시 깐 뒤 보스전이 이어진다(HUD 가 내려온다).
  * 탈출 중에는 턴이 돌지 않고(새 예고·부서진 행성 재생 없음) 보스와 부딪혀도 공격이 되지 않는다.
  * 시작할 때 산소를 ESC.o2 까지 채워 벽에 한두 번 부딪혀도 죽지 않게 한다. 그리기는 draw-escape.js */
 import { G } from './state.js';
@@ -15,23 +16,25 @@ import { fs, shipR } from './stats.js';
 import { arenaH } from './camera.js';
 import { mkPlanet } from './planets.js';
 import { hurt, ejectFrom } from './boss-attacks.js';
+import { bounceShip, bounceSpeed, standoff } from './impact.js';
 import { relayArena } from './boss-arena.js';
 import { burst, sparks, ringFx, shakeAdd, flashScreen, punch, popText } from './fx.js';
 import { beep, thump, noise, sweep, vibe } from './audio.js';
 
 export const ESC = {
   intro: 3.1, hud: .6,                 // 도입 길이 · HUD 가 빠지고 돌아오는 시간
-  sink: [.35, 1.5], lift: [.3, 1.3], fly: [2.2, 2.9], widen: 1.45,   // 보스가 가라앉는 · 목적지가 끌려 올라오는 · 날아가며 시야가 넓어지는 구간(초) · 넓어지는 배율
-  len: 2.1,                            // 회랑 길이(아레나 높이의 배수)
-  hw: 95, cell: 60, rock: [.56, .7],    // 길 반폭 · 용암 덩어리 격자 한 칸 (fk 단위) · 덩어리 반지름(칸의 배수): 큼직하게, 이웃과 살짝 닿을 만큼만
+  sink: [.35, 1.5], lift: [.3, 1.3], fly: [2.2, 2.9],   // 보스가 가라앉는 · 목적지가 끌려 올라오는 · 날아가며 필드가 넓어지고 화면이 다가가는 구간(초)
+  widen: 1.45, view: .86,              // 필드 폭 · 화면에 담는 폭(둘 다 탈출 전 필드 폭의 배수)
+  len: 5,                            // 회랑 길이(아레나 높이의 배수)
+  hw: 110, cell: 112, rock: [.62, .74],    // 길 반폭 · 용암 덩어리 격자 한 칸 (fk 단위) · 덩어리 반지름(칸의 배수): 큼직하고 드문드문, 이웃과 살짝 닿을 만큼만
   step: [125, 150],                    // 디딤돌 사이 세로 간격
   wave: [240, 300], swing: .3,         // 굽이 사이 세로 간격 · 한 굽이에 옆으로 가는 최대 거리(필드 폭 배수)
   forks: 3, decoy: 430, sep: 2.6, merge: 260,   // 갈림길 수 · 막다른 길 길이 · 두 길 중심 사이(반폭 배수) · 막다른 길이 끝난 뒤 본 길이 가운데로 돌아오는 거리
-  chase: [45, 80], ramp: 25, grace: 1.5,   // 아래에서 밀고 올라오는 속도(fk/초): 처음 → ramp 초 뒤 · 회랑이 열린 뒤 쫓기 시작할 때까지
+  chase: [50, 95], ramp: 40, grace: 1.5,   // 아래에서 밀고 올라오는 속도(fk/초): 처음 → ramp 초 뒤 · 회랑이 열린 뒤 쫓기 시작할 때까지
   boomGap: .26, boomR: 56, band: .24,  // 폭발 간격 · 반지름 · 화면 아래 폭발 띠 높이(아레나 높이 배수)
   wallPow: .45, boomPow: .7,           // 피해 배율(보스 atk 에 곱한다)
-  o2: 70, o2goal: 15,                  // 시작할 때 채워 두는 산소 · 목적지에 닿으면 더하는 산소(초)
-  follow: .38                          // 기체가 화면 위에서 이 비율보다 위로 가면 창이 따라 올라간다
+  o2: 85, o2goal: 15,                  // 시작할 때 채워 두는 산소 · 목적지에 닿으면 더하는 산소(초)
+  follow: .32                          // 기체가 화면 위에서 이 비율보다 위로 가면 창이 따라 올라간다
 };
 
 const ease = f => f * f * (3 - 2 * f);
@@ -88,8 +91,9 @@ function intro(e, b, dt) {
     if (Math.random() < dt * 30) G.parts.push({ x: g.x + rnd(-1, 1) * g.R, y: g.y + rnd(-1, 1) * g.R, vx: rnd(-20, 20), vy: rnd(-60, -20), t: 0, l: .6, c: '#ff6a4a', s: 2.5 });
   }
   if (t >= ESC.fly[0] && !e.whoosh) { e.whoosh = true; sweep(300, 1400, .7, .1); noise(.7, .2, 3000, 400); }
-  widenTo(lerp(e.w0, e.w0 * ESC.widen, ease(seg(t, ESC.fly))));
-  G.arenaTop = e.ay - e.af * arenaH(); G.arenaBot = G.arenaTop + arenaH();   // 시야가 넓어져도 서 있던 높이는 화면의 같은 자리에
+  const fw = ease(seg(t, ESC.fly));
+  widenTo(lerp(e.w0, e.w0 * ESC.widen, fw)); G.viewW = lerp(e.w0, e.w0 * ESC.view, fw);
+  G.arenaTop = e.ay - e.af * arenaH(); G.arenaBot = G.arenaTop + arenaH();   // 화면 폭이 바뀌어도 서 있던 높이는 화면의 같은 자리에
   if (s.mode === 'free' && s.y > G.arenaBot - 12 && s.vy > 0) { s.y = G.arenaBot - 12; s.vy *= -1; }   // 도입 동안은 바닥이 막아 준다
   if (Math.random() < dt * 40) G.parts.push({ x: b.x + rnd(-1, 1) * e.env, y: b.y + rnd(-.5, .5) * e.env, vx: rnd(-40, 40), vy: rnd(-90, -30), t: 0, l: .8, c: Math.random() < .5 ? '#ff6a2a' : '#ffc070', s: 3 * fk });
   if (t >= ESC.intro) build(e, b);
@@ -103,7 +107,7 @@ function widenTo(w) {
   for (const p of G.planets) p.x += dx;
   for (const h of G.haz) if (h.x != null) h.x += dx;
   for (const q of G.parts) q.x += dx;
-  s.x += dx; b.x += dx; b.hx += dx;
+  s.x += dx; b.x += dx; b.hx += dx; G.camX += dx;
   if (b.esc) { b.esc.gx += dx; b.esc.bx += dx; }
 }
 
@@ -142,7 +146,7 @@ function build(e, b) {
   const inMain = (px, py) => py >= yG ? Math.abs(px - X(py)) < hw : Math.hypot(px - gx, py - yG) < hw * 1.3;
   const inDecoy = (d, px, py) => py <= d.yF && (py >= d.yE ? Math.abs(px - d.D(py)) < hw * .9 : Math.hypot(px - d.D(d.yE), py - d.yE) < hw * .9);
   // 벽: 길 바깥 칸마다 용암 잔해 덩어리 하나(줄마다 반 칸 엇갈린다). 덩어리가 길로 삐져나오지 않게 길을 조금 넓혀서 가른다. 막다른 길에 붙은 덩어리는 그 길이 터질 때 같이 무너진다
-  const cols = Math.ceil(W / c) + 1, nr = Math.ceil((yBot - yTop) / c) + 1, kind = [], pad = c * .2, cx = (i, j) => (i + (j % 2) * .5) * c;
+  const cols = Math.ceil(W / c) + 1, nr = Math.ceil((yBot - yTop) / c) + 1, kind = [], pad = c * .4, cx = (i, j) => (i + (j % 2) * .5) * c;
   for (let j = 0; j < nr; j++) {
     const row = [], py = yTop + j * c;
     for (let i = 0; i < cols; i++) {
@@ -152,7 +156,7 @@ function build(e, b) {
     }
     kind.push(row);
   }
-  const rows = [], rock = (px, py, d, k) => ({ x: px, y: py, r: c * (k || rnd(...ESC.rock)), a: rnd(0, TAU), v: Math.floor(rnd(0, 6)), d, dead: false });
+  const rows = [], rock = (px, py, d, k) => ({ x: px, y: py, r: c * (k || rnd(...ESC.rock)), a: rnd(0, TAU), v: Math.floor(rnd(0, 8)), d, dead: false });
   for (let j = 0; j < nr; j++) {
     const r = []; rows.push(r);
     for (let i = 0; i < cols; i++) {
@@ -204,9 +208,17 @@ function run(e, b, dt) {
   }
   if (Math.random() < dt * 50) G.parts.push({ x: rnd(0, G.w), y: G.arenaBot + rnd(-20, 40), vx: rnd(-20, 20), vy: -rnd(80, 220), t: 0, l: rnd(.6, 1.2), c: Math.random() < .6 ? '#ff7a30' : '#ffd080', s: rnd(2, 4) * fk });
   // 벽
+  // 벽: 독 행성처럼 단단한 몸이다. 날다 닿으면 튕겨 나오고(impact.js), 무적 중이 아니면 피해도 입는다
   const j0 = Math.floor((s.y - e.yTop) / e.c);
-  wall: for (let j = j0 - 1; j <= j0 + 1; j++) for (const ch of e.rows[j] || []) {
-    if (!ch.dead && Math.hypot(s.x - ch.x, s.y - ch.y) < ch.r + sr * .6) { hurt(ch.x, ch.y, ESC.wallPow); sparks(ch.x, ch.y, '#ffb060', 10, 220, Math.atan2(s.y - ch.y, s.x - ch.x), 1); break wall; }
+  if (s.mode === 'free') wall: for (let j = j0 - 1; j <= j0 + 1; j++) for (const ch of e.rows[j] || []) {
+    const dx = s.x - ch.x, dy = s.y - ch.y, d = Math.hypot(dx, dy);
+    if (ch.dead || d >= ch.r + sr * .6) continue;
+    const nx = d ? dx / d : 0, ny = d ? dy / d : -1;
+    s.bumped = true; s.last = null;
+    bounceShip(ch.x, ch.y, nx, ny, standoff(ch.r, 2), bounceSpeed());
+    sparks(ch.x + nx * ch.r, ch.y + ny * ch.r, '#ffb060', 12, 260, Math.atan2(ny, nx), 1); thump(120, 40, .16, .3);
+    hurt(ch.x, ch.y, ESC.wallPow);
+    break wall;
   }
   // 막다른 길: 기체가 그 끝 높이를 지나면 끝에서부터 터진다
   for (const d of e.decoys) {
@@ -241,7 +253,7 @@ function blowAt(e, d, p, fk, sr) {
 /* ---------- 목적지 ---------- */
 function finish(e, b) {
   const s = G.ship, goal = e.goal, fk0 = fs();
-  widenTo(e.w0);
+  widenTo(e.w0); G.viewW = 0;
   goal.x = clamp(goal.x, 70 * fk0, G.w - 70 * fk0); goal.escGoal = false;
   G.haz = []; G.planets = [goal];
   relayArena(b, goal);
