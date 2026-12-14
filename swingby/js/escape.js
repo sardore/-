@@ -18,18 +18,18 @@ import { mkPlanet } from './planets.js';
 import { hurt, ejectFrom } from './boss-attacks.js';
 import { bounceShip, bounceSpeed, standoff } from './impact.js';
 import { relayArena } from './boss-arena.js';
-import { burst, sparks, ringFx, shakeAdd, flashScreen, punch, popText } from './fx.js';
+import { burst, sparks, ringFx, shakeAdd, flashScreen, punch } from './fx.js';
 import { beep, thump, noise, sweep, vibe } from './audio.js';
 
 export const ESC = {
   intro: 3.1, hud: .6,                 // 도입 길이 · HUD 가 빠지고 돌아오는 시간
   sink: [.35, 1.5], lift: [.3, 1.3], fly: [2.2, 2.9],   // 보스가 가라앉는 · 목적지가 끌려 올라오는 · 날아가며 필드가 넓어지고 화면이 다가가는 구간(초)
-  widen: 1.45, view: .86,              // 필드 폭 · 화면에 담는 폭(둘 다 탈출 전 필드 폭의 배수)
+  widen: 1.9, view: 1,                 // 필드 폭 · 화면에 담는 폭(둘 다 탈출 전 필드 폭의 배수)
   len: 5,                            // 회랑 길이(아레나 높이의 배수)
-  hw: 110, cell: 112, rock: [.62, .74],    // 길 반폭 · 용암 덩어리 격자 한 칸 (fk 단위) · 덩어리 반지름(칸의 배수): 큼직하고 드문드문, 이웃과 살짝 닿을 만큼만
+  hw: 110, cell: 100, rock: [.62, .74],    // 길 반폭 · 용암 덩어리 격자 한 칸 (fk 단위) · 덩어리 반지름(칸의 배수): 큼직하고 드문드문, 이웃과 살짝 닿을 만큼만
   step: [125, 150],                    // 디딤돌 사이 세로 간격
   wave: [240, 300], swing: .3,         // 굽이 사이 세로 간격 · 한 굽이에 옆으로 가는 최대 거리(필드 폭 배수)
-  forks: 3, decoy: 430, sep: 2.6, merge: 260,   // 갈림길 수 · 막다른 길 길이 · 두 길 중심 사이(반폭 배수) · 막다른 길이 끝난 뒤 본 길이 가운데로 돌아오는 거리
+  forks: 3, decoy: 430, sep: 3.6, merge: 260,   // 갈림길 수 · 막다른 길 길이 · 두 길 중심 사이(반폭 배수): 화면 한쪽에 둘이 같이 담기지 않을 만큼 벌린다 · 막다른 길이 끝난 뒤 본 길이 가운데로 돌아오는 거리
   chase: [50, 95], ramp: 40, grace: 1.5,   // 아래에서 밀고 올라오는 속도(fk/초): 처음 → ramp 초 뒤 · 회랑이 열린 뒤 쫓기 시작할 때까지
   boomGap: .26, boomR: 56, band: .24,  // 폭발 간격 · 반지름 · 화면 아래 폭발 띠 높이(아레나 높이 배수)
   wallPow: .45, boomPow: .7,           // 피해 배율(보스 atk 에 곱한다)
@@ -140,9 +140,10 @@ function build(e, b) {
   };
   /** 갈림길에서 두 길이 가운데 선에서 벌어지는 정도(반) */
   const half = (f, y) => hw * ESC.sep / 2 * ease(clamp((f.yF - y) / (200 * fk), 0, 1)) * (y >= f.yE ? 1 : ease(clamp(1 - (f.yE - y) / (ESC.merge * fk), 0, 1)));
-  const X = y => { const f = atFork(y); return clamp(f ? C(y) - f.sd * half(f, y) : C(y), m * .8, W - m * .8); };
+  const lim = hw + c * .35;   // 길 가운데가 필드 가장자리에 다가갈 수 있는 한계(바깥에 덩어리 한 줄은 남는다)
+  const X = y => { const f = atFork(y); return clamp(f ? C(y) - f.sd * half(f, y) : C(y), lim, W - lim); };
   const gx = X(yG);
-  const decoys = forks.map((f, id) => ({ id, yF: f.yF, yE: f.yE, D: y => clamp(C(Math.max(y, f.yE)) + f.sd * half(f, Math.max(y, f.yE)), m * .8, W - m * .8), boom: false, bt: 0, ps: [], chain: [] }));
+  const decoys = forks.map((f, id) => ({ id, yF: f.yF, yE: f.yE, D: y => clamp(C(Math.max(y, f.yE)) + f.sd * half(f, Math.max(y, f.yE)), lim, W - lim), boom: false, bt: 0, ps: [], chain: [] }));
   const inMain = (px, py) => py >= yG ? Math.abs(px - X(py)) < hw : Math.hypot(px - gx, py - yG) < hw * 1.3;
   const inDecoy = (d, px, py) => py <= d.yF && (py >= d.yE ? Math.abs(px - d.D(py)) < hw * .9 : Math.hypot(px - d.D(d.yE), py - d.yE) < hw * .9);
   // 벽: 길 바깥 칸마다 용암 잔해 덩어리 하나(줄마다 반 칸 엇갈린다). 덩어리가 길로 삐져나오지 않게 길을 조금 넓혀서 가른다. 막다른 길에 붙은 덩어리는 그 길이 터질 때 같이 무너진다
@@ -235,12 +236,11 @@ function explode(d, fk) {
   let i = 0;
   for (let y = d.yE - 30 * fk; y <= d.yF - 120 * fk; y += 55 * fk) d.chain.push({ x: d.D(y), y, at: i++ * .05, done: false });
   thump(60, 22, 1, .5); noise(1.2, .3, 1800, 120); shakeAdd(12); flashScreen(.15, '#ff6a2a');
-  if (d.chain[0]) popText(d.chain[0].x, d.chain[0].y, '막다른 길 붕괴!', '#ffb070', 18);
 }
 function blowAt(e, d, p, fk, sr) {
   p.done = true;
   const s = G.ship, R = ESC.hw * fk;
-  ringFx(p.x, p.y, '#fff', 6, R * .9, .35, 5); ringFx(p.x, p.y, ATK.swell.c, 6, R * 1.3, .55, 3); burst(p.x, p.y, '#ff7a30', 22, 300); burst(p.x, p.y, '#ffe0a0', 8, 180);
+  burst(p.x, p.y, '#ff7a30', 18, 320); burst(p.x, p.y, '#ffe0a0', 8, 200);   // 불덩이·충격파·연기·파편은 draw-escape.js drawBlast
   if (Math.random() < .4) thump(80, 30, .3, .35);
   if (Math.hypot(s.x - p.x, s.y - p.y) < R * .95 + sr * .5) hurt(p.x, p.y, ESC.boomPow);
   for (let j = Math.floor((p.y - e.yTop) / e.c) - 6, j1 = j + 12; j <= j1; j++) for (const ch of e.rows[j] || []) {
