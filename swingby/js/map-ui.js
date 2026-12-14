@@ -41,7 +41,9 @@ const inRect = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y +
 /** 성도를 연다. from → to 가 주어지면(방금 깬 노드 → 새로 닿은 노드) 카메라가 미끄러져 가고 새 노드가 빛난다 */
 export function openMap(from, to) {
   G.st = 'map'; M.sheet = null; M.sheetT = 0; M.sc = newScroll(1);
-  const a = nodeById(from || MS.sel) || nodeById('1'), b = to && nodeById(to);
+  const sun = nodeById('sun'), first = !from && !isDone(sun);   // 튜토리얼을 아직 안 깼으면 태양의 시트를 펼친 채로 연다
+  if (first) M.sheet = sun.id;
+  const a = first ? sun : nodeById(from || MS.sel) || nodeById('1'), b = to && nodeById(to);
   M.sc.pos = posFor(a);
   M.glide = b ? { a: M.sc.pos, b: posFor(b), t: -.5 } : null;
   M.flash = b ? { id: b.id, t: 0 } : null;

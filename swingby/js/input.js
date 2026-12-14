@@ -23,7 +23,7 @@ export function pointerDown(px, py, key) {
   switch (G.st) {
     case 'title': {
       const mk = key ? null : titleMenuHit(x, y);
-      if (mk === 'shop') openShop(); else if (mk === 'tuto') startTutorial();
+      if (mk === 'shop') openShop();
       else if (mk === 'ops') { if (hasUnlock('ops') || MODE.ops) toggleMode(); else beep(160, .12, 'square', .05); }   // 블랙쉽은 2-1 을 깨야 열린다
       else if (MODE.ops) startOps(); else { openMap(); beep(520, .08); }   // 일반 모드: 성도에서 스테이지를 고른다
       break;
