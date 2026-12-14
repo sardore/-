@@ -53,6 +53,8 @@ export const STAGES = [[0], [1, 2], [7, 8], [11], [3, 4], [9], [5, 10], [6]];
 export const MONSTER_ZONE = { stage: 3, len: 12 };
 /** 기체 진화에 필요한 누적 보스 격파 수 (현재 단계 → 격파 수). 2단→3단은 보스 2, 3단→4단은 보스 5 격파 때(4단 뒤로는 카드가 자주 나와 쉬워지므로 늦춘다) */
 export const EVOLVE_AT = { 2: 2, 3: 5 };
+/** 4단에 닿은 뒤 행성을 몇 개 지날 때마다 강화 카드를 줄지 */
+export const CARD_EVERY = 8;
 export const LAST_STAGE = STAGES.length - 1;
 
 /* 공격 패턴: n 짧은 이름, c 색, cast 시전 문구, pow 피해 배율(보스 atk 에 곱한다), keep 발동 뒤 유지되는 턴 수(예고 지연 없이 바로 작동하는 지속형만) */
