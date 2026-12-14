@@ -205,7 +205,7 @@ export const PLANET_DEC = Object.assign({ n: 1, r: 1.8, g: .5, a: 1.15, m: .08 }
  * n 이름 · c 색 · sc 점수 배율 · look (sky·haze·cl 은 테마가 없는 블랙쉽 풍경, dust 먼지(색, 크기, 떠오르는 속도) · vig 가장자리 색(색, 세기))
  * skin 일반 행성 겉모습(draw-planet2.js SKINS) · ph 일반 행성 색상(hue) 범위 · gh 가스행성 색상 범위 · ah 소행성 색상 범위
  * mix 행성 종류 비율 · pat 지형 패턴의 가중치·시작 순번 바꾸기(world.js PATTERNS) · holes 블랙홀 확률 배율
- * brittle 보스 아레나 행성도 떠나면 부서진다 · mons 독 행성이 떠다니고, 스테이지 지대면 지대를 다 지나야(MONSTER_ZONE) 첫 보스
+ * mons 독 행성이 떠다니고, 스테이지 지대면 지대를 다 지나야(MONSTER_ZONE) 첫 보스
  * shared 공용 지대: 스테이지 지대 사이에 끼어드는 구간(MAP 의 guest) · gim 지대 전용 기믹(GIM, zone-gim.js) */
 const LK = (sky0, sky1, haze, cl, dust, vig) => ({ sky: [sky0, sky1], haze, cl, dust, vig });
 export const BIOMES = Object.assign({
@@ -216,7 +216,7 @@ export const BIOMES = Object.assign({
   dune:    { n: '모래 폭풍대', c: '#f0b070', sc: 1.25, skin: 'dune', gim: 'gust', ph: [22, 46], gh: [26, 40], ah: [20, 36], mix: { n: .5, a: .32, r: .18 },
              pat: { drift: { w: 3.5, from: 6 }, zigzag: { w: 2, from: 4 } },
              look: LK('#1d0c05', '#5a2a0c', [30, 85, 52], .12, ['#ffd49a', 2, -1.5], ['#4a2400', .4]) },
-  ice:     { n: '빙결 항로', c: '#a8ecff', sc: 1.35, skin: 'ice', gim: 'shard', ph: [180, 210], gh: [188, 204], ah: [190, 205], mix: { n: .45, a: .4, g: .15 }, brittle: true,
+  ice:     { n: '빙결 항로', c: '#a8ecff', sc: 1.35, skin: 'ice', gim: 'shard', ph: [180, 210], gh: [188, 204], ah: [190, 205], mix: { n: .45, a: .4, g: .15 },
              pat: { column: { w: 2.5, from: 6 } },
              look: LK('#020815', '#0a1d38', [190, 70, 58], .08, ['#eaffff', 1.3, -.5], ['#06305a', .38]) },
   bog:     { n: '독 늪 지대', c: '#8dff7a', sc: 1.3, skin: 'bog', ph: [90, 140], gh: [95, 125], mix: { n: .7, g: .15, r: .15 }, mons: true,
