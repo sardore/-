@@ -147,6 +147,74 @@ const FX = {
     g.strokeStyle = 'rgba(255,220,170,.75)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, hole * 1.06, 0, TAU); g.stroke();   // 광자 고리
     ring(true);
   },
+  /** 카이퍼 띠: 왼쪽 위 아주 멀리 작은 점이 된 태양과 옅은 황도광 띠, 그 빛을 한쪽만 받는 붉은 얼음덩이들이 천천히 떠간다 */
+  kuiper(VW, VH, T) {
+    const sx = VW * .16, sy = VH * .12 + sink(VH);
+    g.save(); g.translate(sx, sy); g.rotate(.5);   // 황도광: 태양에서 비스듬히 뻗은 옅은 띠
+    const zb = g.createLinearGradient(0, -VH * .05, 0, VH * .05); zb.addColorStop(0, 'rgba(255,210,180,0)'); zb.addColorStop(.5, 'rgba(255,210,180,.06)'); zb.addColorStop(1, 'rgba(255,210,180,0)');
+    g.fillStyle = zb; g.fillRect(0, -VH * .05, Math.max(VW, VH) * 1.4, VH * .1); g.restore();
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const gl = g.createRadialGradient(sx, sy, 0, sx, sy, 60); gl.addColorStop(0, 'rgba(255,250,235,.55)'); gl.addColorStop(.2, 'rgba(255,230,200,.16)'); gl.addColorStop(1, 'rgba(255,220,190,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(sx, sy, 60, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(255,245,230,.4)'; g.lineWidth = 1; const L = 26 + 3 * Math.sin(T * 1.5);
+    g.beginPath(); g.moveTo(sx - L, sy); g.lineTo(sx + L, sy); g.moveTo(sx, sy - L * .7); g.lineTo(sx, sy + L * .7); g.stroke();
+    g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(sx, sy, 2.4, 0, TAU); g.fill();
+    g.restore();
+    const m = VW + 120;
+    for (let i = 0; i < 13; i++) {   // 얼음덩이: 태양 쪽만 밝다
+      const z = .25 + .75 * h01(i + 4), r = 2 + 9 * z * h01(i + 7), x = ((h01(i) * m + T * (3 + 8 * z)) % m) - 60, y = VH * (.08 + .7 * h01(i + 1)) - G.camY * .015 * z % VH;
+      const yy = ((y % VH) + VH) % VH, an = Math.atan2(sy - yy, sx - x), ex = 1 + .5 * h01(i + 9);
+      g.save(); g.translate(x, yy); g.rotate(h01(i + 2) * TAU + T * .05 * (h01(i + 3) - .5));
+      g.fillStyle = 'hsla(' + (8 + 20 * h01(i + 5)) + ',35%,' + (14 + 10 * z) + '%,' + (.5 + .4 * z) + ')'; g.beginPath(); g.ellipse(0, 0, r * ex, r, 0, 0, TAU); g.fill();
+      g.rotate(-(h01(i + 2) * TAU + T * .05 * (h01(i + 3) - .5)) + an);
+      g.strokeStyle = 'rgba(255,225,205,' + (.25 + .35 * z) + ')'; g.lineWidth = Math.max(1, r * .3); g.beginPath(); g.arc(0, 0, r * .85, -1.1, 1.1); g.stroke();
+      g.restore();
+    }
+  },
+  /** 고리 성운: 오른쪽 위 하늘에 비스듬히 걸린 커다란 고리. 안쪽은 청록, 바깥 테는 붉고 가운데에 하얀 왜성 하나 */
+  ringneb(VW, VH, T) {
+    const x = VW * .7, y = VH * .2 + sink(VH), R = Math.min(VW, VH) * .3;
+    g.save(); g.translate(x, y); g.rotate(-.5 + .02 * Math.sin(T * .1)); g.scale(1, .72);
+    const halo = g.createRadialGradient(0, 0, R * .9, 0, 0, R * 1.6); halo.addColorStop(0, 'rgba(255,90,90,.1)'); halo.addColorStop(1, 'rgba(255,90,90,0)');
+    g.fillStyle = halo; g.beginPath(); g.arc(0, 0, R * 1.6, 0, TAU); g.fill();
+    g.globalCompositeOperation = 'lighter';
+    const tor = g.createRadialGradient(0, 0, R * .35, 0, 0, R * 1.05);
+    tor.addColorStop(0, 'rgba(60,150,200,.08)'); tor.addColorStop(.45, 'rgba(80,255,220,.2)'); tor.addColorStop(.72, 'rgba(240,250,200,.16)'); tor.addColorStop(.88, 'rgba(255,100,90,.24)'); tor.addColorStop(1, 'rgba(255,80,80,0)');
+    g.fillStyle = tor; g.beginPath(); g.arc(0, 0, R * 1.05, 0, TAU); g.fill();
+    g.lineCap = 'round';
+    for (let i = 0; i < 70; i++) {
+      const an = i / 70 * TAU + T * .01, ri = R * (.55 + .15 * h01(i)), ro = ri + R * (.18 + .2 * h01(i + 3)), a = .05 + .08 * h01(i + 5);
+      g.strokeStyle = i % 3 ? 'rgba(255,130,110,' + a + ')' : 'rgba(140,255,230,' + a + ')'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(Math.cos(an) * ri, Math.sin(an) * ri); g.lineTo(Math.cos(an) * ro, Math.sin(an) * ro); g.stroke();
+    }
+    g.restore();
+    g.save(); g.globalCompositeOperation = 'lighter';
+    g.fillStyle = 'rgba(235,255,255,.85)'; g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill();
+    const cg = g.createRadialGradient(x, y, 0, x, y, 16); cg.addColorStop(0, 'rgba(200,255,250,.35)'); cg.addColorStop(1, 'rgba(200,255,250,0)'); g.fillStyle = cg; g.beginPath(); g.arc(x, y, 16, 0, TAU); g.fill();
+    g.restore();
+  },
+  /** 청색 거성: 왼쪽 위에서 화면을 채우는 푸른 빛. 별에서 바깥으로 빛살이 흘러나오고 둘레에 R136 성단의 작은 별들 */
+  bluegiant(VW, VH, T) {
+    const x = VW * .18, y = VH * .1 + sink(VH), M = Math.max(VW, VH);
+    const gl = g.createRadialGradient(x, y, 0, x, y, M * .7); gl.addColorStop(0, 'rgba(200,225,255,.38)'); gl.addColorStop(.25, 'rgba(110,160,255,.14)'); gl.addColorStop(1, 'rgba(80,120,255,0)');
+    g.fillStyle = gl; g.fillRect(0, 0, VW, VH);
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    for (let i = 0; i < 26; i++) {   // 바깥으로 흐르는 빛살
+      const an = h01(i) * TAU, k = (T * (.05 + .04 * h01(i + 1)) + h01(i + 2)) % 1, r0 = 30 + k * M * .8, L = 40 + 90 * h01(i + 3);
+      g.strokeStyle = 'rgba(190,215,255,' + .12 * (1 - k) + ')'; g.lineWidth = 1 + 2 * (1 - k);
+      g.beginPath(); g.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); g.lineTo(x + Math.cos(an) * (r0 + L), y + Math.sin(an) * (r0 + L)); g.stroke();
+    }
+    for (let i = 0; i < 22; i++) {   // R136 성단
+      const a = h01(i + 20) * TAU, d = 50 + 120 * Math.sqrt(h01(i + 21)), sx = x + Math.cos(a) * d, sy = y + Math.sin(a) * d * .8, tw = .5 + .5 * Math.sin(T * (1 + h01(i + 22) * 2) + i), s = .8 + 1.4 * h01(i + 23);
+      g.fillStyle = 'rgba(200,225,255,' + (.3 + .5 * tw) + ')'; g.fillRect(sx - s / 2, sy - s / 2, s, s);
+    }
+    const core = g.createRadialGradient(x, y, 0, x, y, 40); core.addColorStop(0, 'rgba(255,255,255,.95)'); core.addColorStop(.3, 'rgba(200,225,255,.5)'); core.addColorStop(1, 'rgba(150,190,255,0)');
+    g.fillStyle = core; g.beginPath(); g.arc(x, y, 40, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(220,235,255,.45)'; g.lineWidth = 1.2; const L = 70 + 8 * Math.sin(T * 1.3);
+    g.beginPath(); g.moveTo(x - L, y); g.lineTo(x + L, y); g.moveTo(x, y - L); g.lineTo(x, y + L); g.stroke();
+    g.restore();
+    g.fillStyle = 'rgba(2,6,20,.25)'; g.fillRect(0, 0, VW, VH);   // 무대가 묻히지 않게 한 겹 낮춘다
+  },
   /** 잿빛 안개: 가로로 길게 흘러가는 두꺼운 안개 띠 */
   mist(VW, VH, T, hz) {
     for (let i = 0; i < 6; i++) {

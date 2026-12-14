@@ -531,6 +531,77 @@ const ART = {
       for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(sg * R * .14, -R * .2); g.lineTo(sg * R * .46, -R * .34); g.stroke(); }
       g.fillStyle = '#3a0050'; for (const sg of [-1, 1]) { g.beginPath(); g.arc(sg * R * .3, -R * .06, R * .08, 0, TAU); g.fill(); }
     }
+  },
+
+  /** 아로코스: 목으로 붙은 붉은 얼음덩이 둘(접촉 쌍성). 천천히 까딱이며 구르고, 분노하면 빙글빙글 돈다(b.roll: star-deep.js 분노가 돌린 각). 덩이마다 감은 듯한 아치 눈 하나 */
+  snowman(b, R, h) {
+    const t = G.T;
+    const ro = (b.roll || 0) + Math.sin(t * .7) * .28, c = Math.cos(ro), s = Math.sin(ro);
+    const L = [{ x: c * R * .3, y: s * R * .3, rx: R * .64, ry: R * .54 }, { x: -c * R * .58, y: -s * R * .58, rx: R * .44, ry: R * .38 }];
+    const halo = g.createRadialGradient(0, 0, R * .5, 0, 0, R * 1.5); halo.addColorStop(0, 'rgba(200,230,255,.16)'); halo.addColorStop(1, 'rgba(200,230,255,0)');   // 서리 기운
+    g.fillStyle = halo; g.beginPath(); g.arc(0, 0, R * 1.5, 0, TAU); g.fill();
+    for (let i = 0; i < 10; i++) { const an = i * 2.4 + t * .3, d = R * (1.1 + .25 * Math.sin(t + i)); g.fillStyle = 'rgba(230,245,255,' + (.35 + .3 * Math.sin(t * 3 + i)) + ')'; g.fillRect(Math.cos(an) * d - 1, Math.sin(an) * d - 1, 2, 2); }   // 둘레에 떠도는 얼음 가루
+    const lobe = q => () => g.ellipse(q.x, q.y, q.rx, q.ry, ro, 0, TAU);
+    g.fillStyle = b.d.col[2]; g.beginPath(); g.ellipse(-c * R * .14, -s * R * .14, R * .22, R * .3, ro, 0, TAU); g.fill();   // 목
+    for (const q of L.slice().reverse()) {
+      fillBody(R, b.d.col, lobe(q));
+      g.save(); g.beginPath(); lobe(q)(); g.clip();
+      g.fillStyle = 'rgba(70,20,14,.35)';   // 크레이터
+      for (let i = 0; i < 4; i++) { const an = ro + i * 1.7 + q.rx, d = q.rx * (.25 + .15 * i); g.beginPath(); g.ellipse(q.x + Math.cos(an) * d, q.y + Math.sin(an) * d * .8, q.rx * .14, q.rx * .1, an, 0, TAU); g.fill(); }
+      const sh = g.createLinearGradient(q.x - c * q.rx, q.y - s * q.rx, q.x + c * q.rx, q.y + s * q.rx); sh.addColorStop(0, 'rgba(0,0,0,.25)'); sh.addColorStop(.5, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(q.x - q.rx, q.y - q.rx, q.rx * 2, q.rx * 2);
+      g.restore();
+      g.strokeStyle = 'rgba(220,240,255,.55)'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(q.x, q.y, q.rx, q.ry, ro, PI * 1.05, PI * 1.75); g.stroke();   // 위쪽 서리 테
+    }
+    if (b.state !== 'intro') {   // 덩이마다 감은 듯 둥근 아치 눈 하나
+      g.strokeStyle = '#2a0a06'; g.lineCap = 'round';
+      for (const q of L) { const w = q.rx * .3; g.lineWidth = q.rx * .11; g.beginPath(); g.arc(q.x, q.y + w * .35, w, PI * 1.15, PI * 1.85); g.stroke(); }
+    }
+  },
+
+  /** 고리 성운 M57: 하얀 왜성 둘레의 두꺼운 가스 고리. 안쪽은 청록, 바깥 테는 붉고 가는 필라멘트 결이 천천히 돈다. 작은 속 빈 고리 눈 */
+  nebula(b, R, h) {
+    const t = G.T, tilt = .84, r0 = R * .58, r1 = R * 1.08;
+    const out = g.createRadialGradient(0, 0, r1 * .9, 0, 0, R * 1.6); out.addColorStop(0, 'rgba(255,90,80,.18)'); out.addColorStop(1, 'rgba(255,90,80,0)');   // 바깥 붉은 헤일로
+    g.fillStyle = out; g.beginPath(); g.arc(0, 0, R * 1.6, 0, TAU); g.fill();
+    g.save(); g.rotate(.35); g.scale(1, tilt);
+    g.fillStyle = 'rgba(40,120,160,.22)'; g.beginPath(); g.arc(0, 0, r0, 0, TAU); g.fill();   // 가운데 옅은 푸른 공동
+    g.globalCompositeOperation = 'lighter';
+    const tor = g.createRadialGradient(0, 0, r0 * .9, 0, 0, r1);
+    tor.addColorStop(0, 'rgba(80,255,220,0)'); tor.addColorStop(.2, 'rgba(90,255,220,.55)'); tor.addColorStop(.55, 'rgba(230,255,200,.45)'); tor.addColorStop(.82, 'rgba(255,110,90,.6)'); tor.addColorStop(1, 'rgba(255,80,80,0)');
+    g.fillStyle = tor; g.beginPath(); g.arc(0, 0, r1, 0, TAU); g.arc(0, 0, r0 * .9, 0, TAU, true); g.fill();
+    g.lineCap = 'round';
+    for (let i = 0; i < 54; i++) {   // 필라멘트 결: 반지름 방향으로 짧게, 천천히 돈다
+      const an = i / 54 * TAU + t * .05 + Math.sin(i * 7.3) * .05, a = .18 + .22 * (.5 + .5 * Math.sin(i * 3.7 + t * .8)), ri = r0 + (r1 - r0) * (.1 + .3 * ((i * .61) % 1)), ro = ri + (r1 - r0) * (.35 + .25 * ((i * .37) % 1));
+      g.strokeStyle = i % 3 ? 'rgba(255,140,120,' + a + ')' : 'rgba(150,255,230,' + a + ')'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(Math.cos(an) * ri, Math.sin(an) * ri); g.lineTo(Math.cos(an + .02) * ro, Math.sin(an + .02) * ro); g.stroke();
+    }
+    g.globalCompositeOperation = 'source-over'; g.strokeStyle = 'rgba(255,220,210,.35)'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, r1 * .96, 0, TAU); g.stroke();
+    g.restore();
+    const rc = R * .4, pul = 1 + .05 * Math.sin(t * 4);   // 하얀 왜성
+    const gl = g.createRadialGradient(0, 0, 0, 0, 0, rc * 2.2); gl.addColorStop(0, 'rgba(220,255,250,.6)'); gl.addColorStop(1, 'rgba(160,255,240,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, rc * 2.2, 0, TAU); g.fill();
+    fillBody(rc * pul, b.d.col, circle(rc * pul)); surface(rc * pul, h, 6);
+    if (b.state !== 'intro') { g.strokeStyle = '#0a3a36'; g.lineWidth = rc * .1; for (const sg of [-1, 1]) { g.beginPath(); g.arc(sg * rc * .36, -rc * .1, rc * .15, 0, TAU); g.stroke(); } }   // 속 빈 고리 눈
+  },
+
+  /** R136a1: 알려진 가장 무거운 푸른 별. 표면에서 바깥으로 쏟아지는 항성풍 줄기와 떨어져 나가는 껍질 고리. 바람에 찡그린 꺾쇠 눈 */
+  blue(b, R, h) {
+    const t = G.T;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    for (let i = 0; i < 2; i++) { const k = (t * .25 + i * .5) % 1; g.strokeStyle = hsl(h, 100, 80, .3 * (1 - k)); g.lineWidth = 3 * (1 - k) + 1; g.beginPath(); g.arc(0, 0, R * (1.05 + k * 1.3), 0, TAU); g.stroke(); }   // 떨어져 나가는 껍질
+    for (let i = 0; i < 40; i++) {   // 항성풍 줄기
+      const an = i / 40 * TAU + Math.sin(i * 12.9) * .08, k = (t * (.7 + .3 * ((i * .53) % 1)) + i * .37) % 1, r0 = R * (1 + k * 1.1), L = R * (.18 + .25 * (1 - k));
+      g.strokeStyle = hsl(h - 10 + (i % 3) * 8, 100, 85, .5 * (1 - k)); g.lineWidth = 1.5 + (1 - k) * 1.5;
+      g.beginPath(); g.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); g.lineTo(Math.cos(an) * (r0 + L), Math.sin(an) * (r0 + L)); g.stroke();
+    }
+    const co = g.createRadialGradient(0, 0, R * .8, 0, 0, R * 1.5); co.addColorStop(0, hsl(h, 100, 85, .45)); co.addColorStop(1, hsl(h, 100, 70, 0)); g.fillStyle = co; g.beginPath(); g.arc(0, 0, R * 1.5, 0, TAU); g.fill();
+    g.restore();
+    fillBody(R, b.d.col, circle(R)); surface(R, h, 8);
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R * .97, PI * 1.1, PI * 1.6); g.stroke();
+    if (b.state !== 'intro') {
+      g.strokeStyle = '#0a1a5a'; g.lineWidth = R * .07; g.lineJoin = 'round';
+      for (const sg of [-1, 1]) { const x = sg * R * .3, y = -R * .1, w = R * .13; g.beginPath(); g.moveTo(x - sg * w, y - w * .9); g.lineTo(x + sg * w * .6, y); g.lineTo(x - sg * w, y + w * .9); g.stroke(); }   // 꺾쇠 눈 > <
+      g.lineJoin = 'miter';
+    }
   }
 };
 

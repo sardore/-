@@ -16,6 +16,7 @@ import { opsAfterBoss, opsProgress } from './ops.js';
 import { opsFinalForm } from './ops-core.js';
 import { moveOpsBoss } from './ops-boss-move.js';
 import { startEscape, stepEscape } from './escape.js';
+import { startRage } from './star-deep.js';
 
 /* ---------- 프레임 갱신 ---------- */
 export function updateBoss(dt) {
@@ -89,6 +90,7 @@ function afterHit(b) {
     G.shake = 18; flashScreen(.5, '#ff6a6a'); thump(60, 25, 1, .4); noise(1, .3, 1500, 80);
     if (b.d.escape && b.phase === 1) startEscape(b);   // 베텔게우스: 첫 분노는 외피 탈출(escape.js)
     else if (b.q.length < b.d.q + b.phase) queueAttack();
+    if (b.d.rage && b.phase === 1) startRage(b);   // 뒤쪽 스테이지 보스: 죽을 때까지 남는 분노 기믹(star-deep.js)
   }
   if (b.hp <= 0) { b.hp = 0; if (!opsFinalForm(b)) bossDefeat(); }   // 블랙쉽의 기함은 터진 뒤 핵 응축선으로 한 번 더
 }
