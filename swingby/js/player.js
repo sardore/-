@@ -3,6 +3,7 @@ import { G } from './state.js';
 import { PI, TAU, rnd } from './util.js';
 import { spd, orbSpd, capOf, decRate, o2max, magRange, shipR, curDef, minOrbit, maxOrbit, fs } from './stats.js';
 import { sooted } from './star-skills.js';
+import { SPECIAL } from './special.js';
 import { viewBot } from './camera.js';
 import { beep, thump, sweep, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, toast, addScore } from './fx.js';
@@ -49,7 +50,7 @@ export function pressEnd() {
 function release(charge) {
   const s = G.ship; if (s.mode !== 'orb') return;
   if (G.boss && G.boss.state !== 'fight') return;
-  const boost = 1 + curDef().dash * Math.max(0, (charge - .1) / .9), v = spd() * boost, from = s.p;
+  const from = s.p, boost = 1 + curDef().dash * Math.max(0, (charge - .1) / .9), v = spd() * boost * (from.sp && from.sp.k === 'sling' ? SPECIAL.sling : 1);   // 새총 행성은 더 빠르게 쏜다(special.js). 돌격 판정(boost)은 그대로
   s.grace = 0; s.fallT = .4; s.mode = 'free'; s.vx = -Math.sin(s.a) * s.dir * v; s.vy = Math.cos(s.a) * s.dir * v;
   s.last = from; s.air = 0; s.hitF = false; s.boost = boost; s.charging = false; G.starChain = 0;
   const back = Math.atan2(-s.vy, -s.vx);
@@ -114,7 +115,7 @@ export function stepShip(dt) {
     const p = s.p;
     if (!boss && !(s.grace > 0)) s.r -= decRate(p) * dt;
     const mo = maxOrbit(p); if (s.r > mo) s.r += (mo - s.r) * Math.min(1, dt * 5);   // 너무 먼 궤도로 붙었으면 부드럽게 끌려 들어온다
-    const da = (boss ? orbSpd() * .58 : orbSpd()) / Math.max(s.r, 8) * dt;
+    const da = (boss ? orbSpd() * .58 : orbSpd()) * (p.sp && p.sp.k === 'spin' ? SPECIAL.spin : 1) / Math.max(s.r, 8) * dt;   // 고속 자전 행성(special.js)
     s.a += s.dir * da; s.swept += da;
     s.x = p.x + Math.cos(s.a) * s.r; s.y = p.y + Math.sin(s.a) * s.r;
     if (s.charging) chargeFx(dt);

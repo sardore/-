@@ -10,6 +10,12 @@ const dashMul = () => isDashing() ? 1 + curDef().pow * (G.ship.boost - 1) : 1;  
 /** 충돌 한 번의 피해: 기본 26 × 충돌 능력치 × 돌격 보너스 × 호출한 쪽의 추가 배율(콤보·열기 등), ±10% 흔들림 */
 export const impactDamage = (extra = 1) => Math.round(26 * ramMul() * dashMul() * extra * (.9 + Math.random() * .2));
 
+/** 도는 기체를 궤도에서 떼어 (vx, vy) 로 날려 보낸다(분화구 용암 줄기·폭발 행성). 잠깐 무적이고 출발 행성에 바로 다시 붙지 않는다 */
+export function flingShip(vx, vy) {
+  const s = G.ship;
+  s.mode = 'free'; s.vx = vx; s.vy = vy; s.last = s.p; s.air = 0; s.fallT = .4; s.boost = 1;
+  s.charging = false; s.charge = 0; s.gd = 0; s.gSkip = null; s.net = false; s.bumped = true; s.inv = .4;
+}
 /** 법선 (nx, ny) 으로 기체를 반사시키고 몸 바깥(중심 (cx, cy)에서 reach 만큼)으로 옮긴다. 속도는 minSpeed 밑으로 떨어지지 않는다 */
 export function bounceShip(cx, cy, nx, ny, reach, minSpeed) {
   const s = G.ship; s.gd = 0;
