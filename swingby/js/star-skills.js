@@ -17,7 +17,7 @@
  *   stomp      발구르기(알데바란) — 쿵 쿵 쿵 박자에 맞춰 땅이 울린다. 쿵 하는 순간 행성을 돌고 있으면 다친다(그때 공중에 있어야 한다)
  *   heart      심장 박동(안타레스) — 박동마다 행성이 심장 쪽으로 끌려갔다 돌아온다. 부푼 심장에 닿은 행성은 타 버린다
  *   cage       육각 감옥(리겔) — 기체가 있는 행성을 푸른 육각 벽이 가두고 돌며 조여 든다. 한쪽 틈으로 빠져나가야 한다
- *   ejecta     대분출(에타 카리나) — 용암 덩어리가 양옆으로 쏟아져 아레나 벽과 행성에 튕기며 한동안 돌아다닌다
+ *   ejecta     대분출(에타 카리나) — 용암 덩어리가 양옆으로 쏟아져 아레나 벽과 행성에 튕기며 한동안 돌아다닌다. 처음 행성에 부딪힌 덩어리는 둘로 갈라진다
  * 변형: data.js ATK 에 of 가 있는 패턴은 그 원래 패턴의 장치를 다른 보스가 자기 이름·색·피해와 일부 수치(opt)로 쓴다(히아데스·동반성·쌍성 공전·대감광·강착·포식).
  *   opt: n 단계별 돌진 별 수 · r 별 크기 · more 더 고르는 행성 수 · w 소용돌이 각속도 · arms 바람개비 팔 수 · spit 삼킨 뒤 뱉는 탄 { n, spread, v } · cols 두 빛깔 색
  * 흐름은 ops-skills.js 와 같다: boss-attacks.js 가 starTele/starExec/starUpdate/starTurn/starPing 을, draw-boss.js 가 starDrawTele/starDraw 를 부른다.
@@ -52,7 +52,7 @@ const FENCE = { arm: .9 };
 const STOMP = { at: 1, gap: .82, appr: .7, n: [3, 4, 5] };   // 첫 쿵 · 박자 간격 · 다가오는 고리가 보이는 시간 · 단계별 횟수
 const HEART = { at: .7, gap: 1.1, in: .34, out: .55, pull: .6, max: 260, swell: 2.2, n: [2, 3, 3] };   // 수축 · 이완 · 끌려가는 비율·최대 거리 · 부푼 심장 반지름(보스의 배수)
 const CAGE = { arm: .55, dur: 2.7, pad: 74, w: [.7, .9, 1.05], wall: 6 };   // 조이기 시작 · 조이는 시간 · 처음 벽과 궤도 사이 · 단계별 회전 속도
-const EJECTA = { v: 250, r: 18, life: 5.2, fade: .6, n: [3, 4, 5] };
+const EJECTA = { v: 320, r: 18, life: 5.2, fade: .6, n: [3, 4, 5], split: .55, shrink: .72 };   // … · 처음 행성에 튕길 때 둘로 갈라지는 각(rad) · 갈라진 조각 크기 배율
 
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const live = list => list.filter(p => !p.dead && !p.ghost);
@@ -157,7 +157,7 @@ export function starExec(a, b, c, pow) {
     case 'cage': { const p = a.ps[0]; if (p.dead) break; G.haz.push({ k: 's_cage', p, gap: a.gap, dir: a.dir, rot: rnd(0, TAU), w: byPh(CAGE.w, b.phase), r0: p.cap + CAGE.pad * fk, col: c, pow, t: 0 }); ringFx(p.x, p.y, '#fff', p.R, p.cap + CAGE.pad * fk, .4, 4); beep(980, .25, 'triangle', .08); break; }
     case 'ejecta': for (let i = 0; i < a.n; i++) {
       const sd = i % 2 ? 1 : -1, an = PI / 2 + sd * rnd(.45, 1.25), v = EJECTA.v * rnd(.85, 1.15) * fk;
-      G.haz.push({ k: 's_rock', x: b.x + Math.cos(an) * b.hr, y: b.y + Math.sin(an) * b.hr, vx: Math.cos(an) * v, vy: Math.sin(an) * v, r: EJECTA.r * rnd(.85, 1.2) * fk, ang: rnd(0, TAU), spin: rnd(-3, 3), seed: rnd(0, 99), col: c, pow, t: 0 });
+      G.haz.push({ k: 's_rock', split: true, x: b.x + Math.cos(an) * b.hr, y: b.y + Math.sin(an) * b.hr, vx: Math.cos(an) * v, vy: Math.sin(an) * v, r: EJECTA.r * rnd(.85, 1.2) * fk, ang: rnd(0, TAU), spin: rnd(-3, 3), seed: rnd(0, 99), col: c, pow, t: 0 });
     } burst(b.x, b.y + b.hr * .5, c, 40, 360); thump(60, 24, .7, .45); noise(.9, .3, 2200, 150); shakeAdd(11); flashScreen(.15, c); break;
     default: trickExec(a, base(a.k), b, c, pow, keep);
   }
@@ -392,7 +392,14 @@ export function starUpdate(h, dt, b, s) {
       for (const p of G.planets) {
         if (p.dead || p.ghost) continue;
         const dx = h.x - p.x, dy = h.y - p.y, d = Math.hypot(dx, dy) || 1;
-        if (d < p.R + h.r) { const nx = dx / d, ny = dy / d, vn = h.vx * nx + h.vy * ny; if (vn < 0) { h.vx -= 2 * vn * nx; h.vy -= 2 * vn * ny; sparks(h.x, h.y, h.col, 6, 180, Math.atan2(ny, nx), .8); thump(130, 50, .08, .14); } h.x = p.x + nx * (p.R + h.r); h.y = p.y + ny * (p.R + h.r); }
+        if (d < p.R + h.r) { const nx = dx / d, ny = dy / d, vn = h.vx * nx + h.vy * ny; if (vn < 0) {
+            h.vx -= 2 * vn * nx; h.vy -= 2 * vn * ny; sparks(h.x, h.y, h.col, 6, 180, Math.atan2(ny, nx), .8); thump(130, 50, .08, .14);
+            if (h.split) {   // 처음 행성에 부딪히면 튕겨 나간 방향 양쪽으로 둘로 갈라진다
+              const c = Math.cos(EJECTA.split), sn = Math.sin(EJECTA.split), vx = h.vx, vy = h.vy;
+              h.split = false; h.r *= EJECTA.shrink; h.vx = vx * c - vy * sn; h.vy = vx * sn + vy * c;
+              G.haz.push({ ...h, vx: vx * c + vy * sn, vy: -vx * sn + vy * c, seed: rnd(0, 99), spin: -h.spin });
+            }
+          } h.x = p.x + nx * (p.R + h.r); h.y = p.y + ny * (p.R + h.r); }
       }
       if (Math.random() < dt * 30) G.parts.push({ x: h.x, y: h.y, vx: -h.vx * .15 + rnd(-20, 20), vy: -h.vy * .15 + rnd(-20, 20), t: 0, l: .45, c: Math.random() < .5 ? h.col : '#ffd27a', s: 2.5 });
       if (!fading && Math.hypot(s.x - h.x, s.y - h.y) < h.r + sr * .6) { hurt(h.x, h.y, h.pow); burst(h.x, h.y, h.col, 18, 220); h.dead = true; }
