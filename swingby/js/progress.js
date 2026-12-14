@@ -2,13 +2,14 @@
 import { G, newRun } from './state.js';
 import { CARDS, STAT_INFO, TIER_MAX, TUTO_EVO, CARD_EVERY, MAP, nodeById, MONSTER_ZONE, BOSS_GAP, GUEST, THEMES, BIOMES } from './data.js';
 import { SHIPS } from './ships.js';
+import { GEAR_GRADES, gearName } from './shop-data.js';
 import { ENDLESS } from './endless.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, ringFx, flashScreen, punch, slowmo, shakeAdd, popText } from './fx.js';
 import { startBoss } from './boss-arena.js';
 import { save, load } from './util.js';
 import { applyDebugRun } from './debug-run.js';
-import { applyStartSpecs, settleRun, grantShards } from './shop.js';
+import { applyGear, settleRun, grantShards, dropGear } from './shop.js';
 import { opsCheck, closeRescue } from './ops.js';
 import { tutoClears } from './sun.js';
 
@@ -106,10 +107,10 @@ export function recordNode() {
   if (G.score > (MS.best[id] || 0)) MS.best[id] = G.score;
   saveMap();
 }
-/** 새 판 시작: 고른 노드의 항로에서 1단 기체에 상점의 영구 초기 스펙을 얹어 시작한다. 디버그판이면 초고스펙 설정으로 덮어쓴다.
+/** 새 판 시작: 고른 노드의 항로에서 1단 기체에 장착한 장비의 효과를 얹어 시작한다. 디버그판이면 초고스펙 설정으로 덮어쓴다.
  * 안개(무한 모드)는 1단으로 기존 보스 단계 뒤에서 시작해 처음부터 무한 보스를 만난다 */
 export function startRun() {
-  newRun(); applyStartSpecs(G.stats);
+  newRun(); applyGear(G.stats);
   let n = nodeById(MS.sel);
   if (!n || n.kind === 'tuto' || !nodeOpen(n)) n = nodeById('1');
   G.node = MAP.indexOf(n); G.kills = n.stage;
@@ -158,6 +159,10 @@ export function checkProgress() {
 /** 보스를 쓰러뜨린 직후: 기체가 자란다(진화할 차례면 진화, 아니면 강화 카드). 스테이지의 세 번째 보스면 고른 뒤 보상창(clearNode)으로, 아니면 계속 간다 */
 export function afterBoss() {
   G.ckills++;
+  if (!G.debug) { // 장비: 스테이지의 마지막 보스는 반드시, 나머지는 확률. 가방이 차 있으면 별 조각으로
+    const d = dropGear(curNode().tier, nodeEnds());
+    if (d) { G.gearGain.push(d); popText(G.ship.x, G.ship.y - 54, d.it ? '장비 · ' + gearName(d) : '별 조각 +' + d.shards, d.it ? GEAR_GRADES[d.g].c : '#ffe27a', 17); }
+  }
   if (evolvesNow()) startEvo();
   else offer('보스 격파 — 강화 선택', true);
   if (!nodeEnds()) return;

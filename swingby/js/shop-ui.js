@@ -1,12 +1,13 @@
 /* 별 조각 상점 화면과 시작·사망 화면의 상점 버튼. 상품·가격은 shop-data.js, 저장·구매 규칙은 shop.js.
- * 위쪽 미리보기에서 고른 상품을 실제 기체에 입혀 보여 주고, 아래 목록에서 고른 뒤 막대의 버튼으로 구매·장착한다. */
+ * 위쪽 미리보기에서 고른 상품을 실제 기체에 입혀 보여 주고, 아래 목록에서 고른 뒤 막대의 버튼으로 구매·장착한다. 장비 탭은 shop-gear-ui.js 가 그린다. */
 import { G, V, g } from './state.js';
 import { TAU, rnd, clamp } from './util.js';
 import { SHIPS } from './ships.js';
 import { drawShip, SHIP_SC } from './ship-art.js';
 import { cut, poly, txt, shardIcon, reducedMotion, telemetry } from './gfx.js';
-import { TABS, SLOTS, LIST, ITEMS, GLOW_LEVELS, UPGRADES, SPEC_STATS, SPEC_STEP, SPEC_PRICE, PAINT_TARGETS, PAINT_GROUPS, TARGET_NAMES } from './shop-data.js';
-import { SHOP, priceOf, owned, equipped, paintedOn, specLv, buy, equip, unequip } from './shop.js';
+import { TABS, SLOTS, LIST, ITEMS, GLOW_LEVELS, UPGRADES, PAINT_TARGETS, PAINT_GROUPS, TARGET_NAMES } from './shop-data.js';
+import { SHOP, priceOf, owned, equipped, paintedOn, buy, equip, unequip } from './shop.js';
+import { gearReset, drawGearPreview, gearPreviewTap, drawGearList, gearListTap, gearListHeight, drawGearBar, gearBarTap } from './shop-gear-ui.js';
 import { cfgFor, paintDef, shipOpts, glowOf, hslOf, colorAt, emitDecor, drawShipCos } from './cos.js';
 import { spawnLand, drawShapeIcon } from './land-fx.js';
 import { DECOR } from './decor.js';
@@ -22,16 +23,16 @@ import { drawLock } from './map-ui.js';
 import { beep } from './audio.js';
 import { pushed } from './press.js';
 
-const PW = 372, CHIP_H = 28, ROW = 52, ROW_SPEC = 58, HEAD = 40, GOLD = '#ffe27a';
+const PW = 372, CHIP_H = 28, ROW = 52, HEAD = 40, GOLD = '#ffe27a';
 
 /** 화면 상태: 탭 · 스크롤 · 고른 상품 · 안내 문구 · 드래그 중인 손가락 · 미리보기용 입자 */
 const P = { tab: 'fx', target: 'hull', sc: newScroll(), sel: null, msg: '', msgT: 0, parts: [], fxr: [], last: 0, nextRing: 0, nextStar: 0, starOff: 0 };
 
 /* ---------- 열기·닫기 ---------- */
-export function openShop() { closeUpgrade(); Object.assign(P, { tab: 'fx', target: 'hull', sc: newScroll(), sel: null, msg: '', parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
+export function openShop() { closeUpgrade(); gearReset(); Object.assign(P, { tab: 'fx', target: 'hull', sc: newScroll(), sel: null, msg: '', parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
 /** 디버그/테스트: 상점을 열고 그 상품을 골라 미리보기 한다 */
 export function previewItem(id, target) { const it = ITEMS[id]; if (!it) return; openShop(); P.tab = it.tab; P.sel = id; if (target) P.target = target; if (it.up) openUpgrade(it.up); }
-/** 닫으면 시작화면으로: 새 판을 만들어 구매한 초기 스펙을 반영한다 */
+/** 닫으면 시작화면으로: 새 판을 만들어 장착한 장비를 반영한다 */
 export function closeShop() { closeUpgrade(); startRun(); G.st = 'title'; beep(380, .08); }
 
 /* ---------- 배치 ---------- */
@@ -48,10 +49,7 @@ const inRect = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y +
 function rows() {
   const out = []; let y = 0;
   const push = (r, h) => { r.y = y; r.h = h; y += h; out.push(r); };
-  if (P.tab === 'spec') {
-    push({ head: '시작 능력치 (영구)', note: '단계당 +' + SPEC_STEP + '%p, 최대 +' + SPEC_STEP * SPEC_PRICE.length + '%p' }, HEAD);
-    LIST.filter(it => it.tab === 'spec').forEach(it => push({ it }, ROW_SPEC));
-  } else if (P.tab === 'paint') {
+  if (P.tab === 'paint') {
     for (const gr of PAINT_GROUPS) { push({ head: gr.n, note: gr.note }, HEAD); LIST.filter(it => it.slot === 'pt' && it.grp === gr.k).forEach(it => push({ it }, ROW)); }
   } else for (const sl of SLOTS) {
     if (sl.tab !== P.tab) continue;
@@ -60,7 +58,7 @@ function rows() {
   }
   return { out, total: y + 8 };
 }
-const maxScroll = () => Math.max(0, rows().total - layout().list.h);
+const maxScroll = () => Math.max(0, (P.tab === 'gear' ? gearListHeight() : rows().total) - layout().list.h);
 
 /* ---------- 입력 ---------- */
 export const shopDown = (x, y) => scrollDown(P.sc, x, y);
@@ -72,8 +70,14 @@ export function shopUp(x, y) {
   if (upgradeOpen()) { upgradeTap(x, y); return; }   // 강화 창이 열려 있으면 탭은 전부 창으로
   const L = layout();
   if (inRect(L.back, x, y)) { closeShop(); return; }
-  if (y >= L.tabY && y <= L.tabY + 30 && x >= L.x && x <= L.x + PW) { const t = TABS[Math.min(TABS.length - 1, Math.floor((x - L.x) / L.tabW))]; if (t.k !== P.tab) { P.tab = t.k; P.sc = newScroll(); P.sel = null; beep(480, .05); } return; }
+  if (y >= L.tabY && y <= L.tabY + 30 && x >= L.x && x <= L.x + PW) { const t = TABS[Math.min(TABS.length - 1, Math.floor((x - L.x) / L.tabW))]; if (t.k !== P.tab) { P.tab = t.k; P.sc = newScroll(); P.sel = null; gearReset(); beep(480, .05); } return; }
   if (P.tab === 'paint' && y >= L.chipY && y <= L.chipY + CHIP_H && x >= L.x && x <= L.x + PW) { const t = PAINT_TARGETS[Math.min(PAINT_TARGETS.length - 1, Math.floor((x - L.x) / (PW / PAINT_TARGETS.length)))]; if (t.k !== P.target) { P.target = t.k; beep(560, .05); } return; }
+  if (P.tab === 'gear') { // 장비 탭: 위쪽 칸 · 막대 버튼 · 목록
+    if (inRect(L.prev, x, y)) gearPreviewTap(L.prev, x, y);
+    else if (inRect(L.bar, x, y)) gearBarTap(L.bar, x, y);
+    else if (inRect(L.list, x, y)) gearListTap(PW, x - L.list.x, y - L.list.y + P.sc.pos);
+    return;
+  }
   if (inRect(barBtn(L), x, y)) { act(); return; }
   if (inRect(L.list, x, y)) {
     const ly = y - L.list.y + P.sc.pos, r = rows().out.find(q => q.it && ly >= q.y && ly < q.y + q.h);
@@ -87,7 +91,6 @@ function barState(it) {
   if (!it) return null;
   const p = priceOf(it);
   if (it.up) return { label: '강화', ok: true };
-  if (it.spec) return p == null ? { label: '최대', ok: false } : { label: '강화 ◆ ' + p, ok: SHOP.shards >= p };
   if (!owned(it)) return { label: '구매 ◆ ' + p, ok: SHOP.shards >= p };
   return equipped(it, P.target) ? { label: '해제', ok: true } : { label: it.slot === 'pt' ? TARGET_NAMES[P.target] + '에 칠하기' : '장착', ok: true };
 }
@@ -95,8 +98,8 @@ function act() {
   const it = ITEMS[P.sel]; if (!it) return;
   const st = barState(it), say = s => { P.msg = s; P.msgT = 1.6; };
   if (it.up) { openUpgrade(it.up); return; }
-  if (!st || !st.ok && (it.spec || !owned(it))) return;   // 조각이 모자라거나 최대면 버튼은 눌리지 않는다(문구·소리 없음)
-  if (it.spec || !owned(it)) { if (buy(it, P.target) === 'ok') { say(it.slot === 'pt' ? TARGET_NAMES[P.target] + '에 칠했어' : '구매 완료'); beep(880, .1); beep(1180, .12); } return; }
+  if (!st || !st.ok && !owned(it)) return;   // 조각이 모자라면 버튼은 눌리지 않는다(문구·소리 없음)
+  if (!owned(it)) { if (buy(it, P.target) === 'ok') { say(it.slot === 'pt' ? TARGET_NAMES[P.target] + '에 칠했어' : '구매 완료'); beep(880, .1); beep(1180, .12); } return; }
   if (equipped(it, P.target)) { unequip(it, P.target); say('해제했어'); } else { equip(it, P.target); say(it.slot === 'pt' ? TARGET_NAMES[P.target] + '에 칠했어' : '장착됨'); }
   beep(700, .06);
 }
@@ -142,9 +145,9 @@ function drawChips(L) {
 function txt0(s, x, y, size) { g.font = '900 ' + size + 'px system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif'; const w = g.measureText(s).width; txt(s, x, y, size, GOLD, 'right', 900); return w; }
 
 function drawList(L) {
-  const { out, total } = rows(), R = L.list;
-  const pos = P.sc.pos;
+  const R = L.list, pos = P.sc.pos, gear = P.tab === 'gear', { out, total } = gear ? { out: [], total: gearListHeight() } : rows();
   g.save(); g.beginPath(); g.rect(R.x - 4, R.y, R.w + 8, R.h); g.clip(); g.translate(R.x, R.y - pos);
+  if (gear) drawGearList(PW);
   for (const r of out) {
     if (r.y + r.h < pos || r.y > pos + R.h) continue;
     if (r.head) { txt(r.head, 2, r.y + 20, 14, '#fff', 'left', 800); txt(r.note, 2, r.y + 34, 10, 'rgba(255,255,255,.45)', 'left', 500); continue; }
@@ -158,20 +161,14 @@ function drawList(L) {
 }
 
 function drawRow(r) {
-  const it = r.it, on = P.sel === it.id, own = owned(it), eqp = !it.spec && equipped(it, P.target), h = r.h - 4, used = it.slot === 'pt' ? paintedOn(it) : null;
+  const it = r.it, on = P.sel === it.id, own = owned(it), eqp = equipped(it, P.target), h = r.h - 4, used = it.slot === 'pt' ? paintedOn(it) : null;
   cut(0, r.y, PW, h, 11); g.fillStyle = on ? 'rgba(255,226,122,.12)' : 'rgba(255,255,255,.05)'; g.fill();
   g.strokeStyle = on ? GOLD : eqp ? 'rgba(125,255,170,.55)' : 'rgba(255,255,255,.12)'; g.lineWidth = on ? 1.8 : 1; g.stroke();
   swatch(it, 26, r.y + h / 2);
   if (it.up) { drawUpRow(it, r, h); return; }
-  txt(it.n, 52, r.y + (it.d || (used && used.length) ? 22 : 29), 14, own && !it.spec ? '#fff' : 'rgba(255,255,255,.92)', 'left', 800);
+  txt(it.n, 52, r.y + (it.d || (used && used.length) ? 22 : 29), 14, own ? '#fff' : 'rgba(255,255,255,.92)', 'left', 800);
   if (used && used.length) txt('칠한 곳 · ' + used.map(k => TARGET_NAMES[k]).join(' ·'), 52, r.y + 38, 10.5, 'rgba(125,255,170,.8)', 'left', 600);
   else if (it.d) txt(it.d, 52, r.y + 38, 10.5, 'rgba(255,255,255,.55)', 'left', 500);
-  if (it.spec) { // 단계 점과 다음 가격
-    const mx = it.spec === 'shield' ? 1 : SPEC_PRICE.length, lv = specLv(it.spec);
-    for (let i = 0; i < mx; i++) { g.fillStyle = i < lv ? it.c : 'rgba(255,255,255,.18)'; poly(PW - 100 + i * 12 + (mx === 1 ? 24 : 0), r.y + 20, 5, 4); g.fill(); }
-    const p = priceOf(it); txt(p == null ? 'MAX' : '◆ ' + p, PW - 12, r.y + 42, 12, p == null ? '#7dffaa' : SHOP.shards >= p ? GOLD : '#ff9a8a', 'right', 800);
-    return;
-  }
   if (eqp) txt('장착중', PW - 12, r.y + h / 2 + 5, 12, '#7dffaa', 'right', 800);
   else if (own) txt('보유', PW - 12, r.y + h / 2 + 5, 12, 'rgba(255,255,255,.55)', 'right', 700);
   else txt('◆ ' + it.price, PW - 12, r.y + h / 2 + 5, 13, SHOP.shards >= it.price ? GOLD : '#ff9a8a', 'right', 800);
@@ -202,7 +199,6 @@ function swatch(it, x, y) {
   }
   else if (v.rb) { const gr = g.createLinearGradient(x - 11, y - 11, x + 11, y + 11); ['#ff6a6a', '#ffd24a', '#6aff9a', '#6ac8ff', '#c08aff'].forEach((c, i) => gr.addColorStop(i / 4, c)); g.fillStyle = gr; poly(x, y, 12, 6); g.fill(); }
   else if (v.h != null) { g.fillStyle = hslOf(v, 0, 0, v.s === 0 ? 92 : 62); poly(x, y, 12, 6); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.stroke(); }
-  else if (it.spec) { g.fillStyle = it.c; poly(x, y, 10, 4); g.fill(); }
   g.restore();
 }
 
@@ -210,6 +206,7 @@ function swatch(it, x, y) {
 function drawBar(L) {
   const B = L.bar, it = ITEMS[P.sel], st = barState(it);
   cut(B.x, B.y, B.w, B.h, 12); g.fillStyle = 'rgba(18,20,44,.96)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.stroke();
+  if (P.tab === 'gear') { drawGearBar(B); return; }
   if (P.msgT > 0) { P.msgT -= 1 / 60; txt(P.msg, B.x + 14, B.y + 28, 14, GOLD, 'left', 800); }
   else if (it) { txt(it.n, B.x + 14, B.y + 20, 14, '#fff', 'left', 800); txt(it.d || '미리보기 중', B.x + 14, B.y + 36, 10.5, 'rgba(255,255,255,.55)', 'left', 500); }
   else txt('상품을 눌러 미리보기', B.x + 14, B.y + 28, 13, 'rgba(255,255,255,.55)', 'left', 600);
@@ -223,8 +220,8 @@ function drawBar(L) {
 function drawPreview(R) {
   cut(R.x, R.y, R.w, R.h, 14); g.fillStyle = 'rgba(12,14,34,.95)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1; g.stroke();
   const sel = ITEMS[P.sel];
-  if (P.tab === 'spec') { drawSpecSummary(R); return; }
-  const eq = Object.assign({}, SHOP.eq); if (sel && !sel.spec) eq[sel.slot === 'pt' ? P.target : sel.slot] = sel.id;   // 페인트는 고른 부위에 칠한 모습
+  if (P.tab === 'gear') { drawGearPreview(R); return; }
+  const eq = Object.assign({}, SHOP.eq); if (sel) eq[sel.slot === 'pt' ? P.target : sel.slot] = sel.id;   // 페인트는 고른 부위에 칠한 모습
   const id = sel && sel.ship ? sel.ship : 'gal', c = cfgFor(eq, id), def = paintDef(SHIPS[id], c), T = G.T, pt = sel && sel.slot === 'pt' ? P.target : null;
   if (pt === 'glowcol') c.glow = Math.max(c.glow, 5);   // 글로우 색을 보려면 글로우가 보여야 한다
   const dt = clamp(T - P.last, 0, .05); P.last = T;
@@ -256,20 +253,8 @@ function drawPreview(R) {
   g.restore();
   txt('미리보기 · ' + SHIPS[id].n, R.x + 12, R.y + 20, 11, 'rgba(255,255,255,.5)', 'left', 600);
   if (sel && sel.up) txt('Lv ' + SHOP.up[sel.up].use + ' 적용 중', R.x + R.w - 12, R.y + 20, 12, GOLD, 'right', 800);
-  else if (sel && !sel.spec) txt(owned(sel) ? (equipped(sel, P.target) ? '장착중' : '보유') : '◆ ' + sel.price, R.x + R.w - 12, R.y + 20, 12, equipped(sel, P.target) ? '#7dffaa' : GOLD, 'right', 800);
+  else if (sel) txt(owned(sel) ? (equipped(sel, P.target) ? '장착중' : '보유') : '◆ ' + sel.price, R.x + R.w - 12, R.y + 20, 12, equipped(sel, P.target) ? '#7dffaa' : GOLD, 'right', 800);
   if (pt) txt(TARGET_NAMES[pt] + '에 칠하는 중', R.x + 12, R.y + R.h - 10, 11, GOLD, 'left', 700);
-}
-
-/** 초기 스펙 탭: 지금 단계의 요약 */
-function drawSpecSummary(R) {
-  txt('다음 판 시작 능력치', R.x + 14, R.y + 24, 13, '#fff', 'left', 800);
-  const rowsS = SPEC_STATS.concat([{ k: 'shield', n: '추진기', c: '#ff9d7a' }]);
-  rowsS.forEach((s, i) => {
-    const y = R.y + 48 + i * 18, lv = specLv(s.k), mx = s.k === 'shield' ? 1 : SPEC_PRICE.length;
-    txt(s.n, R.x + 14, y, 12, s.c, 'left', 700);
-    for (let j = 0; j < mx; j++) { g.fillStyle = j < lv ? s.c : 'rgba(255,255,255,.15)'; cut(R.x + 80 + j * 28, y - 9, 24, 8, 3); g.fill(); }
-    txt(s.k === 'shield' ? '+' + lv : '+' + lv * SPEC_STEP + '%p', R.x + R.w - 14, y, 12, lv ? '#fff' : 'rgba(255,255,255,.4)', 'right', 700);
-  });
 }
 
 /* ---------- 시작·사망 화면의 버튼 ---------- */

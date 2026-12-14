@@ -10,7 +10,7 @@ import { TUTO_SHARDS, addTutoClear } from './sun.js';
 import { DASH_MIN } from './impact.js';
 import { startRun } from './progress.js';
 
-/** 새 튜토리얼 판 시작. 상점의 초기 스펙은 얹지 않고, 보스 앞까지는 떨어져도 되살려 준다 */
+/** 새 튜토리얼 판 시작. 상점의 장비 효과는 얹지 않고, 보스 앞까지는 떨어져도 되살려 준다 */
 export function startTutorial() {
   newRun();
   G.tuto = { step: 'launch', st: 0, t: 0, h0: 0, od: 0, flags: {}, shown: {}, bh: null, cleared: 0 };

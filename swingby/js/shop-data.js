@@ -1,10 +1,10 @@
 /* 별 조각 상점의 상품 목록. 값(가격·효과)은 전부 여기서 정한다.
- * 상품 {id, tab, slot, n, d, price, v}: tab 은 화면 탭(fx 이펙트 · ship 기체 · spec 초기 스펙), slot 은 같은 칸에는 하나만 장착, v 는 효과 값.
+ * 상품 {id, tab, slot, n, d, price, v}: tab 은 화면 탭(fx 이펙트 · ship 기체, 장비 탭은 상품이 아니라 아래 GEAR_*), slot 은 같은 칸에는 하나만 장착, v 는 효과 값.
  * 색은 전부 '페인트' 탭의 색 상품(slot 'pt')이다: 한 번 사면 기체·글로우·불꽃·꼬리(엔진 불꽃과 꼬리 잔상은 한 부위)·충전 링·열기·별빛 어디에든 칠할 수 있다(칠한 곳은 SHOP.eq 의 PAINT_TARGETS 칸).
  * 색 값 v = {h 색상, s 채도(%)} · {rb:1}(무지갯빛) · {duo:[[h,s],[h,s]]}(두 색이 비중을 바꾸며 함께 있는 그라데이션). */
 import { SHIPS } from './ships.js';
 
-export const TABS = [{ k: 'fx', n: '이펙트' }, { k: 'paint', n: '페인트' }, { k: 'ship', n: '기체 장식' }, { k: 'spec', n: '초기 스펙' }];
+export const TABS = [{ k: 'fx', n: '이펙트' }, { k: 'paint', n: '페인트' }, { k: 'ship', n: '기체 장식' }, { k: 'gear', n: '장비' }];
 
 /** 페인트를 칠할 수 있는 부위. k 는 SHOP.eq 의 칸 이름 */
 export const PAINT_TARGETS = [{ k: 'hull', n: '기체' }, { k: 'glowcol', n: '글로우' }, { k: 'flame', n: '불꽃' }, { k: 'chargecol', n: '충전' }, { k: 'heat', n: '열기' }, { k: 'starfx', n: '별빛' }];
@@ -115,16 +115,43 @@ for (const [ship, n, d, price] of DECOR_LIST) add({ id: 'dc_' + ship, tab: 'ship
 /** 장식 칸: 기체마다 하나씩 */
 for (const [ship] of DECOR_LIST) SLOTS.push({ k: 'decor_' + ship, tab: 'ship', n: SHIPS[ship].n + ' 전용 장식', note: 'Lv4 ' + SHIPS[ship].n + '으로 날 때만 보인다' });
 
-/* ---------- 초기 스펙 ----------
- * 영구 유지. 능력치마다 5단계, 단계당 +2%p(최대 +10%p). 점수 배율 항목은 없다 */
-export const SPEC_STATS = [
-  { k: 'spd', n: '속도', c: '#8affc8' }, { k: 'grav', n: '인력', c: '#7dd3ff' }, { k: 'o2', n: '산소', c: '#b8a8ff' }, { k: 'decay', n: '궤도', c: '#9dffb0' }
+/* ---------- 장비 (영구, 시작 능력치) ----------
+ * 칸 6개에 하나씩 장착한다. 장비 하나 = {id, s 칸, g 등급 0~4, lv 단계}. 효과는 등급과 단계로 정해진다(gearBonus).
+ * 보스를 잡으면 떨어지고(GEAR_DROP), 상점의 보급 상자로도 얻는다. 같은 칸·같은 등급 셋을 합치면 다음 등급 하나가 된다. 점수 배율 칸은 없다(별 수입이 곧 점수라 복리가 된다) */
+export const GEAR_SLOTS = [
+  { k: 'engine', n: '엔진',      stat: 'spd',   top: 20, c: '#8affc8' },
+  { k: 'ram',    n: '충각',      stat: 'ram',   top: 60, c: '#ff6a6a' },
+  { k: 'coil',   n: '중력 코일', stat: 'grav',  top: 40, c: '#7dd3ff' },
+  { k: 'gyro',   n: '자이로',    stat: 'decay', top: 40, c: '#9dffb0' },
+  { k: 'tank',   n: '산소 탱크', stat: 'o2',    top: 40, c: '#b8a8ff' },
+  { k: 'module', n: '비상 모듈', stat: 'o2',    top: 20, c: '#ff9d7a', shield: [0, 0, 1, 1, 2] }   // 산소 몫은 탱크의 절반, 희귀부터 비상 추진기
 ];
-export const SPEC_STEP = 2;
-export const SPEC_PRICE = [300, 600, 1200, 2400, 4800];
-export const SHIELD_PRICE = 5000;
-SPEC_STATS.forEach(s => add({ id: 'sp_' + s.k, tab: 'spec', slot: 'spec', n: s.n + ' 강화', d: '시작 능력치 +' + SPEC_STEP + '%p / 단계', spec: s.k, c: s.c }));
-add({ id: 'sp_shield', tab: 'spec', slot: 'spec', n: '비상 추진기 +1', d: '시작할 때 추진기 1개 (최대 1개)', spec: 'shield', c: '#ff9d7a' });
+/** 등급: 이름 · 색 · 효과 배율 · 최대 단계 · 보급 상자 없이 떨어질 때의 기본 가중치 */
+export const GEAR_GRADES = [
+  { n: '일반', c: '#c9cfdb', k: .15, cap: 10 },
+  { n: '우수', c: '#7ee08a', k: .3,  cap: 20 },
+  { n: '희귀', c: '#6ab8ff', k: .5,  cap: 30 },
+  { n: '영웅', c: '#c78bff', k: .75, cap: 40 },
+  { n: '전설', c: '#ffaa4a', k: 1,   cap: 50 }
+];
+export const GEAR_LV_TOP = 50;
+/** 장비 이름: 등급 + 칸 (희귀 엔진) */
+export const gearName = it => GEAR_GRADES[it.g].n + ' ' + GEAR_SLOTS.find(q => q.k === it.s).n;
+/** 장비 효과(%p, 정수): 칸의 최대치(top) × 등급 배율 × 단계(1단계 절반 → 50단계 전부) */
+export const gearBonus = (s, g, lv) => Math.max(1, Math.round(GEAR_SLOTS.find(q => q.k === s).top * GEAR_GRADES[g].k * (.5 + .5 * lv / GEAR_LV_TOP)));
+/** lv → lv+1 강화 비용(별 조각) */
+export const gearLvCost = lv => 15 * lv;
+/** 노드 단계(tier)별 등급 가중치: 뒤 스테이지일수록 높은 등급이 잘 나온다. 전설은 5단계부터 */
+export const gearWeights = t => [Math.max(5, 60 - 5 * t), 30, 8 + 2 * t, 2 + 1.5 * t, Math.max(0, t - 4) * .8];
+/** 보스를 잡으면 이 확률로 장비가 떨어진다. 스테이지의 마지막 보스는 반드시 */
+export const GEAR_DROP = .6;
+/** 보급 상자: 별 조각으로 장비 하나. 등급은 지금까지 깬 가장 먼 스테이지 단계를 따른다 */
+export const GEAR_BOX_PRICE = 500;
+/** 가방 크기: 넘치게 얻은 장비는 등급 값(GEAR_SALVAGE)의 별 조각으로 바뀐다 */
+export const GEAR_BAG = 48;
+export const GEAR_SALVAGE = [20, 60, 180, 540, 1600];
+/** 예전 초기 스펙(능력치마다 5단계, 비상 추진기 1개)은 장비로 바뀌었다. 산 값만큼 별 조각으로 돌려준다 (shop.js restore) */
+export const LEGACY_SPEC_PRICE = [300, 600, 1200, 2400, 4800], LEGACY_SHIELD_PRICE = 5000;
 
 /** 별 점수 중 별 조각으로 바뀌는 비율 */
 export const SHARD_RATE = .2;

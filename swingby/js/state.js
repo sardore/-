@@ -31,7 +31,7 @@ function freshRun() {
     node: 1, chClear: false, reward: null,   // 이번 판의 성도 노드(MAP 인덱스) · 스테이지를 깼는가 · 보상창 내용(progress.js clearNode)
     path: [], ckills: 0, pendClear: false,   // 진화 경로 · 이번 판에 잡은 보스 수 · 진화·카드를 고른 뒤 보상창으로
     nextOffer: Infinity, nextBoss: 10, nextBi: 0, starChain: 0,
-    starScore: 0, starPaid: 0, shardGain: 0, endHop: null,   // 별에서 얻은 점수 · 이미 별 조각으로 정산한 몫 · 이번 판에 얻은 별 조각 · TON 618 격파(무한 모드 시작) 때의 행성 수
+    starScore: 0, starPaid: 0, shardGain: 0, gearGain: [], endHop: null,   // 별에서 얻은 점수 · 이미 별 조각으로 정산한 몫 · 이번 판에 얻은 별 조각 · 이번 판에 얻은 장비(shop.js dropGear 결과) · TON 618 격파(무한 모드 시작) 때의 행성 수
     // 기체
     ship: null, stats: baseStats(), tier: 1, shipId: 'base',
     // 선택 화면
