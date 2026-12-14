@@ -137,8 +137,8 @@ function execAttack(a) {
     case 'sing': G.haz.push({ k: 'hole', x: a.x, y: a.y, turns: at.keep, r: a.hr, pull: a.pull, str: 26000, t: 0, born: 0, pow }); beep(90, .7, 'sawtooth', .14); shakeAdd(6); break;
     case 'dump': spawnJunk(a.xs, G.arenaTop - 30 * fs(), 300 * fs(), 70); thump(70, 30, .7, .4, 'sawtooth'); noise(.7, .2, 1500, 200); break;
     case 'scan': case 'turret': case 'crate': case 'arc': case 'homing': case 'ricochet': case 'quake': skillExec(a, b, c, pow); break;
-    case 'duet': case 'tail': case 'wings': case 'eclipse': case 'soot': case 'pinwheel': case 'facet': case 'seven': case 'tide': case 'lighthouse': case 'stream': case 'storm': case 'stomp': case 'heart': case 'cage': case 'ejecta': starExec(a, b, c, pow); break;
-    default: if (a.zones) a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow }, place(z, b), { anchor: !!(z.rel || z.vert) }))); break;
+    default: if (isStar(a.k)) starExec(a, b, c, pow);   // 항성 보스의 장치형 패턴과 그 변형(star-skills.js)
+      else if (a.zones) a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow }, place(z, b), { anchor: !!(z.rel || z.vert) }))); break;
   }
 }
 

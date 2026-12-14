@@ -15,6 +15,8 @@
  *   heart      심장 박동(안타레스) — 박동마다 행성이 심장 쪽으로 끌려갔다 돌아온다. 부푼 심장에 닿은 행성은 타 버린다
  *   cage       육각 감옥(리겔) — 기체가 있는 행성을 푸른 육각 벽이 가두고 돌며 조여 든다. 한쪽 틈으로 빠져나가야 한다
  *   ejecta     대분출(에타 카리나) — 용암 덩어리가 양옆으로 쏟아져 아레나 벽과 행성에 튕기며 한동안 돌아다닌다
+ * 변형: data.js ATK 에 of 가 있는 패턴은 그 원래 패턴의 장치를 다른 보스가 자기 이름·색·피해와 일부 수치(opt)로 쓴다(히아데스·동반성·쌍성 공전·대감광·강착·포식).
+ *   opt: n 단계별 돌진 별 수 · r 별 크기 · more 더 고르는 행성 수 · w 소용돌이 각속도
  * 흐름은 ops-skills.js 와 같다: boss-attacks.js 가 starTele/starExec/starUpdate/starTurn/starPing 을, draw-boss.js 가 starDrawTele/starDraw 를 부른다.
  * 오래 남는 것(식·그을음·결정·울타리)의 턴 수는 data.js ATK 의 keep(발동한 턴도 한 턴으로 센다). 위험 요소는 G.haz 에 k 가 's_' 로 시작하는 항목이다. 옮긴 행성은 사라질 때 제자리로 돌려놓아 다시 자랄 때 원래 자리에 난다. */
 import { G, g } from './state.js';
@@ -27,7 +29,10 @@ import { burst, sparks, ringFx, shakeAdd, flashScreen, punch } from './fx.js';
 import { beep, thump, noise, vibe } from './audio.js';
 
 export const STAR_SKILLS = new Set(['duet', 'tail', 'wings', 'eclipse', 'soot', 'pinwheel', 'facet', 'seven', 'tide', 'lighthouse', 'stream', 'storm', 'stomp', 'heart', 'cage', 'ejecta']);
-export const isStar = k => STAR_SKILLS.has(k);
+/** 장치를 고르는 원래 패턴 키와 변형 수치 */
+const base = k => (ATK[k] && ATK[k].of) || k;
+const opt = k => (ATK[k] && ATK[k].opt) || {};
+export const isStar = k => STAR_SKILLS.has(base(k));
 
 const GOLD = '#ffd24a', BLUE = '#7ab8ff';
 const DUET = { at: [.7, 1.9] };                      // 금빛·푸른빛 무리가 터지는 시각
@@ -81,22 +86,22 @@ export const sooted = p => G.haz.some(h => h.k === 's_sooted' && h.p === p);
 
 /* ---------- 예고: 정해 둘 것을 고른다 ---------- */
 export function starTele(k, b, al) {
-  const fk = fs(), K = arenaK(), pl = live(al.length ? al : G.planets), ph = b.phase, tg = shipPlanet() || pickOf(pl);
-  switch (k) {
+  const fk = fs(), K = arenaK(), pl = live(al.length ? al : G.planets), ph = b.phase, tg = shipPlanet() || pickOf(pl), o = opt(k), more = o.more || 0;
+  switch (base(k)) {
     case 'duet': { const ps = pl.slice().sort((u, v) => u.x - v.x), o = Math.random() < .5 ? 0 : 1; return { ps, grp: ps.map((p, i) => (i + o) % 2) }; }
     case 'tail': return { dir: Math.random() < .5 ? 1 : -1, y: tg.y };
     case 'wings': return { dir: Math.random() < .5 ? 1 : -1 };
     case 'eclipse': return {};
-    case 'soot': return { ps: [tg, ...nearest(pl, tg, 1 + ph)] };
-    case 'pinwheel': return { dir: Math.random() < .5 ? 1 : -1, cy: (b.y + b.hr + G.arenaBot) / 2 };
+    case 'soot': return { ps: [tg, ...nearest(pl, tg, 1 + ph + more)] };
+    case 'pinwheel': return { dir: Math.random() < .5 ? 1 : -1, cy: (b.y + b.hr + G.arenaBot) / 2, w: o.w || WHEEL.w };
     case 'facet': return { ps: [tg, ...nearest(pl, tg, ph)] };
-    case 'seven': return { n: ph ? 7 : 5 };
+    case 'seven': return { n: o.n ? byPh(o.n, ph) : ph ? 7 : 5, r: (o.r || 12) * fk };
     case 'tide': {
       for (const a of [tg, ...pl.slice().sort(() => Math.random() - .5)]) { const c = nearest(pl, a, 1, 140 * fk, 460 * fk)[0]; if (c) return { p1: a, p2: c }; }
       return { p1: tg, p2: tg };
     }
     case 'lighthouse': return { dir: Math.random() < .5 ? 1 : -1 };
-    case 'stream': return { ps: ph ? [tg, ...nearest(pl, tg, 1)] : [tg] };
+    case 'stream': return { ps: [tg, ...nearest(pl, tg, (ph ? 1 : 0) + more)] };
     case 'storm': {
       const pairs = [], used = new Set();
       for (const p of [tg, ...pl.slice().sort(() => Math.random() - .5)]) {
@@ -116,23 +121,23 @@ export function starTele(k, b, al) {
 
 /* ---------- 발동 ---------- */
 export function starExec(a, b, c, pow) {
-  const fk = fs();
-  switch (a.k) {
+  const fk = fs(), keep = ATK[a.k].keep;
+  switch (base(a.k)) {
     case 'duet': G.haz.push({ k: 's_duet', ps: a.ps, grp: a.grp, done: 0, col: c, pow, t: 0 }); break;
     case 'tail': G.haz.push({ k: 's_comet', dir: a.dir, x: a.dir > 0 ? -40 * fk : G.w + 40 * fk, y0: a.y, y: a.y, trail: [], ts: 0, col: c, pow, t: 0 }); noise(1.6, .14, 2400, 400); break;
     case 'wings': G.haz.push({ k: 's_wings', dir: a.dir, flaps: 0, fs: [], col: c, pow, t: 0 }); break;
-    case 'eclipse': G.haz.push({ k: 's_eclipse', turns: ATK.eclipse.keep, x: b.x, y: b.y + b.hr, dark: 0, col: c, pow, t: 0 }); thump(50, 20, 1.4, .4); break;
-    case 'soot': G.haz.push({ k: 's_soot', cl: a.ps.filter(p => !p.dead).map((p, i) => ({ p, x0: b.x, y0: b.y + b.hr * .5, x: b.x, y: b.y, at: i * .18, landed: false })), col: c, t: 0 }); noise(.9, .16, 600, 120); break;
-    case 'pinwheel': G.haz.push({ k: 's_wheel', dir: a.dir, cx: G.w / 2, cy: a.cy, ang: rnd(0, TAU), col: c, pow, t: 0 }); break;
-    case 'facet': for (const p of a.ps) if (!p.dead) { G.haz.push({ k: 's_crystal', p, turns: ATK.facet.keep, born: 0, col: c, pow, t: 0 }); ringFx(p.x, p.y, c, p.R, p.R + 40 * fk, .5, 3); } beep(880, .2, 'triangle', .08); break;
+    case 'eclipse': G.haz.push({ k: 's_eclipse', turns: keep, x: b.x, y: b.y + b.hr, dark: 0, col: c, pow, t: 0 }); thump(50, 20, 1.4, .4); break;
+    case 'soot': G.haz.push({ k: 's_soot', keep, cl: a.ps.filter(p => !p.dead).map((p, i) => ({ p, x0: b.x, y0: b.y + b.hr * .5, x: b.x, y: b.y, at: i * .18, landed: false })), col: c, t: 0 }); noise(.9, .16, 600, 120); break;
+    case 'pinwheel': G.haz.push({ k: 's_wheel', dir: a.dir, w: a.w, cx: G.w / 2, cy: a.cy, ang: rnd(0, TAU), col: c, pow, t: 0 }); break;
+    case 'facet': for (const p of a.ps) if (!p.dead) { G.haz.push({ k: 's_crystal', p, turns: keep, born: 0, col: c, pow, t: 0 }); ringFx(p.x, p.y, c, p.R, p.R + 40 * fk, .5, 3); } beep(880, .2, 'triangle', .08); break;
     case 'seven': for (let i = 0; i < a.n; i++) {
       const an = PI * (.12 + .76 * i / (a.n - 1)), r = b.hr + 62 * fk;
-      G.haz.push({ k: 's_shot', kind: 'sister', x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r * .8, vx: 0, vy: 0, wait: .7 + i * .3, go: -1, r: 12 * fk, col: c, pow, t: 0 });
+      G.haz.push({ k: 's_shot', kind: 'sister', x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r * .8, vx: 0, vy: 0, wait: .7 + i * .3, go: -1, r: a.r, col: c, pow, t: 0 });
     } break;
     case 'tide': if (a.p1 !== a.p2 && !a.p1.dead && !a.p2.dead) G.haz.push({ k: 's_tide', p1: a.p1, p2: a.p2, h1: { x: a.p1.x, y: a.p1.y }, h2: { x: a.p2.x, y: a.p2.y }, mx: (a.p1.x + a.p2.x) / 2, my: (a.p1.y + a.p2.y) / 2, boom: false, col: c, pow, t: 0 }); break;
     case 'lighthouse': G.haz.push({ k: 's_light', dir: a.dir, ang: PI / 2 - a.dir * 1.35, col: c, pow, t: 0 }); break;
     case 'stream': G.haz.push({ k: 's_suck', ps: a.ps.filter(p => !p.dead).map(p => ({ p, home: { x: p.x, y: p.y }, eaten: false })), col: c, pow, t: 0 }); thump(55, 22, 2.2, .35); break;
-    case 'storm': G.haz.push({ k: 's_fence', pairs: a.pairs.filter(([p, q]) => !p.dead && !q.dead), turns: ATK.storm.keep, col: c, pow, t: 0 }); break;
+    case 'storm': G.haz.push({ k: 's_fence', pairs: a.pairs.filter(([p, q]) => !p.dead && !q.dead), turns: keep, col: c, pow, t: 0 }); break;
     case 'stomp': G.haz.push({ k: 's_stomp', n: a.n, done: 0, col: c, pow, t: 0 }); thump(55, 22, .5, .3); break;
     case 'heart': G.haz.push({ k: 's_heart', n: a.n, beat: -1, ps: live(G.planets).map(p => ({ p, home: { x: p.x, y: p.y } })), col: c, pow, t: 0 }); break;
     case 'cage': { const p = a.ps[0]; if (p.dead) break; G.haz.push({ k: 's_cage', p, gap: a.gap, dir: a.dir, rot: rnd(0, TAU), w: byPh(CAGE.w, b.phase), r0: p.cap + CAGE.pad * fk, col: c, pow, t: 0 }); ringFx(p.x, p.y, '#fff', p.R, p.cap + CAGE.pad * fk, .4, 4); beep(980, .25, 'triangle', .08); break; }
@@ -210,14 +215,14 @@ export function starUpdate(h, dt, b, s) {
         c.x = c.x0 + (c.p.x - c.x0) * e; c.y = c.y0 + (c.p.y - c.y0) * e - Math.sin(f * PI) * 60 * fk;
         if (f >= 1) {
           c.landed = true;
-          if (!c.p.dead) { G.haz.push({ k: 's_sooted', p: c.p, turns: ATK.soot.keep, t: 0 }); ejectFrom(c.p); burst(c.p.x, c.p.y, '#5a5448', 22, 160); thump(90, 30, .3, .25); }
+          if (!c.p.dead) { G.haz.push({ k: 's_sooted', p: c.p, turns: h.keep, t: 0 }); ejectFrom(c.p); burst(c.p.x, c.p.y, '#5a5448', 22, 160); thump(90, 30, .3, .25); }
         }
       }
       if (h.cl.every(c => c.landed)) h.dead = true;
       break;
     }
     case 's_wheel': {
-      const on = h.t > WHEEL.from && h.t < WHEEL.from + WHEEL.dur, w = on ? h.dir * WHEEL.w : 0;
+      const on = h.t > WHEEL.from && h.t < WHEEL.from + WHEEL.dur, w = on ? h.dir * h.w : 0;
       if (w) {
         const da = w * dt, c = Math.cos(da), sn = Math.sin(da), top = b.y + b.hr + 30 * fk;
         for (const p of G.planets) {
@@ -583,7 +588,7 @@ function bolt(x1, y1, x2, y2, col, seed) {
 export function starDrawTele(a, b, ui) {
   const { c, shape, cnt, warn, pul } = ui, fk = fs(), T = G.T, below = () => cnt(clamp(b.x, 24, G.w - 24), b.y + b.hr + 60 * fk);
   const mark = (p, r, col) => { g.strokeStyle = hexA(col, .7 + .3 * pul); g.lineWidth = 3.5; dashed(7, 6, -T * 30); ring(p.x, p.y, r); solid(); };
-  switch (a.k) {
+  switch (base(a.k)) {
     case 'duet': a.ps.forEach((p, i) => { if (p.dead) return; const col = a.grp[i] ? BLUE : GOLD; g.fillStyle = hexA(col, .12); disc(p.x, p.y, aroundR(p, fk)); mark(p, aroundR(p, fk), col); }); below(); break;
     case 'tail': {
       g.strokeStyle = hexA(c, .5 + .3 * pul); g.lineWidth = 3; dashed(10, 8, -T * 40 * a.dir); g.beginPath();
