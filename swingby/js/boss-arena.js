@@ -54,7 +54,7 @@ export function startBoss() {
   P.cap = P.R + (P.cap - P.R) * ARENA_RING; s.r = Math.min(s.r, Math.max(P.R + 14, capOf(P) - 6));   // 서 있던 행성의 포획 범위도 같이 줄인다
   const sway = stage >= SWAY_FROM ? SWAY_Y : 0, list = buildArena(P, by, d.R, sway, ACT.ghost * K, grow);
   P.seen = true; list.sort((a, b) => b.y - a.y); G.planets = list;
-  if (G.biome === 'belt') list.forEach(q => { q.brittle = true; }); // 소행성대의 보스: 아레나 행성도 떠나면 부서진다
+  if (BIOMES[G.biome].brittle) list.forEach(q => { q.brittle = true; }); // 빙결 항로의 보스: 아레나 행성도 떠나면 부서진다
   const hp = Math.round(d.hp * (1 + .6 * loop));
   G.boss = {
     bi, stage, loop, d, hp, max: hp, R: d.R, hr: d.kind === 'quasar' ? d.R * 1.35 : d.R, x: G.w / 2, y: by, hx: G.w / 2, hy: by, mt: 0, mv: 1,
@@ -71,9 +71,9 @@ export function startBoss() {
 
 /** 아레나용 행성: 일반 행성보다 포획 링이 좁다 (gas 면 가스행성) */
 function arenaPlanet(x, y, gas) {
-  const fk = fs(), q = mkPlanet(G.genI++, x, y, 'normal', gas ? 'g' : G.ops && Math.random() < .07 ? pickOf(['s', 'd', 'h', 'l']) : 'n');   // 블랙쉽의 아레나에는 시설 행성이 아주 드물게만 섞인다(난잡하지 않게)
-  q.R = (gas ? rnd(32, 38) : rnd(20, 27)) * fk; q.cap = q.R + (gas ? 58 : rnd(40, 48)) * fk; q.hue = gas ? 36 : rnd(...BIOMES[G.biome].ph); q.seen = true;
-  if (G.biome === 'belt') q.brittle = true;
+  const fk = fs(), q = mkPlanet(G.genI++, x, y, G.biome, gas ? 'g' : G.ops && Math.random() < .07 ? pickOf(['s', 'd', 'h', 'l']) : 'n');   // 블랙쉽의 아레나에는 시설 행성이 아주 드물게만 섞인다(난잡하지 않게)
+  q.R = (gas ? rnd(32, 38) : rnd(20, 27)) * fk; q.cap = q.R + (gas ? 58 : rnd(40, 48)) * fk; q.seen = true;
+  if (BIOMES[G.biome].brittle) q.brittle = true;
   return q;
 }
 

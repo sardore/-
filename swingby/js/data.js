@@ -74,47 +74,47 @@ export const STAGE_N = 9;
  *  links  다음 노드. 다음 노드는 앞 노드 하나만 깨도 닿는다. lock 이 있는 노드는 닿은 뒤 열쇠 1개로 연다
  *  stage  첫 보스의 난이도 칸(STAGE_N 눈금). 두 번째·세 번째 보스는 한 칸씩 위
  *  boss   나오는 차례대로 보스 셋(BOSSES 인덱스)
- *  leg    항로의 바이옴. 문자열이면 그 바이옴 하나, 배열이면 보스 차례마다 번갈아(첫 보스는 첫 바이옴)
+ *  zone   스테이지의 지대(BIOMES 키): 행성 겉모습·종류·지형 패턴·기믹
  *  reward 처음 깼을 때의 보상: shards 별 조각 · key 열쇠 · unlock 새 기능(UNLOCKS) */
 export const MAP = [
   { id: 'sun', kind: 'tuto', n: '태양', r: 0, x: .5, links: ['1'], reward: { shards: 20 } },
-  { id: '1', n: '가까운 별들', r: 1, x: .5, root: true, stage: 0, boss: [0, 1, 2], leg: ['nebula', 'redzone'], links: ['2A', '2B'], reward: { key: 1, unlock: 'tier4', shards: 100 } },
-  { id: '2A', n: '목동자리', r: 2.4, x: .27, lock: true, stage: 2, boss: [12, 13, 7], leg: 'redzone', links: ['3'], reward: { key: 1, shards: 150 } },
-  { id: '2B', n: '북극성 항로', r: 2.4, x: .73, lock: true, stage: 2, boss: [14, 15, 8], leg: ['belt', 'void'], links: ['3'], reward: { key: 1, shards: 150 } },
-  { id: '3', n: '독 행성 지대', r: 3.8, x: .5, stage: 3, boss: [16, 17, 11], leg: 'monster', links: ['4A', '4B'], reward: { key: 1, unlock: 'ops', shards: 200 } },
-  { id: '4A', n: '붉은 거성들', r: 5.2, x: .27, lock: true, stage: 4, boss: [18, 3, 4], leg: 'redzone', links: ['5'], reward: { key: 1, shards: 250 } },
-  { id: '4B', n: '푸른 성단', r: 5.2, x: .73, lock: true, stage: 4, boss: [19, 20, 9], leg: ['nebula', 'void'], links: ['5'], reward: { key: 1, shards: 250 } },
-  { id: '5', n: '초거성의 끝', r: 6.6, x: .5, stage: 5, boss: [21, 10, 5], leg: ['redzone', 'nebula'], links: ['hole'], reward: { shards: 400 } },
-  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 8, x: .5, stage: 6, boss: [22, 23, 6], leg: 'void', links: ['fog'], reward: { shards: 1000 } },
+  { id: '1', n: '가까운 별들', r: 1, x: .5, root: true, stage: 0, boss: [0, 1, 2], zone: 'sea', links: ['2A', '2B'], reward: { key: 1, unlock: 'tier4', shards: 100 } },
+  { id: '2A', n: '목동자리', r: 2.4, x: .27, lock: true, stage: 2, boss: [12, 13, 7], zone: 'dune', links: ['3'], reward: { key: 1, shards: 150 } },
+  { id: '2B', n: '북극성 항로', r: 2.4, x: .73, lock: true, stage: 2, boss: [14, 15, 8], zone: 'ice', links: ['3'], reward: { key: 1, shards: 150 } },
+  { id: '3', n: '독 행성 지대', r: 3.8, x: .5, stage: 3, boss: [16, 17, 11], zone: 'bog', links: ['4A', '4B'], reward: { key: 1, unlock: 'ops', shards: 200 } },
+  { id: '4A', n: '붉은 거성들', r: 5.2, x: .27, lock: true, stage: 4, boss: [18, 3, 4], zone: 'lava', links: ['5'], reward: { key: 1, shards: 250 } },
+  { id: '4B', n: '푸른 성단', r: 5.2, x: .73, lock: true, stage: 4, boss: [19, 20, 9], zone: 'crystal', links: ['5'], reward: { key: 1, shards: 250 } },
+  { id: '5', n: '초거성의 끝', r: 6.6, x: .5, stage: 5, boss: [21, 10, 5], zone: 'flare', links: ['hole'], reward: { shards: 400 } },
+  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 8, x: .5, stage: 6, boss: [22, 23, 6], zone: 'void', links: ['fog'], reward: { shards: 1000 } },
   { id: 'fog', kind: 'fog', n: '미지의 안개', r: 9.4, x: .5, stage: STAGE_N, links: [] }
 ];
 export const nodeById = id => MAP.find(n => n.id === id);
 /* ---------- 스테이지 테마: 스테이지마다 하늘·발밑 행성·하늘 연출·행성 색이 다르다 (그리기 draw-backdrop.js · draw-theme.js) ----------
- * 바이옴(BIOMES)은 행성 종류·먼지·가장자리 색(플레이 규칙과 지대 느낌)을, 테마는 풍경을 맡는다. 블랙쉽은 테마 없이 바이옴 풍경을 쓴다.
+ * 지대(BIOMES)는 행성·지형·기믹과 먼지·가장자리 색을, 테마는 풍경을 맡는다. 블랙쉽은 테마 없이 지대 풍경을 쓴다.
  *  sky     하늘 위/아래 색 · haze 대기·구름 색 [h,s,l] · cl 하늘 구름 세기
  *  ground  발밑 행성: style 표면 모양(land 대륙 · dune 모래 능선 · ice 얼음 판 · lava 용암 균열 · crystal 결정 · gas 가로 띠 · shard 부서진 암반)
  *          pal 깊은 곳 → 높은 곳 여섯 층 색 [h,s,l] · glow 스스로 빛나는 층 번호
- *  fx      하늘 연출(draw-theme.js) · ph 일반 행성 색상(hue) 범위 */
+ *  fx      하늘 연출(draw-theme.js) */
 export const THEMES = {
-  sun:  { sky: ['#0b1030', '#3a2446'], haze: [24, 80, 58], cl: .12, fx: 'dawn', ph: [190, 240],
+  sun:  { sky: ['#0b1030', '#3a2446'], haze: [24, 80, 58], cl: .12, fx: 'dawn',
     ground: { style: 'land', pal: [[215, 60, 18], [205, 55, 28], [45, 40, 52], [110, 35, 30], [95, 25, 40], [40, 20, 80]] } },
-  '1':  { sky: ['#050c22', '#0f1f3d'], haze: [205, 70, 50], cl: .1, fx: 'meteors', ph: [180, 240],
+  '1':  { sky: ['#050c22', '#0f1f3d'], haze: [205, 70, 50], cl: .1, fx: 'meteors',
     ground: { style: 'land', pal: [[220, 65, 16], [210, 60, 26], [195, 45, 40], [135, 40, 28], [120, 30, 36], [210, 15, 80]] } },
-  '2A': { sky: ['#1d0c05', '#5a2a0c'], haze: [30, 85, 52], cl: .12, fx: 'sand', ph: [18, 50],
+  '2A': { sky: ['#1d0c05', '#5a2a0c'], haze: [30, 85, 52], cl: .12, fx: 'sand',
     ground: { style: 'dune', pal: [[18, 55, 18], [24, 60, 28], [30, 65, 38], [35, 70, 48], [40, 70, 58], [45, 60, 72]] } },
-  '2B': { sky: ['#020815', '#0a1d38'], haze: [190, 70, 58], cl: .08, fx: 'aurora', ph: [170, 225],
+  '2B': { sky: ['#020815', '#0a1d38'], haze: [190, 70, 58], cl: .08, fx: 'aurora',
     ground: { style: 'ice', pal: [[215, 50, 22], [205, 45, 36], [198, 40, 52], [195, 35, 68], [190, 30, 80], [185, 20, 93]] } },
-  '3':  { sky: ['#020c05', '#0d2a12'], haze: [110, 65, 36], cl: .26, fx: 'spores', ph: [85, 150],
+  '3':  { sky: ['#020c05', '#0d2a12'], haze: [110, 65, 36], cl: .26, fx: 'spores',
     ground: { style: 'land', pal: [[92, 75, 30], [105, 60, 20], [135, 40, 13], [125, 35, 19], [110, 30, 26], [85, 30, 36]], glow: [0] } },
-  '4A': { sky: ['#140202', '#3c0806'], haze: [12, 90, 48], cl: .16, fx: 'giant', ph: [0, 32],
+  '4A': { sky: ['#140202', '#3c0806'], haze: [12, 90, 48], cl: .16, fx: 'giant',
     ground: { style: 'lava', pal: [[10, 14, 8], [15, 16, 11], [20, 18, 15], [25, 14, 19], [14, 85, 38], [30, 95, 48]], glow: [4, 5] } },
-  '4B': { sky: ['#03041a', '#0d1446'], haze: [220, 80, 60], cl: .08, fx: 'cluster', ph: [200, 260],
+  '4B': { sky: ['#03041a', '#0d1446'], haze: [220, 80, 60], cl: .08, fx: 'cluster',
     ground: { style: 'crystal', pal: [[235, 50, 16], [225, 55, 26], [210, 60, 40], [195, 70, 55], [185, 75, 66], [190, 40, 82]], glow: [5] } },
-  '5':  { sky: ['#0e0418', '#3a0f2c'], haze: [330, 70, 50], cl: .14, fx: 'flare', ph: [280, 345],
+  '5':  { sky: ['#0e0418', '#3a0f2c'], haze: [330, 70, 50], cl: .14, fx: 'flare',
     ground: { style: 'gas', pal: [[270, 40, 20], [300, 45, 30], [330, 55, 40], [15, 65, 46], [32, 70, 56], [45, 50, 70]] } },
-  hole: { sky: ['#000002', '#06021a'], haze: [265, 70, 40], cl: .05, fx: 'disk', ph: [240, 290],
+  hole: { sky: ['#000002', '#06021a'], haze: [265, 70, 40], cl: .05, fx: 'disk',
     ground: { style: 'shard', pal: [[260, 20, 6], [255, 25, 10], [250, 30, 14], [265, 40, 20], [275, 60, 32], [285, 70, 46]], glow: [5] } },
-  fog:  { sky: ['#06070a', '#1a1c24'], haze: [220, 12, 52], cl: .45, fx: 'mist', ph: [200, 240],
+  fog:  { sky: ['#06070a', '#1a1c24'], haze: [220, 12, 52], cl: .45, fx: 'mist',
     ground: { style: 'land', pal: [[220, 8, 12], [220, 8, 18], [30, 6, 26], [30, 6, 32], [30, 5, 40], [0, 0, 70]] } }
 };
 for (const k in THEMES) THEMES[k].id = k;
@@ -125,7 +125,7 @@ export function bossSlot(bi) {
   const i = Math.max(1, MAP.findIndex(n => n.boss && n.boss.includes(bi))), n = MAP[i];
   return { node: i, kills: n.stage + Math.max(0, n.boss.indexOf(bi)) };
 }
-/** 독 행성 지대: 이 바이옴 항로는 len 개의 행성을 지나야 첫 보스를 만난다 */
+/** 독 행성이 떠다니는 지대(mons)는 len 개의 행성을 지나야 첫 보스를 만난다 */
 export const MONSTER_ZONE = { len: 12 };
 /** 스테이지 안에서 보스를 잡은 뒤 다음 보스까지 지나는 행성 수 */
 export const BOSS_GAP = 10;
@@ -183,14 +183,35 @@ export const ATK = Object.assign({
  * dec: 궤도 붕괴 속도 배율 (n 일반 · r 적색왜성 · g 가스행성 · a 소행성 · m 거대 암석행성) */
 export const PLANET_DEC = Object.assign({ n: 1, r: 1.8, g: .5, a: 1.15, m: .08 }, OPS_DEC);
 
-/* ---------- 바이옴: 다음 보스까지의 행성 스타일과 배경 ----------
- * sc 점수 배율 · ph 일반 행성 색상(hue) 범위
- * look: sky 하늘 위/아래 색 · haze 구름 색(h,s,l) · cl 구름 세기 · dust 먼지(색, 크기, 떠오르는 속도) · vig 가장자리 어둠/색(색, 세기) */
+/* ---------- 지대(바이옴): 스테이지마다 하나. 행성 겉모습·종류 비율·지형 패턴·기믹이 지대마다 다르다 ----------
+ * n 이름 · c 색 · sc 점수 배율 · look (sky·haze·cl 은 테마가 없는 블랙쉽 풍경, dust 먼지(색, 크기, 떠오르는 속도) · vig 가장자리 색(색, 세기))
+ * skin 일반 행성 겉모습(draw-planet2.js SKINS) · ph 일반 행성 색상(hue) 범위 · gh 가스행성 색상 범위 · ah 소행성 색상 범위
+ * mix 행성 종류 비율 · pat 지형 패턴의 가중치·시작 순번 바꾸기(world.js PATTERNS) · holes 블랙홀 확률 배율
+ * brittle 보스 아레나 행성도 떠나면 부서진다 · mons 독 행성이 떠다니고, 지대를 다 지나야(MONSTER_ZONE) 첫 보스 */
+const LK = (sky0, sky1, haze, cl, dust, vig) => ({ sky: [sky0, sky1], haze, cl, dust, vig });
 export const BIOMES = Object.assign({
-  normal:  { n: '일반',      c: '#9fb4ff', hue: 230, sc: 1,    ph: [190, 320], look: { sky: ['#070818', '#0c0a1f'], haze: [230, 60, 45], cl: .05, dust: ['#cfd8ff', 1, 0],    vig: ['#000000', 0] } },
-  belt:    { n: '소행성대',  c: '#e0a878', hue: 28,  sc: 1.25, ph: [18, 48],   look: { sky: ['#1c1006', '#3a230e'], haze: [30, 75, 46],  cl: .13, dust: ['#f0c690', 1.9, -1], vig: ['#4a2400', .4] } },
-  nebula:  { n: '가스 성운', c: '#b68aff', hue: 268, sc: .8,   ph: [265, 325], look: { sky: ['#16063c', '#34105a'], haze: [305, 85, 52], cl: .3,  dust: ['#ecd0ff', 1.1, 1],  vig: ['#7a28b8', .35] } },
-  redzone: { n: '적색 지대', c: '#ff7a6a', hue: 4,   sc: 1.4,  ph: [200, 330],  look: { sky: ['#2c0507', '#4c0b10'], haze: [4, 92, 48],   cl: .24, dust: ['#ffb070', 1.5, 3],  vig: ['#ff2a14', .38] } },
-  monster: { n: '독 행성',  c: '#8dff7a', hue: 128, sc: 1.3,  ph: [180, 255], look: { sky: ['#031208', '#0a2614'], haze: [135, 70, 36], cl: .22, dust: ['#b8ff9a', 1.4, 1], vig: ['#22ff5a', .34] } },
-  void:    { n: '공허대',    c: '#8a8aff', hue: 248, sc: 1.5,  ph: [222, 268], look: { sky: ['#010105', '#05031a'], haze: [255, 70, 32], cl: .14, dust: ['#8a8aff', .8, 0],   vig: ['#000000', .65] } }
+  normal:  { n: '일반', c: '#9fb4ff', sc: 1, skin: 'sea', ph: [190, 240], mix: { n: .64, r: .2, g: .16 },
+             look: LK('#070818', '#0c0a1f', [230, 60, 45], .05, ['#cfd8ff', 1, 0], ['#000000', 0]) },
+  sea:     { n: '푸른 바다 행성대', c: '#7ac8ff', sc: 1, skin: 'sea', ph: [185, 225], gh: [195, 215], mix: { n: .66, g: .18, r: .16 },
+             look: LK('#050c22', '#0f1f3d', [205, 70, 50], .1, ['#d0ecff', 1, .5], ['#0a2a5a', .3]) },
+  dune:    { n: '모래 폭풍대', c: '#f0b070', sc: 1.25, skin: 'dune', ph: [22, 46], gh: [26, 40], ah: [20, 36], mix: { n: .5, a: .32, r: .18 },
+             pat: { drift: { w: 3.5, from: 6 }, zigzag: { w: 2, from: 4 } },
+             look: LK('#1d0c05', '#5a2a0c', [30, 85, 52], .12, ['#ffd49a', 2, -1.5], ['#4a2400', .4]) },
+  ice:     { n: '빙결 항로', c: '#a8ecff', sc: 1.35, skin: 'ice', ph: [180, 210], gh: [188, 204], ah: [190, 205], mix: { n: .45, a: .4, g: .15 }, brittle: true,
+             pat: { column: { w: 2.5, from: 6 } },
+             look: LK('#020815', '#0a1d38', [190, 70, 58], .08, ['#eaffff', 1.3, -.5], ['#06305a', .38]) },
+  bog:     { n: '독 늪 지대', c: '#8dff7a', sc: 1.3, skin: 'bog', ph: [90, 140], gh: [95, 125], mix: { n: .7, g: .15, r: .15 }, mons: true,
+             pat: { cluster: { w: 2.5, from: 8 } },
+             look: LK('#020c05', '#0d2a12', [110, 65, 36], .26, ['#b8ff9a', 1.4, 1], ['#22ff5a', .34]) },
+  lava:    { n: '용암 지대', c: '#ff7a4a', sc: 1.4, skin: 'lava', ph: [4, 28], gh: [14, 30], ah: [8, 24], mix: { n: .42, r: .43, g: .15 },
+             pat: { zigzag: { w: 3, from: 4 } },
+             look: LK('#140202', '#3c0806', [12, 90, 48], .16, ['#ffb070', 1.5, 3], ['#ff2a14', .38]) },
+  crystal: { n: '결정 성단', c: '#8fb4ff', sc: 1.45, skin: 'crystal', ph: [200, 250], gh: [215, 245], ah: [200, 230], mix: { n: .55, a: .25, g: .2 }, holes: 1.6,
+             pat: { cluster: { w: 3, from: 6 } },
+             look: LK('#03041a', '#0d1446', [220, 80, 60], .08, ['#d8e6ff', 1.1, .3], ['#2a3aa8', .34]) },
+  flare:   { n: '초거성 화염대', c: '#ff8ac8', sc: 1.35, skin: 'ember', ph: [300, 350], gh: [305, 345], mix: { g: .45, r: .3, n: .25 },
+             pat: { giant: { w: 3, from: 6 } },
+             look: LK('#0e0418', '#3a0f2c', [330, 70, 50], .14, ['#ffc0e0', 1.2, 2], ['#a8186a', .36]) },
+  void:    { n: '사건의 지평선', c: '#a88aff', sc: 1.5, skin: 'void', ph: [245, 285], gh: [262, 290], ah: [250, 275], mix: { n: .62, a: .2, g: .18 }, holes: 2.2,
+             look: LK('#000002', '#06021a', [265, 70, 40], .05, ['#a88aff', .8, 0], ['#000000', .65]) }
 }, OPS_BIOMES);

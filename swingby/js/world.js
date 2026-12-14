@@ -8,6 +8,7 @@ import { pickSpecial, applySpecial } from './special.js';
 import { addStars, maybeHole } from './scatter.js';
 import { maybeMonster } from './monsters.js';
 import { opsGen, opsSqueeze } from './ops.js';
+import { BIOMES } from './data.js';
 
 /* ---------- 필드 폭 ----------
  * 진행할수록 필드가 점점 넓어지고(카메라는 줌아웃) 행성·간격도 같이 커진다. 보스 아레나는 항상 기본 폭. */
@@ -31,7 +32,8 @@ function squeeze(r) {
 
 /* ---------- 지형 패턴 ----------
  * 행성 몇 개마다 배치 방식이 바뀐다. 필드가 넓어질수록(진행할수록) 더 다양한 패턴이 열린다.
- *   scatter 흩뿌림 · zigzag 좌우 번갈아 · column 중앙 기둥 · cluster 3개 군집 뒤 긴 공백 · giant 거대 가스행성 · drift 좌우로 떠다님 */
+ *   scatter 흩뿌림 · zigzag 좌우 번갈아 · column 중앙 기둥 · cluster 3개 군집 뒤 긴 공백 · giant 거대 가스행성 · drift 좌우로 떠다님
+ * 지대(BIOMES.pat)가 패턴마다 가중치(w)와 열리는 순번(from)을 바꿔 지대마다 지형이 다르게 흐른다 */
 const PATTERNS = [
   { k: 'scatter', from: 0,  w: 3, len: [3, 5] },
   { k: 'zigzag',  from: 10, w: 2, len: [4, 6] },
@@ -41,7 +43,8 @@ const PATTERNS = [
   { k: 'drift',   from: 22, w: 1.5, len: [3, 4] }
 ];
 function nextPattern(prevK) {
-  const open = PATTERNS.filter(p => G.genI >= p.from), other = open.filter(p => p.k !== prevK), pool = other.length ? other : open;
+  const zp = BIOMES[G.biome].pat || {}, pats = PATTERNS.map(p => Object.assign({}, p, zp[p.k]));
+  const open = pats.filter(p => G.genI >= p.from), other = open.filter(p => p.k !== prevK), pool = other.length ? other : open;
   const tot = pool.reduce((a, p) => a + p.w, 0);
   let r = Math.random() * tot, pick = pool[0];
   for (const p of pool) { if ((r -= p.w) <= 0) { pick = p; break; } }
@@ -80,7 +83,7 @@ export function gen() {
     G.genY -= dy;
     const gt = G.ops && opsGen.type();   // 블랙쉽: 거대 행성 기믹이 나올 차례인가
     const kind = !gt && mod !== 'giant' && mod !== 'drift' && pickSpecial(prev);   // 후반의 특수 이동 행성(special.js)
-    const p = mkPlanet(G.genI++, x, G.genY, G.biome, kind ? 'n' : gt || (mod === 'giant' && G.biome !== 'belt' ? 'g' : undefined));
+    const p = mkPlanet(G.genI++, x, G.genY, G.biome, kind ? 'n' : gt || (mod === 'giant' ? 'g' : undefined));
     if (gt) opsGen.giantify(p);
     if (mod === 'giant' && p.t === 'g') { const ring = p.cap - p.R; p.R *= 1.5; p.cap = p.R + ring * 1.35; p.giant = true; }
     if (mod === 'drift' && p.t !== 'm') p.drift = { x0: x, amp: Math.min(70 * fs(), x - 40, G.w - 40 - x), sp: rnd(.5, .8), t: rnd(0, TAU) };
@@ -90,7 +93,7 @@ export function gen() {
     if (kind || prev.sp) continue;   // 특수 행성 앞뒤로는 별·블랙홀·독 행성·벽·소형함을 두지 않는다(움직이는 행성과 겹치지 않게)
     addStars(prev, p);
     maybeHole(prev, p, dy);
-    if (G.biome === 'monster') maybeMonster(prev, p, dy);
+    if (BIOMES[G.biome].mons) maybeMonster(prev, p, dy);
     if (G.ops) opsGen.extras(prev, p, dy);   // 벽·소형함
   }
 }

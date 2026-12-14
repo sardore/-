@@ -1,7 +1,7 @@
 /* 디버그판: 주소에 ?debug 를 붙이면 초고스펙 기체로 바로 보스전을 시작한다. (예: index.html?debug)
  *   ?debug            TON 618 (마지막 보스)
  *   ?debug&boss=3     BOSSES 인덱스로 다른 보스
- *   ?debug&zone=monster  보스 없이 그 지역(BIOMES 키)에서 시작해 지형을 구경한다
+ *   ?debug&zone=bog   보스 없이 그 지대(BIOMES 키)에서 시작해 지형을 구경한다
  * 이 판의 기록은 저장하지 않는다. 죽으면 같은 조건으로 다시 시작한다. */
 import { G } from './state.js';
 import { BOSSES, BIOMES, baseStats, bossSlot } from './data.js';

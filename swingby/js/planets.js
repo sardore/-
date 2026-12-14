@@ -4,7 +4,6 @@ import { rnd, TAU } from './util.js';
 import { BIOMES } from './data.js';
 import { fs } from './stats.js';
 import { animateSpecial } from './special.js';
-import { stageTheme } from './progress.js';
 
 /** 종류별 비율표에서 하나 뽑는다 */
 function pickMix(mix) {
@@ -12,24 +11,10 @@ function pickMix(mix) {
   for (const t in mix) { last = t; if ((r -= mix[t]) <= 0) return t; }
   return last;
 }
-/** 바이옴에 맞는 행성 종류를 고른다. 처음 몇 개는 항상 평범한 행성 */
-function pickType(i, biome) {
-  if (i <= 4) return 'n';
-  const mix = BIOMES[biome].mix;
-  if (mix) return pickMix(mix);   // 블랙쉽 지역: 지역마다 정해 둔 종류별 비율
-  const r = Math.random();
-  switch (biome) {
-    case 'belt': return r < .8 ? 'a' : 'n';
-    case 'nebula': return r < .75 ? 'g' : 'n';
-    case 'redzone': return r < .45 ? 'r' : r < .8 ? 'n' : 'g';
-    case 'monster': return r < .7 ? 'n' : r < .85 ? 'g' : 'r';   // 일반 행성이 대부분: 독 행성은 지형이 아니라 그 사이를 떠다닌다
-    default: return r < .2 ? 'r' : r < .36 ? 'g' : 'n';
-  }
-}
+/** 지대의 비율표대로 행성 종류를 고른다. 처음 몇 개는 항상 평범한 행성 */
+const pickType = (i, biome) => i <= 4 ? 'n' : pickMix(BIOMES[biome].mix);
 /** n 일반 · r 적색왜성 · g 가스행성 · a 소행성(떠나면 부서짐) · m 거대 암석.
  * 블랙쉽 전용: s 중계기지 · d 보관고 · h 홀로그램 위성 · l 탐조등 위성 · k 출격 갑판(거대) · v 보급 부두(거대). 크기는 지금 필드 배율을 따른다 */
-/** 일반 행성 색상 범위: 스테이지 테마가 정하고(블랙쉽은 테마가 없어 바이옴) */
-const hueRange = biome => { const th = stageTheme(); return th ? th.ph : BIOMES[biome].ph; };
 export function mkPlanet(i, x, y, biome = 'normal', forceType) {
   const t = forceType || pickType(i, biome), k = fs();
   let R, ring;
@@ -47,8 +32,8 @@ export function mkPlanet(i, x, y, biome = 'normal', forceType) {
   }
   if (t !== 'm' && t !== 'k' && t !== 'v') ring -= Math.min(i * .45, 16) * (t === 'a' ? .5 : 1);
   R *= k; ring *= k;
-  const hue = t === 'r' ? 8 : t === 'g' ? (biome === 'nebula' ? rnd(255, 300) : 36) : t === 'a' ? rnd(18, 42) : t === 'm' ? 24 : rnd(...hueRange(biome));
-  return { i, x, y, R, cap: R + ring, t, hue, seen: false, ph: rnd(0, TAU), dead: false, re: 0, born: 1, sq: 0, pulse: 0, brittle: t === 'a' };
+  const z = BIOMES[biome], hue = t === 'r' ? 8 : t === 'g' ? rnd(...(z.gh || [36, 36])) : t === 'a' ? rnd(...(z.ah || [18, 42])) : t === 'm' ? 24 : rnd(...z.ph);
+  return { i, x, y, R, cap: R + ring, t, hue, skin: z.skin || 'sea', seen: false, ph: rnd(0, TAU), dead: false, re: 0, born: 1, sq: 0, pulse: 0, brittle: t === 'a' };
 }
 
 /** 소행성이 부서진다. 보스전에서는 잠시 뒤 다시 생기고, 평소에는 그대로 사라진다 */
