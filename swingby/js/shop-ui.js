@@ -273,17 +273,11 @@ function drawSpecSummary(R) {
 }
 
 /* ---------- 시작·사망 화면의 버튼 ---------- */
-/** 튜토리얼 버튼 그림: 궤도를 도는 점과 눌리는 손가락 점 */
-function drawTutoIcon(x, y) {
-  g.save(); g.strokeStyle = GOLD; g.lineWidth = 1.6; g.beginPath(); g.ellipse(x, y, 13, 7, -.5, 0, TAU); g.stroke();
-  g.fillStyle = GOLD; g.beginPath(); g.arc(x + 9, y - 8 * .9, 2.6, 0, TAU); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.4; g.beginPath(); g.arc(x - 2, y + 2, 4.2, 0, TAU); g.stroke(); g.restore();
-}
 /** 블랙쉽 버튼 그림: 하양·검정 선체의 해방선이 비스듬히 떠 있다 */
 function drawOpsIcon(x, y) { g.save(); g.translate(x, y); g.rotate(-.55); drawShip(g, SHIPS.os2, .8, reducedMotion() ? 0 : G.T, .62); g.restore(); }
 /** 시작화면 왼쪽 위 아이콘 메뉴 (앞으로 도감·기록 같은 메뉴를 같은 줄에 더 놓을 수 있다) */
-const MENU = [{ k: 'shop', n: '상점' }, { k: 'tuto', n: '튜토리얼' }, { k: 'ops', n: '블랙쉽' }];
-const menuRect = i => ({ x: V.OX + 14, y: 14 + i * 76, w: 46, h: 46 });   // 세로로 쌓는다(상점 아래에 튜토리얼, 그 아래에 블랙쉽 모드)
+const MENU = [{ k: 'shop', n: '상점' }, { k: 'ops', n: '블랙쉽' }];
+const menuRect = i => ({ x: V.OX + 14, y: 14 + i * 76, w: 46, h: 46 });   // 세로로 쌓는다(상점 아래에 블랙쉽 모드). 튜토리얼은 성도의 태양
 let menuX = -1, menuY = -1;
 export function moveTitlePointer(x, y) { menuX = x; menuY = y; }
 function titleMenuContains(r, x, y) {
@@ -304,7 +298,7 @@ export function drawTitleMenu() {
     g.lineWidth = on ? 1.8 : 1;
     g.strokeStyle = on || hover ? '#ffe7a4' : '#93815c'; g.stroke();
     if (locked) g.globalAlpha = .35;
-    if (m.k === 'shop') shard(r.x + r.w / 2, r.y + r.h / 2 - 1, 11); else if (m.k === 'ops') drawOpsIcon(r.x + r.w / 2, r.y + r.h / 2); else drawTutoIcon(r.x + r.w / 2, r.y + r.h / 2);
+    if (m.k === 'shop') shard(r.x + r.w / 2, r.y + r.h / 2 - 1, 11); else drawOpsIcon(r.x + r.w / 2, r.y + r.h / 2);
     g.globalAlpha = 1;
     if (locked) drawLock(r.x + r.w - 6, r.y + 6, '#c9d4e7'); });
     txt(m.n, r.x + r.w / 2, r.y + r.h + 13, 11, on || hover ? '#ffe8b0' : '#c9d4e7', 'center', 700);
