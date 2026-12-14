@@ -47,8 +47,7 @@ function freshRun() {
 
 export const G = Object.assign(freshRun(), {
   T: 0, gdt: 0,                                       // 누적 시간 / 화면용 dt(히트스톱 반영)
-  best: +load('swingby_best', 0) || 0,
-  bestBoss: +load('swingby_boss', 0) || 0
+  best: +load('swingby_best', 0) || 0
 });
 
 /** 새 판 시작: 첫 행성에서 궤도를 돌고 있는 상태로 만든다 */

@@ -50,12 +50,10 @@ export function evolveTo(d) {
 /** 깬 노드 · 열쇠로 연 노드 · 남은 열쇠 · 노드별 최고 점수 · 고른 노드 · 연 기능. swingby_map 에 저장하고, 시작할 때 loadMap() 이 채운다 */
 export const MS = { done: [], used: [], keys: 0, best: {}, sel: '1', un: [] };
 const saveMap = () => save('swingby_map', JSON.stringify(MS));
-/** 성도 이전 기록(가장 멀리 간 보스 수)에 맞춰 지나온 스테이지를 깬 것으로 친다: [그만큼 잡았으면, 깬 것으로 칠 노드] */
-const PASSED = [[2, ['1']], [4, ['2A']], [5, ['3']], [7, ['4A']], [8, ['5']], [9, ['hole']]];
 /** 스테이지당 보스 하나이던 성도의 노드 → 지금 노드. 깬 노드·연 자물쇠·최고 점수를 옮긴다(뒤 노드를 깼으면 앞 노드도 깬 것이라 빠진 것은 없다) */
 const RENAME = { '1-1': '1', '1-2': '1', '1-3A': '2A', '1-3B': '2B', '2-1': '3', '2-2A': '4A', '2-2B': '4A', '2-2C': '4B', '5-1': '5', '5-2': '5' };
 const renamed = id => RENAME[id] || id;
-/** 저장된 성도를 읽는다. 처음이면 예전 기록에서 옮기고, 깬 것으로 친 스테이지의 첫 클리어 보상(열쇠·별 조각·기능)을 한꺼번에 준다 */
+/** 저장된 성도를 읽는다. 처음이면 아무 스테이지도 깨지 않은 성도로 시작한다(직접 깬 스테이지만 깬 것이다) */
 export function loadMap() {
   let v = null;
   try { v = JSON.parse(load('swingby_map', 'null')); } catch (e) { v = null; }   // 저장값이 깨졌으면 예전 기록에서 다시 옮긴다
@@ -65,13 +63,8 @@ export function loadMap() {
     Object.assign(MS, { done: ids(v.done), used: ids(v.used), keys: Math.max(0, v.keys | 0), best, sel: nodeById(renamed(v.sel)) ? renamed(v.sel) : '1', un: Array.isArray(v.un) ? v.un : [] });
     return;
   }
-  let shards = 0;
-  for (const [k, ids] of PASSED) if (G.bestBoss >= k) MS.done.push(...ids);
-  for (const id of MS.done) { const n = nodeById(id), r = n.reward || {}; if (n.lock) MS.used.push(id); MS.keys += r.key || 0; shards += r.shards || 0; if (r.unlock) MS.un.push(r.unlock); }
-  MS.keys -= MS.used.length;
   if (!MS.un.includes('ops') && (+load('swingby_ops_best', 0) > 0 || load('swingby_mode', '') === 'ops')) MS.un.push('ops');   // 블랙쉽을 해 본 플레이어는 그대로 연다
-  MS.sel = (MAP.find(n => n.kind !== 'tuto' && nodeOpen(n) && !isDone(n)) || nodeById(MS.done[MS.done.length - 1] || '1')).id;
-  if (shards) grantShards(shards);
+  MS.sel = '1';
   saveMap();
 }
 /** 깼는가. 태양은 튜토리얼을 한 번이라도 깼는가 */
@@ -85,6 +78,8 @@ export function unlockNode(n) {
   if (!reached(n) || nodeOpen(n) || MS.keys < 1) return false;
   MS.keys--; MS.used.push(n.id); saveMap(); return true;
 }
+/** 처음 깼을 때 받는 열쇠 수: 아직 열지 않은 자물쇠 수보다 열쇠가 많아지지 않게 준다(쓸 데 없는 열쇠가 남지 않는다) */
+export const keyGain = n => Math.max(0, Math.min((n.reward || {}).key || 0, MAP.filter(m => m.lock && !MS.used.includes(m.id)).length - MS.keys));
 export const hasUnlock = k => MS.un.includes(k);
 export function selectNode(id) { MS.sel = id; saveMap(); }
 /** 이번 판의 노드 */
@@ -169,17 +164,17 @@ export function afterBoss() {
 }
 /** 스테이지의 세 번째 보스를 잡았다: 기록하고, 처음 깼으면 보상(별 조각·열쇠·새 기능)을 주고, 새로 닿은 노드를 보상창에 보여 준다 */
 function clearNode() {
-  const n = curNode(), first = !G.debug && !isDone(n), r = first ? n.reward || {} : {};
+  const n = curNode(), first = !G.debug && !isDone(n), r = first ? n.reward || {} : {}, key = first ? keyGain(n) : 0;
   G.chClear = true; G.st = 'clear'; G.clearT = 0;
   if (G.score > G.best && !G.debug) { G.best = G.score; G.newBest = true; save('swingby_best', G.best); }
   const before = MAP.filter(reached);
   if (first) {
-    MS.done.push(n.id); MS.keys += r.key || 0;
+    MS.done.push(n.id); MS.keys += key;
     if (r.unlock && !MS.un.includes(r.unlock)) MS.un.push(r.unlock);
     if (r.shards) grantShards(r.shards);
   }
   recordNode(); settleRun();
   const opened = MAP.filter(m => reached(m) && !before.includes(m));
   if (opened.length) selectNode(opened[0].id);
-  G.reward = { first, bonus: r.shards || 0, key: r.key || 0, unlock: r.unlock || null, opened: opened.map(m => m.id) };
+  G.reward = { first, bonus: r.shards || 0, key, unlock: r.unlock || null, opened: opened.map(m => m.id) };
 }

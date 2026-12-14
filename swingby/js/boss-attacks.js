@@ -43,7 +43,7 @@ function mkTele(k) {
     for (let n = 0; n < 40; n++) { o.x = rnd(G.w * .3, G.w * .7); o.y = rnd(ymin + 40 * fk, ymax - 60 * K); if (G.planets.every(p => Math.hypot(p.x - o.x, p.y - o.y) > p.R + 60 * fk)) break; }
   } else if (k === 'dump') Object.assign(o, dumpLanes(al.length ? al : G.planets, fk));   // 블랙쉽: 쓰레기가 쏟아지고 비워 둔 길(gaps)만 안전하다(화면에는 쏟아질 길만 표시)
   else if (isSkill(k)) Object.assign(o, skillTele(k, b, al, fk, K, ymin, ymax));   // 블랙쉽 보스 전용 스킬(ops-skills.js)
-  else if (isStar(k)) Object.assign(o, starTele(k, b, al));   // 항성 보스의 장치형 패턴(star-skills.js)
+  else if (isStar(k)) { const up = al.filter(p => p.y < ymax); Object.assign(o, starTele(k, b, up.length ? up : al)); }   // 항성 보스의 장치형 패턴(star-skills.js). 곧 화면 아래로 밀려나 사라질 행성은 고르지 않는다
   else { o.zones = uniqueZones(k, b, al, fk, K, ymin, ymax); if (k === 'nova') o.t = 3; }
   return o;
 }

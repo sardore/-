@@ -86,7 +86,7 @@ export const sooted = p => G.haz.some(h => h.k === 's_sooted' && h.p === p);
 
 /* ---------- 예고: 정해 둘 것을 고른다 ---------- */
 export function starTele(k, b, al) {
-  const fk = fs(), K = arenaK(), pl = live(al.length ? al : G.planets), ph = b.phase, tg = shipPlanet() || pickOf(pl), o = opt(k), more = o.more || 0;
+  const fk = fs(), K = arenaK(), pl = live(al.length ? al : G.planets), ph = b.phase, sp = shipPlanet(), tg = sp && pl.includes(sp) ? sp : pickOf(pl), o = opt(k), more = o.more || 0;
   switch (base(k)) {
     case 'duet': { const ps = pl.slice().sort((u, v) => u.x - v.x), o = Math.random() < .5 ? 0 : 1; return { ps, grp: ps.map((p, i) => (i + o) % 2) }; }
     case 'tail': return { dir: Math.random() < .5 ? 1 : -1, y: tg.y };
@@ -136,7 +136,11 @@ export function starExec(a, b, c, pow) {
     } break;
     case 'tide': if (a.p1 !== a.p2 && !a.p1.dead && !a.p2.dead) G.haz.push({ k: 's_tide', p1: a.p1, p2: a.p2, h1: { x: a.p1.x, y: a.p1.y }, h2: { x: a.p2.x, y: a.p2.y }, mx: (a.p1.x + a.p2.x) / 2, my: (a.p1.y + a.p2.y) / 2, boom: false, col: c, pow, t: 0 }); break;
     case 'lighthouse': G.haz.push({ k: 's_light', dir: a.dir, ang: PI / 2 - a.dir * 1.35, col: c, pow, t: 0 }); break;
-    case 'stream': G.haz.push({ k: 's_suck', ps: a.ps.filter(p => !p.dead).map(p => ({ p, home: { x: p.x, y: p.y }, eaten: false })), col: c, pow, t: 0 }); thump(55, 22, 2.2, .35); break;
+    case 'stream': {   // 예고한 뒤 두 턴 사이 화면 아래로 밀려나 사라진 행성은 아직 화면에 있는 가장 가까운 행성으로 바꾼다
+      const ok = p => !p.dead && G.planets.includes(p) && p.y < G.arenaBot, ps = a.ps.filter(ok), sp = shipPlanet() || G.ship;
+      ps.push(...nearest(live(G.planets).filter(p => ok(p) && !ps.includes(p)), sp, a.ps.length - ps.length));
+      G.haz.push({ k: 's_suck', ps: ps.map(p => ({ p, home: { x: p.x, y: p.y }, eaten: false })), col: c, pow, t: 0 }); thump(55, 22, 2.2, .35); break;
+    }
     case 'storm': G.haz.push({ k: 's_fence', pairs: a.pairs.filter(([p, q]) => !p.dead && !q.dead), turns: keep, col: c, pow, t: 0 }); break;
     case 'stomp': G.haz.push({ k: 's_stomp', n: a.n, done: 0, col: c, pow, t: 0 }); thump(55, 22, .5, .3); break;
     case 'heart': G.haz.push({ k: 's_heart', n: a.n, beat: -1, ps: live(G.planets).map(p => ({ p, home: { x: p.x, y: p.y } })), col: c, pow, t: 0 }); break;
