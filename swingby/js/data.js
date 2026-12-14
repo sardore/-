@@ -88,6 +88,8 @@ export function nodeOfBoss(bi) {
 export const MONSTER_ZONE = { len: 12 };
 /** 기체 진화에 필요한 이번 챕터의 보스 격파 수 (현재 단계 → 격파 수). 1단→2단은 챕터 첫 스테이지의 행성 8개째, 2단→3단은 챕터 첫 보스, 3단→4단은 두 번째 보스(4단 진화를 연 뒤). 진화하지 않는 격파는 강화 카드 */
 export const EVOLVE_AT = { 2: 1, 3: 2 };
+/** 끝 단계에 닿은 뒤 행성을 몇 개 지날 때마다 강화 카드를 줄지 */
+export const CARD_EVERY = 8;
 
 /* 공격 패턴: n 짧은 이름, c 색, cast 시전 문구, pow 피해 배율(보스 atk 에 곱한다), keep 발동 뒤 유지되는 턴 수(예고 지연 없이 바로 작동하는 지속형만) */
 export const ATK = Object.assign({
