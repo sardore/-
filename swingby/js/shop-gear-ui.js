@@ -6,7 +6,7 @@ import { TAU, FONT } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon } from './gfx.js';
 import { GEAR_SLOTS, GEAR_GRADES, GEAR_BOXES, GEAR_BAG, GEAR_SUBS, SUB_N } from './shop-data.js';
 import { SHOP, gearById, gearOn, mergeMates, gearFx, gearTotals, boxWeights } from './shop.js';
-import { STAT_INFO, BOSS_GEAR, GUARD_CAP, nodeById } from './data.js';
+import { STAT_INFO, bossGear, GUARD_CAP, nodeById } from './data.js';
 import { SHIPS } from './ships.js';
 import { SHIP_SC } from './ship-art.js';
 import { cfgFor, drawShipCos } from './cos.js';
@@ -177,7 +177,7 @@ export const gearView = () => Q.view;
 
 /* ---------- 아래 막대: 고른 스테이지 보스의 공격(방지턱)과 지금 버티는 힘 ---------- */
 export function drawGearBar(B) {
-  const n = nodeById(MS.sel) || nodeById('1'), t = gearTotals(), atk = n.tier ? 1 + BOSS_GEAR.atk * (n.tier - 1) : 1, guard = Math.min(GUARD_CAP, t.guard || 0);
+  const n = nodeById(MS.sel) || nodeById('1'), t = gearTotals(), atk = bossGear('atk', n.tier), guard = Math.min(GUARD_CAP, t.guard || 0);
   telemetry(n.kind === 'fog' ? 'ENDLESS' : 'STAGE ' + n.id, B.x + 14, B.y + 19, 11, '#9fe8ff', 'left');
   txt('보스 공격 ×' + atk.toFixed(2), B.x + 14, B.y + 36, 13, atk >= 1.5 ? '#ff8f8f' : atk > 1 ? '#ffc48a' : '#fff', 'left', 800);
   txt('피해 감소 ' + guard + '%', B.x + B.w - 14, B.y + 20, 10.5, guard ? '#9dffc8' : 'rgba(255,255,255,.45)', 'right', 700);
