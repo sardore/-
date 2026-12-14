@@ -18,9 +18,9 @@ import { beep } from './audio.js';
 import { pushed } from './press.js';
 import { newScroll, scrollDown, scrollMove, scrollWheel, scrollStep, scrollUp } from './scroll.js';
 
-const GAP = 150, BASE = 150, NODE_HIT = 36, GOLD = '#ffe27a';
-/** 지역: 노드 id 첫 글자 → 이름·색. 지도 왼쪽에 지역 이름이 깔린다 */
-const REGION = { 1: { n: '가까운 별들', c: '#7dd3ff', r: 1 }, 2: { n: '북쪽 하늘', c: '#ffe08a', r: 2.4 }, 3: { n: '독성 성운', c: '#8ee86a', r: 3.8 }, 4: { n: '거성의 들판', c: '#ff8a7a', r: 5.2 }, 5: { n: '초거성의 끝', c: '#ff9a5a', r: 6.6 } };
+const GAP = 150, BASE = 150, PR = 34, NODE_HIT = PR + 12, GOLD = '#ffe27a';   // PR 노드 행성 반지름
+/** 지역: 노드 id 첫 글자 → 색. 지역마다 은은한 빛이 깔리고 노드 글자 색이 된다 */
+const REGION = { 1: { c: '#7dd3ff', r: 1 }, 2: { c: '#ffe08a', r: 2.4 }, 3: { c: '#8ee86a', r: 3.8 }, 4: { c: '#ff8a7a', r: 5.2 }, 5: { c: '#ff9a5a', r: 6.6 } };
 const colorOf = n => n.kind === 'tuto' ? '#ffd36a' : n.kind === 'hole' ? '#c89aff' : n.kind === 'fog' ? '#c8c8e8' : REGION[n.id[0]].c;
 
 const M = { sc: newScroll(1), sheet: null, sheetT: 0, glide: null, flash: null, planets: {} };
@@ -105,21 +105,20 @@ export function drawMap() {
   if (M.sheet) drawSheet(nodeById(M.sheet));
 }
 
-/** 지역마다 은은한 빛과 이름 */
+/** 지역마다 은은한 빛 */
 function drawRegions() {
   const { VW } = V;
   for (const k in REGION) {
     const R = REGION[k], y = V.VH - BASE - (R.r + 1.2) * GAP + M.sc.pos;
     const gl = g.createRadialGradient(VW / 2, y, 0, VW / 2, y, GAP * 2.6);
     gl.addColorStop(0, R.c + '1c'); gl.addColorStop(1, R.c + '00'); g.fillStyle = gl; g.fillRect(0, y - GAP * 2.6, VW, GAP * 5.2);
-    g.save(); g.globalAlpha = .5; telemetry(R.n, V.OX + 16, V.VH - BASE - (R.r - .5) * GAP + M.sc.pos, 11, R.c, 'left'); g.restore();
   }
 }
 
 /** 흐르는 점선. 앞 노드를 깼으면 밝게 흐르고, 아니면 흐리게 멈춰 있다. 자물쇠 노드로 가는 길은 가운데 자물쇠 */
 function drawLink(a, b) {
   const x0 = nx(a), y0 = ny(a), x1 = nx(b), y1 = ny(b), d = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / d, uy = (y1 - y0) / d;
-  const ra = 34, rb = y1 < y0 ? 74 : 34;   // 위로 이어지는 선은 위 노드의 이름 아래에서 멈춘다
+  const ra = PR + 10, rb = y1 < y0 ? PR + 50 : PR + 10;   // 위로 이어지는 선은 위 노드의 이름 아래에서 멈춘다
   if (y0 < -40 && y1 < -40 || y0 > V.VH + 40 && y1 > V.VH + 40) return;
   const live = isDone(a), lockAhead = b.lock && !nodeOpen(b);
   g.setLineDash([6, 8]); g.lineDashOffset = live ? -G.T * 22 : 0; g.lineWidth = live ? 2.2 : 1.5;
@@ -132,7 +131,7 @@ function drawLink(a, b) {
 function planetOf(n) {
   if (!M.planets[n.id]) {
     const z = n.zone || 'normal', p = mkPlanet(9, 0, 0, z, 'n');   // 지도 행성은 그 지대의 겉모습과 가운데 색
-    p.R = 24; p.cap = 0; p.seen = true; p.hue = (BIOMES[z].ph[0] + BIOMES[z].ph[1]) / 2;
+    p.R = PR; p.cap = 0; p.seen = true; p.hue = (BIOMES[z].ph[0] + BIOMES[z].ph[1]) / 2;
     M.planets[n.id] = p;
   }
   return M.planets[n.id];
@@ -144,16 +143,16 @@ function drawNode(n, T) {
   if (n.kind === 'fog') { drawFog(n, x, y, T); return; }
   const done = isDone(n), open = n.kind === 'tuto' || nodeOpen(n), near = reached(n), sel = M.sheet === n.id || (!M.sheet && MS.sel === n.id);
   const fl = M.flash && M.flash.id === n.id ? clamp(1 - M.flash.t / 2.4, 0, 1) : 0;
-  if (fl > 0) { g.strokeStyle = 'rgba(255,240,190,' + fl + ')'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 30 + (1 - fl) * 40, 0, TAU); g.stroke(); }
-  if (sel) { g.strokeStyle = colorOf(n); g.globalAlpha = .55; g.lineWidth = 1.5; g.setLineDash([3, 5]); g.lineDashOffset = -T * 10; g.beginPath(); g.arc(x, y, 40, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+  if (fl > 0) { g.strokeStyle = 'rgba(255,240,190,' + fl + ')'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, PR + 6 + (1 - fl) * 40, 0, TAU); g.stroke(); }
+  if (sel) { g.strokeStyle = colorOf(n); g.globalAlpha = .55; g.lineWidth = 1.5; g.setLineDash([3, 5]); g.lineDashOffset = -T * 10; g.beginPath(); g.arc(x, y, PR + 16, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
   g.globalAlpha = open ? 1 : near ? .75 : .32;
-  if (n.kind === 'tuto') drawBoss({ x, y, R: 22, d: SUN, state: 'fight', st: 0, sq: 0, cast: 0, flash: 0, hp: 1, max: 1, q: [] });
-  else if (n.kind === 'hole') { g.save(); g.translate(x, y); g.scale(.5, .5); drawBoss({ x: 0, y: 0, R: 40, d: BOSSES[6], state: 'fight', st: 0, sq: 0, cast: 0, flash: 0, hp: 1, max: 1, q: [] }); g.restore(); }
+  if (n.kind === 'tuto') drawBoss({ x, y, R: PR * .92, d: SUN, state: 'fight', st: 0, sq: 0, cast: 0, flash: 0, hp: 1, max: 1, q: [] });
+  else if (n.kind === 'hole') { g.save(); g.translate(x, y); g.scale(.7, .7); drawBoss({ x: 0, y: 0, R: PR * 1.15, d: BOSSES[6], state: 'fight', st: 0, sq: 0, cast: 0, flash: 0, hp: 1, max: 1, q: [] }); g.restore(); }
   else { const p = planetOf(n); p.x = x; p.y = y; drawPlanet2(p); }
   g.globalAlpha = 1;
-  if (!open) { g.fillStyle = 'rgba(6,8,20,' + (near ? .45 : .6) + ')'; g.beginPath(); g.arc(x, y, n.kind === 'hole' ? 24 : 26, 0, TAU); g.fill(); }
-  if (done) { g.fillStyle = '#5ee08a'; poly(x + 22, y - 20, 8, 6); g.fill(); g.strokeStyle = '#06210f'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 18.5, y - 20); g.lineTo(x + 21, y - 17.5); g.lineTo(x + 25.5, y - 22.5); g.stroke(); }
-  const c = colorOf(n), ly = y + (n.kind === 'hole' ? 44 : 42);
+  if (!open) { g.fillStyle = 'rgba(6,8,20,' + (near ? .45 : .6) + ')'; g.beginPath(); g.arc(x, y, PR + 2, 0, TAU); g.fill(); }
+  if (done) { const bx = x + PR * .92, by = y - PR * .83; g.fillStyle = '#5ee08a'; poly(bx, by, 9, 6); g.fill(); g.strokeStyle = '#06210f'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 3.8, by); g.lineTo(bx - 1, by + 2.8); g.lineTo(bx + 4, by - 2.8); g.stroke(); }
+  const c = colorOf(n), ly = y + PR + 20;
   telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.id, x, ly, 10, open ? c : 'rgba(255,255,255,.35)');
   txt(n.n, x, ly + 16, 13, open ? '#fff' : 'rgba(255,255,255,.45)', 'center', 800);
   if (done && MS.best[n.id]) telemetry(String(MS.best[n.id]), x, ly + 31, 10, 'rgba(255,255,255,.45)');
