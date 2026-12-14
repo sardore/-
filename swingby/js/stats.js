@@ -1,7 +1,7 @@
 /* 퍼센트 능력치 → 실제 게임 수치 변환. 규칙을 이 파일 하나에 모아 둔다.
  *   spd 비행·궤도 속도 ×  · ram 충돌 피해 ×  · grav 행성 포획 링 폭·별 수집 범위 ×  · decay 궤도 붕괴 ÷
  *   o2 비행 시간·보스전 산소 ×  · mult 점수 ×  · shield 개수
- *   장비 부가능력(%, 기본 0): guard 보스 공격 피해 − · bo2 보스전 산소 + · shard 별 조각 획득 + */
+ *   장비 부가능력(%, 기본 0): guard 보스 공격 피해 − · shard 별 조각 획득 + */
 import { G, hereZone } from './state.js';
 import { W0 } from './util.js';
 import { SHIPS } from './ships.js';
@@ -44,8 +44,8 @@ export const decRate = p => (5 + rampDec()) * PLANET_DEC[p.t] * (p.sp ? p.sp.dec
 export const o2max = () => 2.6 * pct('o2');
 export const magRange = () => 20 * pct('grav') * fs();
 export const ramMul = () => pct('ram');
-/** 보스전 산소 풀: 스테이지·루프에 따라 늘고 산소 능력치가 절반만큼, 보스전 산소(bo2)는 그대로 반영된다 */
-export const bossO2 = (stage, loop) => (24 + 6 * stage + 2 * loop) * (1 + (G.stats.o2 - 100) / 200) * (1 + (G.stats.bo2 || 0) / 100);
+/** 보스전 산소 풀: 스테이지·루프에 따라 늘고 산소 능력치가 절반만큼 반영된다 */
+export const bossO2 = (stage, loop) => (24 + 6 * stage + 2 * loop) * (1 + (G.stats.o2 - 100) / 200);
 /** 보스 공격 피해 배율: 피해 감소(guard)는 GUARD_CAP 까지 */
 export const guardMul = () => 1 - Math.min(GUARD_CAP, G.stats.guard || 0) / 100;
 /** 별 조각 획득 배율 */

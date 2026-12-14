@@ -44,9 +44,9 @@ function player() {
   };
   const run = (t, part) => { P.shards += Math.floor(runShards(t) * part); const kills = part < 1 ? 1.5 : 3;   // 실패한 판은 보스 한둘
     for (let i = 0; i < Math.floor(kills) + (rnd() < kills % 1 ? 1 : 0); i++) if (part === 1 && i === 2 || rnd() < GEAR_DROP) add(roll(GEAR_DROP_W)); };
-  const power = () => { const st = { ram: 0, o2: 0, guard: 0, bo2: 0 };
+  const power = () => { const st = { ram: 0, o2: 0, guard: 0 };
     for (const it of best()) { const q = GEAR_SLOTS.find(z => z.k === it.s); if (st[q.stat] != null) st[q.stat] += gearBonus(it.s, it.g, it.lv); for (const k of it.sub) if (st[k] != null) st[k] += GEAR_SUBS[k].v[it.g - 2]; }
-    return { D: 1 / (1 - Math.min(GUARD_CAP, st.guard) / 100) * (1 + st.o2 / 200) * (1 + st.bo2 / 100), R: (100 + st.ram) / 100, top: Math.max(...best().map(it => it.g)) }; };
+    return { D: 1 / (1 - Math.min(GUARD_CAP, st.guard) / 100) * (1 + st.o2 / 200), R: (100 + st.ram) / 100, top: Math.max(...best().map(it => it.g)) }; };
   const out = [];
   for (let t = 1; t <= 12; t++) {
     for (let k = 1; k < TRIES; k++) { run(t, FAIL_PART); spend(); }   // 실패한 판들

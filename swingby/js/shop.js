@@ -116,8 +116,9 @@ function restoreGear(v) {
   for (const it of v.bag) {
     if (!it || !GS[it.s] || !GEAR_GRADES[it.g | 0] || !(it.id > 0)) continue;
     const g = it.g | 0, k = it.k == null ? (it.id | 0) % 3 : Math.max(0, Math.min(2, it.k | 0));
-    if (it.k == null || !Array.isArray(it.sub)) dirty = true;
-    G2.bag.push(fillSubs({ id: it.id | 0, s: it.s, k, g, lv: Math.max(1, Math.min(GEAR_GRADES[g].cap, it.lv | 0)), sub: Array.isArray(it.sub) ? it.sub.map(q => ({ k: q && q.k })) : [] }));
+    const was = Array.isArray(it.sub) ? it.sub.map(q => q && q.k) : null, nu = fillSubs({ id: it.id | 0, s: it.s, k, g, lv: Math.max(1, Math.min(GEAR_GRADES[g].cap, it.lv | 0)), sub: was ? was.map(q => ({ k: q })) : [] });
+    if (it.k == null || !was || was.join() !== nu.sub.map(q => q.k).join()) dirty = true;   // 없어진 부가능력(예전 보스전 산소)은 다른 것으로 바뀐다
+    G2.bag.push(nu);
   }
   G2.n = Math.max(v.n | 0, ...G2.bag.map(it => it.id + 1), 1);
   for (const k in v.on || {}) { const it = gearById(v.on[k]); if (it && it.s === k) G2.on[k] = it.id; }

@@ -227,6 +227,11 @@ export function drawZone(h) {
       g.strokeStyle = hexA('#ffffff', 1 - k); g.lineWidth = 5 * (1 - k) + 1; ring(h.x, h.y, h.r * (.7 + .4 * k));
     } else if (h.shape !== 'w') { // 띠·도넛: 켜질 때·꺼질 때 서서히, 한가운데는 하얗게
       const ap = clamp(Math.min(t < t1 + .08 ? (t - t1) / .08 : 1, (t2 - t) / .2), 0, 1);
+      if (h.shape === 'b') {   // 띠 광선: 가장자리 밖으로 빛이 번져 사라진다
+        const hz = h.w > h.hh, th = hz ? h.hh : h.w, sp = th * 1.6 + 14, gl = hz ? g.createLinearGradient(0, h.y - th - sp, 0, h.y + th + sp) : g.createLinearGradient(h.x - th - sp, 0, h.x + th + sp, 0), e = sp / (2 * (th + sp));
+        gl.addColorStop(0, hexA(col, 0)); gl.addColorStop(e, hexA(col, .45 * ap)); gl.addColorStop(1 - e, hexA(col, .45 * ap)); gl.addColorStop(1, hexA(col, 0));
+        g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; hz ? g.fillRect(h.x - h.w, h.y - th - sp, h.w * 2, (th + sp) * 2) : g.fillRect(h.x - th - sp, h.y - h.hh, (th + sp) * 2, h.hh * 2); g.restore();
+      }
       g.save(); zonePath(h, 1); g.clip(); g.globalAlpha = ap;
       g.fillStyle = hexA(col, .8); g.fillRect(h.x - (h.w || h.r2), h.y - (h.hh || h.r2), (h.w || h.r2) * 2, (h.hh || h.r2) * 2);
       g.fillStyle = 'rgba(255,255,255,' + (.75 * (1 - k * .5)) + ')'; zonePath(h, .5); g.fill();
@@ -234,7 +239,7 @@ export function drawZone(h) {
     } else {
       g.save(); zonePath(h, 1); g.clip();
       const gg = g.createLinearGradient(h.x, h.y, h.x + Math.cos(h.a) * h.len, h.y + Math.sin(h.a) * h.len);
-      gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(.3, hexA(col, .75)); gg.addColorStop(1, hexA(col, .3));
+      gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(.3, hexA(col, .75)); gg.addColorStop(.8, hexA(col, .3)); gg.addColorStop(1, hexA(col, 0));
       const ap = t < t1 + .1 ? (t - t1) / .1 : t > t2 - .2 ? (t2 - t) / .2 : 1;   // 켜질 때·꺼질 때 서서히
       g.globalAlpha = clamp(ap, 0, 1); g.fillStyle = gg; g.fillRect(h.x - h.len, h.y - h.len, h.len * 2, h.len * 2);
       for (let i = 0; i < 7; i++) { // 보스에서 퍼져 나가는 파동
@@ -276,7 +281,7 @@ export function drawHaz(h) {
         g.save(); g.globalAlpha = ap;
         g.beginPath(); g.moveTo(b.x, b.y); g.arc(b.x, b.y, h.len, an - hf, an + hf); g.closePath(); g.clip();
         const gg = g.createLinearGradient(b.x, b.y, b.x + Math.cos(an) * h.len, b.y + Math.sin(an) * h.len);
-        gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(.2, 'rgba(255,170,90,' + (live ? .8 : .35) + ')'); gg.addColorStop(1, 'rgba(255,120,60,' + (live ? .3 : .1) + ')');
+        gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(.2, 'rgba(255,170,90,' + (live ? .8 : .35) + ')'); gg.addColorStop(.8, 'rgba(255,120,60,' + (live ? .3 : .1) + ')'); gg.addColorStop(1, 'rgba(255,120,60,0)');
         g.fillStyle = gg; g.fillRect(b.x - h.len, b.y - h.len, h.len * 2, h.len * 2);
         g.strokeStyle = 'rgba(255,255,255,' + (.5 + .4 * pu) + ')'; g.lineWidth = 2.2; line(b.x, b.y, b.x + Math.cos(an) * h.len, b.y + Math.sin(an) * h.len);
         for (let i = 0; i < 5; i++) { const r = (G.T * 420 + i * h.len / 5) % h.len; g.strokeStyle = 'rgba(255,255,255,' + .4 * (1 - r / h.len) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, r, an - hf, an + hf); g.stroke(); }
