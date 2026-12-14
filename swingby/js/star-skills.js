@@ -10,9 +10,10 @@
  *   facet      결정화(가넷 별) — 행성이 석류석으로 굳어 두 턴 뒤 깨지며 파편을 사방으로 쏜다. 파편 하나는 기체가 지금처럼 움직이면 닿을 자리를 앞질러 겨눈다
  *   seven      일곱 자매(플레이아데스) — 보스 둘레에 선 작은 별들이 차례로 돌진한다. 첫 별은 기체가 그대로 움직이면 닿을 자리(궤도를 돌던 그대로·날던 그대로)를 앞질러,
  *              나머지는 그 순간 기체가 있는 자리를 겨눈다. 앞지른 별이 올 때는 궤도를 벗어나 있어야 한다
- *   tide       조석(스피카) — 두 행성이 서로 끌려가 한가운데서 부딪혀 터진다
+ *   tide       조석(스피카) — 두 행성이 서로 끌려가 한가운데서 부딪혀 터지고, 파편이 사방으로 튄다(한 조각은 기체를 앞질러 겨눈다)
  *   lighthouse 등대(게 펄서) — 보스의 쌍둥이 빛줄기가 돌며 일정한 박자로 깜빡인다. 꺼진 틈에 지나간다
- *   stream     흡입(시그너스 X-1) — 행성을 끌어당겨 삼킨다. 삼켜지는 행성에 남아 있으면 크게 다친다. 삼킬 때마다 기체 쪽으로 부채꼴 탄을 뱉는다(opt.spit)
+ *   stream     흡입(시그너스 X-1) — 행성을 끌어당겨 삼킨다. 삼켜지는 행성에 남아 있으면 크게 다친다. 삼킬 때마다 기체 쪽으로 부채꼴 탄을 뱉는다(opt.spit).
+ *              끄는 동안 나는 기체도 보스 쪽으로 휘어 끌려온다
  *   storm      자기 울타리(마그네타) — 가까운 행성끼리 번개 울타리로 이어져 두 턴 동안 그 선을 지나면 다친다
  *   stomp      발구르기(알데바란) — 쿵 쿵 쿵 박자에 맞춰 땅이 울린다. 쿵 하는 순간 행성을 돌고 있으면 다친다(그때 공중에 있어야 한다)
  *   heart      심장 박동(안타레스) — 박동마다 행성이 심장 쪽으로 끌려갔다 돌아온다. 부푼 심장에 닿은 행성은 타 버린다
@@ -39,18 +40,18 @@ const opt = k => (ATK[k] && ATK[k].opt) || {};
 export const isStar = k => STAR_SKILLS.has(base(k));
 
 const GOLD = '#ffd24a', BLUE = '#7ab8ff';
-const DUET = { first: 1, gap: [2, 1.75, 1.55], n: [3, 4, 5], appr: .8 };   // 첫 박자 · 단계별 박자 간격 · 단계별 박자 수 · 다가오는 고리가 보이는 시간
-const TAIL = { life: 2.2, v: 380, amp: 46, dy: 150, per: .9, on: .55 };   // 꼬리 한 점이 남는 시간 · 혜성 속도 · 물결 높이 · 되돌아오는 길의 높이 차 · 꼬리 맥동 주기 · 그중 밝은(다치는) 비율
+const DUET = { first: 1, gap: [2.15, 1.9, 1.7], n: [3, 4, 5], appr: .8 };   // 첫 박자 · 단계별 박자 간격 · 단계별 박자 수 · 다가오는 고리가 보이는 시간
+const TAIL = { life: 2.2, v: 380, amp: 46, dy: 150, per: .9, on: .45 };   // 꼬리 한 점이 남는 시간 · 혜성 속도 · 물결 높이 · 되돌아오는 길의 높이 차 · 꼬리 맥동 주기 · 그중 밝은(다치는) 비율
 const WING = { at: [.35, 1.35], dx: 80, slide: .55 }; // 날갯짓 시각 · 행성이 밀리는 거리 · 미끄러지는 시간
-const WHEEL = { from: .9, dur: 4.4, w: .36, r0: 30, b: 64, band: 12, clear: 14, step: 11 }; // 돌기 시작 · 도는 시간 · 각속도 · 나선 시작 반지름 · 나선 간격(한 바퀴에 2πb) · 팔 두께 · 행성 둘레 틈 여유 · 점 간격
+const WHEEL = { from: .9, dur: 4.4, w: .36, r0: 30, b: 64, band: 12, clear: 22, step: 11 }; // 돌기 시작 · 도는 시간 · 각속도 · 나선 시작 반지름 · 나선 간격(한 바퀴에 2πb) · 팔 두께 · 행성 둘레 틈 여유 · 점 간격
 const LIGHT = { from: .6, dur: 4, w: .8, on: .5, off: .32, half: .07 };
 const FACET = { n: 12, v: 300 };   // 깨질 때 파편 수(고른 간격) · 속도
 const SOOT = { fly: .9, home: .7 };   // 구름이 날아가는 시간 · 첫 구름이 기체를 따라 행성을 바꾸는 구간(비행 비율)
-const SUCK = { dur: 2.4, spit: { n: 5, spread: .8, v: 300 } };   // 끌려오는 시간 · 삼킬 때 뱉는 부채꼴 탄(수 · 벌어진 각 · 속도)
-const TIDE = { dur: 1.5, r: 82 };
+const SUCK = { dur: 2.4, more: 1, pull: 400, acc: 330, spit: { n: 7, spread: 1, v: 320 } };   // 끌려오는 시간 · 노린 행성 말고 더 끄는 행성 수 · 나는 기체를 끄는 거리·가속 · 삼킬 때 뱉는 부채꼴 탄(수 · 벌어진 각 · 속도)
+const TIDE = { dur: 1.5, r: 82, shards: 10 };   // 끌려가는 시간 · 충돌 폭발 반지름 · 튀는 파편 수
 const FENCE = { arm: .9 };
 const STOMP = { at: 1, gap: .82, appr: .7, n: [3, 4, 5] };   // 첫 쿵 · 박자 간격 · 다가오는 고리가 보이는 시간 · 단계별 횟수
-const HEART = { at: .7, gap: 1.1, in: .34, out: .55, pull: .6, max: 260, swell: 2.2, n: [2, 3, 3] };   // 수축 · 이완 · 끌려가는 비율·최대 거리 · 부푼 심장 반지름(보스의 배수)
+const HEART = { at: .7, gap: 1.1, in: .34, out: .55, pull: .9, max: 360, swell: 2.5, n: [3, 3, 4] };   // 수축 · 이완 · 끌려가는 비율·최대 거리 · 부푼 심장 반지름(보스의 배수)
 const CAGE = { arm: .55, dur: 2.7, pad: 74, w: [.7, .9, 1.05], wall: 6 };   // 조이기 시작 · 조이는 시간 · 처음 벽과 궤도 사이 · 단계별 회전 속도
 const EJECTA = { v: 250, r: 18, life: 5.2, fade: .6, n: [3, 4, 5] };
 
@@ -101,13 +102,13 @@ export function starTele(k, b, al) {
     case 'soot': return { ps: [tg, ...nearest(pl, tg, 1 + ph + more)] };
     case 'pinwheel': return { dir: Math.random() < .5 ? 1 : -1, cy: (b.y + b.hr + G.arenaBot) / 2, w: o.w || WHEEL.w, arms: o.arms != null ? o.arms : 2 };
     case 'facet': return { ps: [tg, ...nearest(pl, tg, ph)] };
-    case 'seven': return { n: o.n ? byPh(o.n, ph) : ph ? 7 : 5, r: (o.r || 12) * fk };
+    case 'seven': return { n: o.n ? byPh(o.n, ph) : ph ? 7 : 5, r: (o.r || 12) * fk, v: o.v || 420 };   // 돌진 속도
     case 'tide': {
       for (const a of [tg, ...pl.slice().sort(() => Math.random() - .5)]) { const c = nearest(pl, a, 1, 140 * fk, 460 * fk)[0]; if (c) return { p1: a, p2: c }; }
       return { p1: tg, p2: tg };
     }
     case 'lighthouse': return { dir: Math.random() < .5 ? 1 : -1 };
-    case 'stream': return { ps: [tg, ...nearest(pl, tg, (ph ? 1 : 0) + more)] };
+    case 'stream': return { ps: [tg, ...nearest(pl, tg, (ph ? 1 : 0) + (o.more ?? SUCK.more))] };
     case 'storm': {
       const pairs = [], used = new Set();
       for (const p of [tg, ...pl.slice().sort(() => Math.random() - .5)]) {
@@ -142,7 +143,7 @@ export function starExec(a, b, c, pow) {
     case 'facet': for (const p of a.ps) if (!p.dead) { G.haz.push({ k: 's_crystal', p, turns: keep, born: 0, col: c, pow, t: 0 }); ringFx(p.x, p.y, c, p.R, p.R + 40 * fk, .5, 3); } beep(880, .2, 'triangle', .08); break;
     case 'seven': for (let i = 0; i < a.n; i++) {
       const an = PI * (.12 + .76 * i / (a.n - 1)), r = b.hr + 62 * fk;
-      G.haz.push({ k: 's_shot', kind: 'sister', x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r * .8, vx: 0, vy: 0, wait: .7 + i * .3, lead: i === 0, go: -1, r: a.r, col: c, pow, t: 0 });
+      G.haz.push({ k: 's_shot', kind: 'sister', x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r * .8, vx: 0, vy: 0, wait: .7 + i * .3, lead: i === 0, v: a.v, go: -1, r: a.r, col: c, pow, t: 0 });
     } break;
     case 'tide': if (a.p1 !== a.p2 && !a.p1.dead && !a.p2.dead) G.haz.push({ k: 's_tide', p1: a.p1, p2: a.p2, h1: { x: a.p1.x, y: a.p1.y }, h2: { x: a.p2.x, y: a.p2.y }, mx: (a.p1.x + a.p2.x) / 2, my: (a.p1.y + a.p2.y) / 2, boom: false, col: c, pow, t: 0 }); break;
     case 'lighthouse': G.haz.push({ k: 's_light', dir: a.dir, ang: PI / 2 - a.dir * 1.35, col: c, pow, t: 0 }); break;
@@ -262,7 +263,7 @@ export function starUpdate(h, dt, b, s) {
       if (h.kind === 'sister' && h.go < 0) {
         h.x += Math.sin(h.t * 4 + h.wait * 7) * 10 * fk * dt;
         if (h.t >= h.wait) {   // 첫 별은 앞질러(닿는 데 걸릴 시간만큼 기체가 지금처럼 움직인 자리), 나머지는 지금 자리를 겨눈다
-          const v = 560 * fk, at = h.lead ? leadAt(s, Math.hypot(s.x - h.x, s.y - h.y) / v) : s, dx = at.x - h.x, dy = at.y - h.y, d = Math.hypot(dx, dy) || 1;
+          const v = h.v * fk, at = h.lead ? leadAt(s, Math.hypot(s.x - h.x, s.y - h.y) / v) : s, dx = at.x - h.x, dy = at.y - h.y, d = Math.hypot(dx, dy) || 1;
           h.vx = dx / d * v; h.vy = dy / d * v; h.go = 0; beep(1200, .06, 'triangle', .05);
         }
         break;
@@ -287,6 +288,7 @@ export function starUpdate(h, dt, b, s) {
           const r = TIDE.r * fk; ringFx(h.mx, h.my, '#fff', 8, r * 1.2, .45, 6); burst(h.mx, h.my, h.col, 40, 380);
           thump(70, 30, .6, .45); noise(.7, .3, 3000, 200); shakeAdd(13); flashScreen(.2, h.col);
           if (Math.hypot(s.x - h.mx, s.y - h.my) < r + sr * .6) hurt(h.mx, h.my, h.pow);
+          shards(h.mx, h.my, r * .5, TIDE.shards, h.col, h.pow * .8);   // 부딪힌 자리에서 파편이 사방으로 튄다
         }
       } else if (h.t > h.bt + .5) h.dead = true;
       break;
@@ -317,7 +319,7 @@ export function starUpdate(h, dt, b, s) {
           for (let i = 0; i < sp.n; i++) { const an = a0 + (i - (sp.n - 1) / 2) * sp.spread / Math.max(1, sp.n - 1), v = sp.v * fk; G.haz.push({ k: 's_shot', kind: 'spit', x: b.x + Math.cos(an) * b.hr, y: b.y + Math.sin(an) * b.hr, vx: Math.cos(an) * v, vy: Math.sin(an) * v, go: 0, r: 8 * fk, col: h.col, pow: h.pow * .7, t: 0 }); }
         }
       }
-      if (s.mode === 'free' && f < 1) { const dx = b.x - s.x, dy = b.y - s.y, d = Math.hypot(dx, dy) || 1; if (d < 280 * fk) { s.vx += dx / d * 220 * fk * dt; s.vy += dy / d * 220 * fk * dt; } }
+      if (s.mode === 'free' && f < 1) { const dx = b.x - s.x, dy = b.y - s.y, d = Math.hypot(dx, dy) || 1; if (d < SUCK.pull * fk) { s.vx += dx / d * SUCK.acc * fk * dt; s.vy += dy / d * SUCK.acc * fk * dt; } }   // 나는 기체도 휘어 끌려온다
       if (h.ps.every(q => q.eaten)) h.dead = true;
       break;
     }
@@ -409,11 +411,15 @@ export function starTurn(h) {
   const p = h.p, fk = fs(); if (p.dead) return;
   const s = G.ship, on = dist(s, p) < aroundR(p, fk);
   kill(p, null); if (on) hurt(p.x, p.y, h.pow);
-  const v = FACET.v * fk, at = leadAt(s, dist(s, p) / v), a0 = Math.atan2(at.y - p.y, at.x - p.x);   // 한 파편은 기체가 닿을 자리를 겨눈다
-  for (let i = 0; i < FACET.n; i++) { const an = a0 + i * TAU / FACET.n; G.haz.push({ k: 's_shot', kind: 'shard', x: p.x + Math.cos(an) * p.R, y: p.y + Math.sin(an) * p.R, vx: Math.cos(an) * v, vy: Math.sin(an) * v, ang: an, go: 0, r: 9 * fk, col: h.col, pow: h.pow * .8, t: 0 }); }
+  shards(p.x, p.y, p.R, FACET.n, h.col, h.pow * .8);
   ringFx(p.x, p.y, '#fff', p.R, p.R + 60 * fk, .4, 5); beep(1400, .15, 'triangle', .1); noise(.5, .25, 5000, 800); shakeAdd(9);
 }
 
+/** (x, y) 에서 반지름 r0 밖으로 n 조각을 고르게 쏜다. 한 조각은 기체가 지금처럼 움직이면 닿을 자리를 앞질러 겨눈다(결정화·조석) */
+function shards(x, y, r0, n, col, pow) {
+  const fk = fs(), s = G.ship, v = FACET.v * fk, at = leadAt(s, Math.hypot(s.x - x, s.y - y) / v), a0 = Math.atan2(at.y - y, at.x - x);
+  for (let i = 0; i < n; i++) { const an = a0 + i * TAU / n; G.haz.push({ k: 's_shot', kind: 'shard', x: x + Math.cos(an) * r0, y: y + Math.sin(an) * r0, vx: Math.cos(an) * v, vy: Math.sin(an) * v, ang: an, go: 0, r: 9 * fk, col, pow, t: 0 }); }
+}
 /** 직전 턴에 한 번 더 알리는 링 */
 export function starPing(a, b) {
   const ps = a.ps || (a.p1 ? [a.p1, a.p2] : a.pairs ? a.pairs.flat() : null);

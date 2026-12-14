@@ -39,7 +39,7 @@ function mkTele(k) {
   else if (k === 'collapse') { o.p = pickHigh(al); o.t = 3; o.r = o.p.R + 78 * fk; }
   else if (k === 'wind') { o.dir = Math.random() < .5 ? -1 : 1; o.t = 1; }
   else if (k === 'sing') { // 특이점: 필드 한가운데 가까이 생기는 거대한 블랙홀
-    o.pull = 260 * fk; o.hr = 26 * fk;
+    o.pull = 330 * fk; o.hr = 32 * fk;
     for (let n = 0; n < 40; n++) { o.x = rnd(G.w * .3, G.w * .7); o.y = rnd(ymin + 40 * fk, ymax - 60 * K); if (G.planets.every(p => Math.hypot(p.x - o.x, p.y - o.y) > p.R + 60 * fk)) break; }
   } else if (k === 'dump') Object.assign(o, dumpLanes(al.length ? al : G.planets, fk));   // 블랙쉽: 쓰레기가 쏟아지고 비워 둔 길(gaps)만 안전하다(화면에는 쏟아질 길만 표시)
   else if (isSkill(k)) Object.assign(o, skillTele(k, b, al, fk, K, ymin, ymax));   // 블랙쉽 보스 전용 스킬(ops-skills.js)
@@ -134,7 +134,7 @@ function execAttack(a) {
     case 'hole': G.haz.push({ k: 'hole', x: a.x, y: a.y, turns: at.keep, r: 16 * fs(), t: 0, born: 0, pow }); beep(150, .4, 'sawtooth', .12); break;
     case 'wind': G.haz.push({ k: 'wind', dir: a.dir, turns: at.keep }); noise(1.2, .12, 1800, 300); break;
     case 'collapse': if (!a.p.dead) zone({ kind: 'collapse', shape: 'c', x: a.p.x, y: a.p.y, r: a.r, p: a.p, fuse: 1.1, blast: .4, fade: .9, col: c, pow }); break;
-    case 'sing': G.haz.push({ k: 'hole', x: a.x, y: a.y, turns: at.keep, r: a.hr, pull: a.pull, str: 26000, t: 0, born: 0, pow }); beep(90, .7, 'sawtooth', .14); shakeAdd(6); break;
+    case 'sing': G.haz.push({ k: 'hole', x: a.x, y: a.y, turns: at.keep, r: a.hr, pull: a.pull, str: 36000, t: 0, born: 0, pow }); beep(90, .7, 'sawtooth', .14); shakeAdd(6); break;
     case 'dump': spawnJunk(a.xs, G.arenaTop - 30 * fs(), 300 * fs(), 70); thump(70, 30, .7, .4, 'sawtooth'); noise(.7, .2, 1500, 200); break;
     case 'scan': case 'turret': case 'crate': case 'arc': case 'homing': case 'ricochet': case 'quake': skillExec(a, b, c, pow); break;
     default: if (isStar(a.k)) starExec(a, b, c, pow);   // 항성 보스의 장치형 패턴과 그 변형(star-skills.js)

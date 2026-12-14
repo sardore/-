@@ -46,14 +46,16 @@ export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
       const ps = pl.slice().sort(() => Math.random() - .5), a = ps[0], c = ps.find(p => Math.abs(p.y - a.y) > 70 * K);
       for (const p of c ? [a, c] : [a]) zs.push({ shape: 'b', x: G.w / 2, y: p.y, w: G.w, hh: 24 * fk, fuse: 1.1, blast: .5 }); break;
     }
-    case 'pulse': // 맥동파: 보스에서 바깥으로 두 겹의 고리
-      zs.push({ shape: 'o', rel: true, x: 0, y: 0, r1: 150 * K, r2: 205 * K, fuse: 1.0, blast: .4 }, { shape: 'o', rel: true, x: 0, y: 0, r1: 300 * K, r2: 355 * K, delay: .5, fuse: 1.0, blast: .4 }); break;
-    case 'hex': { // 육각 결정: 한 행성을 여섯 개의 결정이 둘러싼다 (한가운데와 결정 사이 틈은 안전)
-      const r = 36 * fk, d = 98 * fk, a0 = rnd(0, PI / 3);
-      for (let i = 0; i < 6; i++) { const an = a0 + i * PI / 3; zs.push({ shape: 'c', x: clamp(tg.x + Math.cos(an) * d, r, G.w - r), y: tg.y + Math.sin(an) * d, r, delay: i * .07, fuse: .95, blast: .3 }); } break;
+    case 'pulse': // 맥동파: 보스에서 바깥으로 세 겹의 고리가 차례로
+      for (let i = 0; i < 3; i++) zs.push({ shape: 'o', rel: true, x: 0, y: 0, r1: (130 + i * 125) * K, r2: (190 + i * 125) * K, delay: i * .45, fuse: 1.0, blast: .4 });
+      break;
+    case 'hex': { // 육각 결정: 노린 행성과 가장 가까운 세 행성의 궤도를 여섯 결정씩 덮는다 (궤도 위 결정 사이 틈이 안전)
+      const r = 38 * fk, d = 84 * fk, ps = [tg, ...pl.filter(p => p !== tg).sort((p, q) => Math.hypot(p.x - tg.x, p.y - tg.y) - Math.hypot(q.x - tg.x, q.y - tg.y)).slice(0, 3)];
+      ps.forEach((p, k) => { const a0 = rnd(0, PI / 3); for (let i = 0; i < 6; i++) { const an = a0 + i * PI / 3; zs.push({ shape: 'c', x: clamp(p.x + Math.cos(an) * d, r, G.w - r), y: p.y + Math.sin(an) * d, r, delay: k * .25 + i * .07, fuse: .95, blast: .3 }); } });
+      break;
     }
     case 'nova': // 초신성: 보스 주위 거대한 폭발 — 아래쪽 멀리가 안전하다
-      zs.push({ shape: 'c', rel: true, x: 0, y: 0, r: 310 * K, fuse: 2.2, blast: .55, fade: 1 }); break;
+      zs.push({ shape: 'c', rel: true, x: 0, y: 0, r: 310 * K, fuse: 2.2, blast: .55, fade: 1 }, { shape: 'o', rel: true, x: 0, y: 0, r1: 310 * K, r2: 400 * K, delay: .8, fuse: 2.2, blast: .4 }); break;   // 뒤따르는 충격파가 바깥으로 달아난 자리를 덮친다
     case 'rain': { // 별똥비 (무한 모드 전용): 세로 기둥이 x 좌표가 가까운 것끼리 두세 묶음이 되어, 묶음마다 1.5초 간격으로 한꺼번에 내리꽂힌다(다음 묶음이 오기 전에 다른 구역으로 피해야 한다)
       const n = Math.max(5, Math.round(G.w / 70)), groups = n >= 8 ? 3 : 2, order = shuffle([...Array(groups).keys()]);
       for (let i = 0; i < n; i++) zs.push({ shape: 'b', vert: true, x: (i + .5) / n * G.w + rnd(-8, 8) * fk, w: 16 * fk, delay: order[Math.floor(i * groups / n)] * 1.5, fuse: .8, blast: .35 });
@@ -82,7 +84,7 @@ export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
     case 'lobes': // 쌍엽 분출: 보스 양옆으로 세로 기둥 두 줄
       zs.push({ shape: 'b', rel: true, vert: true, x: -92 * fk, w: 30 * fk, fuse: 1.1, blast: .9 }, { shape: 'b', rel: true, vert: true, x: 92 * fk, w: 30 * fk, delay: .3, fuse: 1.1, blast: .9 }); break;
     case 'flicker': { // 연속 플레어: 노린 행성과 가까운 두 행성이 차례로 짧게 터진다
-      const ps = [tg, ...pl.filter(p => p !== tg).sort((p, q) => Math.hypot(p.x - tg.x, p.y - tg.y) - Math.hypot(q.x - tg.x, q.y - tg.y)).slice(0, 2)];
+      const ps = [tg, ...pl.filter(p => p !== tg).sort((p, q) => Math.hypot(p.x - tg.x, p.y - tg.y) - Math.hypot(q.x - tg.x, q.y - tg.y)).slice(0, 3)];
       ps.forEach((p, i) => zs.push({ shape: 'c', x: p.x, y: p.y, r: 50 * fk, delay: i * .4, fuse: .8, blast: .25 })); break;
     }
     default: return opsZones(k, b, pl, tg, fk, K, ymin, ymax);   // 블랙쉽 모드의 적 함선 전용 패턴
