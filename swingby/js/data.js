@@ -35,15 +35,15 @@ export const BOSSES = [
   { n: '프록시마 센타우리', e: 'PROXIMA CENTAURI', R: 44, hp: 120,  atk: 6,    hue: 10,  kind: 'dwarf', col: ['#ffd9a8', '#ff7a3a', '#8a2208'], pat: ['flare', 'meteor', 'flicker'], q: 1, line: '가장 가까운 이웃 별' },
   { n: '시리우스',         e: 'SIRIUS',           R: 44, hp: 170,  atk: 7,  hue: 205, kind: 'spike', col: ['#ffffff', '#9fd8ff', '#2a62b8'], pat: ['beam', 'comet', 'cross'], q: 2, line: '밤하늘에서 가장 밝은 별' },
   { n: '베가',             e: 'VEGA',             R: 47, hp: 220,  atk: 6,    hue: 218, kind: 'ring',  col: ['#ffffff', '#b4c8ff', '#4660c8'], pat: ['comet', 'collapse', 'spokes'], q: 2, line: '빠르게 자전하는 푸른 별' },
-  { n: '알데바란',         e: 'ALDEBARAN',        R: 55, hp: 470,  atk: 10, hue: 28,  kind: 'bull', col: ['#ffe0a0', '#ff9a3a', '#a04a10'], pat: ['collapse', 'flare', 'quake', 'stomp'], favor: ['stomp'], q: 2, line: '황소의 눈, 늙은 거성' },
-  { n: '안타레스',         e: 'ANTARES',          R: 59, hp: 560,  atk: 11,  hue: 2,   kind: 'pulse', col: ['#ffc0a0', '#e83a2a', '#6a0a10'], pat: ['beam', 'collapse', 'meteor', 'pulse', 'heart'], favor: ['heart'], q: 3, line: '전갈의 심장, 맥동하는 적색 초거성' },
-  { n: '베텔게우스',       e: 'BETELGEUSE',       R: 63, hp: 540,  atk: 12,    hue: 16,  kind: 'super', col: ['#ffd0a0', '#ff6a2a', '#7a1608'], pat: ['meteor', 'collapse', 'beam', 'flare', 'nova'], q: 3, escape: true, line: '곧 폭발할 초거성' },
-  { n: 'TON 618',          e: 'TON 618',          R: 80, hp: 1100, atk: 14,   hue: 275, kind: 'quasar', col: ['#000', '#05030a', '#000'], pat: ['beam', 'jet', 'collapse', 'meteor', 'flare', 'sing'], q: 3, line: '태양 660억 개의 질량, 우주의 끝' }
+  { n: '알데바란',         e: 'ALDEBARAN',        R: 55, hp: 470,  atk: 10, hue: 28,  kind: 'bull', col: ['#ffe0a0', '#ff9a3a', '#a04a10'], pat: ['collapse', 'ripple', 'quake', 'stomp'], favor: ['stomp'], q: 2, line: '황소의 눈, 늙은 거성' },
+  { n: '안타레스',         e: 'ANTARES',          R: 59, hp: 560,  atk: 11,  hue: 2,   kind: 'pulse', col: ['#ffc0a0', '#e83a2a', '#6a0a10'], pat: ['grid', 'collapse', 'meteor', 'pulse', 'heart'], favor: ['heart'], q: 3, line: '전갈의 심장, 맥동하는 적색 초거성' },
+  { n: '베텔게우스',       e: 'BETELGEUSE',       R: 63, hp: 540,  atk: 12,    hue: 16,  kind: 'super', col: ['#ffd0a0', '#ff6a2a', '#7a1608'], pat: ['meteor', 'collapse', 'grid', 'nova'], q: 3, escape: true, line: '곧 폭발할 초거성' },
+  { n: 'TON 618',          e: 'TON 618',          R: 80, hp: 1100, atk: 14,   hue: 275, kind: 'quasar', col: ['#000', '#05030a', '#000'], pat: ['snare', 'jet', 'collapse', 'meteor', 'rain', 'sing'], q: 3, line: '태양 660억 개의 질량, 우주의 끝' }
 ,
   { n: '아크투루스',       e: 'ARCTURUS',         R: 50, hp: 380,  atk: 8,    hue: 40,  kind: 'swirl', col: ['#fff2c4', '#ffc23a', '#a86a10'], pat: ['beam', 'collapse', 'spiral'], q: 2, line: '목동자리의 주황빛 거성' },
   { n: '폴라리스',         e: 'POLARIS',          R: 46, hp: 380,  atk: 8,  hue: 52,  kind: 'twin',  col: ['#ffffff', '#fff2a0', '#b8a030'], pat: ['beam', 'hole', 'twin'], q: 2, line: '북극성, 동반성을 거느린 길잡이' },
   { n: '리겔',             e: 'RIGEL',            R: 58, hp: 560,  atk: 11,  hue: 222, kind: 'hex', col: ['#ffffff', '#a8c8ff', '#3050c8'], pat: ['comet', 'hole', 'jet', 'hex', 'cage'], favor: ['cage'], q: 3, line: '오리온의 발끝, 푸른 초거성' },
-  { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 560,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'beam', 'lobes', 'ejecta'], favor: ['ejecta'], q: 2, line: '언제 터질지 모르는 극대거성' },
+  { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 560,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'rain', 'lobes', 'ejecta'], favor: ['ejecta'], q: 2, line: '언제 터질지 모르는 극대거성' },
   { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 460,  atk: 10,   hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'hole', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' },
   // 스테이지 2A 목동자리
   { n: '알비레오',         e: 'ALBIREO',          R: 46, hp: 220,  atk: 6,    hue: 42,  kind: 'double', col: ['#fff6d0', '#ffc94a', '#9a6210'], pat: ['comet', 'duet'], q: 1, line: '금빛과 푸른빛, 색이 다른 쌍둥이 별' },
@@ -58,12 +58,12 @@ export const BOSSES = [
   { n: '가넷 별',          e: 'GARNET STAR',      R: 54, hp: 260,  atk: 9,    hue: 345, kind: 'garnet', col: ['#ffc8d4', '#d8264a', '#5a0418'], pat: ['meteor', 'facet'], q: 1, line: '허셜의 석류석, 가장 붉은 별' },
   // 스테이지 4B 푸른 성단
   { n: '플레이아데스',     e: 'PLEIADES',         R: 52, hp: 260,  atk: 8,    hue: 208, kind: 'cluster', col: ['#ffffff', '#a8d4ff', '#2a5ab8'], pat: ['comet', 'seven'], q: 1, line: '일곱 자매가 모인 푸른 성단' },
-  { n: '스피카',           e: 'SPICA',            R: 52, hp: 420,  atk: 10,   hue: 214, kind: 'egg',    col: ['#ffffff', '#b0c8ff', '#3a54c0'], pat: ['beam', 'collapse', 'tide'], q: 2, line: '서로를 달걀 모양으로 당기는 쌍성' },
+  { n: '스피카',           e: 'SPICA',            R: 52, hp: 420,  atk: 10,   hue: 214, kind: 'egg',    col: ['#ffffff', '#b0c8ff', '#3a54c0'], pat: ['ripple', 'collapse', 'tide'], q: 2, line: '서로를 달걀 모양으로 당기는 쌍성' },
   // 스테이지 5 초거성의 끝
   { n: '게 펄서',          e: 'CRAB PULSAR',      R: 40, hp: 280,  atk: 9,    hue: 184, kind: 'pulsar', col: ['#ffffff', '#a8fff4', '#1a8a90'], pat: ['comet', 'lighthouse'], q: 1, line: '1초에 30번 도는 초신성의 심장' },
   // 블랙홀 스테이지
-  { n: '시그너스 X-1',     e: 'CYGNUS X-1',       R: 58, hp: 300,  atk: 10,   hue: 204, kind: 'feeder', col: ['#ffffff', '#9cc8ff', '#2a4aa8'], pat: ['beam', 'stream'], q: 1, line: '보이지 않는 짝에게 빨려 드는 푸른 초거성' },
-  { n: '마그네타',         e: 'MAGNETAR',         R: 44, hp: 600,  atk: 13,   hue: 296, kind: 'magnetar', col: ['#ffe8ff', '#e07aff', '#5a1a8a'], pat: ['jet', 'flare', 'storm'], q: 2, line: '우주에서 가장 강한 자석' },
+  { n: '시그너스 X-1',     e: 'CYGNUS X-1',       R: 58, hp: 300,  atk: 10,   hue: 204, kind: 'feeder', col: ['#ffffff', '#9cc8ff', '#2a4aa8'], pat: ['snare', 'stream'], q: 1, line: '보이지 않는 짝에게 빨려 드는 푸른 초거성' },
+  { n: '마그네타',         e: 'MAGNETAR',         R: 44, hp: 600,  atk: 13,   hue: 296, kind: 'magnetar', col: ['#ffe8ff', '#e07aff', '#5a1a8a'], pat: ['jet', 'grid', 'storm'], q: 2, line: '우주에서 가장 강한 자석' },
 ];
 /** 보스 난이도 눈금의 칸 수: G.kills(이번 판에서 지나온 보스 자리)가 보스 강도·아레나·산소 보정의 기준이다.
  * 스테이지는 node.stage 칸에서 시작해 보스마다 한 칸씩 오르고, 이 칸 수를 넘으면 무한 모드(endless.js)다 */
