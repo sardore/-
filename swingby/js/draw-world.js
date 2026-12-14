@@ -1,7 +1,6 @@
-/* 월드 요소 그리기: 행성(종류별)·블랙홀·별·갈림길 안내·기체와 차지 연출 */
+/* 월드 요소 그리기: 행성(종류별)·블랙홀·별·기체와 차지 연출 */
 import { G, g } from './state.js';
 import { TAU, clamp } from './util.js';
-import { BIOMES, BOSSES } from './data.js';
 import { drawShip, SHIP_SC } from './ship-art.js';
 import { maxOrbit, o2max, fs } from './stats.js';
 import { viewTop, viewBot } from './camera.js';
@@ -29,25 +28,11 @@ export function drawWorld() {
   const top = viewTop(), bot = viewBot();
   for (const p of G.planets) if (p.sp && p.y > top - 260 && p.y < bot + 260) drawSpecialGuide(p);
   for (const p of G.planets) { if (p.y < top - 140 || p.y > bot + 140) continue; if (p.fa < 1) g.globalAlpha = p.fa; drawPlanet2(p); g.globalAlpha = 1; }
-  drawForkGuides();
   for (const m of G.mons) { if (m.y < top - 100 || m.y > bot + 100) continue; drawMonster(m); }
   for (const h of G.holes) { if (h.y < top - 60 || h.y > bot + 60) continue; drawHole(h); }
   for (const t of G.stars) { if (t.got || t.y < top - 30 || t.y > bot + 30) continue; drawStar2(t); }
 }
 
-/** 갈림길: 좌/우 항로의 점선 경로와 라벨(바이옴 · 다음 보스) */
-function drawForkGuides() {
-  const F = G.fork; if (!F || F.state !== 'hub' || !F.active) return;
-  const T = G.T;
-  for (const side of ['L', 'R']) {
-    const br = F.branches[side], bm = BIOMES[br.biome], [p0, p1] = br.planets;
-    g.setLineDash([6, 9]); g.lineDashOffset = -T * 20; g.strokeStyle = bm.c; g.globalAlpha = .35; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(F.hub.x, F.hub.y); g.lineTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
-    const y = p1.y - p1.R - 46, x = clamp((p0.x + p1.x) / 2, 76, G.w - 76);
-    txt(bm.n, x, y, 21, bm.c, 'center', 900);
-    txt('▶ ' + (br.bi < 0 ? '미지의 별' : BOSSES[br.bi].n), x, y + 21, 15, 'rgba(255,255,255,.85)', 'center', 700);
-  }
-}
 
 /** 기체: 궤도선, 진행 방향 점선, 꼬리, 잔상, 차지 연출, 본체, 추진기 방패, 산소 막대 */
 export function drawPlayer() {

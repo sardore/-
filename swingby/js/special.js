@@ -17,9 +17,8 @@ export const SPECIAL = {
 
 /** 이번에 만들 행성이 특수 행성이면 그 종류, 아니면 null */
 export function pickSpecial(prev) {
-  const k = G.kills, F = G.fork;
+  const k = G.kills;
   if (G.tuto || G.boss || k < SPECIAL.from || prev.sp || prev.drift) return null;
-  if (F && (F.state !== 'queued' || G.genI >= F.at - 1)) return null;     // 갈림길이 놓일 자리 앞뒤는 평범하게
   if (G.nextBoss - G.hops <= SPECIAL.leadOff) return null;
   if (Math.random() >= Math.min(SPECIAL.base + SPECIAL.step * (k - SPECIAL.from), SPECIAL.max)) return null;
   const r = Math.random();

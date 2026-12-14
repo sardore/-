@@ -1,4 +1,4 @@
-/* 월드 생성: 필드 폭의 성장, 지형 패턴에 따른 행성·별·블랙홀·독 행성 배치 (행성 자체는 planets.js, 갈림길은 fork.js) */
+/* 월드 생성: 필드 폭의 성장, 지형 패턴에 따른 행성·별·블랙홀·독 행성 배치 (행성 자체는 planets.js) */
 import { G } from './state.js';
 import { W0, rnd, clamp, TAU } from './util.js';
 import { viewTop } from './camera.js';
@@ -6,7 +6,6 @@ import { fs } from './stats.js';
 import { mkPlanet } from './planets.js';
 import { pickSpecial, applySpecial } from './special.js';
 import { addStars, maybeHole } from './scatter.js';
-import { buildFork } from './fork.js';
 import { maybeMonster } from './monsters.js';
 import { opsGen, opsSqueeze } from './ops.js';
 
@@ -16,7 +15,7 @@ const FIELD_MAX = 220;     // 기본 폭에서 최대로 더 넓어지는 양
 /** 행성 하나 지날 때마다 조금씩 넓어진다 */
 const fieldTarget = () => W0 + Math.min(FIELD_MAX, G.hops * 2.2);
 export function growField(dt) {
-  if (G.boss || (G.fork && G.fork.state === 'hub')) return;   // 보스전·갈림길 선택 중에는 고정
+  if (G.boss) return;   // 보스전 중에는 고정
   const w0 = G.w;
   G.w += (fieldTarget() - G.w) * Math.min(1, dt * .9);
   if (G.w < w0) squeeze(G.w / w0);
@@ -73,13 +72,10 @@ function place(prev) {
   return { x, dy, mod };
 }
 
-/** 화면 위쪽이 비지 않도록 행성을 이어서 만든다. 갈림길 선택 대기 중에는 멈춘다 */
+/** 화면 위쪽이 비지 않도록 행성을 이어서 만든다 */
 export function gen() {
-  const F = G.fork;
-  if (F && F.state === 'hub') return;
   while (G.genY > viewTop() - 320) {
     const prev = G.planets[G.planets.length - 1];
-    if (F && F.state === 'queued' && G.genI >= F.at) { buildFork(prev); return; }
     const { x, dy, mod } = place(prev);
     G.genY -= dy;
     const gt = G.ops && opsGen.type();   // 블랙쉽: 거대 행성 기믹이 나올 차례인가

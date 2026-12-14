@@ -63,7 +63,7 @@ export function installDebug() {
     G,
     get: () => ({
       st: G.st, score: G.score, hops: G.hops, combo: G.combo, mode: G.ship.mode, stats: Object.assign({}, G.stats), tier: G.tier, shipId: G.shipId,
-      biome: G.biome, fork: G.fork && { state: G.fork.state, active: G.fork.active }, kills: G.kills, bo2: G.bo2, nextBi: G.nextBi, vz: +G.vz.toFixed(2),
+      biome: G.biome, kills: G.kills, bo2: G.bo2, nextBi: G.nextBi, vz: +G.vz.toFixed(2),
       boss: G.boss && { n: G.boss.d.n, hp: G.boss.hp, max: G.boss.max, state: G.boss.state, turn: G.boss.turn, q: G.boss.q.map(a => a.k + a.t), phase: G.boss.phase, stage: G.boss.stage },
       haz: G.haz.length
     }),

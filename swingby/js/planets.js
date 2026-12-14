@@ -25,7 +25,7 @@ function pickType(i, biome) {
     default: return r < .2 ? 'r' : r < .36 ? 'g' : 'n';
   }
 }
-/** n 일반 · r 적색왜성 · g 가스행성 · a 소행성(떠나면 부서짐) · m 거대 암석(갈림길 허브).
+/** n 일반 · r 적색왜성 · g 가스행성 · a 소행성(떠나면 부서짐) · m 거대 암석.
  * 블랙쉽 전용: s 중계기지 · d 보관고 · h 홀로그램 위성 · l 탐조등 위성 · k 출격 갑판(거대) · v 보급 부두(거대). 크기는 지금 필드 배율을 따른다 */
 export function mkPlanet(i, x, y, biome = 'normal', forceType) {
   const t = forceType || pickType(i, biome), k = fs();

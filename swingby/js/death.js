@@ -5,7 +5,6 @@ import { maxOrbit } from './stats.js';
 import { viewTop, viewBot } from './camera.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, ringFx, hitstop, flashScreen, slowmo, popText } from './fx.js';
-import { forkArrive } from './fork.js';
 import { settleRun } from './shop.js';
 import { recordNode } from './progress.js';
 import { succeed, resetTrail } from './ops-fleet.js';
@@ -20,7 +19,6 @@ function relocate(label, col) {
   s.mode = 'orb'; s.p = bp; s.r = maxOrbit(bp) - 4; s.a = a; s.swept = 0; s.air = 0; s.last = null; s.trail.length = 0; s.inv = 1.5; s.boost = 1; s.gd = 0; s.charging = false; s.heat = 0;
   s.x = bp.x + Math.cos(a) * s.r; s.y = bp.y + Math.sin(a) * s.r;
   if (!G.boss && !bp.seen) { bp.seen = true; G.hops++; }
-  if (!G.boss) forkArrive(bp);
   if (G.boss) G.bo2 = Math.max(G.bo2, 6);
   G.combo = 0; popText(s.x, s.y - 20, label, col, 17); burst(s.x, s.y, col, 22, 220); ringFx(s.x, s.y, col, 6, 90, .5, 4);
   beep(220, .25, 'sawtooth'); noise(.4, .2, 3000, 200); G.shake = 10; hitstop(.1); flashScreen(.3, col);

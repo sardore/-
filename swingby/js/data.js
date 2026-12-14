@@ -74,7 +74,7 @@ export const STAGE_N = 9;
  *  links  다음 노드. 다음 노드는 앞 노드 하나만 깨도 닿는다. lock 이 있는 노드는 닿은 뒤 열쇠 1개로 연다
  *  stage  첫 보스의 난이도 칸(STAGE_N 눈금). 두 번째·세 번째 보스는 한 칸씩 위
  *  boss   나오는 차례대로 보스 셋(BOSSES 인덱스)
- *  leg    항로의 바이옴. 문자열이면 그 바이옴으로 곧장, 배열이면 그 둘을 첫 보스 전 갈림길에서 고른다
+ *  leg    항로의 바이옴. 문자열이면 그 바이옴 하나, 배열이면 보스 차례마다 번갈아(첫 보스는 첫 바이옴)
  *  reward 처음 깼을 때의 보상: shards 별 조각 · key 열쇠 · unlock 새 기능(UNLOCKS) */
 export const MAP = [
   { id: 'sun', kind: 'tuto', n: '태양', r: 0, x: .5, links: ['1'], reward: { shards: 20 } },
@@ -154,7 +154,7 @@ export const ATK = Object.assign({
  * dec: 궤도 붕괴 속도 배율 (n 일반 · r 적색왜성 · g 가스행성 · a 소행성 · m 거대 암석행성) */
 export const PLANET_DEC = Object.assign({ n: 1, r: 1.8, g: .5, a: 1.15, m: .08 }, OPS_DEC);
 
-/* ---------- 바이옴: 갈림길 이후 다음 보스까지의 행성 스타일과 배경 ----------
+/* ---------- 바이옴: 다음 보스까지의 행성 스타일과 배경 ----------
  * sc 점수 배율 · ph 일반 행성 색상(hue) 범위
  * look: sky 하늘 위/아래 색 · haze 구름 색(h,s,l) · cl 구름 세기 · dust 먼지(색, 크기, 떠오르는 속도) · vig 가장자리 어둠/색(색, 세기) */
 export const BIOMES = Object.assign({
