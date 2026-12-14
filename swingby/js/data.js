@@ -70,6 +70,9 @@ export const BOSSES = [
   { n: '아로코스',         e: 'ARROKOTH',         R: 54, hp: 520,  atk: 11,   hue: 16,  kind: 'snowman', col: ['#ffd8c4', '#c0664a', '#4a1a12'], pat: ['roll', 'meteor', 'collapse'], favor: ['roll'], q: 2, rage: 'spray', line: '태양계 끝에서 붙어 버린 붉은 눈사람' },
   { n: '고리 성운',        e: 'RING NEBULA M57',  R: 50, hp: 560,  atk: 12,   hue: 168, kind: 'nebula', col: ['#ffffff', '#c8fff4', '#3aa89a'], pat: ['shell', 'rain', 'hole'], favor: ['shell'], q: 2, rage: 'ion', line: '껍질을 벗어 던진 별의 마지막 숨' },
   { n: 'R136a1',           e: 'R136a1',           R: 62, hp: 640,  atk: 13,   hue: 212, kind: 'blue', col: ['#ffffff', '#c4dcff', '#3a62d8'], pat: ['gale', 'comet', 'jet', 'collapse'], favor: ['gale'], q: 3, rage: 'shed', line: '알려진 가장 무거운 별, 스스로를 날려 보낸다' },
+  { n: 'GW170817',         e: 'GW170817',         R: 50, hp: 680,  atk: 13,   hue: 276, kind: 'merger', col: ['#ffffff', '#e0ccff', '#6a3ac8'], pat: ['gwave', 'comet', 'storm', 'collapse'], favor: ['gwave'], q: 3, rage: 'kilonova', line: '서로를 삼키며 시공간을 흔드는 두 중성자별' },
+  { n: 'SN 1987A',         e: 'SN 1987A',         R: 54, hp: 700,  atk: 13,   hue: 332, kind: 'sn87',   col: ['#ffffff', '#ffd0e8', '#c03a7a'], pat: ['beads', 'rain', 'jet', 'collapse'], favor: ['beads'], q: 3, rage: 'echo', line: '대마젤란 은하의 초신성, 진주 목걸이를 걸었다' },
+  { n: '궁수자리 A*',      e: 'SAGITTARIUS A*',   R: 62, hp: 800,  atk: 14,   hue: 28,  kind: 'sgra',   col: ['#ffe0b0', '#ff9a40', '#5a1a00'], pat: ['sstars', 'snare', 'hole', 'collapse'], favor: ['sstars'], q: 3, rage: 'orbit', line: '우리 은하 한가운데, 별들을 휘두르는 블랙홀' },
 ];
 /** 보스 난이도 눈금의 칸 수: G.kills(이번 판에서 지나온 보스 자리)가 보스 강도·아레나·산소 보정의 기준이다.
  * 스테이지는 node.stage 칸에서 시작해 보스마다 한 칸씩 오르고, 이 칸 수를 넘으면 무한 모드(endless.js)다 */
@@ -97,9 +100,12 @@ export const MAP = [
   { id: '5B', n: '푸른 성단', r: 6.6, x: .73, lock: true, tier: 5, sp: ['spin', 'moon', 'pulse'], stage: 4, boss: [19, 20, 9], zone: 'crystal', guest: ['void', 'nebula'], links: ['6'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 250 } },
   { id: '6', n: '고리 성운', r: 8, x: .5, tier: 6, sp: ['spin', 'pulse', 'bomb'], stage: 4, boss: [17, 12, 25], zone: 'ringneb', guest: ['nebula', 'redzone'], links: ['7'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 300 } },
   { id: '7', n: '초거성의 끝', r: 9.4, x: .5, tier: 7, sp: ['bomb', 'mirage', 'lift'], stage: 5, boss: [21, 10, 5], zone: 'flare', guest: ['redzone', 'nebula'], links: ['8'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 400 } },
-  { id: '8', n: '청색 거성', r: 10.8, x: .5, tier: 8, sp: ['mirage', 'sling', 'spin'], stage: 5, boss: [9, 19, 26], zone: 'bluegiant', guest: ['void', 'nebula'], links: ['hole'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 450 } },
-  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 12.2, x: .5, tier: 12, sp: ['mirage', 'bomb', 'spin', 'sling', 'moon'], stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 1000 } },
-  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 13.6, x: .5, tier: 13, stage: STAGE_N, links: [], evo: { at: [8] } }
+  { id: '8', n: '청색 거성', r: 10.8, x: .5, tier: 8, sp: ['mirage', 'sling', 'spin'], stage: 5, boss: [9, 19, 26], zone: 'bluegiant', guest: ['void', 'nebula'], links: ['9'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 450 } },
+  { id: '9', n: '중성자별 쌍성', r: 12.2, x: .5, tier: 9, sp: ['bomb', 'sling', 'spin', 'pulse'], stage: 5, boss: [21, 13, 27], zone: 'neutron', guest: ['void', 'redzone'], links: ['10'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 500 } },
+  { id: '10', n: '대마젤란 은하', r: 13.6, x: .5, tier: 10, sp: ['mirage', 'moon', 'lift', 'bomb'], stage: 6, boss: [18, 20, 28], zone: 'magellan', guest: ['nebula', 'belt'], links: ['11'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 600 } },
+  { id: '11', n: '은하 중심', r: 15, x: .5, tier: 11, sp: ['spin', 'mirage', 'sling', 'bomb'], stage: 6, boss: [10, 3, 29], zone: 'galcenter', guest: ['void', 'redzone'], links: ['hole'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 700 } },
+  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 16.4, x: .5, tier: 12, sp: ['mirage', 'bomb', 'spin', 'sling', 'moon'], stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 1000 } },
+  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 17.8, x: .5, tier: 13, stage: STAGE_N, links: [], evo: { at: [8] } }
 ];
 export const nodeById = id => MAP.find(n => n.id === id);
 /* ---------- 스테이지 테마: 스테이지마다 하늘·발밑 행성·하늘 연출·행성 색이 다르다 (그리기 draw-backdrop.js · draw-theme.js) ----------
@@ -131,6 +137,12 @@ export const THEMES = {
     ground: { style: 'gas', pal: [[195, 50, 16], [180, 55, 26], [170, 60, 36], [160, 55, 46], [6, 60, 48], [355, 70, 60]], glow: [5] } },
   '8':  { sky: ['#01040f', '#081a46'], haze: [214, 85, 62], cl: .08, fx: 'bluegiant',
     ground: { style: 'lava', pal: [[225, 20, 8], [222, 22, 12], [220, 24, 16], [218, 20, 21], [212, 90, 56], [200, 100, 72]], glow: [4, 5] } },
+  '9':  { sky: ['#04010c', '#140630'], haze: [278, 75, 58], cl: .06, fx: 'merger',
+    ground: { style: 'crystal', pal: [[262, 45, 14], [270, 50, 24], [278, 55, 36], [286, 60, 50], [292, 70, 64], [300, 40, 82]], glow: [5] } },
+  '10': { sky: ['#0c020a', '#2a0820'], haze: [330, 70, 56], cl: .24, fx: 'magellan',
+    ground: { style: 'land', pal: [[300, 45, 14], [315, 50, 22], [330, 55, 32], [342, 60, 44], [350, 70, 58], [20, 60, 76]], glow: [4] } },
+  '11': { sky: ['#0a0502', '#241206'], haze: [32, 80, 54], cl: .12, fx: 'galcenter',
+    ground: { style: 'shard', pal: [[20, 30, 8], [24, 34, 12], [28, 38, 18], [32, 50, 26], [36, 80, 44], [42, 95, 60]], glow: [4, 5] } },
   hole: { sky: ['#000002', '#06021a'], haze: [265, 70, 40], cl: .05, fx: 'disk',
     ground: { style: 'shard', pal: [[260, 20, 6], [255, 25, 10], [250, 30, 14], [265, 40, 20], [275, 60, 32], [285, 70, 46]], glow: [5] } },
   fog:  { sky: ['#06070a', '#1a1c24'], haze: [220, 12, 52], cl: .45, fx: 'mist',
@@ -216,6 +228,9 @@ export const ATK = Object.assign({
   ejecta:   { n: '대분출',   c: '#ff7a3a', cast: '대분출',         pow: 1 },     // 에타 카리나: 튕겨 다니는 용암 덩어리
   roll:     { n: '쌍성 굴리기', c: '#ffb8a0', cast: '접촉 쌍성 굴리기', pow: 1.1 },   // 아로코스: 도는 눈사람 얼음덩이가 기체 높이로 구른다 (star-deep.js)
   shell:    { n: '껍질 방출', c: '#6affe0', cast: '행성상 껍질',    pow: 1.1 },   // 고리 성운: 퍼지는 껍질이 행성을 밀어내고, 날고 있으면 다친다
+  gwave:    { n: '중력파',   c: '#c8a0ff', cast: '중력파 처프',    pow: 1.1 },   // GW170817: 4엽 무늬 물결이 점점 빨리, 마디로 피한다
+  beads:    { n: '진주 목걸이', c: '#ff9ac8', cast: '진주 목걸이 점화', pow: 1.1 },   // SN 1987A: 행성 둘레 진주가 차례로 터지며 궤도를 돈다
+  sstars:   { n: 'S 별',     c: '#ffc890', cast: 'S 별 궤도',      pow: 1.2 },   // 궁수자리 A*: 케플러 타원으로 도는 별들
   gale:     { n: '항성풍 폭풍', c: '#9cc4ff', cast: '항성풍 폭풍',   pow: 1 },     // R136a1: 파편이 쏟아지는 바람 부채꼴이 차례로 분다
   // 변형(of): 다른 보스의 장치를 이 보스의 컨셉에 맞춘 이름·색·피해와 일부 수치(opt)로 쓴다(star-skills.js)
   hyades:   { n: '히아데스', c: '#ffb070', cast: '히아데스 돌진',  pow: 1.1, of: 'seven', opt: { n: [4, 6], r: 16, v: 560 } },   // 알데바란: 앞에 겹쳐 보이는 히아데스 성단의 큰 별들이 돌진 (일곱 자매의 변형)
@@ -285,6 +300,15 @@ export const BIOMES = Object.assign({
   bluegiant: { n: '청색 항성풍대', c: '#9cc4ff', sc: 1.5, skin: 'lava', gim: 'gust', ph: [200, 224], gh: [205, 225], ah: [200, 220], mix: { n: .5, a: .3, g: .2 },
              pat: { drift: { w: 3, from: 4 }, column: { w: 2, from: 6 } },
              look: LK('#020616', '#0a1a44', [212, 85, 60], .1, ['#dce8ff', 1.4, -1], ['#1a3aa8', .36]) },
+  neutron: { n: '중성자별 잔해', c: '#c8a0ff', sc: 1.5, skin: 'crystal', gim: 'prism', ph: [268, 296], gh: [272, 300], ah: [265, 290], mix: { n: .5, a: .3, g: .2 }, holes: 1.4,
+             pat: { cluster: { w: 2.5, from: 4 }, zigzag: { w: 2, from: 6 } },
+             look: LK('#06020f', '#180a34', [276, 80, 60], .08, ['#e8d8ff', 1.1, .3], ['#4a1a9a', .36]) },
+  magellan: { n: '마젤란 성운', c: '#ff9ac8', sc: 1.55, skin: 'bog', gim: 'vent', ph: [318, 346], gh: [320, 350], mix: { n: .55, g: .25, r: .2 },
+             pat: { giant: { w: 2, from: 4 }, drift: { w: 2.5, from: 6 } },
+             look: LK('#10030c', '#2c0a24', [330, 75, 56], .22, ['#ffd8ec', 1.2, 1], ['#8a1a5a', .36]) },
+  galcenter: { n: '은하 중심', c: '#ffc890', sc: 1.6, skin: 'ember', gim: 'lens', ph: [22, 46], gh: [26, 44], ah: [20, 40], mix: { n: .5, a: .25, g: .25 }, holes: 1.8,
+             pat: { column: { w: 2.5, from: 4 }, cluster: { w: 2, from: 6 } },
+             look: LK('#0c0602', '#2a1606', [32, 85, 56], .14, ['#ffe0b0', 1.3, 1], ['#7a3a08', .38]) },
   // 공용 지대: 여러 스테이지의 보스 사이 구간에 잠깐 끼어든다(MAP 의 guest, GUEST)
   belt:    { n: '소행성대', c: '#e0a878', sc: 1.25, shared: true, skin: 'rock', ph: [22, 42], ah: [18, 42], mix: { a: .65, n: .35 },
              pat: { cluster: { w: 3, from: 0 } },

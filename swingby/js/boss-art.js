@@ -1,7 +1,7 @@
 /* 보스 몸체 그리기. 보스마다 실루엣과 표정이 다르다.
  * 좌표 원점은 보스 중심, R 은 충돌 반지름(몸통은 이 안에 그리고, 뿔·집게·광선 같은 장식은 밖으로 나가도 된다). */
 import { G, g } from './state.js';
-import { PI, TAU } from './util.js';
+import { PI, TAU, kepler } from './util.js';
 import { drawGen } from './boss-gen.js';
 import { drawOpsBoss } from './ops-boss-art.js';
 import { icosphere, rotMat, drawMesh, noise3, hslRgb } from './geo3d.js';
@@ -601,6 +601,77 @@ const ART = {
       g.strokeStyle = '#0a1a5a'; g.lineWidth = R * .07; g.lineJoin = 'round';
       for (const sg of [-1, 1]) { const x = sg * R * .3, y = -R * .1, w = R * .13; g.beginPath(); g.moveTo(x - sg * w, y - w * .9); g.lineTo(x + sg * w * .6, y); g.lineTo(x - sg * w, y + w * .9); g.stroke(); }   // 꺾쇠 눈 > <
       g.lineJoin = 'miter';
+    }
+  },
+
+  /** GW170817: 서로를 빠르게 도는 두 중성자별. 둘 사이로 조석 물질이 늘어지고 둘레로 중력파 물결이 퍼진다. 세로 막대 눈.
+   *  중력파 패턴 중에는 그 각(b.gwA)으로 돌고, 첫 분노(킬로노바, b.merged) 뒤에는 금빛 껍질을 두른 한 덩이가 된다 */
+  merger(b, R, h) {
+    const t = G.T;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) { const k = (t * .5 + i / 3) % 1; g.strokeStyle = hsl(h, 100, 80, .28 * (1 - k)); g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, R * (1 + k * 1.4), R * (.85 + k * 1.2), b.gwA || t * 2, 0, TAU); g.stroke(); }   // 중력파 물결
+    g.restore();
+    const bars = (x, y, r) => { if (b.state === 'intro') return; g.fillStyle = '#2a0a5a'; for (const sg of [-1, 1]) g.fillRect(x + sg * r * .32 - r * .07, y - r * .3, r * .14, r * .42); };
+    if (b.merged) {
+      const gl = g.createRadialGradient(0, 0, R * .4, 0, 0, R * 1.7); gl.addColorStop(0, 'rgba(255,210,90,.55)'); gl.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, R * 1.7, 0, TAU); g.fill();
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 18; i++) { const an = i / 18 * TAU + t * .2, r0 = R * (1.05 + .1 * Math.sin(t * 3 + i)); g.fillStyle = 'rgba(255,220,120,' + (.4 + .3 * Math.sin(t * 5 + i)) + ')'; g.beginPath(); g.arc(Math.cos(an) * r0, Math.sin(an) * r0, R * .06, 0, TAU); g.fill(); }   // 금빛 r-과정 알갱이
+      g.restore();
+      fillBody(R * .8, b.d.col, circle(R * .8)); surface(R * .8, h, 12); bars(0, -R * .05, R * .8); return;
+    }
+    const a = b.gwA != null ? b.gwA : t * 2.4, d = R * .5, r = R * .44, c = Math.cos(a), s = Math.sin(a);
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';   // 조석 다리: 두 별 사이로 늘어진 물질
+    g.strokeStyle = hsl(h + 20, 100, 80, .45); g.lineWidth = r * .5; g.beginPath(); g.moveTo(c * d, s * d); g.quadraticCurveTo(-s * d * .6, c * d * .6, -c * d, -s * d); g.stroke();
+    g.restore();
+    for (const sg of [1, -1]) { g.save(); g.translate(sg * c * d, sg * s * d); fillBody(r, b.d.col, circle(r)); surface(r, h, 14); bars(0, 0, r); g.restore(); }
+  },
+
+  /** SN 1987A: 푸른 잔해 둘레의 세 고리. 적도 고리에는 충격파가 부딪혀 빛나는 진주(핫스폿)가 박혀 있고, 위아래로 옅은 바깥 고리 둘(모래시계). 마름모 눈 */
+  sn87(b, R, h) {
+    const t = G.T, tilt = -.28, ring = (y, rx, ry, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(0, y, rx, ry, tilt, 0, TAU); g.stroke(); };
+    ring(-R * .62, R * 1.3, R * .36, 'rgba(255,120,160,.32)', 2); ring(R * .62, R * 1.3, R * .36, 'rgba(255,120,160,.32)', 2);   // 바깥 두 고리
+    const beads = front => {   // 적도 고리의 진주: 뒤쪽 반은 잔해 뒤에, 앞쪽 반은 앞에
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 26; i++) {
+        const an = i / 26 * TAU + t * .15, ex = Math.cos(an) * R * 1.12, ey = Math.sin(an) * R * .4, x = ex * Math.cos(tilt) - ey * Math.sin(tilt), y = ex * Math.sin(tilt) + ey * Math.cos(tilt);
+        if ((Math.sin(an) > 0) !== front) continue;
+        const k = .55 + .45 * Math.sin(t * 3 + i * 1.7), r = R * (.06 + .03 * k);
+        const gl = g.createRadialGradient(x, y, 0, x, y, r * 2.6); gl.addColorStop(0, 'rgba(255,250,240,' + k + ')'); gl.addColorStop(.4, hsl(h, 100, 75, .7 * k)); gl.addColorStop(1, hsl(h, 100, 70, 0));
+        g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 2.6, 0, TAU); g.fill();
+      }
+      g.restore();
+    };
+    ring(0, R * 1.12, R * .4, hsl(h, 80, 70, .35), 3); beads(false);
+    const rc = R * .56, gl = g.createRadialGradient(0, 0, rc * .5, 0, 0, rc * 2); gl.addColorStop(0, 'rgba(160,200,255,.4)'); gl.addColorStop(1, 'rgba(160,200,255,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(0, 0, rc * 2, 0, TAU); g.fill();
+    fillBody(rc, ['#ffffff', '#b8d0ff', '#3a4ab8'], circle(rc)); surface(rc, 220, 8);
+    if (b.state !== 'intro') { g.fillStyle = '#1a1050'; for (const sg of [-1, 1]) { const x = sg * rc * .34, y = -rc * .08, w = rc * .13; g.beginPath(); g.moveTo(x, y - w * 1.3); g.lineTo(x + w, y); g.lineTo(x, y + w * 1.3); g.lineTo(x - w, y); g.closePath(); g.fill(); } }   // 마름모 눈
+    beads(true);
+  },
+
+  /** 궁수자리 A*: 은하 중심의 블랙홀. 검은 그림자 둘레로 한쪽이 더 밝은 주황 빛 고리(사건의 지평선 망원경 사진처럼)와 가는 광자 고리, 둘레를 S 별들이 길쭉한 타원으로 돈다. 그림자 위에 겹줄로 빛나는 눈 */
+  sgra(b, R, h) {
+    const t = G.T, sh = R * .62;
+    for (let i = 0; i < 4; i++) {   // S 별(장식)
+      const e = .7 + i * .05, a = R * (1.1 + i * .22), w = i * 1.6 + .4, M = t * (1.2 - i * .2) + i * 2, E = kepler(M, e), x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E);
+      g.strokeStyle = 'rgba(255,220,180,.12)'; g.lineWidth = 1; g.save(); g.rotate(w); g.beginPath(); g.ellipse(-a * e, 0, a, a * Math.sqrt(1 - e * e), 0, 0, TAU); g.stroke();
+      g.fillStyle = 'rgba(255,250,235,.9)'; g.beginPath(); g.arc(x, y, 2.4, 0, TAU); g.fill(); g.restore();
+    }
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const rot = t * .15;
+    for (let i = 0; i < 48; i++) {   // 빛 고리: 아래 왼쪽이 밝다(도플러 빔), 덩어리가 깜빡이며 돈다
+      const an = i / 48 * TAU + rot, bright = .55 + .45 * Math.cos(an - rot - 2.2), fl = .75 + .25 * Math.sin(t * 4 + i * 2.3);
+      const x = Math.cos(an) * R * .86, y = Math.sin(an) * R * .86, gl = g.createRadialGradient(x, y, 0, x, y, R * .3);
+      gl.addColorStop(0, hsl(h + 10 * bright, 100, 50 + 25 * bright, .32 * bright * fl)); gl.addColorStop(1, hsl(h, 100, 50, 0));
+      g.fillStyle = gl; g.beginPath(); g.arc(x, y, R * .3, 0, TAU); g.fill();
+    }
+    g.strokeStyle = 'rgba(255,236,200,.85)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, sh * 1.06, 0, TAU); g.stroke();   // 광자 고리
+    g.restore();
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, sh, 0, TAU); g.fill();
+    if (b.state !== 'intro') {   // 겹줄 눈 = =
+      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = hsl(h + 10, 100, 70, .95); g.lineWidth = sh * .07; g.lineCap = 'round';
+      for (const sg of [-1, 1]) for (const dy of [-1, 1]) { const x = sg * sh * .36, y = -sh * .12 + dy * sh * .07; g.beginPath(); g.moveTo(x - sh * .14, y); g.lineTo(x + sh * .14, y); g.stroke(); }
+      g.restore();
     }
   }
 };

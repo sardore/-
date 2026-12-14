@@ -215,6 +215,57 @@ const FX = {
     g.restore();
     g.fillStyle = 'rgba(2,6,20,.25)'; g.fillRect(0, 0, VW, VH);   // 무대가 묻히지 않게 한 겹 낮춘다
   },
+  /** 중성자별 쌍성: 오른쪽 위에서 두 점이 서로를 돌고, 그 둘레로 나선 무늬의 중력파 물결이 퍼져 별빛을 살짝 일렁이게 한다 */
+  merger(VW, VH, T) {
+    const x = VW * .72, y = VH * .16 + sink(VH), a = T * 1.6, d = 9;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) {   // 두 팔 나선 물결
+      const k = ((T * .08 + i / 5) % 1), r = 20 + k * Math.max(VW, VH) * .7;
+      g.strokeStyle = 'rgba(200,170,255,' + .14 * (1 - k) + ')'; g.lineWidth = 2 + 4 * (1 - k);
+      for (const sg of [0, Math.PI]) { g.beginPath(); for (let j = 0; j <= 24; j++) { const an = a - k * 6 + sg + j / 24 * Math.PI * .9, rr = r + j * 3; j ? g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr * .8) : g.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr * .8); } g.stroke(); }
+    }
+    for (const sg of [1, -1]) {
+      const sx = x + Math.cos(a) * d * sg, sy = y + Math.sin(a) * d * sg * .8, gl = g.createRadialGradient(sx, sy, 0, sx, sy, 22);
+      gl.addColorStop(0, 'rgba(255,255,255,.9)'); gl.addColorStop(.25, 'rgba(210,190,255,.35)'); gl.addColorStop(1, 'rgba(180,150,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(sx, sy, 22, 0, TAU); g.fill();
+    }
+    g.restore();
+  },
+  /** 대마젤란 은하: 비스듬한 막대와 분홍 성운 덩어리(타란툴라)가 하늘을 덮고, 한쪽에 초신성 잔해의 세 고리가 작게 빛난다 */
+  magellan(VW, VH, T) {
+    const x = VW * .5, y = VH * .2 + sink(VH), L = Math.max(VW, VH) * .5;
+    g.save(); g.translate(x, y); g.rotate(-.35);
+    const bar = g.createRadialGradient(0, 0, 0, 0, 0, L); bar.addColorStop(0, 'rgba(255,230,240,.16)'); bar.addColorStop(1, 'rgba(255,200,230,0)');
+    g.scale(1, .3); g.fillStyle = bar; g.beginPath(); g.arc(0, 0, L, 0, TAU); g.fill(); g.restore();
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 9; i++) {   // 성운 덩어리
+      const bx = x + (h01(i) - .5) * L * 1.4, by = y + (h01(i + 1) - .5) * L * .5, r = 30 + 70 * h01(i + 2), gl = g.createRadialGradient(bx, by, 0, bx, by, r);
+      gl.addColorStop(0, 'hsla(' + (320 + 30 * h01(i + 3)) + ',80%,65%,' + (.08 + .05 * Math.sin(T * .3 + i)) + ')'); gl.addColorStop(1, 'hsla(330,80%,60%,0)'); g.fillStyle = gl; g.beginPath(); g.arc(bx, by, r, 0, TAU); g.fill();
+    }
+    for (let i = 0; i < 90; i++) { const a = h01(i + 30) * TAU, d = L * Math.sqrt(h01(i + 31)), sx = x + Math.cos(a) * d, sy = y + Math.sin(a) * d * .35 - Math.cos(a) * d * .25, tw = .5 + .5 * Math.sin(T * (1 + h01(i + 32) * 2) + i); g.fillStyle = 'rgba(255,240,250,' + (.2 + .4 * tw) * h01(i + 33) + ')'; g.fillRect(sx, sy, 1.2, 1.2); }
+    const sx = VW * .26, sy = VH * .3 + sink(VH);   // SN 1987A
+    g.strokeStyle = 'rgba(255,150,200,.4)'; g.lineWidth = 1; for (const dy of [-6, 6]) { g.beginPath(); g.ellipse(sx, sy + dy, 14, 4, -.3, 0, TAU); g.stroke(); }
+    g.strokeStyle = 'rgba(255,230,240,.7)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(sx, sy, 10, 3.5, -.3, 0, TAU); g.stroke();
+    g.fillStyle = 'rgba(200,220,255,.9)'; g.beginPath(); g.arc(sx, sy, 1.8, 0, TAU); g.fill();
+    g.restore();
+  },
+  /** 은하 중심: 하늘을 가로지르는 빽빽한 은하수 띠와 그 위의 검은 먼지 줄기, 한가운데가 금빛으로 부푼다 */
+  galcenter(VW, VH, T) {
+    const y0 = VH * .22 + sink(VH), M = Math.max(VW, VH);
+    g.save(); g.translate(VW / 2, y0); g.rotate(-.18);
+    const band = g.createLinearGradient(0, -VH * .14, 0, VH * .14); band.addColorStop(0, 'rgba(255,200,130,0)'); band.addColorStop(.5, 'rgba(255,205,140,.2)'); band.addColorStop(1, 'rgba(255,200,130,0)');
+    g.fillStyle = band; g.fillRect(-M, -VH * .14, M * 2, VH * .28);
+    const bulge = g.createRadialGradient(0, 0, 0, 0, 0, M * .3); bulge.addColorStop(0, 'rgba(255,225,170,.35)'); bulge.addColorStop(1, 'rgba(255,190,120,0)');
+    g.save(); g.scale(1, .55); g.fillStyle = bulge; g.beginPath(); g.arc(0, 0, M * .3, 0, TAU); g.fill(); g.restore();
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 160; i++) { const sx = (h01(i) - .5) * M * 1.6, sy = (h01(i + 1) + h01(i + 2) - 1) * VH * .12, tw = .5 + .5 * Math.sin(T * (1 + 2 * h01(i + 3)) + i); g.fillStyle = 'rgba(255,240,220,' + (.15 + .45 * tw) * h01(i + 4) + ')'; g.fillRect(sx, sy, 1.3, 1.3); }
+    g.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 5; i++) {   // 먼지 줄기
+      g.fillStyle = 'rgba(14,6,2,' + (.35 + .15 * h01(i + 9)) + ')'; g.beginPath();
+      const ox = (h01(i + 5) - .5) * M, w = M * (.25 + .3 * h01(i + 6)), oy = (h01(i + 7) - .5) * VH * .05;
+      g.ellipse(ox, oy, w, VH * (.008 + .012 * h01(i + 8)), (h01(i + 10) - .5) * .1, 0, TAU); g.fill();
+    }
+    g.restore();
+  },
   /** 잿빛 안개: 가로로 길게 흘러가는 두꺼운 안개 띠 */
   mist(VW, VH, T, hz) {
     for (let i = 0; i < 6; i++) {
