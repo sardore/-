@@ -7,6 +7,7 @@ import { mkPlanet } from './planets.js';
 import { pickSpecial, applySpecial } from './special.js';
 import { addStars, maybeHole } from './scatter.js';
 import { maybeMonster } from './monsters.js';
+import { placeGim } from './zone-gim.js';
 import { opsGen, opsSqueeze } from './ops.js';
 import { BIOMES, GUEST } from './data.js';
 
@@ -94,6 +95,7 @@ export function gen() {
     if (G.safeGen > 0) { G.safeGen--; addStars(prev, p); continue; }   // 보스 격파 직후 구간: 블랙홀·독 행성·벽·소형함 없음
     if (kind || prev.sp) continue;   // 특수 행성 앞뒤로는 별·블랙홀·독 행성·벽·소형함을 두지 않는다(움직이는 행성과 겹치지 않게)
     addStars(prev, p);
+    placeGim(prev, p);   // 지대 전용 기믹(zone-gim.js)
     maybeHole(prev, p, dy);
     if (BIOMES[p.z].mons) maybeMonster(prev, p, dy);
     if (G.ops) opsGen.extras(prev, p, dy);   // 벽·소형함

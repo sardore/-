@@ -6,6 +6,7 @@ import { updateBoss } from './boss.js';
 import { gen, growField } from './world.js';
 import { animatePlanets } from './planets.js';
 import { updateMonsters } from './monsters.js';
+import { updateGim } from './zone-gim.js';
 import { checkProgress } from './progress.js';
 import { updateFx } from './fx.js';
 import { musicSet } from './audio.js';
@@ -20,7 +21,7 @@ function update(dt) {
   if (!stepShip(dt)) return;
   updateCamera(dt);
   if (G.ops) updateOps(dt);
-  if (!G.boss) { growField(dt); gen(); updateMonsters(dt); cull(); }
+  if (!G.boss) { growField(dt); gen(); updateMonsters(dt); updateGim(dt); cull(); }
   if (!G.boss && G.ship.mode === 'orb') checkProgress();
 }
 
@@ -31,6 +32,7 @@ function cull() {
   if (G.stars.length > 40) G.stars = G.stars.filter(t => t.y < lim && !t.got);
   if (G.mons.length > 4) G.mons = G.mons.filter(m => m.y < lim);
   if (G.holes.length > 12) G.holes = G.holes.filter(h => h.y < lim);
+  if (G.gim.length > 8) G.gim = G.gim.filter(o => o.y < lim);
   if (G.ops) cullOps(lim);
 }
 

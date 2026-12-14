@@ -14,7 +14,7 @@ export function addStars(a, b, tag) {
 export function maybeHole(prev, p, dy) {
   const odds = Math.min(.14 + G.genI * .006, .45) * (BIOMES[p.z].holes || 1);
   if (G.genI <= 7 || Math.random() >= odds || p.drift) return;
-  const h = { x: clamp(G.w - (prev.x + p.x) / 2 + rnd(-40, 40) * fs(), 30, G.w - 30), y: G.genY + dy / 2 + rnd(-30, 30) * fs(), r: 13 * fs() };
+  const h = { z: p.z, x: clamp(G.w - (prev.x + p.x) / 2 + rnd(-40, 40) * fs(), 30, G.w - 30), y: G.genY + dy / 2 + rnd(-30, 30) * fs(), r: 13 * fs() };
   const d1 = Math.hypot(h.x - p.x, h.y - p.y), d2 = Math.hypot(h.x - prev.x, h.y - prev.y);
   if (d1 > p.cap + 40 && d2 > prev.cap + 40) G.holes.push(h);
 }

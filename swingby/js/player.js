@@ -15,6 +15,7 @@ import { hitMonsters } from './monsters.js';
 import { hitOps } from './ops.js';
 import { batteryStart } from './ops-battery.js';
 import { onLand } from './ops-gimmick.js';
+import { landGim } from './zone-gim.js';
 import { DASH_MIN } from './impact.js';
 import { heatUp, heatReset, heatMul, emitFlames } from './heat.js';
 import { cfg, shipHue, emitDecor, starHsl } from './cos.js';
@@ -82,7 +83,8 @@ function latch(p, dx, dy, d) {
   spawnLand(G.fxr, G.parts, p.x, p.y, p.R, capOf(p), shipHue(), cfg().landshape);   // 착지 링: 색은 늘 기체 색, 모양은 상점 상품
   if (cfg().landshape) burst(s.x, s.y, 'hsl(' + shipHue() + ',90%,70%)', 10, 160);
   thump(170, 60, .16, .2);
-  if (G.ops && p.gim) onLand(p);   // 거대 행성 기믹(보급 부두의 보상)
+  if (G.ops && p.gim) onLand(p);
+  if (!G.boss) landGim(p);   // 앞쪽 얼음 조각 구름이 모인다(zone-gim.js)   // 거대 행성 기믹(보급 부두의 보상)
   if (G.boss) {
     if (G.boss.state === 'fight') { G.bcombo = s.hitF ? G.bcombo + 1 : 0; s.hitF = false; beep(330, .07); bossTurn(); }
     return;

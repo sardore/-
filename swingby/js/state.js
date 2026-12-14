@@ -23,7 +23,7 @@ function freshRun() {
     ops: null,                         // 블랙쉽 모드 중이면 그 상태(ops.js): 작전 시간·선단·벽·소형함 …
     st: 'title',                       // title · shop · play · pick · clear · dead
     // 월드
-    planets: [], stars: [], holes: [], mons: [], genY: 0, genI: 0, biome: 'normal', guest: null, guestAt: 0, pat: { k: '', left: 0, side: 1, gap: false },
+    planets: [], stars: [], holes: [], mons: [], gim: [], genY: 0, genI: 0, biome: 'normal', guest: null, guestAt: 0, pat: { k: '', left: 0, side: 1, gap: false },
     w: W0, camY: 0, camTop: null, safeGen: 0, vz: 1,             // w: 지금 필드 폭(진행할수록 넓어짐) · vz: 카메라 줌(필드가 넓어지면 줌아웃)
     // 진행
     score: 0, combo: 0, maxCombo: 0, hops: 0, kills: 0, cleared: false, newBest: false,

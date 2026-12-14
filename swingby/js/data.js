@@ -128,6 +128,21 @@ export function bossSlot(bi) {
 }
 /** 독 행성이 떠다니는 지대(mons)는 len 개의 행성을 지나야 첫 보스를 만난다 */
 export const MONSTER_ZONE = { len: 12 };
+/** 지대 전용 기믹(zone-gim.js). p 나올 확률 · from 이 순번부터. 길이는 필드 배율(fs)을 곱한다
+ *  shard  얼음 조각 행성: reach 바로 앞 행성에 착지하면 이 거리 안의 조각 구름이 dur 초 동안 모인다
+ *  gust   모래 돌풍 띠: h 띠 반높이 · pow 옆으로 미는 가속 · gap 띠 사이 최소 간격
+ *  vent   분화구 행성: per 주기 · warn 예고 · on 분출 시간 · len 용암 줄기 길이 · half 줄기 반각 · v 튕겨 나가는 속도 배율
+ *  prism  떠 있는 결정: r 크기 · off 항로에서 비켜선 거리
+ *  flare  적색왜성의 충격파: per 주기 · warn 예고 · v 퍼지는 속도 · push 미는 속도 · life 수명
+ *  lens   블랙홀 중력 렌즈: R 당기는 범위 · pull 가장 안쪽의 가속 */
+export const GIM = {
+  shard: { p: .6, from: 6, reach: 520, dur: .9 },
+  gust:  { p: .5, from: 5, h: 64, pow: 190, gap: 380 },
+  vent:  { p: .55, from: 6, per: 3.6, warn: .95, on: .55, len: 150, half: .3, v: 1.05 },
+  prism: { p: .55, from: 5, r: 22, off: [52, 88] },
+  flare: { per: 3.2, warn: .8, v: 300, push: 250, life: 1.1 },
+  lens:  { R: 150, pull: 430 }
+};
 /** 공용 지대 구간: 보스를 잡은 뒤 from 번째 행성부터 len 개 */
 export const GUEST = { from: 3, len: 5 };
 /** 스테이지 안에서 보스를 잡은 뒤 다음 보스까지 지나는 행성 수 */
@@ -191,32 +206,32 @@ export const PLANET_DEC = Object.assign({ n: 1, r: 1.8, g: .5, a: 1.15, m: .08 }
  * skin 일반 행성 겉모습(draw-planet2.js SKINS) · ph 일반 행성 색상(hue) 범위 · gh 가스행성 색상 범위 · ah 소행성 색상 범위
  * mix 행성 종류 비율 · pat 지형 패턴의 가중치·시작 순번 바꾸기(world.js PATTERNS) · holes 블랙홀 확률 배율
  * brittle 보스 아레나 행성도 떠나면 부서진다 · mons 독 행성이 떠다니고, 스테이지 지대면 지대를 다 지나야(MONSTER_ZONE) 첫 보스
- * shared 공용 지대: 스테이지 지대 사이에 끼어드는 구간(MAP 의 guest) */
+ * shared 공용 지대: 스테이지 지대 사이에 끼어드는 구간(MAP 의 guest) · gim 지대 전용 기믹(GIM, zone-gim.js) */
 const LK = (sky0, sky1, haze, cl, dust, vig) => ({ sky: [sky0, sky1], haze, cl, dust, vig });
 export const BIOMES = Object.assign({
   normal:  { n: '일반', c: '#9fb4ff', sc: 1, skin: 'sea', ph: [190, 240], mix: { n: .64, r: .2, g: .16 },
              look: LK('#070818', '#0c0a1f', [230, 60, 45], .05, ['#cfd8ff', 1, 0], ['#000000', 0]) },
   sea:     { n: '푸른 바다 행성대', c: '#7ac8ff', sc: 1, skin: 'sea', ph: [185, 225], gh: [195, 215], mix: { n: .66, g: .18, r: .16 },
              look: LK('#050c22', '#0f1f3d', [205, 70, 50], .1, ['#d0ecff', 1, .5], ['#0a2a5a', .3]) },
-  dune:    { n: '모래 폭풍대', c: '#f0b070', sc: 1.25, skin: 'dune', ph: [22, 46], gh: [26, 40], ah: [20, 36], mix: { n: .5, a: .32, r: .18 },
+  dune:    { n: '모래 폭풍대', c: '#f0b070', sc: 1.25, skin: 'dune', gim: 'gust', ph: [22, 46], gh: [26, 40], ah: [20, 36], mix: { n: .5, a: .32, r: .18 },
              pat: { drift: { w: 3.5, from: 6 }, zigzag: { w: 2, from: 4 } },
              look: LK('#1d0c05', '#5a2a0c', [30, 85, 52], .12, ['#ffd49a', 2, -1.5], ['#4a2400', .4]) },
-  ice:     { n: '빙결 항로', c: '#a8ecff', sc: 1.35, skin: 'ice', ph: [180, 210], gh: [188, 204], ah: [190, 205], mix: { n: .45, a: .4, g: .15 }, brittle: true,
+  ice:     { n: '빙결 항로', c: '#a8ecff', sc: 1.35, skin: 'ice', gim: 'shard', ph: [180, 210], gh: [188, 204], ah: [190, 205], mix: { n: .45, a: .4, g: .15 }, brittle: true,
              pat: { column: { w: 2.5, from: 6 } },
              look: LK('#020815', '#0a1d38', [190, 70, 58], .08, ['#eaffff', 1.3, -.5], ['#06305a', .38]) },
   bog:     { n: '독 늪 지대', c: '#8dff7a', sc: 1.3, skin: 'bog', ph: [90, 140], gh: [95, 125], mix: { n: .7, g: .15, r: .15 }, mons: true,
              pat: { cluster: { w: 2.5, from: 8 } },
              look: LK('#020c05', '#0d2a12', [110, 65, 36], .26, ['#b8ff9a', 1.4, 1], ['#22ff5a', .34]) },
-  lava:    { n: '용암 지대', c: '#ff7a4a', sc: 1.4, skin: 'lava', ph: [4, 28], gh: [14, 30], ah: [8, 24], mix: { n: .42, r: .43, g: .15 },
+  lava:    { n: '용암 지대', c: '#ff7a4a', sc: 1.4, skin: 'lava', gim: 'vent', ph: [4, 28], gh: [14, 30], ah: [8, 24], mix: { n: .42, r: .43, g: .15 },
              pat: { zigzag: { w: 3, from: 4 } },
              look: LK('#140202', '#3c0806', [12, 90, 48], .16, ['#ffb070', 1.5, 3], ['#ff2a14', .38]) },
-  crystal: { n: '결정 성단', c: '#8fb4ff', sc: 1.45, skin: 'crystal', ph: [200, 250], gh: [215, 245], ah: [200, 230], mix: { n: .55, a: .25, g: .2 }, holes: 1.6,
+  crystal: { n: '결정 성단', c: '#8fb4ff', sc: 1.45, skin: 'crystal', gim: 'prism', ph: [200, 250], gh: [215, 245], ah: [200, 230], mix: { n: .55, a: .25, g: .2 }, holes: 1.6,
              pat: { cluster: { w: 3, from: 6 } },
              look: LK('#03041a', '#0d1446', [220, 80, 60], .08, ['#d8e6ff', 1.1, .3], ['#2a3aa8', .34]) },
-  flare:   { n: '초거성 화염대', c: '#ff8ac8', sc: 1.35, skin: 'ember', ph: [300, 350], gh: [305, 345], mix: { g: .45, r: .3, n: .25 },
+  flare:   { n: '초거성 화염대', c: '#ff8ac8', sc: 1.35, skin: 'ember', gim: 'flare', ph: [300, 350], gh: [305, 345], mix: { g: .45, r: .3, n: .25 },
              pat: { giant: { w: 3, from: 6 } },
              look: LK('#0e0418', '#3a0f2c', [330, 70, 50], .14, ['#ffc0e0', 1.2, 2], ['#a8186a', .36]) },
-  horizon: { n: '사건의 지평선', c: '#a88aff', sc: 1.5, skin: 'void', ph: [245, 285], gh: [262, 290], ah: [250, 275], mix: { n: .62, a: .2, g: .18 }, holes: 2.2,
+  horizon: { n: '사건의 지평선', c: '#a88aff', sc: 1.5, skin: 'void', gim: 'lens', ph: [245, 285], gh: [262, 290], ah: [250, 275], mix: { n: .62, a: .2, g: .18 }, holes: 2.2,
              look: LK('#000002', '#06021a', [265, 70, 40], .05, ['#a88aff', .8, 0], ['#000000', .65]) },
   // 공용 지대: 여러 스테이지의 보스 사이 구간에 잠깐 끼어든다(MAP 의 guest, GUEST)
   belt:    { n: '소행성대', c: '#e0a878', sc: 1.25, shared: true, skin: 'rock', ph: [22, 42], ah: [18, 42], mix: { a: .65, n: .35 },
