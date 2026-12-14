@@ -13,6 +13,7 @@ import { dumpLanes } from './ops-zones.js';
 import { spawnJunk } from './ops-walls.js';
 import { isSkill, skillTele, skillExec, skillUpdate, skillTurn, skillPing } from './ops-skills.js';
 import { isStar, starTele, starExec, starUpdate, starTurn, starPing } from './star-skills.js';
+import { escaping } from './escape.js';
 
 /* ---------- 공격 예고 ---------- */
 function mkTele(k) {
@@ -85,7 +86,7 @@ export function forceTele(k, t) { if (k === 'horizon') { startHorizon(G.boss); r
 /* ---------- 턴 진행 ---------- */
 /** 플레이어가 행성에 착지할 때마다 1턴 */
 export function bossTurn() {
-  const b = G.boss; if (!b || b.state !== 'fight') return;
+  const b = G.boss; if (!b || b.state !== 'fight' || escaping(b)) return;   // 외피 탈출 중에는 턴이 돌지 않는다
   b.turn++;
   if (b.d.kind === 'quasar' && !b.horizon && b.hp <= b.max / 3) startHorizon(b);   // 체력이 1/3 이하가 된 다음 턴
   for (const a of b.q) a.t--;
@@ -136,7 +137,7 @@ function execAttack(a) {
     case 'sing': G.haz.push({ k: 'hole', x: a.x, y: a.y, turns: at.keep, r: a.hr, pull: a.pull, str: 26000, t: 0, born: 0, pow }); beep(90, .7, 'sawtooth', .14); shakeAdd(6); break;
     case 'dump': spawnJunk(a.xs, G.arenaTop - 30 * fs(), 300 * fs(), 70); thump(70, 30, .7, .4, 'sawtooth'); noise(.7, .2, 1500, 200); break;
     case 'scan': case 'turret': case 'crate': case 'arc': case 'homing': case 'ricochet': case 'quake': skillExec(a, b, c, pow); break;
-    case 'duet': case 'tail': case 'wings': case 'eclipse': case 'soot': case 'pinwheel': case 'facet': case 'seven': case 'tide': case 'lighthouse': case 'stream': case 'storm': case 'stomp': case 'heart': case 'cage': case 'ejecta': case 'swell': starExec(a, b, c, pow); break;
+    case 'duet': case 'tail': case 'wings': case 'eclipse': case 'soot': case 'pinwheel': case 'facet': case 'seven': case 'tide': case 'lighthouse': case 'stream': case 'storm': case 'stomp': case 'heart': case 'cage': case 'ejecta': starExec(a, b, c, pow); break;
     default: if (a.zones) a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow }, place(z, b), { anchor: !!(z.rel || z.vert) }))); break;
   }
 }

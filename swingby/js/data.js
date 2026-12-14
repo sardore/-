@@ -37,7 +37,7 @@ export const BOSSES = [
   { n: '베가',             e: 'VEGA',             R: 47, hp: 220,  atk: 6,    hue: 218, kind: 'ring',  col: ['#ffffff', '#b4c8ff', '#4660c8'], pat: ['comet', 'collapse', 'spokes'], q: 2, line: '빠르게 자전하는 푸른 별' },
   { n: '알데바란',         e: 'ALDEBARAN',        R: 55, hp: 470,  atk: 10, hue: 28,  kind: 'bull', col: ['#ffe0a0', '#ff9a3a', '#a04a10'], pat: ['collapse', 'flare', 'quake', 'stomp'], favor: ['stomp'], q: 2, line: '황소의 눈, 늙은 거성' },
   { n: '안타레스',         e: 'ANTARES',          R: 59, hp: 560,  atk: 11,  hue: 2,   kind: 'pulse', col: ['#ffc0a0', '#e83a2a', '#6a0a10'], pat: ['beam', 'collapse', 'meteor', 'pulse', 'heart'], favor: ['heart'], q: 3, line: '전갈의 심장, 맥동하는 적색 초거성' },
-  { n: '베텔게우스',       e: 'BETELGEUSE',       R: 63, hp: 680,  atk: 12,    hue: 16,  kind: 'super', col: ['#ffd0a0', '#ff6a2a', '#7a1608'], pat: ['meteor', 'collapse', 'beam', 'flare', 'nova', 'swell'], favor: ['swell'], q: 3, line: '곧 폭발할 초거성' },
+  { n: '베텔게우스',       e: 'BETELGEUSE',       R: 63, hp: 540,  atk: 12,    hue: 16,  kind: 'super', col: ['#ffd0a0', '#ff6a2a', '#7a1608'], pat: ['meteor', 'collapse', 'beam', 'flare', 'nova'], q: 3, escape: true, line: '곧 폭발할 초거성' },
   { n: 'TON 618',          e: 'TON 618',          R: 80, hp: 1100, atk: 14,   hue: 275, kind: 'quasar', col: ['#000', '#05030a', '#000'], pat: ['beam', 'jet', 'collapse', 'meteor', 'flare', 'sing'], q: 3, line: '태양 660억 개의 질량, 우주의 끝' }
 ,
   { n: '아크투루스',       e: 'ARCTURUS',         R: 50, hp: 380,  atk: 8,    hue: 40,  kind: 'swirl', col: ['#fff2c4', '#ffc23a', '#a86a10'], pat: ['beam', 'collapse', 'spiral'], q: 2, line: '목동자리의 주황빛 거성' },
@@ -190,7 +190,7 @@ export const ATK = Object.assign({
   heart:    { n: '심장 박동', c: '#ff3a4a', cast: '붉은 심장 박동', pow: 1.2 },   // 안타레스: 행성이 심장 쪽으로 끌려가고 닿으면 탄다
   cage:     { n: '육각 감옥', c: '#7fb0ff', cast: '푸른 육각 감옥', pow: 1.2 },   // 리겔: 도는 육각 벽이 조여 든다, 틈으로 탈출
   ejecta:   { n: '대분출',   c: '#ff7a3a', cast: '대분출',         pow: 1 },     // 에타 카리나: 튕겨 다니는 용암 덩어리
-  swell:    { n: '외피 팽창', c: '#ff6a2a', cast: '외피 팽창',      pow: 1.3 },   // 베텔게우스: 아레나 위쪽 절반을 덮는 외피
+  swell:    { n: '외피 팽창', c: '#ff6a2a', cast: '외피 팽창',      pow: 1 },     // 베텔게우스: 처음 분노할 때 한 번, 외피 탈출(escape.js)의 이름·색
   sing:     { n: '특이점',   c: '#d070ff', cast: '특이점 붕괴',    pow: 1.2, keep: 5 },   // TON 618
   // 무한 모드(endless.js)의 카탈로그 보스 전용 패턴: 이 보스들이 둘씩 가지고 나온다
   rain:     { n: '별똥비',   c: '#8affd8', cast: '별똥비',         pow: 1 },

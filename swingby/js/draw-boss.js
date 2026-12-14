@@ -167,6 +167,14 @@ function drawFallingMeteor(h, f) {
   }
   g.closePath(); g.fill(); g.stroke(); g.restore();
 }
+/** 용암 폭탄(베텔게우스 외피 탈출): 화면 아래 외피에서 솟아올라 표시된 자리로 떨어진다 */
+function drawRisingMagma(h, f) {
+  const y0 = G.arenaBot + 40, ff = 1 - (1 - f) * (1 - f), x = h.x, y = y0 + (h.y - y0) * ff - Math.sin(f * Math.PI) * 50;
+  const tl = g.createLinearGradient(x, y, x, y + 90); tl.addColorStop(0, 'rgba(255,210,130,.9)'); tl.addColorStop(1, 'rgba(255,80,20,0)');
+  g.strokeStyle = tl; g.lineWidth = 10; g.lineCap = 'round'; line(x, y, x, y + 90 * (1 - f * .6)); g.lineCap = 'butt';
+  const gl = g.createRadialGradient(x, y, 0, x, y, 22); gl.addColorStop(0, '#fff4d0'); gl.addColorStop(.35, '#ffa040'); gl.addColorStop(1, 'rgba(255,80,20,0)');
+  g.fillStyle = gl; disc(x, y, 22);
+}
 /** 혜성: 빠르게 내리꽂히는 밝은 머리와 꼬리 */
 function drawFallingComet(h, f) {
   const ff = f * f, y = h.y - (1 - ff) * 220, x = h.x - (1 - ff) * 50;
@@ -201,6 +209,7 @@ export function drawZone(h) {
       g.beginPath(); g.moveTo(h.x - r, h.y); g.lineTo(h.x + r, h.y); g.moveTo(h.x, h.y - r); g.lineTo(h.x, h.y + r); g.stroke();
       if (h.kind === 'meteor') drawFallingMeteor(h, f);
       else if (h.kind === 'comet') drawFallingComet(h, f);
+      else if (h.kind === 'erupt') drawRisingMagma(h, f);
       else if (h.kind === 'collapse' && h.p) drawCracking(h, f);
     } else if (h.shape === 'w') { // 부채꼴: 가장자리 레이저가 번쩍
       g.strokeStyle = hexA('#ffffff', .5 + .5 * bl); g.lineWidth = 2;

@@ -15,6 +15,7 @@ import { tutorialClear } from './tutorial.js';
 import { opsAfterBoss, opsProgress } from './ops.js';
 import { opsFinalForm } from './ops-core.js';
 import { moveOpsBoss } from './ops-boss-move.js';
+import { startEscape, stepEscape } from './escape.js';
 
 /* ---------- 프레임 갱신 ---------- */
 export function updateBoss(dt) {
@@ -22,7 +23,14 @@ export function updateBoss(dt) {
   b.st += dt; for (const a of b.q) a.age += dt;
   if (b.core) b.coreT += dt;
   if (b.flash > 0) b.flash -= dt; if (b.sq > 0) b.sq = Math.max(0, b.sq - dt * 5); if (b.hitT > 0) b.hitT -= dt;
-  if (b.state === 'intro') { if (b.st > 2.6) { b.state = 'fight'; b.st = 0; queueAttack().t = 3; if (!G.tuto) toast('맵이 뒤로 밀려난다 — 아래로 떨어지면 끝! 계속 위로', '#ff9d7a'); } return; }
+  if (b.state === 'intro') {
+    if (b.st > 2.6) {
+      b.state = 'fight'; b.st = 0;
+      if (G.tryEscape && b.d.escape) { G.tryEscape = false; b.hp = Math.ceil(b.max / 2); b.phase = 1; startEscape(b); return; }   // ?escape 체험: 싸움이 시작되자마자 외피 탈출
+      queueAttack().t = 3; if (!G.tuto) toast('맵이 뒤로 밀려난다 — 아래로 떨어지면 끝! 계속 위로', '#ff9d7a');
+    }
+    return;
+  }
   if (b.state === 'dying') {
     if (Math.random() < dt * 14) {
       const an = rnd(0, TAU), r = rnd(0, b.R);
@@ -32,6 +40,7 @@ export function updateBoss(dt) {
     if (b.st > 2.6) finishBoss();
     return;
   }
+  if (b.esc && stepEscape(b, dt)) { updateHaz(dt, b); return; }   // 외피 탈출 중에는 스크롤·이동·시전을 탈출이 맡는다
   scrollArena(b, dt);
   moveBoss(dt, b);
   if (b.cast > 0) {
@@ -78,7 +87,8 @@ function afterHit(b) {
     b.phase++;
     G.banner = { t: 0, dur: 2, a: b.d.kind === 'quasar' && b.phase === 2 ? '최종 형태' : '분노!', b: b.d.n, c: '#ff6a6a' };
     G.shake = 18; flashScreen(.5, '#ff6a6a'); thump(60, 25, 1, .4); noise(1, .3, 1500, 80);
-    if (b.q.length < b.d.q + b.phase) queueAttack();
+    if (b.d.escape && b.phase === 1) startEscape(b);   // 베텔게우스: 첫 분노는 외피 탈출(escape.js)
+    else if (b.q.length < b.d.q + b.phase) queueAttack();
   }
   if (b.hp <= 0) { b.hp = 0; if (!opsFinalForm(b)) bossDefeat(); }   // 블랙쉽의 기함은 터진 뒤 핵 응축선으로 한 번 더
 }

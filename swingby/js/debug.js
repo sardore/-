@@ -9,6 +9,7 @@ import { pointerDown, pointerUp } from './input.js';
 import { pressStart, pressEnd } from './player.js';
 import { choose, evolveTo } from './progress.js';
 import { forceTele, bossTurn } from './boss-attacks.js';
+import { escapeNext } from './escape.js';
 import { knock } from './ops-knock.js';
 import { SHOP, buy, equip, settleRun } from './shop.js';
 import { ITEMS } from './shop-data.js';
@@ -30,8 +31,10 @@ function climbTarget() {
 function aimed() {
   const s = G.ship, p = s.p, hx = -Math.sin(s.a) * s.dir, hy = Math.cos(s.a) * s.dir;
   let tx, ty, tr;
-  const cl = climbTarget();
-  if (cl) { tx = cl.x; ty = cl.y; tr = capOf(cl) * .5; }
+  const cl = climbTarget(), en = escapeNext();
+  if (en) { tx = en.x; ty = en.y; tr = capOf(en) * .5; }
+  else if (G.boss && G.boss.esc && G.boss.esc.ph === 'run') return false;
+  else if (cl) { tx = cl.x; ty = cl.y; tr = capOf(cl) * .5; }
   else if (G.boss) { tx = G.boss.x; ty = G.boss.y; tr = G.boss.R + 2; }
   else {
     let bp = null;

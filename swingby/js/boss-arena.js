@@ -46,27 +46,46 @@ export function startBoss() {
   // 아레나는 보스가 시작될 때의 필드 폭에 스테이지 가산(ARENA_GROW)을 곱한 폭이다. 필드 폭은 보스전 동안 고정이고, 크기는 fk(√), 거리는 K(선형) 배율을 따른다
   const grow = arenaGrow(endless ? STAGE_N - 1 : stage), px = P.x / G.w;
   G.w *= grow; P.x = px * G.w;
-  const fk = fs(), K = arenaK();
+  const fk = fs();
   P.x = clamp(P.x, 70 * fk, G.w - 70 * fk); G.vz = W0 / G.w;
   const ks = clamp(V.VH / 860, .78, 1), d = Object.assign({}, d0, { R: d0.R * ks * fk });
-  G.arenaBot = P.y + 110 * K; G.arenaTop = G.arenaBot - arenaH();
-  const by = G.arenaTop + (V.VH < 760 ? 118 : 132) * K + d.R * .6;
   G.stars = []; G.holes = []; G.mons = [];
   P.cap = P.R + (P.cap - P.R) * ARENA_RING; s.r = Math.min(s.r, Math.max(P.R + 14, capOf(P) - 6));   // 서 있던 행성의 포획 범위도 같이 줄인다
-  const sway = stage >= SWAY_FROM ? SWAY_Y : 0, list = buildArena(P, by, d.R, sway, ACT.ghost * K, grow);
-  P.seen = true; list.sort((a, b) => b.y - a.y); G.planets = list;
+  const { by, sway } = layArena(P, d.R, stage, grow);
   const hp = Math.round(d.hp * (1 + .6 * loop));
   G.boss = {
-    bi, stage, loop, d, hp, max: hp, R: d.R, hr: d.kind === 'quasar' ? d.R * 1.35 : d.R, x: G.w / 2, y: by, hx: G.w / 2, hy: by, mt: 0, mv: 1,
+    bi, stage, loop, d, hp, max: hp, R: d.R, hr: d.kind === 'quasar' ? d.R * 1.35 : d.R, mt: 0, mv: 1,
     idle: 0, cast: 0, st: 0, state: 'intro', flash: 0, sq: 0, q: [], turn: 0, phase: 0, hitT: 0, last: '', ph: rnd(0, TAU),
-    off: by - G.arenaTop, spawnOff: by - G.arenaTop + d.R + (50 + sway) * fk,   // 화면 윗변에서 보스·새 행성 등장선까지의 거리 (실체가 되는 선은 ACT.ghost 아래)
-    sv: 0, lastY: Math.min(...list.map(q => q.y)), gap: rnd(...SCROLL.gap) * K, made: 0     // 현재 스크롤 속도 · 마지막 행성 높이 · 다음 행성까지의 간격
+    sv: 0, made: 0     // 현재 스크롤 속도
   };
+  placeBoss(G.boss, by, sway);
   G.bo2max = G.bo2 = endless ? bossO2(STAGE_N - 1, 0) : bossO2(stage, loop) + (tuto ? 8 : 0);   // 보스 순서에 따른 산소 보정은 기존 8보스(마지막 보스까지)에서 끝난다: 무한 모드는 보스를 깨도 더 늘지 않는다
   if (tuto) G.stats.shield = 1;   // 튜토리얼 앞부분에서는 몇 번을 떨어져도 되살려 줬지만 보스전에는 한 번만 G.bcombo = 0; s.hitF = false; s.charging = false; G.haz = [];
   G.banner = { t: 0, dur: 3, a: tuto ? 'TUTORIAL' : ops ? 'TARGET ' + (stage + 1) + ' / ' + OPS_BOSSES.length : endless ? 'ENDLESS ' + d.endless : bossTag(), b: d.n, c: 'hsl(' + d.hue + ',100%,70%)', sub: d.line };
   if (ops) opsPrepare();
   G.shake = 8; flashScreen(.35, 'hsl(' + d.hue + ',100%,70%)'); thump(70, 28, 1.4, .4); noise(1.6, .25, 900, 60); vibe([40, 30, 80]);
+}
+
+/** 서 있는 행성 P 를 아레나 아래쪽에 두고 아레나 창과 행성을 깐다. 보스가 설 높이(by)와 흔들림 폭(sway)을 돌려준다 */
+function layArena(P, R, stage, grow) {
+  const K = arenaK();
+  G.arenaBot = P.y + 110 * K; G.arenaTop = G.arenaBot - arenaH();
+  const by = G.arenaTop + (V.VH < 760 ? 118 : 132) * K + R * .6;
+  const sway = stage >= SWAY_FROM ? SWAY_Y : 0, list = buildArena(P, by, R, sway, ACT.ghost * K, grow);
+  P.seen = true; list.sort((a, b) => b.y - a.y); G.planets = list;
+  return { by, sway };
+}
+/** 보스를 아레나 위쪽 가운데에 세우고 스크롤 기준값(윗변에서 보스·등장선까지 거리, 마지막 행성 높이, 다음 행성 간격)을 맞춘다 */
+function placeBoss(b, by, sway) {
+  b.x = b.hx = G.w / 2; b.y = b.hy = by;
+  b.off = by - G.arenaTop; b.spawnOff = b.off + b.R + (50 + sway) * fs();   // 화면 윗변에서 보스·새 행성 등장선까지의 거리 (실체가 되는 선은 ACT.ghost 아래)
+  b.lastY = Math.min(...G.planets.map(q => q.y)); b.gap = rnd(...SCROLL.gap) * arenaK();
+}
+/** 보스전 도중에 아레나를 새로 깐다(베텔게우스의 외피 탈출이 끝나 목적지 행성에 닿았을 때) */
+export function relayArena(b, P) {
+  P.cap = P.R + (P.cap - P.R) * ARENA_RING;
+  const { by, sway } = layArena(P, b.R, b.stage, arenaGrow(b.stage));
+  placeBoss(b, by, sway);
 }
 
 /** 아레나용 행성: 일반 행성보다 포획 링이 좁다 (gas 면 가스행성) */

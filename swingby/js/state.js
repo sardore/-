@@ -37,7 +37,7 @@ function freshRun() {
     cards: [], evoOpts: [], pickMode: 'card', pickTitle: '', pickT: 0,
     deadT: 0, deadWhy: '', clearT: 0, held: false,   // 지금 누르고 있는가(비행 중에 미리 눌러 두면 궤도에 안착할 때부터 충전)
     // 보스전
-    boss: null, haz: [], bo2: 0, bo2max: 0, arenaTop: 0, arenaBot: 0, bcombo: 0,
+    boss: null, tryEscape: false, haz: [], bo2: 0, bo2max: 0, arenaTop: 0, arenaBot: 0, bcombo: 0,
     // 연출
     parts: [], texts: [], fxr: [], shake: 0, freeze: 0, ts: 1, tsT: 0, zoom: 0,
     scoreCue: null, flashA: 0, flashC: '#fff', banner: null, toastO: null, castO: null, lowO2: 0
