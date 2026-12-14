@@ -10,7 +10,7 @@ import { G } from './state.js';
 import { rnd, clamp, TAU } from './util.js';
 import { BIOMES, GIM } from './data.js';
 import { fs, shipR, spd } from './stats.js';
-import { bounceShip, standoff, bounceSpeed } from './impact.js';
+import { bounceShip, standoff, bounceSpeed, flingShip } from './impact.js';
 import { burst, sparks, ringFx, shakeAdd, punch, addScore } from './fx.js';
 import { beep, thump, noise, sweep, vibe } from './audio.js';
 
@@ -119,8 +119,7 @@ function ventStep(p, m, dt, s, f) {
   if (da > c.half + sr / d) return;
   m.hit = true;
   const v = spd() * c.v;
-  s.mode = 'free'; s.vx = ca * v; s.vy = sa * v; s.last = s.p; s.air = 0; s.fallT = .4; s.boost = 1;
-  s.charging = false; s.charge = 0; s.gd = 0; s.gSkip = null; s.net = false; s.bumped = true; s.inv = .4;
+  flingShip(ca * v, sa * v);
   sparks(s.x, s.y, '#ffd08a', 16, 380, m.ang, .6); burst(s.x, s.y, '#ff7a30', 14, 220); shakeAdd(7); punch(.03); vibe(30);
   beep(180, .12, 'sawtooth', .08);
 }
