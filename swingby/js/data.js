@@ -35,15 +35,15 @@ export const BOSSES = [
   { n: '프록시마 센타우리', e: 'PROXIMA CENTAURI', R: 44, hp: 120,  atk: 6,    hue: 10,  kind: 'dwarf', col: ['#ffd9a8', '#ff7a3a', '#8a2208'], pat: ['flare', 'meteor', 'flicker'], q: 1, line: '가장 가까운 이웃 별' },
   { n: '시리우스',         e: 'SIRIUS',           R: 44, hp: 170,  atk: 7,  hue: 205, kind: 'spike', col: ['#ffffff', '#9fd8ff', '#2a62b8'], pat: ['beam', 'comet', 'cross'], q: 2, line: '밤하늘에서 가장 밝은 별' },
   { n: '베가',             e: 'VEGA',             R: 47, hp: 220,  atk: 6,    hue: 218, kind: 'ring',  col: ['#ffffff', '#b4c8ff', '#4660c8'], pat: ['comet', 'collapse', 'spokes'], q: 2, line: '빠르게 자전하는 푸른 별' },
-  { n: '알데바란',         e: 'ALDEBARAN',        R: 55, hp: 470,  atk: 10, hue: 28,  kind: 'bull', col: ['#ffe0a0', '#ff9a3a', '#a04a10'], pat: ['collapse', 'flare', 'quake'], q: 2, line: '황소의 눈, 늙은 거성' },
-  { n: '안타레스',         e: 'ANTARES',          R: 59, hp: 560,  atk: 11,  hue: 2,   kind: 'pulse', col: ['#ffc0a0', '#e83a2a', '#6a0a10'], pat: ['beam', 'collapse', 'meteor', 'pulse'], q: 3, line: '전갈의 심장, 맥동하는 적색 초거성' },
-  { n: '베텔게우스',       e: 'BETELGEUSE',       R: 63, hp: 680,  atk: 12,    hue: 16,  kind: 'super', col: ['#ffd0a0', '#ff6a2a', '#7a1608'], pat: ['meteor', 'collapse', 'beam', 'flare', 'nova'], q: 3, line: '곧 폭발할 초거성' },
+  { n: '알데바란',         e: 'ALDEBARAN',        R: 55, hp: 470,  atk: 10, hue: 28,  kind: 'bull', col: ['#ffe0a0', '#ff9a3a', '#a04a10'], pat: ['collapse', 'flare', 'quake', 'stomp'], favor: ['stomp'], q: 2, line: '황소의 눈, 늙은 거성' },
+  { n: '안타레스',         e: 'ANTARES',          R: 59, hp: 560,  atk: 11,  hue: 2,   kind: 'pulse', col: ['#ffc0a0', '#e83a2a', '#6a0a10'], pat: ['beam', 'collapse', 'meteor', 'pulse', 'heart'], favor: ['heart'], q: 3, line: '전갈의 심장, 맥동하는 적색 초거성' },
+  { n: '베텔게우스',       e: 'BETELGEUSE',       R: 63, hp: 680,  atk: 12,    hue: 16,  kind: 'super', col: ['#ffd0a0', '#ff6a2a', '#7a1608'], pat: ['meteor', 'collapse', 'beam', 'flare', 'nova', 'swell'], favor: ['swell'], q: 3, line: '곧 폭발할 초거성' },
   { n: 'TON 618',          e: 'TON 618',          R: 80, hp: 1100, atk: 14,   hue: 275, kind: 'quasar', col: ['#000', '#05030a', '#000'], pat: ['beam', 'jet', 'collapse', 'meteor', 'flare', 'sing'], q: 3, line: '태양 660억 개의 질량, 우주의 끝' }
 ,
   { n: '아크투루스',       e: 'ARCTURUS',         R: 50, hp: 380,  atk: 8,    hue: 40,  kind: 'swirl', col: ['#fff2c4', '#ffc23a', '#a86a10'], pat: ['beam', 'collapse', 'spiral'], q: 2, line: '목동자리의 주황빛 거성' },
   { n: '폴라리스',         e: 'POLARIS',          R: 46, hp: 380,  atk: 8,  hue: 52,  kind: 'twin',  col: ['#ffffff', '#fff2a0', '#b8a030'], pat: ['beam', 'hole', 'twin'], q: 2, line: '북극성, 동반성을 거느린 길잡이' },
-  { n: '리겔',             e: 'RIGEL',            R: 58, hp: 560,  atk: 11,  hue: 222, kind: 'hex', col: ['#ffffff', '#a8c8ff', '#3050c8'], pat: ['comet', 'hole', 'jet', 'hex'], q: 3, line: '오리온의 발끝, 푸른 초거성' },
-  { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 560,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'beam', 'lobes'], q: 2, line: '언제 터질지 모르는 극대거성' },
+  { n: '리겔',             e: 'RIGEL',            R: 58, hp: 560,  atk: 11,  hue: 222, kind: 'hex', col: ['#ffffff', '#a8c8ff', '#3050c8'], pat: ['comet', 'hole', 'jet', 'hex', 'cage'], favor: ['cage'], q: 3, line: '오리온의 발끝, 푸른 초거성' },
+  { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 560,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'beam', 'lobes', 'ejecta'], favor: ['ejecta'], q: 2, line: '언제 터질지 모르는 극대거성' },
   { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 460,  atk: 10,   hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'hole', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' },
   // 스테이지 2A 목동자리
   { n: '알비레오',         e: 'ALBIREO',          R: 46, hp: 220,  atk: 6,    hue: 42,  kind: 'double', col: ['#fff6d0', '#ffc94a', '#9a6210'], pat: ['comet', 'duet'], q: 1, line: '금빛과 푸른빛, 색이 다른 쌍둥이 별' },
@@ -186,6 +186,11 @@ export const ATK = Object.assign({
   lighthouse: { n: '등대',   c: '#7affee', cast: '펄서 등대',      pow: 1.1 },   // 게 펄서: 돌며 깜빡이는 쌍둥이 빛줄기
   stream:   { n: '흡입',     c: '#7ab8ff', cast: '행성 흡입',      pow: 1.2 },   // 시그너스 X-1: 행성을 끌어당겨 삼킨다
   storm:    { n: '자기 울타리', c: '#f08aff', cast: '자기 울타리',  pow: 1.1, keep: 3 },   // 마그네타: 행성 사이 번개 울타리
+  stomp:    { n: '발구르기', c: '#ffa04a', cast: '황소의 발구르기', pow: 1 },     // 알데바란: 쿵 하는 순간 행성 위에 있으면 다친다
+  heart:    { n: '심장 박동', c: '#ff3a4a', cast: '붉은 심장 박동', pow: 1.2 },   // 안타레스: 행성이 심장 쪽으로 끌려가고 닿으면 탄다
+  cage:     { n: '육각 감옥', c: '#7fb0ff', cast: '푸른 육각 감옥', pow: 1.2 },   // 리겔: 도는 육각 벽이 조여 든다, 틈으로 탈출
+  ejecta:   { n: '대분출',   c: '#ff7a3a', cast: '대분출',         pow: 1 },     // 에타 카리나: 튕겨 다니는 용암 덩어리
+  swell:    { n: '외피 팽창', c: '#ff6a2a', cast: '외피 팽창',      pow: 1.3 },   // 베텔게우스: 아레나 위쪽 절반을 덮는 외피
   sing:     { n: '특이점',   c: '#d070ff', cast: '특이점 붕괴',    pow: 1.2, keep: 5 },   // TON 618
   // 무한 모드(endless.js)의 카탈로그 보스 전용 패턴: 이 보스들이 둘씩 가지고 나온다
   rain:     { n: '별똥비',   c: '#8affd8', cast: '별똥비',         pow: 1 },
