@@ -3,7 +3,7 @@
  * 장비 아이콘(drawGearIcon)은 보상창(draw-ui.js)도 쓴다. */
 import { G, g } from './state.js';
 import { TAU } from './util.js';
-import { cut, poly, txt } from './gfx.js';
+import { cut, poly, txt, telemetry } from './gfx.js';
 import { GEAR_SLOTS, GEAR_GRADES, GEAR_BOX_PRICE, GEAR_BAG, gearName } from './shop-data.js';
 import { SHOP, gearById, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, gearTotals, openGearBox } from './shop.js';
 import { STAT_INFO, nodeById } from './data.js';
@@ -15,7 +15,7 @@ import { MS } from './progress.js';
 import { pushed } from './press.js';
 import { beep } from './audio.js';
 
-const GOLD = '#ffe27a', COLS = 6, CELL = 62, HEAD = 44, BOX = 60, BAGH = 30, SLOT = 36;
+const GOLD = '#ffe27a', COLS = 6, CELL = 58, HEAD = 44, BOX = 60, BAGH = 30, SLOT = 38;
 
 /** 탭 상태: 고른 장비 id · 막대 안내 문구 · 방금 얻거나 합친 장비(반짝임) */
 const Q = { sel: null, msg: '', msgT: 0, flash: null, flashT: 0 };
@@ -29,70 +29,134 @@ const boxTier = () => Math.max(1, ...MS.done.map(id => (nodeById(id) || {}).tier
 const SLOT_I = Object.fromEntries(GEAR_SLOTS.map((q, i) => [q.k, i]));
 const sorted = () => SHOP.gear.bag.slice().sort((a, b) => b.g - a.g || SLOT_I[a.s] - SLOT_I[b.s] || b.lv - a.lv || a.id - b.id);
 
-/* ---------- 장비 아이콘: 칸마다 모양, 등급 색 ---------- */
-export function drawGearIcon(x, y, r, s, gr) {
-  const c = GEAR_GRADES[gr].c, ink = 'rgba(8,10,24,.85)';
-  g.save(); g.translate(x, y); g.lineJoin = 'round'; g.lineCap = 'round';
-  const body = () => { const gd = g.createLinearGradient(0, -r, 0, r); gd.addColorStop(0, '#fff'); gd.addColorStop(.25, c); gd.addColorStop(1, shade(c)); g.fillStyle = gd; g.fill(); g.strokeStyle = ink; g.lineWidth = Math.max(1, r * .1); g.stroke(); };
-  g.beginPath();
-  switch (s) {
-    case 'engine': // 노즐과 불꽃
-      g.moveTo(-r * .45, -r * .8); g.lineTo(r * .45, -r * .8); g.lineTo(r * .7, r * .3); g.lineTo(-r * .7, r * .3); g.closePath(); body();
-      g.beginPath(); g.moveTo(-r * .45, r * .38); g.quadraticCurveTo(0, r * 1.15, r * .45, r * .38); g.fillStyle = '#fff6c8'; g.fill();
-      g.fillStyle = ink; cut(-r * .3, -r * .55, r * .6, r * .16, r * .08); g.fill(); break;
-    case 'ram': // 쐐기 충각
-      g.moveTo(0, -r); g.lineTo(r * .78, r * .55); g.lineTo(0, r * .2); g.lineTo(-r * .78, r * .55); g.closePath(); body();
-      g.beginPath(); g.moveTo(0, -r * .55); g.lineTo(0, r * .05); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = r * .12; g.stroke(); break;
-    case 'coil': // 겹친 고리 가운데 핵
-      for (const k of [1, .66]) { g.beginPath(); g.ellipse(0, 0, r * .92 * k, r * .38 * k, -.5, 0, TAU); g.strokeStyle = c; g.lineWidth = r * .2; g.stroke(); }
-      g.beginPath(); g.arc(0, 0, r * .3, 0, TAU); body(); break;
-    case 'gyro': // 기울어진 고리를 두른 구
-      g.arc(0, 0, r * .62, 0, TAU); body();
-      g.beginPath(); g.ellipse(0, 0, r * .98, r * .3, .6, 0, TAU); g.strokeStyle = '#fff'; g.lineWidth = r * .13; g.stroke();
-      g.beginPath(); g.arc(0, 0, r * .16, 0, TAU); g.fillStyle = ink; g.fill(); break;
-    case 'tank': // 세운 캡슐
-      cut(-r * .48, -r * .72, r * .96, r * 1.6, r * .48); body();
-      g.fillStyle = ink; cut(-r * .22, -r * .98, r * .44, r * .3, r * .08); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.7)'; cut(-r * .3, -r * .2, r * .6, r * .14, r * .07); g.fill(); break;
-    default: // 비상 모듈: 육각 판에 십자
-      poly(0, 0, r * .9, 6, Math.PI / 6); body();
-      g.fillStyle = '#fff'; cut(-r * .14, -r * .5, r * .28, r, r * .08); g.fill(); cut(-r * .5, -r * .14, r, r * .28, r * .08); g.fill();
+/* ---------- 장비 아이콘: 로우폴리 결정체(기체·별 조각과 같은 면 음영), 칸마다 모양, 등급 색 ----------
+ * 면 [점들, 밝기]: 밝기 -1(그늘) … 0(등급 색) … 1(빛 받는 면, 왼쪽 위). 테두리는 기체 선체처럼 흰 선 */
+const rgb = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const tone = (c, t) => { const [r, gg, b] = rgb(c), k = t >= 0 ? t : -t, to = t >= 0 ? 255 : 10; return 'rgb(' + [r, gg, b].map(v => Math.round(v + (to - v) * k * (t >= 0 ? .75 : .78))).join(',') + ')'; };
+function faces(c, F, r, rim = .5) {
+  for (const [pts, t] of F) {
+    g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px * r, py * r) : g.moveTo(px * r, py * r)); g.closePath();
+    g.fillStyle = tone(c, t); g.fill(); g.strokeStyle = 'rgba(255,255,255,' + rim * (t > .2 ? .55 : .22) + ')'; g.lineWidth = Math.max(.6, r * .045); g.stroke();
   }
+}
+/** 고리(다각형) 앞쪽 반이나 뒤쪽 반 */
+function ringHalf(c, r, rx, ry, rot, front, w) {
+  const n = 14, pts = [];
+  for (let i = 0; i <= n / 2; i++) { const a = (front ? 0 : Math.PI) + i / (n / 2) * Math.PI; pts.push([Math.cos(a) * rx, Math.sin(a) * ry]); }
+  g.save(); g.rotate(rot); g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px * r, py * r) : g.moveTo(px * r, py * r));
+  g.strokeStyle = front ? tone(c, .35) : tone(c, -.45); g.lineWidth = r * w; g.lineJoin = 'miter'; g.stroke();
+  if (front) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = r * w * .28; g.stroke(); }
   g.restore();
 }
-/** 등급 색을 어둡게 (아이콘 아래쪽) */
-function shade(c) { const n = parseInt(c.slice(1), 16); return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * .45)).join(',') + ')'; }
+const MESH = {
+  engine: [ // 위 받침 · 종 모양 노즐(왼쪽 밝음) · 노즐 안
+    [[[-.42, -.92], [.42, -.92], [.5, -.66], [-.5, -.66]], .55], [[[-.5, -.66], [.5, -.66], [.42, -.5], [-.42, -.5]], -.35],
+    [[[-.42, -.5], [-.16, -.5], [-.26, .42], [-.82, .42]], .5], [[[-.16, -.5], [.16, -.5], [.26, .42], [-.26, .42]], 0], [[[.16, -.5], [.42, -.5], [.82, .42], [.26, .42]], -.55],
+    [[[-.82, .42], [.82, .42], [.62, .56], [-.62, .56]], -.75]
+  ],
+  ram: [ // 쐐기: 가운데 능선, 왼쪽 빛 · 오른쪽 그늘, 아래 날개
+    [[[0, -1], [-.2, -.05], [-.78, .6]], .6], [[[0, -1], [-.2, -.05], [0, .12]], .25], [[[0, -1], [0, .12], [.2, -.05]], -.2], [[[0, -1], [.2, -.05], [.78, .6]], -.55],
+    [[[-.78, .6], [-.2, -.05], [0, .12], [0, .42]], -.1], [[[.78, .6], [.2, -.05], [0, .12], [0, .42]], -.7]
+  ],
+  coil: [ // 가운데 팔면체 결정
+    [[[0, -.74], [-.5, 0], [0, .1]], .65], [[[0, -.74], [0, .1], [.5, 0]], .05], [[[-.5, 0], [0, .74], [0, .1]], -.2], [[[0, .1], [0, .74], [.5, 0]], -.65]
+  ],
+  gyro: [ // 로우폴리 구: 바깥 여섯 면 + 안쪽 셋
+    ...[0, 1, 2, 3, 4, 5].map(i => { const a0 = -Math.PI / 2 + i * Math.PI / 3, a1 = a0 + Math.PI / 3, R = .66, q = .3; return [[[Math.cos(a0) * R, Math.sin(a0) * R], [Math.cos(a1) * R, Math.sin(a1) * R], [Math.cos((a0 + a1) / 2) * q - .06, Math.sin((a0 + a1) / 2) * q - .06]], [.15, -.35, -.7, -.55, .05, .55][i]]; }),
+    [[[-.06, -.36], [-.32, .09], [.2, .09]], .4], [[[-.32, .09], [.2, .09], [-.06, .24]], -.25]
+  ],
+  tank: [ // 육각 기둥 캡슐: 세로 띠 셋, 위아래 뾰족
+    [[[-.46, -.56], [-.16, -.56], [-.16, .64], [-.46, .64]], .45], [[[-.16, -.56], [.16, -.56], [.16, .64], [-.16, .64]], 0], [[[.16, -.56], [.46, -.56], [.46, .64], [.16, .64]], -.55],
+    [[[-.46, -.56], [0, -.86], [-.16, -.56]], .7], [[[-.16, -.56], [0, -.86], [.16, -.56]], .3], [[[.16, -.56], [0, -.86], [.46, -.56]], -.2],
+    [[[-.46, .64], [-.16, .64], [0, .9]], -.3], [[[-.16, .64], [.16, .64], [0, .9]], -.55], [[[.16, .64], [.46, .64], [0, .9]], -.8]
+  ],
+  module: [ // 육각 방패: 바깥 테 여섯 면 + 안쪽 판
+    ...[0, 1, 2, 3, 4, 5].map(i => { const a0 = -Math.PI / 2 + i * Math.PI / 3, a1 = a0 + Math.PI / 3, R = .92, q = .58, P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r]; return [[P(a0, R), P(a1, R), P(a1, q), P(a0, q)], [.2, -.3, -.65, -.5, .1, .6][i]]; }),
+    [[0, 1, 2, 3, 4, 5].map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return [Math.cos(a) * .58, Math.sin(a) * .58]; }), -.1]
+  ]
+};
+export function drawGearIcon(x, y, r, s, gr) {
+  const c = GEAR_GRADES[gr].c;
+  g.save(); g.translate(x, y); g.lineJoin = 'round';
+  if (s === 'coil') { ringHalf(c, r, .95, .34, -.45, false, .13); ringHalf(c, r, .7, .25, .5, false, .1); }
+  if (s === 'gyro') ringHalf(c, r, 1, .3, -.38, false, .12);
+  faces(c, MESH[s] || MESH.module, r);
+  switch (s) {
+    case 'engine': { // 노즐 안의 불빛과 짧은 불꽃
+      const fl = g.createLinearGradient(0, .5 * r, 0, 1.05 * r); fl.addColorStop(0, '#fff'); fl.addColorStop(.4, tone(c, .5)); fl.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = fl; g.beginPath(); g.moveTo(-.5 * r, .56 * r); g.lineTo(0, 1.08 * r); g.lineTo(.5 * r, .56 * r); g.closePath(); g.fill(); break;
+    }
+    case 'coil': ringHalf(c, r, .95, .34, -.45, true, .13); ringHalf(c, r, .7, .25, .5, true, .1); break;
+    case 'gyro': ringHalf(c, r, 1, .3, -.38, true, .12); break;
+    case 'tank': g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(-.46 * r, -.06 * r, .92 * r, .1 * r); g.fillStyle = tone(c, -.85); g.fillRect(-.1 * r, -1 * r, .2 * r, .16 * r); break;
+    case 'module': g.fillStyle = '#fff'; g.fillRect(-.1 * r, -.36 * r, .2 * r, .72 * r); g.fillRect(-.36 * r, -.1 * r, .72 * r, .2 * r); break;
+  }
+  if (s === 'ram' || s === 'coil') { g.fillStyle = 'rgba(255,255,255,.9)'; poly(s === 'ram' ? -.06 * r : -.1 * r, s === 'ram' ? -.5 * r : -.2 * r, r * .07, 4); g.fill(); }   // 반짝 점
+  g.restore();
+}
 
-/** 장비 칸 하나(격자·인형 공용): 등급 색 판 · 아이콘 · 단계 · 장착 표시 · 합성 가능 표시 */
-function drawCell(x, y, w, it, on) {
-  const gr = GEAR_GRADES[it.g], sel = Q.sel === it.id, fl = Q.flash === it.id ? Math.max(0, 1 - (G.T - Q.flashT) / .8) : 0;
-  cut(x, y, w, w, 9);
-  const bg = g.createLinearGradient(0, y, 0, y + w); bg.addColorStop(0, gr.c + '40'); bg.addColorStop(1, 'rgba(12,14,34,.95)'); g.fillStyle = bg; g.fill();
-  g.strokeStyle = sel ? GOLD : gr.c; g.lineWidth = sel ? 2.4 : 1.3; g.stroke();
-  if (it.g === 4) { g.save(); g.globalAlpha = .35 + .25 * Math.sin(G.T * 3 + it.id); g.shadowColor = gr.c; g.shadowBlur = 10; g.stroke(); g.restore(); }   // 전설은 테두리가 숨 쉰다
-  drawGearIcon(x + w / 2, y + w / 2 - 4, w * .28, it.s, it.g);
-  txt('Lv' + it.lv, x + w / 2, y + w - 5, 10, '#fff', 'center', 800);
-  if (on) { g.fillStyle = '#7dffaa'; g.beginPath(); g.arc(x + w - 7, y + 7, 5, 0, TAU); g.fill(); txt('E', x + w - 7, y + 10.5, 8, '#0b1a10', 'center', 900); }
-  if (mergeMates(it)) { g.fillStyle = GOLD; g.beginPath(); g.moveTo(x + 7, y + 3); g.lineTo(x + 12, y + 10); g.lineTo(x + 2, y + 10); g.closePath(); g.fill(); }   // 같은 장비가 셋: 합성 가능
-  if (fl) { cut(x, y, w, w, 9); g.fillStyle = 'rgba(255,255,255,' + fl * .6 + ')'; g.fill(); }
+/** 장비 칸 하나(가방 격자·장착 칸 공용): 각진 판 · 등급 빛 · 결정 아이콘 · 단계 띠 · 장착/합성 표시 */
+function drawCell(x, y, w, it, on, small) {
+  const gr = GEAR_GRADES[it.g], sel = Q.sel === it.id, fl = Q.flash === it.id ? Math.max(0, 1 - (G.T - Q.flashT) / .8) : 0, T = G.T, ch = w * .18, band = small ? 0 : 15;
+  g.save();
+  cut(x, y, w, w, ch); g.fillStyle = 'rgba(14,17,38,.97)'; g.fill();
+  g.save(); g.clip();
+  const gl = g.createRadialGradient(x + w / 2, y + w * .42, 1, x + w / 2, y + w * .42, w * .62); gl.addColorStop(0, gr.c + (it.g >= 3 ? '70' : '48')); gl.addColorStop(1, gr.c + '00');
+  g.fillStyle = gl; g.fillRect(x, y, w, w);
+  g.fillStyle = gr.c + '22'; g.beginPath(); g.moveTo(x, y + w * .62); g.lineTo(x + w, y + w * .38); g.lineTo(x + w, y + w); g.lineTo(x, y + w); g.closePath(); g.fill();   // 아래쪽 기울어진 면
+  if (it.g >= 3) { // 영웅·전설: 빛줄기가 비스듬히 지나간다
+    const k = ((T * .45 + it.id * .37) % 1.6) - .3, sx = x + k * w * 1.6;
+    const sw = g.createLinearGradient(sx - w * .3, 0, sx + w * .3, 0); sw.addColorStop(0, 'rgba(255,255,255,0)'); sw.addColorStop(.5, 'rgba(255,255,255,' + (it.g === 4 ? .22 : .12) + ')'); sw.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sw; g.beginPath(); g.moveTo(sx - w * .2, y); g.lineTo(sx + w * .1, y); g.lineTo(sx - w * .1, y + w); g.lineTo(sx - w * .4, y + w); g.closePath(); g.fill();
+  }
+  if (band) { const bd = g.createLinearGradient(0, y + w - band, 0, y + w); bd.addColorStop(0, gr.c + '30'); bd.addColorStop(1, gr.c + '70'); g.fillStyle = bd; g.fillRect(x, y + w - band, w, band); }
+  g.restore();
+  cut(x, y, w, w, ch); g.strokeStyle = gr.c; g.lineWidth = 1.4; g.stroke();
+  cut(x + 2.5, y + 2.5, w - 5, w - 5, ch * .8); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.stroke();
+  g.fillStyle = gr.c; g.beginPath(); g.moveTo(x + ch, y); g.lineTo(x + ch + 9, y); g.lineTo(x, y + ch + 9); g.lineTo(x, y + ch); g.closePath(); g.fill();   // 깎인 모서리의 등급 색 띠
+  if (it.g === 4) { g.save(); g.globalAlpha = .4 + .3 * Math.sin(T * 3 + it.id); g.shadowColor = gr.c; g.shadowBlur = 12; cut(x, y, w, w, ch); g.strokeStyle = gr.c; g.lineWidth = 1.4; g.stroke(); g.restore(); }   // 전설은 테두리가 숨 쉰다
+  drawGearIcon(x + w / 2, y + (w - band) / 2 + (small ? 0 : 1), w * (small ? .3 : .27), it.s, it.g);
+  if (band) telemetry('LV ' + it.lv, x + w / 2, y + w - 4, 9.5, '#fff', 'center');
+  else telemetry(String(it.lv), x + w - 5, y + w - 4, 9, '#fff', 'right');
+  if (on) { g.fillStyle = '#7dffaa'; poly(x + w - 8, y + 8, 5.5, 4); g.fill(); g.strokeStyle = '#0b1a10'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + w - 10.5, y + 8); g.lineTo(x + w - 8.5, y + 10); g.lineTo(x + w - 5.5, y + 6); g.stroke(); }   // 장착 표시: 초록 마름모에 체크
+  if (!small && mergeMates(it)) { // 같은 장비 셋: 합성 가능 (금빛 겹화살)
+    const bx = x + 5, by = y + w - band - 4 - Math.abs(Math.sin(T * 3)) * 2; g.strokeStyle = GOLD; g.lineWidth = 1.8; g.lineJoin = 'miter';
+    for (const d of [0, 4]) { g.beginPath(); g.moveTo(bx, by - d); g.lineTo(bx + 4, by - 4 - d); g.lineTo(bx + 8, by - d); g.stroke(); }
+  }
+  if (sel) { cut(x - 2, y - 2, w + 4, w + 4, ch + 1); g.strokeStyle = GOLD; g.lineWidth = 2; g.stroke(); }
+  if (fl) { cut(x, y, w, w, ch); g.fillStyle = 'rgba(255,255,255,' + fl * .65 + ')'; g.fill(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + T, rr2 = w * (.4 + (1 - fl) * .45); g.fillStyle = gr.c; poly(x + w / 2 + Math.cos(a) * rr2, y + w / 2 + Math.sin(a) * rr2, 2.5 * fl + .5, 4); g.fill(); } }
+  g.restore();
 }
 
 /* ---------- 위쪽: 기체 둘레의 장착 칸 ---------- */
-const slotRect = (R, i) => ({ x: i < 3 ? R.x + 14 : R.x + R.w - 14 - SLOT, y: R.y + (R.h - 3 * SLOT - 2 * 8) / 2 + (i % 3) * (SLOT + 8), w: SLOT, h: SLOT });
+const slotRect = (R, i) => ({ x: i < 3 ? R.x + 16 : R.x + R.w - 16 - SLOT, y: R.y + (R.h - 3 * SLOT - 2 * 7) / 2 + (i % 3) * (SLOT + 7), w: SLOT, h: SLOT });
 export function drawGearPreview(R) {
-  const T = G.T, cx = R.x + R.w / 2, cy = R.y + R.h / 2;
+  const T = G.T, cx = R.x + R.w / 2, cy = R.y + R.h / 2 + 4;
   g.save(); g.beginPath(); g.rect(R.x, R.y, R.w, R.h); g.clip();
+  // 정비대: 아래 육각 받침과 천천히 도는 자이로 고리(보스 고리와 같은 각진 선)
+  g.save(); g.translate(cx, cy + 34); g.scale(1, .32);
+  poly(0, 0, 66, 6, T * .15); g.fillStyle = 'rgba(120,170,255,.06)'; g.fill(); g.strokeStyle = 'rgba(160,200,255,.28)'; g.lineWidth = 2.4; g.stroke();
+  poly(0, 0, 46, 6, -T * .2); g.strokeStyle = 'rgba(160,200,255,.18)'; g.lineWidth = 2; g.stroke(); g.restore();
+  const beam = g.createLinearGradient(0, cy + 34, 0, cy - 40); beam.addColorStop(0, 'rgba(140,190,255,.16)'); beam.addColorStop(1, 'rgba(140,190,255,0)');
+  g.fillStyle = beam; g.beginPath(); g.moveTo(cx - 54, cy + 34); g.lineTo(cx + 54, cy + 34); g.lineTo(cx + 26, cy - 44); g.lineTo(cx - 26, cy - 44); g.closePath(); g.fill();
+  for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { // 장착 칸 → 기체 연결 눈금(각진 꺾은선)
+    const r = slotRect(R, sd < 0 ? i : i + 3), on = SHOP.gear.on[GEAR_SLOTS[sd < 0 ? i : i + 3].k], it = on && gearById(on), x0 = sd < 0 ? r.x + r.w + 2 : r.x - 2, y0 = r.y + r.h - 3, x1 = cx + sd * 44, y1 = cy - 6 + (i - 1) * 14;
+    g.strokeStyle = it ? GEAR_GRADES[it.g].c + '50' : 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0 + (sd < 0 ? 76 : -76), y0); g.lineTo(x1 - sd * 10, y0); g.lineTo(x1, y1); g.stroke();
+    g.fillStyle = it ? GEAR_GRADES[it.g].c : 'rgba(255,255,255,.15)'; poly(x1, y1, 2.2, 4); g.fill();
+  }
   const base = SHIPS.gal, c = cfgFor(SHOP.eq, 'gal'), sc = 2.3 / SHIP_SC[base.t];
-  g.save(); g.translate(cx, cy + Math.sin(T * 2) * 3); g.rotate(-Math.PI / 2);
+  g.save(); g.translate(cx, cy - 6 + Math.sin(T * 2) * 3); g.rotate(-Math.PI / 2);
   drawShipCos(g, base, c, T, { flame: .7, sc, flying: true, aura: (col, k) => drawAura(col, T, 34, k) }); g.restore();
   GEAR_SLOTS.forEach((q, i) => {
-    const r = slotRect(R, i), on = SHOP.gear.on[q.k], it = on && gearById(on);
-    pushed(r, 9, () => {
-      if (it) drawCell(r.x, r.y, r.w, it, false);
-      else { cut(r.x, r.y, r.w, r.h, 9); g.fillStyle = 'rgba(255,255,255,.03)'; g.fill(); g.setLineDash([3, 3]); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1; g.stroke(); g.setLineDash([]);
-        g.globalAlpha = .25; drawGearIcon(r.x + r.w / 2, r.y + r.h / 2, r.w * .26, q.k, 0); g.globalAlpha = 1; }
+    const r = slotRect(R, i), on = SHOP.gear.on[q.k], it = on && gearById(on), lx = i < 3 ? r.x + r.w + 7 : r.x - 7, al = i < 3 ? 'left' : 'right';
+    pushed(r, 8, () => {
+      if (it) drawCell(r.x, r.y, r.w, it, false, true);
+      else { cut(r.x, r.y, r.w, r.h, r.w * .18); g.fillStyle = 'rgba(255,255,255,.03)'; g.fill(); g.setLineDash([3, 3]); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1; g.stroke(); g.setLineDash([]);
+        g.globalAlpha = .22; drawGearIcon(r.x + r.w / 2, r.y + r.h / 2, r.w * .28, q.k, 0); g.globalAlpha = 1; }
     });
-    txt(q.n, i < 3 ? r.x + r.w + 6 : r.x - 6, r.y + r.h / 2 + 4, 10, it ? 'rgba(255,255,255,.62)' : 'rgba(255,255,255,.3)', i < 3 ? 'left' : 'right', 700);
+    txt(q.n, lx, r.y + 14, 10.5, it ? '#fff' : 'rgba(255,255,255,.35)', al, 800);
+    if (it) { const f = gearFx(it); txt(STAT_INFO[f.stat].n + ' +' + f.v + (f.shield ? ' · 추진기 ' + f.shield : ''), lx, r.y + 28, 9.5, GEAR_GRADES[it.g].c, al, 700); }
+    else txt('비어 있음', lx, r.y + 28, 9.5, 'rgba(255,255,255,.25)', al, 600);
   });
   g.restore();
 }
@@ -105,7 +169,7 @@ export function gearPreviewTap(R, x, y) {
 
 /* ---------- 목록: 장착 효과 · 보급 상자 · 가방 ---------- */
 const gridY = () => HEAD + BOX + 8 + BAGH;
-export const gearListHeight = () => gridY() + Math.ceil(SHOP.gear.bag.length / COLS) * (CELL + 4) + 8;
+export const gearListHeight = () => gridY() + Math.ceil(SHOP.gear.bag.length / COLS) * (CELL + 6) + 8;
 const boxRect = W => ({ x: 0, y: HEAD + 4, w: W, h: BOX - 4 });
 export function drawGearList(W) {
   const t = gearTotals(), parts = ['spd', 'ram', 'grav', 'decay', 'o2'].filter(k => t[k]).map(k => STAT_INFO[k].n + ' +' + t[k] + '%p');
@@ -122,27 +186,38 @@ export function drawGearList(W) {
   });
   const by = HEAD + BOX + 8;
   txt('가방 ' + SHOP.gear.bag.length + '/' + GEAR_BAG, 2, by + 18, 13, '#fff', 'left', 800);
-  txt('▲ 같은 장비 셋 = 다음 등급으로 합성', W - 2, by + 18, 10, 'rgba(255,226,122,.7)', 'right', 600);
+  const hw = txt0('같은 장비 셋 = 다음 등급으로 합성', W - 2, by + 18);   // 앞의 금빛 겹화살은 칸의 합성 표시와 같은 그림
+  g.strokeStyle = GOLD; g.lineWidth = 1.6; g.lineJoin = 'miter'; for (const d of [0, 4]) { g.beginPath(); g.moveTo(W - hw - 14, by + 16 - d); g.lineTo(W - hw - 10, by + 12 - d); g.lineTo(W - hw - 6, by + 16 - d); g.stroke(); }
   const gap = (W - COLS * CELL) / (COLS - 1);
   sorted().forEach((it, i) => {
-    const x = (i % COLS) * (CELL + gap), y = gridY() + Math.floor(i / COLS) * (CELL + 4);
+    const x = (i % COLS) * (CELL + gap), y = gridY() + Math.floor(i / COLS) * (CELL + 6);
     pushed({ x, y, w: CELL, h: CELL }, 9, () => drawCell(x, y, CELL, it, gearOn(it)));
   });
 }
-/** 보급 상자 그림 */
+/** 오른쪽 정렬 안내 글자를 그리고 너비를 돌려준다 */
+function txt0(t, x, y) { txt(t, x, y, 10, 'rgba(255,226,122,.7)', 'right', 600); return g.measureText(t).width; }
+/** 보급 상자 그림: 로우폴리 상자(윗면 밝음 · 왼쪽 · 오른쪽 그늘)에 금빛 띠, 뚜껑 틈으로 빛이 샌다 */
 function drawCrate(x, y) {
-  const bob = Math.sin(G.T * 3) * 1.5;
+  const bob = Math.sin(G.T * 3) * 1.5, C = '#c79a52', T = G.T;
   g.save(); g.translate(x, y + bob);
-  cut(-13, -8, 26, 18, 3); g.fillStyle = '#8a6a3a'; g.fill(); g.strokeStyle = '#ffe27a'; g.lineWidth = 1.4; g.stroke();
-  cut(-14, -12, 28, 7, 2); g.fillStyle = '#b48a4a'; g.fill(); g.stroke();
-  g.fillStyle = GOLD; cut(-3, -12, 6, 22, 1); g.fill();
+  const glow = g.createRadialGradient(0, -6, 1, 0, -6, 22); glow.addColorStop(0, 'rgba(255,226,122,' + (.35 + .15 * Math.sin(T * 4)) + ')'); glow.addColorStop(1, 'rgba(255,226,122,0)');
+  g.fillStyle = glow; g.fillRect(-24, -28, 48, 44);
+  faces(C, [
+    [[[0, -1.02], [.92, -.6], [0, -.18], [-.92, -.6]], .55],
+    [[[-.92, -.6], [0, -.18], [0, .98], [-.92, .52]], -.05],
+    [[[0, -.18], [.92, -.6], [.92, .52], [0, .98]], -.6]
+  ], 15, .8);
+  g.strokeStyle = GOLD; g.lineWidth = 2.6; g.lineJoin = 'miter';   // 금빛 띠
+  g.beginPath(); g.moveTo(-.46 * 15, -.81 * 15); g.lineTo(.46 * 15, -.39 * 15); g.lineTo(.46 * 15, .75 * 15); g.stroke();
+  g.beginPath(); g.moveTo(-.46 * 15, -.39 * 15); g.lineTo(-.46 * 15, .75 * 15); g.stroke();
+  g.fillStyle = '#fff6c8'; poly(0, -.6 * 15, 3, 4); g.fill();
   g.restore();
 }
 /** 목록 안 좌표(lx, ly)의 탭 */
 export function gearListTap(W, lx, ly) {
   const b = boxRect(W);
   if (ly >= b.y && ly <= b.y + b.h) { openBox(); return; }
-  const gap = (W - COLS * CELL) / (COLS - 1), col = Math.floor(lx / (CELL + gap)), row = Math.floor((ly - gridY()) / (CELL + 4));
+  const gap = (W - COLS * CELL) / (COLS - 1), col = Math.floor(lx / (CELL + gap)), row = Math.floor((ly - gridY()) / (CELL + 6));
   if (ly < gridY() || col < 0 || col >= COLS || lx - col * (CELL + gap) > CELL) return;
   const it = sorted()[row * COLS + col]; if (it) { Q.sel = it.id; beep(640, .04); }
 }
