@@ -4,7 +4,7 @@ import { G, V, g } from './state.js';
 import { TAU, rnd, clamp } from './util.js';
 import { SHIPS } from './ships.js';
 import { drawShip, SHIP_SC } from './ship-art.js';
-import { rr, txt, shardIcon, reducedMotion, telemetry } from './gfx.js';
+import { cut, poly, txt, shardIcon, reducedMotion, telemetry } from './gfx.js';
 import { TABS, SLOTS, LIST, ITEMS, GLOW_LEVELS, UPGRADES, SPEC_STATS, SPEC_STEP, SPEC_PRICE, PAINT_TARGETS, PAINT_GROUPS, TARGET_NAMES } from './shop-data.js';
 import { SHOP, priceOf, owned, equipped, paintedOn, specLv, buy, equip, unequip } from './shop.js';
 import { cfgFor, paintDef, shipOpts, glowOf, hslOf, colorAt, emitDecor, drawShipCos } from './cos.js';
@@ -20,6 +20,7 @@ import { startRun, hasUnlock } from './progress.js';
 import { newScroll, scrollDown, scrollMove, scrollWheel, scrollStep, scrollUp } from './scroll.js';
 import { drawLock } from './map-ui.js';
 import { beep } from './audio.js';
+import { pushed } from './press.js';
 
 const PW = 372, CHIP_H = 28, ROW = 52, ROW_SPEC = 58, HEAD = 40, GOLD = '#ffe27a';
 
@@ -107,15 +108,16 @@ export function drawShop() {
   const { VW, VH } = V, L = layout();
   if (window.__BUILD) txt('build ' + window.__BUILD, 10, VH - 10, 10, 'rgba(255,255,255,.32)', 'left', 600);
   g.fillStyle = 'rgba(5,6,15,.82)'; g.fillRect(0, 0, VW, VH);
-  rr(L.back.x, L.back.y, L.back.w, L.back.h, 15); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.stroke();
-  txt('◀ 돌아가기', L.back.x + L.back.w / 2, L.back.y + 20, 12, '#fff', 'center', 700);
+  pushed(L.back, 15, () => { cut(L.back.x, L.back.y, L.back.w, L.back.h, 15); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.stroke();
+  txt('◀ 돌아가기', L.back.x + L.back.w / 2, L.back.y + 20, 12, '#fff', 'center', 700); });
   txt('별 조각 상점', VW / 2 + 22, 34, 17, '#fff', 'center', 900);
   shard(L.x + PW - txt0(String(SHOP.shards), L.x + PW, 34, 15) - 14, 29, 7);
   drawPreview(L.prev);
   TABS.forEach((t, i) => { // 탭
     const x = L.x + i * L.tabW, on = t.k === P.tab;
-    rr(x + 2, L.tabY, L.tabW - 4, 30, 9); g.fillStyle = on ? 'rgba(255,226,122,.16)' : 'rgba(255,255,255,.05)'; g.fill(); g.strokeStyle = on ? GOLD : 'rgba(255,255,255,.18)'; g.lineWidth = on ? 1.6 : 1; g.stroke();
-    txt(t.n, x + L.tabW / 2, L.tabY + 20, 13, on ? GOLD : 'rgba(255,255,255,.7)', 'center', 800);
+    pushed({ x: x + 2, y: L.tabY, w: L.tabW - 4, h: 30 }, 9, () => {
+    cut(x + 2, L.tabY, L.tabW - 4, 30, 9); g.fillStyle = on ? 'rgba(255,226,122,.16)' : 'rgba(255,255,255,.05)'; g.fill(); g.strokeStyle = on ? GOLD : 'rgba(255,255,255,.18)'; g.lineWidth = on ? 1.6 : 1; g.stroke();
+    txt(t.n, x + L.tabW / 2, L.tabY + 20, 13, on ? GOLD : 'rgba(255,255,255,.7)', 'center', 800); });
   });
   if (P.tab === 'paint') drawChips(L);
   drawList(L);
@@ -127,12 +129,12 @@ function drawChips(L) {
   const w = PW / PAINT_TARGETS.length;
   PAINT_TARGETS.forEach((t, i) => {
     const x = L.x + i * w, on = t.k === P.target, it = ITEMS[SHOP.eq[t.k]];
-    rr(x + 2, L.chipY, w - 4, CHIP_H, 8); g.fillStyle = on ? 'rgba(255,226,122,.16)' : 'rgba(255,255,255,.05)'; g.fill(); g.strokeStyle = on ? GOLD : 'rgba(255,255,255,.18)'; g.lineWidth = on ? 1.6 : 1; g.stroke();
+    cut(x + 2, L.chipY, w - 4, CHIP_H, 8); g.fillStyle = on ? 'rgba(255,226,122,.16)' : 'rgba(255,255,255,.05)'; g.fill(); g.strokeStyle = on ? GOLD : 'rgba(255,255,255,.18)'; g.lineWidth = on ? 1.6 : 1; g.stroke();
     txt(t.n, x + w / 2, L.chipY + 15, 11, on ? GOLD : 'rgba(255,255,255,.72)', 'center', 800);
     if (it) { // 칠해진 색 점
       const v = it.v, gr = g.createLinearGradient(x + w / 2 - 6, 0, x + w / 2 + 6, 0);
       for (let k = 0; k <= 4; k++) { const c = colorAt(v, 0, G.T, k / 4); gr.addColorStop(k / 4, 'hsl(' + c.h + ',' + c.s + '%,' + (c.s === 0 ? 90 : 60) + '%)'); }
-      g.fillStyle = gr; rr(x + w / 2 - 7, L.chipY + 20, 14, 4, 2); g.fill();
+      g.fillStyle = gr; cut(x + w / 2 - 7, L.chipY + 20, 14, 4, 2); g.fill();
     }
   });
 }
@@ -146,18 +148,18 @@ function drawList(L) {
   for (const r of out) {
     if (r.y + r.h < pos || r.y > pos + R.h) continue;
     if (r.head) { txt(r.head, 2, r.y + 20, 14, '#fff', 'left', 800); txt(r.note, 2, r.y + 34, 10, 'rgba(255,255,255,.45)', 'left', 500); continue; }
-    drawRow(r);
+    pushed({ x: 0, y: r.y, w: PW, h: r.h - 4 }, 11, () => drawRow(r));
   }
   g.restore();
   if (total > R.h) { // 스크롤 표시
     const th = Math.max(24, R.h * R.h / total), ty = R.y + (R.h - th) * pos / (total - R.h);
-    rr(R.x + R.w + 3, ty, 3, th, 1.5); g.fillStyle = 'rgba(255,255,255,.28)'; g.fill();
+    cut(R.x + R.w + 3, ty, 3, th, 1.5); g.fillStyle = 'rgba(255,255,255,.28)'; g.fill();
   }
 }
 
 function drawRow(r) {
   const it = r.it, on = P.sel === it.id, own = owned(it), eqp = !it.spec && equipped(it, P.target), h = r.h - 4, used = it.slot === 'pt' ? paintedOn(it) : null;
-  rr(0, r.y, PW, h, 11); g.fillStyle = on ? 'rgba(255,226,122,.12)' : 'rgba(255,255,255,.05)'; g.fill();
+  cut(0, r.y, PW, h, 11); g.fillStyle = on ? 'rgba(255,226,122,.12)' : 'rgba(255,255,255,.05)'; g.fill();
   g.strokeStyle = on ? GOLD : eqp ? 'rgba(125,255,170,.55)' : 'rgba(255,255,255,.12)'; g.lineWidth = on ? 1.8 : 1; g.stroke();
   swatch(it, 26, r.y + h / 2);
   if (it.up) { drawUpRow(it, r, h); return; }
@@ -166,7 +168,7 @@ function drawRow(r) {
   else if (it.d) txt(it.d, 52, r.y + 38, 10.5, 'rgba(255,255,255,.55)', 'left', 500);
   if (it.spec) { // 단계 점과 다음 가격
     const mx = it.spec === 'shield' ? 1 : SPEC_PRICE.length, lv = specLv(it.spec);
-    for (let i = 0; i < mx; i++) { g.fillStyle = i < lv ? it.c : 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(PW - 100 + i * 12 + (mx === 1 ? 24 : 0), r.y + 20, 4, 0, TAU); g.fill(); }
+    for (let i = 0; i < mx; i++) { g.fillStyle = i < lv ? it.c : 'rgba(255,255,255,.18)'; poly(PW - 100 + i * 12 + (mx === 1 ? 24 : 0), r.y + 20, 5, 4); g.fill(); }
     const p = priceOf(it); txt(p == null ? 'MAX' : '◆ ' + p, PW - 12, r.y + 42, 12, p == null ? '#7dffaa' : SHOP.shards >= p ? GOLD : '#ff9a8a', 'right', 800);
     return;
   }
@@ -179,9 +181,9 @@ function drawRow(r) {
 function drawUpRow(it, r, h) {
   const s = SHOP.up[it.up], top = UPGRADES[it.up].levels.length - 1, y = r.y + h / 2;
   txt(it.n, 52, r.y + 22, 14, '#fff', 'left', 800);
-  for (let i = 1; i <= top; i++) { rr(52 + (i - 1) * 11, r.y + 31, 8, 6, 3); g.fillStyle = i <= s.use ? GOLD : i <= s.max ? 'rgba(255,226,122,.38)' : 'rgba(255,255,255,.13)'; g.fill(); }
+  for (let i = 1; i <= top; i++) { cut(52 + (i - 1) * 11, r.y + 31, 8, 6, 3); g.fillStyle = i <= s.use ? GOLD : i <= s.max ? 'rgba(255,226,122,.38)' : 'rgba(255,255,255,.13)'; g.fill(); }
   txt('Lv ' + s.use + (s.use < s.max ? ' · 최고 ' + s.max : '') + ' / ' + top, 52 + top * 11 + 6, r.y + 38, 10.5, 'rgba(255,255,255,.6)', 'left', 700);
-  rr(PW - 76, y - 14, 64, 28, 14); g.fillStyle = 'rgba(255,226,122,.14)'; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 1.4; g.stroke();
+  cut(PW - 76, y - 14, 64, 28, 14); g.fillStyle = 'rgba(255,226,122,.14)'; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 1.4; g.stroke();
   txt('강화 ›', PW - 44, y + 5, 13, GOLD, 'center', 900);
 }
 
@@ -189,37 +191,37 @@ function drawUpRow(it, r, h) {
 function swatch(it, x, y) {
   const v = it.v || {};
   g.save();
-  if (it.up === 'glow') { g.shadowColor = '#9fd8ff'; g.shadowBlur = GLOW_LEVELS[Math.max(1, SHOP.up.glow.use)].blur[1] * .8; g.fillStyle = '#e6f6ff'; g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill(); }
+  if (it.up === 'glow') { g.shadowColor = '#9fd8ff'; g.shadowBlur = GLOW_LEVELS[Math.max(1, SHOP.up.glow.use)].blur[1] * .8; g.fillStyle = '#e6f6ff'; poly(x, y, 6, 4); g.fill(); }
   else if (it.slot === 'charge') { g.translate(x, y); g.scale(.36, .36); drawCharge(0, 0, { charge: v, chargecol: null }, 200, .75, G.T); }
   else if (it.slot === 'landshape') drawShapeIcon(g, x, y, v.style, 200);
   else if (it.ship) { g.translate(x, y); g.rotate(-.6); drawShip(g, SHIPS[it.ship], .8, G.T, .5, { art: DECOR[it.ship].art }); }
   else if (v.style) { g.strokeStyle = '#d8ecff'; g.lineWidth = 1.2; for (const [dx, dy] of v.style === 'dust' ? [[-7, 4], [1, -5], [8, 3]] : [[-8, 0], [-2, 0], [4, 0]]) { g.globalAlpha = v.style === 'ghost' ? .4 + (dx + 8) / 24 : 1; g.beginPath(); g.moveTo(x + dx - 3, y + dy); g.lineTo(x + dx + 3, y + dy); g.moveTo(x + dx, y + dy - 3); g.lineTo(x + dx, y + dy + 3); g.stroke(); } }
   else if (it.slot === 'pt' && v.duo) { // 다색: 두 색이 함께 있고 경계가 오간다
     const gr = g.createLinearGradient(x - 11, y, x + 11, y); for (let i = 0; i <= 6; i++) { const c = colorAt(v, 0, G.T, i / 6); gr.addColorStop(i / 6, 'hsl(' + c.h + ',' + c.s + '%,60%)'); }
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, 11, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = gr; poly(x, y, 12, 6); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.stroke();
   }
-  else if (v.rb) { const gr = g.createLinearGradient(x - 11, y - 11, x + 11, y + 11); ['#ff6a6a', '#ffd24a', '#6aff9a', '#6ac8ff', '#c08aff'].forEach((c, i) => gr.addColorStop(i / 4, c)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 11, 0, TAU); g.fill(); }
-  else if (v.h != null) { g.fillStyle = hslOf(v, 0, 0, v.s === 0 ? 92 : 62); g.beginPath(); g.arc(x, y, 11, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.stroke(); }
-  else if (it.spec) { g.fillStyle = it.c; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); }
+  else if (v.rb) { const gr = g.createLinearGradient(x - 11, y - 11, x + 11, y + 11); ['#ff6a6a', '#ffd24a', '#6aff9a', '#6ac8ff', '#c08aff'].forEach((c, i) => gr.addColorStop(i / 4, c)); g.fillStyle = gr; poly(x, y, 12, 6); g.fill(); }
+  else if (v.h != null) { g.fillStyle = hslOf(v, 0, 0, v.s === 0 ? 92 : 62); poly(x, y, 12, 6); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.stroke(); }
+  else if (it.spec) { g.fillStyle = it.c; poly(x, y, 10, 4); g.fill(); }
   g.restore();
 }
 
 /** 아래 막대: 고른 상품의 이름과 버튼, 안내 문구 */
 function drawBar(L) {
   const B = L.bar, it = ITEMS[P.sel], st = barState(it);
-  rr(B.x, B.y, B.w, B.h, 12); g.fillStyle = 'rgba(18,20,44,.96)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.stroke();
+  cut(B.x, B.y, B.w, B.h, 12); g.fillStyle = 'rgba(18,20,44,.96)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.stroke();
   if (P.msgT > 0) { P.msgT -= 1 / 60; txt(P.msg, B.x + 14, B.y + 28, 14, GOLD, 'left', 800); }
   else if (it) { txt(it.n, B.x + 14, B.y + 20, 14, '#fff', 'left', 800); txt(it.d || '미리보기 중', B.x + 14, B.y + 36, 10.5, 'rgba(255,255,255,.55)', 'left', 500); }
   else txt('상품을 눌러 미리보기', B.x + 14, B.y + 28, 13, 'rgba(255,255,255,.55)', 'left', 600);
   if (!st) return;
   const b = barBtn(L), on = st.ok;
-  rr(b.x, b.y, b.w, b.h, 10); g.fillStyle = on ? 'rgba(255,226,122,.2)' : 'rgba(255,255,255,.06)'; g.fill(); g.strokeStyle = on ? GOLD : 'rgba(255,255,255,.2)'; g.lineWidth = 1.6; g.stroke();
-  txt(st.label, b.x + b.w / 2, b.y + 22, 14, on ? GOLD : 'rgba(255,255,255,.4)', 'center', 800);
+  pushed(b, 10, () => { cut(b.x, b.y, b.w, b.h, 10); g.fillStyle = on ? 'rgba(255,226,122,.2)' : 'rgba(255,255,255,.06)'; g.fill(); g.strokeStyle = on ? GOLD : 'rgba(255,255,255,.2)'; g.lineWidth = 1.6; g.stroke();
+  txt(st.label, b.x + b.w / 2, b.y + 22, 14, on ? GOLD : 'rgba(255,255,255,.4)', 'center', 800); });
 }
 
 /* ---------- 미리보기: 행성을 도는 기체에 장착(+고른) 상품을 입혀 보여 준다 ---------- */
 function drawPreview(R) {
-  rr(R.x, R.y, R.w, R.h, 14); g.fillStyle = 'rgba(12,14,34,.95)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1; g.stroke();
+  cut(R.x, R.y, R.w, R.h, 14); g.fillStyle = 'rgba(12,14,34,.95)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1; g.stroke();
   const sel = ITEMS[P.sel];
   if (P.tab === 'spec') { drawSpecSummary(R); return; }
   const eq = Object.assign({}, SHOP.eq); if (sel && !sel.spec) eq[sel.slot === 'pt' ? P.target : sel.slot] = sel.id;   // 페인트는 고른 부위에 칠한 모습
@@ -265,7 +267,7 @@ function drawSpecSummary(R) {
   rowsS.forEach((s, i) => {
     const y = R.y + 48 + i * 18, lv = specLv(s.k), mx = s.k === 'shield' ? 1 : SPEC_PRICE.length;
     txt(s.n, R.x + 14, y, 12, s.c, 'left', 700);
-    for (let j = 0; j < mx; j++) { g.fillStyle = j < lv ? s.c : 'rgba(255,255,255,.15)'; rr(R.x + 80 + j * 28, y - 9, 24, 8, 3); g.fill(); }
+    for (let j = 0; j < mx; j++) { g.fillStyle = j < lv ? s.c : 'rgba(255,255,255,.15)'; cut(R.x + 80 + j * 28, y - 9, 24, 8, 3); g.fill(); }
     txt(s.k === 'shield' ? '+' + lv : '+' + lv * SPEC_STEP + '%p', R.x + R.w - 14, y, 12, lv ? '#fff' : 'rgba(255,255,255,.4)', 'right', 700);
   });
 }
@@ -297,16 +299,16 @@ export function drawTitleMenu() {
     const face = g.createLinearGradient(0, r.y, 0, r.y + r.h);
     face.addColorStop(0, on ? '#343237' : hover ? '#292e48' : '#202539');
     face.addColorStop(1, on ? '#191c29' : '#0e1425');
-    rr(r.x, r.y, r.w, r.h, 12);
+    pushed(r, 12, () => { cut(r.x, r.y, r.w, r.h, 12);
     g.fillStyle = face; g.fill();
     g.lineWidth = on ? 1.8 : 1;
     g.strokeStyle = on || hover ? '#ffe7a4' : '#93815c'; g.stroke();
     if (locked) g.globalAlpha = .35;
     if (m.k === 'shop') shard(r.x + r.w / 2, r.y + r.h / 2 - 1, 11); else if (m.k === 'ops') drawOpsIcon(r.x + r.w / 2, r.y + r.h / 2); else drawTutoIcon(r.x + r.w / 2, r.y + r.h / 2);
     g.globalAlpha = 1;
-    if (locked) drawLock(r.x + r.w - 6, r.y + 6, '#c9d4e7');
+    if (locked) drawLock(r.x + r.w - 6, r.y + 6, '#c9d4e7'); });
     txt(m.n, r.x + r.w / 2, r.y + r.h + 13, 11, on || hover ? '#ffe8b0' : '#c9d4e7', 'center', 700);
-    if (on) { rr(r.x + r.w - 20, r.y - 6, 26, 14, 7); g.fillStyle = '#e6dcc0'; g.fill(); txt('ON', r.x + r.w - 7, r.y + 5, 10, '#14110a', 'center', 900); }
+    if (on) { cut(r.x + r.w - 20, r.y - 6, 26, 14, 7); g.fillStyle = '#e6dcc0'; g.fill(); txt('ON', r.x + r.w - 7, r.y + 5, 10, '#14110a', 'center', 900); }
   });
   const balanceX = V.OX + 420 - 14;
   const w = telemetry(String(SHOP.shards), balanceX, 38, 15, GOLD, 'right'); shard(balanceX - w - 12, 33, 7);   // 보유 별 조각
@@ -318,10 +320,10 @@ const modeBtn = () => ({ x: V.VW / 2 + 8, y: V.VH - 156, w: 140, h: 38 });
 /** 사망 화면의 두 버튼: 별 조각 상점 · 성도(다른 스테이지 고르기). 블랙쉽에서는 모드 전환(일반 모드를 고른 채로 타이틀로) */
 export function drawDeadShopBtn() {
   const r = deadBtn(), m = modeBtn(), C = '#e6dcc0';
-  rr(r.x, r.y, r.w, r.h, 12); g.fillStyle = 'rgba(255,226,122,.14)'; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 1.5; g.stroke();
-  shard(r.x + 24, r.y + r.h / 2, 8); txt('별 조각 상점', r.x + r.w / 2 + 10, r.y + 24, 14, GOLD, 'center', 800);
-  rr(m.x, m.y, m.w, m.h, 12); g.fillStyle = 'rgba(230,220,192,.12)'; g.fill(); g.strokeStyle = C; g.lineWidth = 1.5; g.stroke();
-  txt(G.ops ? '모드 전환' : '성도', m.x + m.w / 2, m.y + 17, 13, C, 'center', 800); txt(G.ops ? '일반 모드로' : '다른 스테이지', m.x + m.w / 2, m.y + 31, 10, 'rgba(230,220,192,.7)', 'center', 600);
+  pushed(r, 12, () => { cut(r.x, r.y, r.w, r.h, 12); g.fillStyle = 'rgba(255,226,122,.14)'; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 1.5; g.stroke();
+  shard(r.x + 24, r.y + r.h / 2, 8); txt('별 조각 상점', r.x + r.w / 2 + 10, r.y + 24, 14, GOLD, 'center', 800); });
+  pushed(m, 12, () => { cut(m.x, m.y, m.w, m.h, 12); g.fillStyle = 'rgba(230,220,192,.12)'; g.fill(); g.strokeStyle = C; g.lineWidth = 1.5; g.stroke();
+  txt(G.ops ? '모드 전환' : '성도', m.x + m.w / 2, m.y + 17, 13, C, 'center', 800); txt(G.ops ? '일반 모드로' : '다른 스테이지', m.x + m.w / 2, m.y + 31, 10, 'rgba(230,220,192,.7)', 'center', 600); });
 }
 export const deadShopHit = (x, y) => inRect(deadBtn(), x, y);
 export const deadModeHit = (x, y) => inRect(modeBtn(), x, y);

@@ -1,9 +1,8 @@
 /* 성장: 기체 진화(테크트리), 강화 카드, 보스 격파 후 진행 규칙 */
 import { G, newRun } from './state.js';
-import { CARDS, STAT_INFO, EVOLVE_AT, CARD_EVERY, MAP, nodeById, MONSTER_ZONE, BOSS_GAP } from './data.js';
+import { CARDS, STAT_INFO, EVOLVE_AT, CARD_EVERY, MAP, nodeById, MONSTER_ZONE, BOSS_GAP, THEMES } from './data.js';
 import { SHIPS } from './ships.js';
 import { ENDLESS } from './endless.js';
-import { scheduleFork } from './fork.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, ringFx, flashScreen, punch, slowmo, shakeAdd, popText } from './fx.js';
 import { startBoss } from './boss-arena.js';
@@ -92,6 +91,8 @@ export const tierCap = () => G.debug || hasUnlock('tier4') ? 4 : 3;
 export function selectNode(id) { MS.sel = id; saveMap(); }
 /** 이번 판의 노드 */
 export const curNode = () => MAP[G.node];
+/** 이번 판의 스테이지 테마(THEMES). 튜토리얼은 태양, 블랙쉽은 없음(바이옴 풍경) */
+export const stageTheme = () => G.ops ? null : THEMES[G.tuto ? 'sun' : curNode().id];
 /** 이번 스테이지에서 다음에 나올 보스(BOSSES 인덱스). 셋을 다 잡았거나 무한 모드(안개)면 undefined */
 export const stageBoss = () => { const n = curNode(); return n.boss && n.boss[G.kills - n.stage]; };
 /** 이번 스테이지의 보스 셋을 다 잡았는가. 무한 모드(안개)는 끝이 없다 */
@@ -99,7 +100,9 @@ export const nodeEnds = () => { const n = curNode(); return !!n.boss && G.kills 
 /** 보스 차례 표기: STAGE 2A  BOSS 1/3 (블랙홀 스테이지는 FINAL) */
 export const bossTag = () => { const n = curNode(); return (n.kind === 'hole' ? 'FINAL' : 'STAGE ' + n.id) + '  BOSS ' + (G.kills - n.stage + 1) + '/' + n.boss.length; };
 /** 스테이지의 다음 보스를 건다: 보스를 잡은 뒤 BOSS_GAP 행성을 더 지나면 나온다 */
-export function nextStageBoss() { G.nextBi = stageBoss(); G.nextBoss = G.hops + BOSS_GAP; }
+export function nextStageBoss() { G.nextBi = stageBoss(); G.nextBoss = G.hops + BOSS_GAP; G.biome = legBiome(); }
+/** 스테이지 항로의 바이옴: leg 가 둘이면 보스 차례마다 번갈아(첫 보스는 첫 바이옴) */
+export function legBiome() { const n = curNode(), leg = n.leg; return Array.isArray(leg) ? leg[(G.kills - n.stage) % leg.length] : leg; }
 /** 판이 끝났다(사망·클리어): 이번 노드의 최고 점수를 적는다 */
 export function recordNode() {
   if (G.debug || G.tuto || G.ops) return;
@@ -117,8 +120,7 @@ export function startRun() {
   if (n.kind === 'fog') { G.nextBi = -1; G.endHop = null; }
   else {
     G.nextBi = stageBoss();
-    if (Array.isArray(n.leg)) { G.nextBoss = 14; scheduleFork(); }   // 첫 보스 전 갈림길에서 바이옴을 고른다
-    else { G.biome = n.leg; if (n.leg === 'monster') G.nextBoss = MONSTER_ZONE.len; }   // 독 행성 지대는 지대를 다 지나야 보스
+    G.biome = legBiome(); if (n.leg === 'monster') G.nextBoss = MONSTER_ZONE.len;   // 독 행성 지대는 지대를 다 지나야 보스
   }
   applyDebugRun();
 }

@@ -3,7 +3,7 @@
  * 새 파일인 이유: 이 화면을 맡는 기존 모듈이 없다(타이틀은 한 화면짜리). 스크롤은 상점과 같은 scroll.js 를 쓴다. */
 import { G, V, g } from './state.js';
 import { TAU, PI, clamp, easeOut } from './util.js';
-import { MAP, nodeById, BIOMES, BOSSES, UNLOCKS } from './data.js';
+import { MAP, nodeById, BIOMES, BOSSES, UNLOCKS, THEMES } from './data.js';
 import { MS, isDone, reached, nodeOpen, unlockNode, selectNode, startRun } from './progress.js';
 import { startTutorial } from './tutorial.js';
 import { mkPlanet } from './planets.js';
@@ -12,9 +12,10 @@ import { drawBoss } from './draw-boss.js';
 import { makeSunBoss } from './sun.js';
 import { SHIPS } from './ships.js';
 import { drawShip } from './ship-art.js';
-import { rr, txt, telemetry, shardIcon } from './gfx.js';
+import { cut, poly, txt, telemetry, shardIcon } from './gfx.js';
 import { SHOP } from './shop.js';
 import { beep } from './audio.js';
+import { pushed } from './press.js';
 import { newScroll, scrollDown, scrollMove, scrollWheel, scrollStep, scrollUp } from './scroll.js';
 
 const GAP = 150, BASE = 150, NODE_HIT = 36, GOLD = '#ffe27a';
@@ -115,7 +116,7 @@ function drawRegions() {
   }
 }
 
-/** 흐르는 점선(갈림길 안내와 같은 모양). 앞 노드를 깼으면 밝게 흐르고, 아니면 흐리게 멈춰 있다. 자물쇠 노드로 가는 길은 가운데 자물쇠 */
+/** 흐르는 점선. 앞 노드를 깼으면 밝게 흐르고, 아니면 흐리게 멈춰 있다. 자물쇠 노드로 가는 길은 가운데 자물쇠 */
 function drawLink(a, b) {
   const x0 = nx(a), y0 = ny(a), x1 = nx(b), y1 = ny(b), d = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / d, uy = (y1 - y0) / d;
   const ra = 34, rb = y1 < y0 ? 74 : 34;   // 위로 이어지는 선은 위 노드의 이름 아래에서 멈춘다
@@ -132,7 +133,7 @@ function planetOf(n) {
   if (!M.planets[n.id]) {
     const bio = typeof n.leg === 'string' ? n.leg : 'normal', t = LOOK[bio] || 'n', p = mkPlanet(9, 0, 0, bio, t);
     p.R = t === 'g' ? 21 : t === 'm' ? 27 : t === 'r' ? 19 : 24; p.cap = 0; p.seen = true;
-    if (bio === 'monster') p.hue = 118;
+    const th = THEMES[n.id]; if (t === 'n' && th) p.hue = (th.ph[0] + th.ph[1]) / 2;   // 지도 행성도 그 스테이지의 행성 색
     M.planets[n.id] = p;
   }
   return M.planets[n.id];
@@ -152,7 +153,7 @@ function drawNode(n, T) {
   else { const p = planetOf(n); p.x = x; p.y = y; drawPlanet2(p); }
   g.globalAlpha = 1;
   if (!open) { g.fillStyle = 'rgba(6,8,20,' + (near ? .45 : .6) + ')'; g.beginPath(); g.arc(x, y, n.kind === 'hole' ? 24 : 26, 0, TAU); g.fill(); }
-  if (done) { g.fillStyle = '#5ee08a'; g.beginPath(); g.arc(x + 22, y - 20, 7, 0, TAU); g.fill(); g.strokeStyle = '#06210f'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 18.5, y - 20); g.lineTo(x + 21, y - 17.5); g.lineTo(x + 25.5, y - 22.5); g.stroke(); }
+  if (done) { g.fillStyle = '#5ee08a'; poly(x + 22, y - 20, 8, 6); g.fill(); g.strokeStyle = '#06210f'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 18.5, y - 20); g.lineTo(x + 21, y - 17.5); g.lineTo(x + 25.5, y - 22.5); g.stroke(); }
   const c = colorOf(n), ly = y + (n.kind === 'hole' ? 44 : 42);
   telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.id, x, ly, 10, open ? c : 'rgba(255,255,255,.35)');
   txt(n.n, x, ly + 16, 13, open ? '#fff' : 'rgba(255,255,255,.45)', 'center', 800);
@@ -199,8 +200,8 @@ function drawCursor(T) {
 function drawTopBar() {
   const { VW } = V, sh = g.createLinearGradient(0, 0, 0, 84);
   sh.addColorStop(0, 'rgba(5,6,15,.92)'); sh.addColorStop(1, 'rgba(5,6,15,0)'); g.fillStyle = sh; g.fillRect(0, 0, VW, 84);
-  const b = backRect(); rr(b.x, b.y, b.w, b.h, 12); g.fillStyle = '#1a2034'; g.fill(); g.strokeStyle = '#93815c'; g.lineWidth = 1; g.stroke();
-  g.strokeStyle = '#eef3ff'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(b.x + 27, b.y + 14); g.lineTo(b.x + 18, b.y + 23); g.lineTo(b.x + 27, b.y + 32); g.stroke(); g.lineCap = 'butt';
+  const b = backRect(); pushed(b, 12, () => { cut(b.x, b.y, b.w, b.h, 12); g.fillStyle = '#1a2034'; g.fill(); g.strokeStyle = '#93815c'; g.lineWidth = 1; g.stroke();
+  g.strokeStyle = '#eef3ff'; g.lineWidth = 2.4; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(b.x + 27, b.y + 14); g.lineTo(b.x + 18, b.y + 23); g.lineTo(b.x + 27, b.y + 32); g.stroke(); });
   telemetry('STAR MAP', VW / 2, 34, 12, 'rgba(255,255,255,.55)'); txt('성도', VW / 2, 54, 18, '#fff', 'center', 900);
   const rx = V.OX + 406, w = telemetry(String(SHOP.shards), rx, 32, 14, GOLD, 'right'); shardIcon(rx - w - 11, 27, 6);
   const kw = telemetry(String(MS.keys), rx, 54, 14, GOLD, 'right'); drawKey(rx - kw - 14, 49, 7, GOLD);
@@ -209,14 +210,14 @@ function drawTopBar() {
 /** 정보 시트: 이름 · 항로와 보스 · 최고 기록 · 첫 클리어 보상 · 버튼 */
 function drawSheet(n) {
   const s = sheetRect(), c = colorOf(n), st = stateOf(n), done = isDone(n);
-  rr(s.x, s.y, s.w, s.h, 18); g.fillStyle = 'rgba(16,19,38,.97)'; g.fill(); g.strokeStyle = c; g.lineWidth = 1.5; g.stroke();
+  cut(s.x, s.y, s.w, s.h, 18); g.fillStyle = 'rgba(16,19,38,.97)'; g.fill(); g.strokeStyle = c; g.lineWidth = 1.5; g.stroke();
   telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.kind === 'fog' ? 'ENDLESS' : 'STAGE ' + n.id, s.x + 20, s.y + 28, 11, c, 'left');
   txt(n.n, s.x + 20, s.y + 54, 21, '#fff', 'left', 900);
   if (done) { txt('클리어', s.x + s.w - 20, s.y + 28, 12, '#5ee08a', 'right', 800); if (MS.best[n.id]) telemetry('BEST ' + MS.best[n.id], s.x + s.w - 20, s.y + 52, 12, 'rgba(255,255,255,.6)', 'right'); }
   let y = s.y + 84;
   if (n.boss) { // 항로 바이옴 색 점 + 차례대로 나오는 보스 셋
     const bios = Array.isArray(n.leg) ? n.leg : [n.leg];
-    bios.forEach((b, j) => { g.fillStyle = BIOMES[b].c; g.beginPath(); g.arc(s.x + 25 + j * 9, y, 4.5, 0, TAU); g.fill(); });
+    bios.forEach((b, j) => { g.fillStyle = BIOMES[b].c; poly(s.x + 25 + j * 9, y, 5, 4); g.fill(); });
     txt(n.boss.map(bi => BOSSES[bi].n).join('  ›  '), s.x + 28 + bios.length * 9, y + 5, 13, '#e8ecff', 'left', 800);
   } else if (n.kind === 'fog') txt('1단 기체로 출발해 끝없이 강해지는 보스와 싸운다', s.x + 20, y + 5, 12, 'rgba(255,255,255,.7)', 'left', 600);
   else if (n.kind === 'tuto') txt('조작을 배우고 태양과 싸운다', s.x + 20, y + 5, 12, 'rgba(255,255,255,.7)', 'left', 600);
@@ -231,10 +232,10 @@ function drawSheet(n) {
   }
   const b = btnRect(s), on = st === 'go' || st === 'tuto' || st === 'key';
   const label = { tuto: '튜토리얼 시작', go: n.kind === 'fog' ? '무한 모드 출발' : '출발', key: '열쇠 1개로 열기', nokey: '열쇠가 필요하다', far: n.kind === 'fog' ? '블랙홀을 넘어야 열린다' : '앞 스테이지를 먼저 깨야 한다' }[st];
-  rr(b.x, b.y, b.w, b.h, b.h / 2); g.fillStyle = on ? (st === 'key' ? 'rgba(255,226,122,.2)' : c + '33') : 'rgba(255,255,255,.05)'; g.fill();
+  pushed(b, b.h / 2, () => { cut(b.x, b.y, b.w, b.h, b.h / 2); g.fillStyle = on ? (st === 'key' ? 'rgba(255,226,122,.2)' : c + '33') : 'rgba(255,255,255,.05)'; g.fill();
   g.strokeStyle = on ? (st === 'key' ? GOLD : c) : 'rgba(255,255,255,.15)'; g.lineWidth = 1.6; g.stroke();
   if (st === 'key' || st === 'nokey') drawKey(b.x + b.w / 2 - 74, b.y + b.h / 2, 7, on ? GOLD : 'rgba(255,255,255,.35)');
-  txt(label, b.x + b.w / 2 + (st === 'key' || st === 'nokey' ? 10 : 0), b.y + 27, 16, on ? '#fff' : 'rgba(255,255,255,.4)', 'center', 900);
+  txt(label, b.x + b.w / 2 + (st === 'key' || st === 'nokey' ? 10 : 0), b.y + 27, 16, on ? '#fff' : 'rgba(255,255,255,.4)', 'center', 900); });
 }
 
 /* ---------- 아이콘 (보상창도 같이 쓴다) ---------- */
@@ -246,9 +247,9 @@ export function drawKey(x, y, s, c) {
 }
 /** 자물쇠: 고리 + 몸통 */
 export function drawLock(x, y, c) {
-  g.fillStyle = 'rgba(10,12,24,.9)'; g.beginPath(); g.arc(x, y, 12, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(10,12,24,.9)'; poly(x, y, 13, 6); g.fill();
   g.strokeStyle = c; g.lineWidth = 1.8; g.beginPath(); g.arc(x, y - 3, 4, PI, 0); g.stroke();
-  g.fillStyle = c; rr(x - 5.5, y - 3, 11, 8, 2); g.fill();
+  g.fillStyle = c; cut(x - 5.5, y - 3, 11, 8, 2); g.fill();
 }
 /** 새 기능 그림: 4단 진화는 4단 기체, 블랙쉽은 블랙쉽 함선 */
 export function drawUnlockIcon(k, x, y, T) {

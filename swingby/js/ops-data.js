@@ -22,7 +22,7 @@ export const fleetBonus = fol => fol.reduce((a, f) => a + (OPS.rescueMul[f.t] ||
 export const opsTarget = kills => Math.min(4, kills + 1);   // 보스를 쓰러뜨릴 때마다 한 단계씩(Lv4 가 되면 그 뒤로는 강화 카드)
 
 /* ---------- 지역: 보스 사이 구간마다 분위기가 다르다 ----------
- * ops: 갈림길(fork.js)이 무작위로 뽑지 않게 하는 표시 · mix: 행성 종류 비율 · mook: 소형 적함이 길목에 나올 확률 · kinds: 나오는 종류의 가중치 · chaser: 맵 뒤를 따라붙는 추적정이 나오는 지역
+ * ops: 무한 모드가 무작위로 뽑지 않게 하는 표시 · mix: 행성 종류 비율 · mook: 소형 적함이 길목에 나올 확률 · kinds: 나오는 종류의 가중치 · chaser: 맵 뒤를 따라붙는 추적정이 나오는 지역
  * wall: 행성 사이에 놓이는 부서지는 벽(ops-walls.js)의 확률과 모양. null 이면 이 지역엔 벽이 없다 */
 const L = (sky0, sky1, haze, cl, dust, vig) => ({ sky: [sky0, sky1], haze, cl, dust, vig });
 export const OPS_BIOMES = {

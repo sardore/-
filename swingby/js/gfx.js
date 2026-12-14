@@ -17,7 +17,19 @@ export function telemetry(text, x, y, size, color, align = 'center', maxWidth) {
   return width;
 }
 
-/** 둥근 사각형 경로 */
+/** 각진 판 경로(UI 공용): 왼쪽 위·오른쪽 아래 모서리는 c 만큼, 나머지 둘은 조금만 깎는다. 행성처럼 날카로운 기하 모양 */
+export function cut(x, y, w, h, c) {
+  c = Math.max(0, Math.min(c, w / 2, h / 2)); const d = c * .3;
+  g.beginPath(); g.moveTo(x + c, y); g.lineTo(x + w - d, y); g.lineTo(x + w, y + d); g.lineTo(x + w, y + h - c); g.lineTo(x + w - c, y + h);
+  g.lineTo(x + d, y + h); g.lineTo(x, y + h - d); g.lineTo(x, y + c); g.closePath();
+}
+/** 정다각형 경로: 중심 (x,y) · 반지름 r · n 각 · 회전 rot. UI 의 점·단추를 원 대신 마름모(4)·육각형(6)으로 그린다 */
+export function poly(x, y, r, n, rot = 0) {
+  g.beginPath();
+  for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2 - Math.PI / 2; i ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  g.closePath();
+}
+/** 둥근 사각형 경로(그림용: 고철선 등) */
 export function rr(x, y, w, h, r) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }

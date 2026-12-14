@@ -6,10 +6,11 @@
  *  - 시트는 위쪽 미리보기를 가리지 않아서, 단계를 바꾸면 미리보기의 기체 글로우가 바로 바뀐다. */
 import { G, V, g } from './state.js';
 import { TAU, clamp, rnd, FONT } from './util.js';
-import { rr, txt, shardIcon } from './gfx.js';
+import { cut, poly, txt, shardIcon } from './gfx.js';
 import { UPGRADES } from './shop-data.js';
 import { SHOP, upNext, upTry, upUse } from './shop.js';
 import { beep } from './audio.js';
+import { pushed } from './press.js';
 import { SHIPS } from './ships.js';
 import { SHIP_SC } from './ship-art.js';
 import { cfgFor, drawShipCos } from './cos.js';
@@ -103,7 +104,7 @@ export function drawUpgrade() {
   g.fillStyle = dim; g.fillRect(0, L.y - 30, V.VW, V.VH - L.y + 30);
   g.save(); g.translate(U.shake > 0 ? Math.sin(T * 70) * 7 * (U.shake / .42) : 0, oy);
   drawSheet(L); drawHeader(L, s); drawCompare(L, LV, s, nx, T); drawTrack(L, LV, s, T);
-  if (canShowTry()) drawTry(L, nx, T); else if (canShowBack()) drawBack(L, s);
+  if (canShowTry()) pushed(L.btn, 18, () => drawTry(L, nx, T)); else if (canShowBack()) pushed(L.btn, 18, () => drawBack(L, s));
   drawFx(); drawResult(L, LV, T);
   g.restore();
 }
@@ -111,7 +112,7 @@ export function drawUpgrade() {
 /** 시트: 짙은 남색 판 · 위쪽 금빛 테 · 위에서 내리는 은은한 빛 · 잔잔히 반짝이는 별 몇 개 */
 function drawSheet(L) {
   const bg = g.createLinearGradient(0, L.y, 0, L.y + L.h); bg.addColorStop(0, '#1c2150'); bg.addColorStop(.5, '#11143a'); bg.addColorStop(1, '#080a1c');
-  rr(L.x, L.y, L.w, L.h, 24); g.fillStyle = bg; g.fill();
+  cut(L.x, L.y, L.w, L.h, 24); g.fillStyle = bg; g.fill();
   g.save(); g.clip();
   const sh = g.createRadialGradient(L.x + L.w / 2, L.y - 20, 8, L.x + L.w / 2, L.y - 20, L.w * .7); sh.addColorStop(0, 'rgba(255,226,122,.16)'); sh.addColorStop(1, 'rgba(255,226,122,0)');
   g.fillStyle = sh; g.fillRect(L.x, L.y, L.w, L.h);
@@ -121,17 +122,17 @@ function drawSheet(L) {
   }
   g.restore();
   const edge = g.createLinearGradient(0, L.y, 0, L.y + L.h); edge.addColorStop(0, 'rgba(255,226,122,.75)'); edge.addColorStop(.35, 'rgba(255,226,122,.22)'); edge.addColorStop(1, 'rgba(255,226,122,.08)');
-  rr(L.x, L.y, L.w, L.h, 24); g.strokeStyle = edge; g.lineWidth = 1.4; g.stroke();
-  rr(L.x + 3, L.y + 3, L.w - 6, L.h - 6, 21); g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; g.stroke();
-  rr(L.x + L.w / 2 - 18, L.y + 8, 36, 4, 2); g.fillStyle = 'rgba(255,255,255,.2)'; g.fill();
+  cut(L.x, L.y, L.w, L.h, 24); g.strokeStyle = edge; g.lineWidth = 1.4; g.stroke();
+  cut(L.x + 3, L.y + 3, L.w - 6, L.h - 6, 21); g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; g.stroke();
+  cut(L.x + L.w / 2 - 18, L.y + 8, 36, 4, 2); g.fillStyle = 'rgba(255,255,255,.2)'; g.fill();
 }
 
 function drawHeader(L, s) {
   txt('글로우 강화', L.x + 22, L.y + 42, 19, '#fff', 'left', 900);
   shardIcon(L.x + 140, L.y + 36, 6); txt(String(SHOP.shards), L.x + 151, L.y + 41, 14, GOLD, 'left', 900);
   const c = L.close, cx = c.x + c.w / 2, cy = c.y + c.h / 2;
-  g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(cx, cy, 17, 0, TAU); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.8; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - 5, cy - 5); g.lineTo(cx + 5, cy + 5); g.moveTo(cx + 5, cy - 5); g.lineTo(cx - 5, cy + 5); g.stroke();
+  pushed(c, 8, () => { g.fillStyle = 'rgba(255,255,255,.08)'; poly(cx, cy, 18, 6); g.fill(); g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1; g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.8; g.lineCap = 'butt'; g.beginPath(); g.moveTo(cx - 5, cy - 5); g.lineTo(cx + 5, cy + 5); g.moveTo(cx + 5, cy - 5); g.lineTo(cx - 5, cy + 5); g.stroke(); });
   if (U.msg && G.T - U.msg.t < 1.2) { g.globalAlpha = clamp((1.2 - (G.T - U.msg.t)) / .3, 0, 1); txt(U.msg.s, c.x - 12, L.y + 41, 13, U.msg.c, 'right', 800); g.globalAlpha = 1; }
 }
 
@@ -162,17 +163,17 @@ function drawTrack(L, LV, s, T) {
       g.strokeStyle = next ? 'rgba(255,226,122,' + (.45 + .35 * Math.sin(T * 5)) + ')' : 'rgba(255,255,255,' + (big ? .3 : .16) + ')'; g.lineWidth = 1.3;
       g.beginPath(); g.moveTo(p.x, p.y - r); g.lineTo(p.x + r, p.y); g.lineTo(p.x, p.y + r); g.lineTo(p.x - r, p.y); g.closePath(); g.stroke();
     }
-    if (used) { g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.arc(p.x, p.y, r + 5, 0, TAU); g.stroke(); }
+    if (used) { g.strokeStyle = '#fff'; g.lineWidth = 1.6; poly(p.x, p.y, r + 6, 4); g.stroke(); }
   }
 }
 
 /** 기체 카드: 받침대 빛 위에 떠 있는 실제 기체(장착한 꾸밈 + lv 단계 글로우). dim 은 아직 닿지 않은 단계, lit 은 충전 중 밝아지는 정도 */
 function shipCard(x, y, w, h, lv, LV, T, o) {
   const cx = x + w / 2, gy = y + h - 46, L1 = LV[lv];
-  rr(x, y, w, h, 18);
+  cut(x, y, w, h, 18);
   const bg = g.createLinearGradient(0, y, 0, y + h); bg.addColorStop(0, o.next ? 'rgba(60,46,14,.55)' : 'rgba(34,40,86,.6)'); bg.addColorStop(1, 'rgba(6,8,22,.75)'); g.fillStyle = bg; g.fill();
   g.strokeStyle = o.next ? 'rgba(255,226,122,' + (.4 + .25 * Math.sin(T * 4)) + ')' : 'rgba(255,255,255,.14)'; g.lineWidth = 1.2; g.stroke();
-  g.save(); rr(x, y, w, h, 18); g.clip();
+  g.save(); cut(x, y, w, h, 18); g.clip();
   const pd = g.createRadialGradient(cx, gy + 4, 2, cx, gy + 4, w * .42); pd.addColorStop(0, o.next ? 'rgba(255,226,122,.32)' : 'rgba(159,216,255,.25)'); pd.addColorStop(1, 'rgba(0,0,0,0)');
   g.save(); g.translate(cx, gy + 4); g.scale(1, .28); g.translate(-cx, -gy - 4); g.fillStyle = pd; g.beginPath(); g.arc(cx, gy + 4, w * .42, 0, TAU); g.fill(); g.restore();
   const c = cfgFor(SHOP.eq, SHIP, lv), base = SHIPS[SHIP], sc = 2.3 / SHIP_SC[base.t], bob = Math.sin(T * 2 + (o.next ? 1.4 : 0)) * 3;
@@ -181,7 +182,7 @@ function shipCard(x, y, w, h, lv, LV, T, o) {
   g.restore();
   txt('Lv ' + lv, cx, y + h - 22, 16, o.next ? GOLD : '#fff', 'center', 900);
   txt(L1.n, cx, y + h - 6, 11, o.next ? 'rgba(255,226,122,.75)' : 'rgba(255,255,255,.6)', 'center', 700);
-  if (o.tag) { g.font = '800 10px ' + FONT; const tw = g.measureText(o.tag).width + 14; rr(x + 10, y + 10, tw, 18, 9); g.fillStyle = o.next ? 'rgba(255,226,122,.18)' : 'rgba(255,255,255,.1)'; g.fill(); txt(o.tag, x + 10 + tw / 2, y + 23, 10, o.next ? GOLD : 'rgba(255,255,255,.7)', 'center', 800); }
+  if (o.tag) { g.font = '800 10px ' + FONT; const tw = g.measureText(o.tag).width + 14; cut(x + 10, y + 10, tw, 18, 9); g.fillStyle = o.next ? 'rgba(255,226,122,.18)' : 'rgba(255,255,255,.1)'; g.fill(); txt(o.tag, x + 10 + tw / 2, y + 23, 10, o.next ? GOLD : 'rgba(255,255,255,.7)', 'center', 800); }
 }
 
 /** 가운데: 지금 단계 → 다음 단계. 끝까지 올렸거나 낮은 단계를 쓰는 중이면 지금 단계 하나만 */
@@ -205,21 +206,21 @@ function drawCompare(L, LV, s, nx, T) {
 /** 강화 버튼 하나: 왼쪽 '강화', 오른쪽 비용 · 성공 확률. 누르면 버튼이 충전 막대로 바뀐다 */
 function drawTry(L, nx, T) {
   const B = L.btn, poor = SHOP.shards < nx.cost, my = B.y + B.h / 2;
-  rr(B.x, B.y, B.w, B.h, 18);
+  cut(B.x, B.y, B.w, B.h, 18);
   if (U.run) {
     const k = clamp((T - U.run.t0) / CHARGE, 0, 1); g.fillStyle = 'rgba(255,255,255,.06)'; g.fill();
-    g.save(); rr(B.x, B.y, B.w, B.h, 18); g.clip(); const gr = g.createLinearGradient(B.x, 0, B.x + B.w, 0); gr.addColorStop(0, '#ffb84a'); gr.addColorStop(1, GOLD);
+    g.save(); cut(B.x, B.y, B.w, B.h, 18); g.clip(); const gr = g.createLinearGradient(B.x, 0, B.x + B.w, 0); gr.addColorStop(0, '#ffb84a'); gr.addColorStop(1, GOLD);
     g.fillStyle = gr; g.fillRect(B.x, B.y, B.w * k, B.h); g.restore(); return;
   }
   if (poor) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1; g.stroke(); }
   else {
     const gr = g.createLinearGradient(0, B.y, 0, B.y + B.h); gr.addColorStop(0, '#ffeaa0'); gr.addColorStop(1, '#ffc94a'); g.fillStyle = gr; g.fill();
-    g.save(); rr(B.x, B.y, B.w, B.h, 18); g.clip(); const sx = B.x - 80 + ((T * .6) % 1.6) / 1.6 * (B.w + 160), sh = g.createLinearGradient(sx - 40, 0, sx + 40, 0);
+    g.save(); cut(B.x, B.y, B.w, B.h, 18); g.clip(); const sx = B.x - 80 + ((T * .6) % 1.6) / 1.6 * (B.w + 160), sh = g.createLinearGradient(sx - 40, 0, sx + 40, 0);
     sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,.45)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(B.x, B.y, B.w, B.h); g.restore();
   }
   txt('강화', B.x + 26, my + 7, 20, poor ? 'rgba(255,255,255,.4)' : INK, 'left', 900);
   const ps = '성공 ' + Math.round(nx.p * 100) + '%'; g.font = '900 13px ' + FONT; const pw = g.measureText(ps).width + 20, px = B.x + B.w - 14 - pw;
-  rr(px, my - 13, pw, 26, 13); g.fillStyle = poor ? 'rgba(255,255,255,.08)' : 'rgba(29,22,6,.16)'; g.fill();
+  cut(px, my - 13, pw, 26, 13); g.fillStyle = poor ? 'rgba(255,255,255,.08)' : 'rgba(29,22,6,.16)'; g.fill();
   txt(ps, px + pw / 2, my + 5, 13, poor ? 'rgba(255,255,255,.55)' : INK, 'center', 900);
   const cs = String(nx.cost); g.font = '900 17px ' + FONT; const cw = g.measureText(cs).width, cx = px - 12;
   txt(cs, cx, my + 6, 17, poor ? '#ff8a7a' : INK, 'right', 900); shardIcon(cx - cw - 10, my, 6.5, poor ? null : INK);
@@ -227,7 +228,7 @@ function drawTry(L, nx, T) {
 
 /** 낮은 단계를 쓰는 중: 같은 자리에 최고 단계로 돌아가는 버튼 */
 function drawBack(L, s) {
-  const B = L.btn; rr(B.x, B.y, B.w, B.h, 18); g.fillStyle = 'rgba(255,255,255,.07)'; g.fill(); g.strokeStyle = 'rgba(255,226,122,.45)'; g.lineWidth = 1.2; g.stroke();
+  const B = L.btn; cut(B.x, B.y, B.w, B.h, 18); g.fillStyle = 'rgba(255,255,255,.07)'; g.fill(); g.strokeStyle = 'rgba(255,226,122,.45)'; g.lineWidth = 1.2; g.stroke();
   txt('최고 단계 Lv ' + s.max + ' 적용', B.x + B.w / 2, B.y + B.h / 2 + 6, 17, GOLD, 'center', 900);
 }
 
@@ -244,7 +245,7 @@ function drawResult(L, LV, T) {
   const e = T - R.t; if (e > SHOW) return;
   const a = clamp((SHOW - e) / .35, 0, 1), sc = 1 + .2 * Math.max(0, 1 - e / .22), cx = L.x + L.w / 2, cy = L.cmp.y + 50;
   g.save(); g.globalAlpha = a; g.translate(cx, cy); g.scale(sc, sc);
-  rr(-110, -24, 220, 48, 16); g.fillStyle = R.ok ? 'rgba(40,32,8,.95)' : 'rgba(44,12,14,.95)'; g.fill(); g.strokeStyle = R.ok ? GOLD : '#ff7a6a'; g.lineWidth = 1.6; g.stroke();
+  cut(-110, -24, 220, 48, 16); g.fillStyle = R.ok ? 'rgba(40,32,8,.95)' : 'rgba(44,12,14,.95)'; g.fill(); g.strokeStyle = R.ok ? GOLD : '#ff7a6a'; g.lineWidth = 1.6; g.stroke();
   txt(R.ok ? '성공  Lv ' + R.lv : '실패', 0, 7, 20, R.ok ? GOLD : '#ff8a7a', 'center', 900);
   g.restore();
 }

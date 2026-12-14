@@ -5,7 +5,7 @@ import { drawShip } from './ship-art.js';
 import { ATK, BIOMES, BOSSES, EVOLVE_AT, UNLOCKS, nodeById } from './data.js';
 import { SHIPS } from './ships.js';
 import { isMuted } from './audio.js';
-import { rr, txt, reducedMotion, telemetry, shardIcon } from './gfx.js';
+import { cut, poly, txt, reducedMotion, telemetry, shardIcon } from './gfx.js';
 import { drawTitleMenu, drawDeadShopBtn } from './shop-ui.js';
 import { drawTitle2 } from './draw-title2.js';
 import { OPSREC, fmtTime, MODE } from './ops.js';
@@ -42,7 +42,7 @@ export function drawHud() {
     txt(nx, OX + 14, 48, 12, 'rgba(255,255,255,.55)', 'left', 500);
     const bl = G.nextBoss - G.hops;
     txt(bl > 0 ? '보스까지 ' + bl : '', OX + 14, 66, 12, 'rgba(255,150,130,.75)', 'left', 600);
-    if (G.biome !== 'normal') { const bm = BIOMES[G.biome]; g.fillStyle = bm.c; g.beginPath(); g.arc(OX + 18, 82, 4, 0, TAU); g.fill(); txt(bm.n, OX + 28, 86, 12, bm.c, 'left', 700); }
+    if (G.biome !== 'normal') { const bm = BIOMES[G.biome]; g.fillStyle = bm.c; poly(OX + 18, 82, 5, 4); g.fill(); txt(bm.n, OX + 28, 86, 12, bm.c, 'left', 700); }
   } else txt(G.tuto ? '튜토리얼' : G.ops ? '보스 ' + (b.stage + 1) + ' / ' + OPS_BOSSES.length : b.d.endless ? 'ENDLESS ' + b.d.endless : bossTag(), OX + 14, 48, 12, 'rgba(255,255,255,.6)', 'left', 600);
   if (G.ops) drawOpsHud();
   else if (!G.tuto) {
@@ -71,7 +71,7 @@ function drawBossHud() {
   const cy = by + 30;
   let x = VW / 2 - (b.q.length * 70) / 2 + 35;
   for (const a of b.q) {
-    const at = ATK[a.k]; rr(x - 32, cy, 64, 20, 8); g.fillStyle = 'rgba(10,8,24,.75)'; g.fill(); g.strokeStyle = a.t <= 1 ? '#ff6a6a' : at.c; g.lineWidth = 1.5; g.stroke();
+    const at = ATK[a.k]; cut(x - 32, cy, 64, 20, 8); g.fillStyle = 'rgba(10,8,24,.75)'; g.fill(); g.strokeStyle = a.t <= 1 ? '#ff6a6a' : at.c; g.lineWidth = 1.5; g.stroke();
     txt((b.d.endless ? '???' : at.n) + ' ' + a.t, x, cy + 14, 11, a.t <= 1 ? '#ff9a9a' : at.c, 'center', 700); x += 70;
   }
   if (G.bcombo > 0) txt('연속 x' + G.bcombo, OX + 14, 92, 12, '#ff9d7a', 'left', 700);
@@ -91,11 +91,11 @@ const hpReadout = { boss: null, shown: 0, at: 0 };
 /** 둥근 알약 모양 게이지. 채움은 알약 안으로 잘라 그려서 조금만 남아도 끝이 둥글다. trail 은 방금 깎인 만큼 잠시 남는 자국 */
 function drawGauge(x, y, w, h, fraction, color, trail = fraction) {
   const r = h / 2;
-  g.save(); rr(x, y, w, h, r); g.fillStyle = 'rgba(255,255,255,.14)'; g.fill(); g.clip();
-  if (trail > fraction) { g.fillStyle = '#b57e64'; rr(x - h, y, w * trail + h, h, r); g.fill(); }
-  if (fraction > 0) { g.fillStyle = color; rr(x - h, y, w * fraction + h, h, r); g.fill(); }
+  g.save(); cut(x, y, w, h, r); g.fillStyle = 'rgba(255,255,255,.14)'; g.fill(); g.clip();
+  if (trail > fraction) { g.fillStyle = '#b57e64'; cut(x - h, y, w * trail + h, h, r); g.fill(); }
+  if (fraction > 0) { g.fillStyle = color; cut(x - h, y, w * fraction + h, h, r); g.fill(); }
   g.restore();
-  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.2; rr(x, y, w, h, r); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.2; cut(x, y, w, h, r); g.stroke();
 }
 
 /* ---------- 타이틀의 챕터 카드 ---------- */
@@ -110,7 +110,7 @@ export function drawLowO2() {
 
 export function drawMuteButton() {
   const bx = V.VW - 30, by = V.VH - 30, muted = isMuted();
-  g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.arc(bx, by, 15, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.1)'; poly(bx, by, 16, 6); g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.stroke();
   g.strokeStyle = muted ? 'rgba(255,255,255,.4)' : 'rgba(255,255,255,.8)'; g.fillStyle = g.strokeStyle; g.lineWidth = 1.8; g.lineCap = 'round';
   g.beginPath(); g.moveTo(bx - 7, by - 3); g.lineTo(bx - 3, by - 3); g.lineTo(bx + 1, by - 7); g.lineTo(bx + 1, by + 7); g.lineTo(bx - 3, by + 3); g.lineTo(bx - 7, by + 3); g.closePath(); g.fill();
   if (muted) { g.beginPath(); g.moveTo(bx + 4, by - 4); g.lineTo(bx + 10, by + 4); g.moveTo(bx + 10, by - 4); g.lineTo(bx + 4, by + 4); g.stroke(); }
@@ -214,11 +214,11 @@ function drawReward() {
     const k = clamp((t - .5 - i * ROW_GAP) / .25, 0, 1); if (k <= 0) return;
     const y = y0 + 166 + i * (rh + 6), pop = 1 + (1 - easeOut(k)) * .12;
     g.save(); g.globalAlpha = a * k; g.translate(VW / 2, y + rh / 2); g.scale(pop, pop); g.translate(-VW / 2, -(y + rh / 2));
-    rr(px, y, pw, rh, rh / 2); g.fillStyle = row[0] === 'unlock' ? 'rgba(38,30,72,.95)' : 'rgba(18,21,40,.95)'; g.fill(); g.strokeStyle = row[3] + '66'; g.lineWidth = 1.2; g.stroke();
+    cut(px, y, pw, rh, rh / 2); g.fillStyle = row[0] === 'unlock' ? 'rgba(38,30,72,.95)' : 'rgba(18,21,40,.95)'; g.fill(); g.strokeStyle = row[3] + '66'; g.lineWidth = 1.2; g.stroke();
     const ix = px + 30, iy = y + rh / 2;
     if (row[0] === 'shard') shardIcon(ix, iy, 9); else if (row[0] === 'key') drawKey(ix, iy, 9, GOLD); else if (row[0] === 'unlock') drawUnlockIcon(r.unlock, ix, iy, T);
     else if (row[0] === 'ship') { g.save(); g.translate(ix, iy); g.rotate(-PI / 2); drawShip(g, sh, .8, T, .7); g.restore(); }
-    else { g.fillStyle = row[3]; g.beginPath(); g.arc(ix, iy, 6, 0, TAU); g.fill(); }
+    else { g.fillStyle = row[3]; poly(ix, iy, 7, 4); g.fill(); }
     if (row[0] === 'unlock' || row[0] === 'path' || row[0] === 'ship') { txt(row[1], px + 56, y + 21, 14, '#fff', 'left', 800); txt(row[2], px + 56, y + 38, 11, row[3], 'left', 600); }
     else {
       txt(row[1], px + 56, y + 31, 15, '#fff', 'left', 800);
