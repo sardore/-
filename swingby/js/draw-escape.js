@@ -1,11 +1,13 @@
 /* 베텔게우스 외피 탈출(escape.js)의 그림: 외피, 용암 회랑(빛나는 길·용암 잔해 벽), 목적지 표시 */
 import { G, g } from './state.js';
-import { TAU, clamp, hexA } from './util.js';
+import { TAU, W0, clamp, hexA } from './util.js';
 import { ATK } from './data.js';
-import { fs, arenaK } from './stats.js';
-import { viewTop, viewBot, arenaH } from './camera.js';
+import { fs } from './stats.js';
+import { viewTop, viewBot, viewL, viewR, viewW, arenaH } from './camera.js';
 import { txt } from './gfx.js';
 import { ESC } from './escape.js';
+import { roughMesh } from './draw-planet2.js';
+import { rotMat, drawMesh, noise3 } from './geo3d.js';
 
 const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
 
@@ -26,37 +28,19 @@ export function drawEnvelope(x, y, r0, r) {
   g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,140,60,.2)'; g.lineWidth = 14 * fk; path(); g.stroke(); g.strokeStyle = 'rgba(255,220,160,.75)'; g.lineWidth = 2.5; path(); g.stroke(); g.restore();
 }
 
-/* ---------- 용암 잔해 덩어리: 모양 6가지를 미리 그려 두고 돌려 쓴다 ---------- */
-const SPR = [], SR = 36, SS = 112;   // 기준 반지름 · 그림 크기(빛무리 포함)
-function hash(a, b) { const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); }
-function chunkSprite(v) {
-  if (SPR[v]) return SPR[v];
-  const cv = document.createElement('canvas'); cv.width = cv.height = SS;
-  const c = cv.getContext('2d'), o = SS / 2, n = 9 + v % 3;
-  const gl = c.createRadialGradient(o, o, SR * .5, o, o, o); gl.addColorStop(0, 'rgba(255,110,40,.3)'); gl.addColorStop(1, 'rgba(255,70,20,0)');
-  c.fillStyle = gl; c.fillRect(0, 0, SS, SS);   // 바깥 열기
-  const pts = [];
-  for (let i = 0; i < n; i++) { const an = i / n * TAU + hash(v, i) * .4, rr = SR * (.74 + .32 * hash(i, v + 9)); pts.push([o + Math.cos(an) * rr, o + Math.sin(an) * rr]); }
-  const body = () => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
-  const bg = c.createRadialGradient(o - 10, o - 12, 2, o, o, SR * 1.05); bg.addColorStop(0, '#6a3222'); bg.addColorStop(.55, '#2e120a'); bg.addColorStop(1, '#140604');
-  c.fillStyle = bg; body(); c.fill();
-  c.save(); body(); c.clip();
-  for (let k = 0; k < 3 + v % 2; k++) { // 갈라진 틈으로 비치는 용암
-    let x = o + (hash(v, k + 20) - .5) * SR * .5, y = o + (hash(k, v + 30) - .5) * SR * .5, an = hash(v + k, 40) * TAU;
-    const seg = [[x, y]];
-    for (let s = 0; s < 4; s++) { an += (hash(v * 7 + k, s) - .5) * 1.6; x += Math.cos(an) * SR * .32; y += Math.sin(an) * SR * .32; seg.push([x, y]); }
-    for (const [w, col, bl] of [[5, 'rgba(255,90,20,.55)', 10], [2.4, '#ff9a3a', 6], [1, '#ffe6a0', 0]]) {
-      c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; c.shadowColor = '#ff6a10'; c.shadowBlur = bl;
-      c.beginPath(); seg.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke();
-    }
-  }
-  c.shadowBlur = 0;
-  const pool = c.createRadialGradient(o + SR * .25, o + SR * .3, 0, o + SR * .25, o + SR * .3, SR * .35); pool.addColorStop(0, 'rgba(255,230,150,.9)'); pool.addColorStop(.5, 'rgba(255,120,40,.6)'); pool.addColorStop(1, 'rgba(255,80,20,0)');
-  c.fillStyle = pool; c.fillRect(0, 0, SS, SS);   // 아래쪽에 고인 용암
-  c.restore();
-  c.strokeStyle = 'rgba(255,150,70,.75)'; c.lineWidth = 1.6; body(); c.stroke();   // 달아오른 테두리
-  c.strokeStyle = 'rgba(255,220,190,.3)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(pts[n - 2][0], pts[n - 2][1]); c.lineTo(pts[n - 1][0], pts[n - 1][1]); c.lineTo(pts[0][0], pts[0][1]); c.stroke();   // 윗면 반사
-  SPR[v] = cv; return cv;
+/* ---------- 용암 잔해 덩어리: 소행성(draw-planet2.js roughMesh)과 같은 울퉁불퉁한 다면체를 현무암 빛으로 그린다 ----------
+ * 모양은 ROCKS 가지만 만들어 돌려 쓰고, 면마다 잡음이 낮은 곳은 스스로 빛나는 용암이다 */
+const ROCKS = 8, BASALT = [[96, 62, 54], [70, 44, 40]], MAGMA = [[214, 74, 30, .5], [255, 140, 56, .8]];
+const rockGeo = [];
+function rockShape(v) {
+  if (rockGeo[v]) return rockGeo[v];
+  const mesh = roughMesh({ ph: v * 1.37 + .21 }), seed = v * 2.1 + 1;
+  const cols = mesh.c.map(([x, y, z]) => { const n = noise3(x, y, z, seed, .3); return n < -.5 ? MAGMA[1] : n < -.36 ? MAGMA[0] : n > .15 ? BASALT[1] : BASALT[0]; });
+  return (rockGeo[v] = { mesh, cols });
+}
+function drawRock(c, ch) {
+  const R = rockShape(ch.v % ROCKS);
+  drawMesh(R.mesh, rotMat(ch.a, ch.a * .7 - 1, .3 + (ch.a % 1)), ch.x, ch.y, ch.r, i => R.cols[i], { sort: true, amb: .3, rim: .3, seam: true, ctx: c });
 }
 
 /* ---------- 미리 그린 벽 조각 ---------- */
@@ -72,8 +56,7 @@ function wallTile(e, i) {
   c.setTransform(TS, 0, 0, TS, PAD * TS, (PAD - y0) * TS);
   for (let j = j0; j <= j1; j++) for (const ch of e.rows[j]) {
     if (ch.dead) continue;
-    const k = ch.r / SR, sp = chunkSprite(ch.v);
-    c.save(); c.translate(ch.x, ch.y); c.rotate(ch.a); c.drawImage(sp, -SS / 2 * k, -SS / 2 * k, SS * k, SS * k); c.restore();
+    drawRock(c, ch);
   }
   tiles[i] = cv; return cv;
 }
@@ -112,6 +95,7 @@ export function drawEscapeBack(b) {
 export function drawEscapeFront(b) {
   const e = b.esc; if (!e || e.ph === 'out' || !e.goal) return;
   const p = e.goal, T = G.T, fk = fs(), c = ATK.swell.c, pul = .5 + .5 * Math.sin(T * 5);
+  drawRush(b, e);
   if (e.ph === 'intro' && e.t > 2.75) return;   // 위로 날아가 사라진 뒤
   const au = g.createRadialGradient(p.x, p.y, p.R * .8, p.x, p.y, p.R * 3.4);
   au.addColorStop(0, hexA('#ff4a3a', .55 + .2 * pul)); au.addColorStop(1, hexA('#ff4a3a', 0));
@@ -123,11 +107,28 @@ export function drawEscapeFront(b) {
     arrowDown(p.x, ay, c);
     txt('목적지', p.x, ay - 30 * fk, 15 * fk, '#ffd0c0', 'center', 800);
   } else { // 화면 위로 벗어났으면: 위쪽 가장자리에 방향 표시
-    const x = clamp(p.x, 40 * fk, G.w - 40 * fk), y = top + 110 * arenaK() + 4 * Math.sin(T * 5) * fk;   // 위쪽 진행 막대 아래
+    const x = clamp(p.x, viewL() + 40 * fk, viewR() - 40 * fk), y = top + 110 * viewW() / W0 + 4 * Math.sin(T * 5) * fk;   // 위쪽 진행 막대 아래
     g.fillStyle = hexA('#ff5a4a', .9); g.beginPath(); g.moveTo(x, y - 16 * fk); g.lineTo(x + 14 * fk, y + 6 * fk); g.lineTo(x - 14 * fk, y + 6 * fk); g.closePath(); g.fill();
     txt('목적지', x, y + 24 * fk, 12 * fk, '#ffd0c0', 'center', 800);
   }
 }
+/** 화면을 위에서 아래로 쏟아져 내리는 불티 줄기: 위로 치고 올라가는 속도감. 화면 기준이라 상태 없이 시각만으로 자리를 정한다(창이 올라가는 속도 b.sv 만큼 더 빠르다) */
+const RUSH = { n: 44, sp: [620, 1300], len: [50, 150] };
+function drawRush(b, e) {
+  const on = e.ph === 'run' ? 1 : clamp((e.t - ESC.fly[0]) / (ESC.fly[1] - ESC.fly[0]), 0, 1); if (!on) return;
+  const T = G.T, fk = fs(), top = viewTop(), Hv = viewBot() - top, L = viewL(), w = viewW(), boost = Math.max(0, b.sv || 0) * 2;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (let i = 0; i < RUSH.n; i++) {
+    const h = k => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const len = (RUSH.len[0] + (RUSH.len[1] - RUSH.len[0]) * h(2)) * fk, sp = RUSH.sp[0] + (RUSH.sp[1] - RUSH.sp[0]) * h(1) + boost;
+    const y = top + ((h(3) * (Hv + len) + T * sp) % (Hv + len)) - len, x = L + h(4) * w + Math.sin(T * .7 + i) * 6 * fk;
+    const near = h(5), a = on * (.16 + .34 * near), gr = g.createLinearGradient(0, y, 0, y + len);
+    gr.addColorStop(0, 'rgba(255,120,50,0)'); gr.addColorStop(1, near > .75 ? 'rgba(255,236,200,' + a + ')' : 'rgba(255,150,70,' + a + ')');
+    g.strokeStyle = gr; g.lineWidth = (.8 + 1.8 * near) * fk; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + len); g.stroke();
+  }
+  g.restore();
+}
+
 function arrowDown(x, y, col) {
   const fk = fs(), w = 16 * fk, h = 26 * fk;
   g.fillStyle = hexA(col, .95); g.strokeStyle = 'rgba(255,240,220,.9)'; g.lineWidth = 2;
