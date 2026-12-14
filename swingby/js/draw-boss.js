@@ -8,6 +8,7 @@ import { txt } from './gfx.js';
 import { place } from './boss-zones.js';
 import { drawBossGhosts } from './ops-boss-move.js';
 import { isSkill, skillDrawTele, skillDraw } from './ops-skills.js';
+import { isStar, starDrawTele, starDraw } from './star-skills.js';
 
 /* ---------- 작은 도형 도우미: 현재 fillStyle / strokeStyle 로 원을 채우거나 두른다 ---------- */
 const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
@@ -127,6 +128,7 @@ export function drawTele(a, b) {
       cnt(G.w / 2, top + 70 * fk); break;
     }
     default: if (isSkill(a.k)) skillDrawTele(a, b, { c, shape, cnt, warn, gr, pul });
+    else if (isStar(a.k)) starDrawTele(a, b, { c, shape, cnt, warn, gr, pul });
     else if (a.zones) { // 고유 패턴: 존 정의를 그대로 예고로 그린다
       const ps = a.zones.map(z => place(z, b));
       ps.forEach(p => { shape(() => zonePath(p, gr)); if (p.shape === 'c' && p.r < 200) warn(p.x, p.y - 2, 22); });
@@ -275,7 +277,7 @@ export function drawHaz(h) {
       break;
     }
     case 'zone': drawZone(h); break;
-    default: if (h.k.startsWith('o_')) skillDraw(h); break;
+    default: if (h.k.startsWith('o_')) skillDraw(h); else if (h.k.startsWith('s_')) starDraw(h); break;
     case 'hole': {
       const rr0 = h.r * easeOut(h.born);
       g.strokeStyle = 'rgba(200,140,255,.28)'; g.lineWidth = 1.5; dashed(4, 8); ring(h.x, h.y, h.pull || 150 * fs()); solid();

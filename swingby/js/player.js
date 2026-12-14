@@ -2,6 +2,7 @@
 import { G } from './state.js';
 import { PI, TAU, rnd } from './util.js';
 import { spd, orbSpd, capOf, decRate, o2max, magRange, shipR, curDef, minOrbit, maxOrbit, fs } from './stats.js';
+import { sooted } from './star-skills.js';
 import { viewBot } from './camera.js';
 import { beep, thump, sweep, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, toast, addScore } from './fx.js';
@@ -137,7 +138,7 @@ export function stepShip(dt) {
     if (!boss) hitMonsters();
     if (G.ops) hitOps();
     for (const p of G.planets) {
-      if (p === s.last || p.dead || p.ghost) continue;
+      if (p === s.last || p.dead || p.ghost || sooted(p)) continue;   // 그을음이 앉은 행성은 붙잡을 수 없다(star-skills.js)
       const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy);
       if (d >= capOf(p)) continue;
       if (d < p.R * .4) { burst(s.x, s.y, '#ffb070', 16, 200); die('행성에 정면충돌'); break; }
