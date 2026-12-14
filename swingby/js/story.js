@@ -1,6 +1,6 @@
 // 프롤로그 장면 카드: 처음 성도로 가기 전에 한 번 보여 준다. 그림은 성도·보스·기체의 기존 그림을 그대로 쓴다
 import { G, V, g } from './state.js';
-import { TAU, PI, clamp, easeOut } from './util.js';
+import { TAU, clamp, easeOut } from './util.js';
 import { BOSSES } from './data.js';
 import { OPS_BOSSES } from './ops-data.js';
 import { mkPlanet } from './planets.js';

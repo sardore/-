@@ -45,13 +45,6 @@ export const BOSSES = [
   { n: '리겔',             e: 'RIGEL',            R: 58, hp: 560,  atk: 11,  hue: 222, kind: 'hex', col: ['#ffffff', '#a8c8ff', '#3050c8'], pat: ['comet', 'hole', 'jet', 'hex'], q: 3, line: '오리온의 발끝, 푸른 초거성' },
   { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 640,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'wind', 'beam', 'lobes'], q: 3, line: '언제 터질지 모르는 극대거성' },
   { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 420,  atk: 9,    hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'hole', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' },
-  // 새 항성 시안 (아직 성도 노드에 배치하지 않았다)
-  { n: '미라',          e: 'MIRA',           R: 50, hp: 300, atk: 8,  hue: 345, kind: 'mira',    col: ['#ffd8e0', '#ff6a86', '#7a1430'], pat: ['comet', 'meteor', 'collapse'], q: 2, line: '깨었다 잠들었다 하는 변광성' },
-  { n: '알타이르',      e: 'ALTAIR',         R: 46, hp: 320, atk: 8,  hue: 48,  kind: 'altair',  col: ['#ffffff', '#fff0b0', '#c8a030'], pat: ['beam', 'comet', 'cross'], q: 2, line: '너무 빨리 돌아 어지러운 별' },
-  { n: '카펠라',        e: 'CAPELLA',        R: 54, hp: 380, atk: 9,  hue: 38,  kind: 'capella', col: ['#fff4d0', '#ffc850', '#9a6010'], pat: ['collapse', 'meteor', 'comet'], q: 2, line: '볼을 맞댄 두 노란 별' },
-  { n: '데네브',        e: 'DENEB',          R: 56, hp: 520, atk: 11, hue: 205, kind: 'deneb',   col: ['#ffffff', '#e0f0ff', '#80a8d8'], pat: ['beam', 'spokes', 'nova'], q: 3, line: '왕관을 쓴 거만한 흰 초거성' },
-  { n: '게 펄서',       e: 'CRAB PULSAR',    R: 44, hp: 360, atk: 9,  hue: 180, kind: 'pulsar',  col: ['#ffffff', '#b0fff4', '#1a7a8a'], pat: ['beam', 'pulse', 'spokes'], q: 2, line: '빙글빙글 도는 등대 별' },
-  { n: '힌드의 진홍별', e: "HIND'S CRIMSON", R: 54, hp: 480, atk: 10, hue: 355, kind: 'hind',    col: ['#ff9a8a', '#d02030', '#4a0410'], pat: ['flare', 'hole', 'collapse'], q: 3, line: '그을음 두건을 쓴 심술쟁이' }
 ];
 /** 보스 고유 단계(난이도 눈금): 인덱스가 보스 강도·아레나·산소 보정의 기준이고, 성도 노드의 stage 가 이 눈금을 쓴다.
  * 이 표의 길이를 넘는 보스부터 무한 모드(endless.js)다 */

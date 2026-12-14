@@ -4,7 +4,7 @@ import { G } from './state.js';
 import { TAU, rnd, pickOf, angDiff } from './util.js';
 import { baseStats } from './data.js';
 import { SHIPS } from './ships.js';
-import { OPS, OPS_ROOT, fleetBonus } from './ops-data.js';
+import { OPS, OPS_ROOT } from './ops-data.js';
 import { fs } from './stats.js';
 import { drawShip } from './ship-art.js';
 import { ringFx, burst, flashScreen, popText, punch, shakeAdd, slowmo } from './fx.js';
@@ -37,7 +37,6 @@ export function captiveId(stage) {
 
 /* ---------- 선단 ---------- */
 export const hasBay = () => !!G.ops && G.ops.bay && G.tier >= OPS.bayTier;
-export const fleetMul = () => 1 + (G.ops ? fleetBonus(G.ops.fol) : 0);
 
 /** 구출: 보스가 있던 자리(x, y)에서 n 척이 풀려난다. 동행이 가득 차 있으면 새로 합류하는 대신 가진 함선 하나가 한 단계 오른다
  * (Lv2 가 있으면 Lv2 → Lv3 가 먼저, 없으면 스카우트 → Lv2. 모두 Lv3 이면 더 올릴 곳이 없다). { join: 합류한 수, up: 올라간 함선 목록 } 을 돌려준다 */

@@ -20,7 +20,6 @@ const KINDS = {
   barricade: { hp: 95,  fill: '#1c1c26', edge: '#e9e5d5', dark: '#0a0a10' },
   junk:      { hp: 70,  fill: '#4a4a4a', edge: '#d0d0d0', dark: '#161616' }   // 무단 투하로 떨어지는 쓰레기
 };
-export const wallKinds = () => Object.keys(KINDS);
 const list = () => G.ops.walls;
 
 /** 지역(kind)마다 많이 나오는 쓰레기 모양(ops-junk-art.js) */

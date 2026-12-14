@@ -5,7 +5,7 @@ import { drawShip } from './ship-art.js';
 import { STAGES, ATK, BIOMES, BOSSES, EVOLVE_AT, UNLOCKS, nodeById } from './data.js';
 import { SHIPS } from './ships.js';
 import { isMuted } from './audio.js';
-import { rr, txt, GFX, reducedMotion, telemetry, shardIcon } from './gfx.js';
+import { rr, txt, reducedMotion, telemetry, shardIcon } from './gfx.js';
 import { drawTitleMenu, drawDeadShopBtn } from './shop-ui.js';
 import { drawTitle2 } from './draw-title2.js';
 import { OPSREC, fmtTime, MODE } from './ops.js';
@@ -150,8 +150,7 @@ export function drawScreens() {
     shade.addColorStop(1, 'rgba(5,6,15,.68)');
     g.fillStyle = shade; g.fillRect(0, 0, VW, VH);
     if (MODE.ops) { g.fillStyle = 'rgba(14,12,8,.19)'; g.fillRect(0, 0, VW, VH); }
-    if (GFX.v >= 2) drawTitle2();
-    else { txt('스윙바이', VW / 2, VH * .22, 58, '#fff', 'center', 900); txt('S W I N G B Y', VW / 2, VH * .22 + 30, 16, '#7dd3ff', 'center', 600); }
+    drawTitle2();
     if (MODE.ops) telemetry('BLACK SHIP MODE', VW / 2, VH - 115, 12, '#e6dcc0');
     g.save();
     g.globalAlpha = reducedMotion() ? 1 : .9 + .1 * Math.sin(T * 2.8);

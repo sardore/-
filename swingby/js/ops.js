@@ -136,8 +136,6 @@ function opsClear() {
   burst(G.ship.x, G.ship.y, '#ffe9b0', 30, 280); ringFx(G.ship.x, G.ship.y, '#ffe9b0', 6, 160, .7, 4);
 }
 
-/** 사망·클리어 화면에서 터치: 작전을 다시 시작한다(티켓이 켜져 있어 못 시작하면 false) */
-export const restartOps = () => startOps();
 
 /* ---------- 다른 모듈이 부르는 짧은 훅 (한 곳에 모아 둔다) ---------- */
 /** world.js 의 월드 생성에 끼어드는 훅: 거대 행성 기믹과 길목의 벽·소형함 */

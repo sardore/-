@@ -47,8 +47,6 @@ export function colorAt(sp, base, T, u) {
 }
 /** 두 번에 나눠 그릴 때 i(0|1)번째 칠의 순수한 색 (다색이 아니면 그대로) */
 export const pass = (sp, i) => isDuo(sp) ? { h: sp.duo[i][0], s: sp.duo[i][1] } : sp;
-export const hueOf = (sp, base, T, u) => colorAt(sp, base, T, u).h;
-export const satOf = (sp, T, u) => colorAt(sp, 0, T || 0, u).s;
 /** 색 값 sp(없으면 기본 색상 base)로 hsl/hsla 문자열. a 를 주면 hsla. u: 다색에서의 위치(없으면 무작위) */
 export function hslOf(sp, base, T, l, a, u) {
   const c = colorAt(sp, base, T, u);

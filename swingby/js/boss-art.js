@@ -5,7 +5,6 @@ import { PI, TAU } from './util.js';
 import { drawGen } from './boss-gen.js';
 import { drawOpsBoss } from './ops-boss-art.js';
 import { icosphere, rotMat, drawMesh, noise3, hslRgb } from './geo3d.js';
-import { GFX } from './gfx.js';
 
 const hsl = (h, s, l, a = 1) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + a + ')';
 
@@ -23,11 +22,7 @@ const STAR_N = icosphere(2).c.map(([x, y, z]) => noise3(x, y, z, 1.7, .3));
 function surface(R, h, cells = 6, clip = circle(R)) {
   g.save(); g.beginPath(); clip(); g.clip();
   const hot = [...hslRgb(h + 18, 100, 84), .6, .32], base = [...hslRgb(h + 6, 90, 70), 0, .22];
-  if (GFX.v >= 2) drawMesh(icosphere(2), rotMat(G.T * (.06 + cells * .015), .4, .35), 0, 0, R * 1.03, i => STAR_N[i] > .45 ? hot : base, { amb: .25, rim: 0 });
-  else for (let i = 0; i < cells; i++) { // 예전 렌더러(?gfx=1): 떠다니는 대류 얼룩
-    const a = i * 2.1 + G.T * (.25 + i * .03), r = R * (.3 + .4 * ((i * 37) % 10) / 10);
-    g.fillStyle = hsl(h + 14, 100, 78, .28); g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r * .9, R * (.18 + .06 * (i % 3)), 0, TAU); g.fill();
-  }
+  drawMesh(icosphere(2), rotMat(G.T * (.06 + cells * .015), .4, .35), 0, 0, R * 1.03, i => STAR_N[i] > .45 ? hot : base, { amb: .25, rim: 0 });
   g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(R * .35, R * .4, R * 1.05, 0, TAU); g.arc(0, 0, R, 0, TAU, true); g.fill();
   g.restore();
 }
@@ -127,81 +122,6 @@ const ART = {
     fillBody(R, b.d.col, circle(R)); surface(R, h, 6); face('angry', R, h, b.state);
   },
 
-  /* ---------- 새 항성: 별마다 성격 하나. 얼굴은 그 성격에 맞춰 따로 그린다 ---------- */
-  /** 미라: 졸린 변광성. 어두워지면 눈을 감고 Z 를 내뿜고, 밝아지면 퍼뜩 깬다 */
-  mira(b, R, h) {
-    const t = G.T, v = .5 + .5 * Math.sin(t * .9), awake = v > .45;
-    fillBody(R, b.d.col, circle(R)); surface(R, h, 4);
-    g.fillStyle = 'rgba(30,0,20,' + .3 * (1 - v) + ')'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
-    if (b.state === 'intro') return;
-    g.strokeStyle = g.fillStyle = hsl(h, 70, 16); g.lineWidth = R * .07; g.lineCap = 'round';
-    for (const sg of [-1, 1]) { g.beginPath(); if (awake) g.arc(sg * R * .3, -R * .08, R * .09, 0, TAU), g.fill(); else { g.arc(sg * R * .3, -R * .12, R * .12, .15 * PI, .85 * PI); g.stroke(); } }
-    g.beginPath(); if (awake) g.arc(0, R * .22, R * .08, 0, TAU), g.stroke(); else { g.ellipse(0, R * .24, R * .05, R * .035, 0, 0, TAU); g.fill(); }
-    if (!awake) for (let i = 0; i < 3; i++) {   // 졸음
-      const u = (t * .5 + i / 3) % 1, x = R * (.75 + u * .5), y = -R * (.6 + u * .8), z = R * (.1 + u * .08);
-      g.globalAlpha = 1 - u; g.strokeStyle = hsl(h, 60, 92); g.lineWidth = R * .04; g.beginPath(); g.moveTo(x - z, y - z); g.lineTo(x + z, y - z); g.lineTo(x - z, y + z); g.lineTo(x + z, y + z); g.stroke(); g.globalAlpha = 1;
-    }
-  },
-  /** 알타이르: 너무 빨리 돌다 어지러운 별. 납작한 몸, 소용돌이 눈, 몸을 감도는 속도선 */
-  altair(b, R, h) {
-    const t = G.T, ob = () => g.ellipse(0, 0, R * 1.15, R * .82, 0, 0, TAU);
-    g.strokeStyle = hsl(h, 100, 88, .55); g.lineWidth = R * .05; g.lineCap = 'round';
-    for (let i = 0; i < 3; i++) { const a = t * 4 + i * TAU / 3; g.beginPath(); g.ellipse(0, 0, R * 1.42, R * 1.05, 0, a, a + .9); g.stroke(); }
-    fillBody(R, b.d.col, ob); surface(R, h, 14, ob);
-    if (b.state === 'intro') return;
-    g.strokeStyle = hsl(h, 70, 20); g.lineWidth = R * .05;
-    for (const sg of [-1, 1]) { const cx = sg * R * .36, cy = -R * .08; g.beginPath(); for (let i = 0; i <= 30; i++) { const a = i / 30 * TAU * 2 + t * 6 * sg, r = R * .17 * i / 30; i ? g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : g.moveTo(cx, cy); } g.stroke(); }
-    g.beginPath(); g.moveTo(-R * .14, R * .3); for (let i = 1; i <= 4; i++) g.lineTo(-R * .14 + i * R * .07, R * (.3 + (i % 2 ? -.05 : 0))); g.stroke();   // 울렁이는 입
-  },
-  /** 카펠라: 볼을 맞댄 두 노란 별. 큰 별은 느긋하게 웃고, 작은 별은 신나서 들썩인다 */
-  capella(b, R, h) {
-    const t = G.T, hop = Math.abs(Math.sin(t * 3)) * R * .08;
-    const star = (x, y, r, big) => {
-      g.save(); g.translate(x, y); fillBody(r, b.d.col, circle(r)); surface(r, h, 6);
-      if (b.state !== 'intro') {
-        g.strokeStyle = g.fillStyle = hsl(h, 70, 18); g.lineWidth = r * .09; g.lineCap = 'round';
-        for (const sg of [-1, 1]) { g.beginPath(); if (big) { g.arc(sg * r * .32, -r * .05, r * .12, 1.15 * PI, 1.85 * PI); g.stroke(); } else { g.arc(sg * r * .3, -r * .08, r * .1, 0, TAU); g.fill(); } }
-        g.beginPath(); g.arc(0, r * .18, r * .18, .15 * PI, .85 * PI); g.stroke();
-        g.fillStyle = hsl(h - 20, 100, 70, .55); for (const sg of [-1, 1]) { g.beginPath(); g.ellipse(sg * r * .55, r * .18, r * .13, r * .08, 0, 0, TAU); g.fill(); }
-      }
-      g.restore();
-    };
-    star(-R * .36, R * .05, R * .72, true); star(R * .66, -R * .1 - hop, R * .46, false);
-  },
-  /** 데네브: 백조자리의 거만한 흰 별. 머리 위 빛의 왕관, 콧대를 세우고 눈을 내리깐다 */
-  deneb(b, R, h) {
-    const t = G.T;
-    fillBody(R, b.d.col, circle(R)); surface(R, h, 4);
-    g.fillStyle = hsl(h + 20, 100, 92); g.strokeStyle = hsl(h, 60, 60); g.lineWidth = R * .04; g.lineJoin = 'round';   // 왕관
-    g.beginPath(); g.moveTo(-R * .5, -R * .78); for (let i = 0; i < 5; i++) { const x = -R * .5 + i * R * .25; g.lineTo(x + R * .125, -R * (1.25 + (i === 2 ? .18 : 0) + .03 * Math.sin(t * 3 + i))); g.lineTo(x + R * .25, -R * .78); } g.closePath(); g.fill(); g.stroke();
-    if (b.state === 'intro') return;
-    g.strokeStyle = hsl(h, 50, 22); g.lineWidth = R * .06; g.lineCap = 'round';
-    for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(sg * R * .45, -R * .1); g.lineTo(sg * R * .15, -R * .06); g.stroke(); g.beginPath(); g.arc(sg * R * .3, -R * .08, R * .1, .1 * PI, .9 * PI); g.stroke(); }
-    g.beginPath(); g.moveTo(-R * .1, R * .28); g.quadraticCurveTo(R * .05, R * .22, R * .16, R * .26); g.stroke();   // 한쪽만 올라간 입꼬리
-  },
-  /** 게 펄서: 작은 등대 별. 얼굴 대신 몸을 도는 띠 창 하나로 빛줄기를 쏜다 */
-  pulsar(b, R, h) {
-    const t = G.T, a = t * 2.4, r = R * .85;
-    g.save(); g.rotate(a); g.globalCompositeOperation = 'lighter';
-    const gr = g.createLinearGradient(0, 0, R * 3.4, 0); gr.addColorStop(0, hsl(h, 100, 90, .85)); gr.addColorStop(1, hsl(h, 100, 70, 0));
-    g.fillStyle = gr; g.beginPath(); g.moveTo(r * .8, -r * .2); g.lineTo(R * 3.4, -R * .55); g.lineTo(R * 3.4, R * .55); g.lineTo(r * .8, r * .2); g.closePath(); g.fill(); g.restore();
-    fillBody(r, b.d.col, circle(r)); surface(r, h, 16);
-    g.save(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip(); g.rotate(a);
-    g.fillStyle = hsl(h, 40, 15, .85); g.fillRect(-r, -r * .2, r * 2, r * .4);
-    g.fillStyle = hsl(h, 100, 85); g.beginPath(); g.ellipse(r * .55, 0, r * .3, r * .11, 0, 0, TAU); g.fill(); g.restore();
-  },
-  /** 힌드의 진홍별: 그을음 두건을 뒤집어쓴 심술쟁이. 두건 그늘 아래 붉은 눈 두 개, 가끔 연기를 뿜는다 */
-  hind(b, R, h) {
-    const t = G.T;
-    fillBody(R, b.d.col, circle(R)); surface(R, h, 4);
-    g.fillStyle = 'rgba(22,6,10,.92)'; g.beginPath(); g.arc(0, 0, R * 1.04, PI * 1.02, TAU * .99); g.quadraticCurveTo(R * .5, -R * .05, 0, R * .02); g.quadraticCurveTo(-R * .5, -R * .05, -R * 1.04, -R * .03); g.fill();   // 두건
-    for (let i = 0; i < 3; i++) { const u = (t * .35 + i / 3) % 1; g.fillStyle = 'rgba(40,20,26,' + .55 * (1 - u) + ')'; g.beginPath(); g.arc(R * (.2 + .3 * Math.sin(i * 2)), -R * (1 + u * 1.1), R * (.16 + u * .22), 0, TAU); g.fill(); }
-    if (b.state === 'intro') return;
-    g.fillStyle = hsl(h + 15, 100, 62);
-    for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(sg * R * .1, -R * .2); g.lineTo(sg * R * .48, -R * .3); g.lineTo(sg * R * .42, -R * .14); g.closePath(); g.fill(); }
-    g.strokeStyle = hsl(h, 70, 18); g.lineWidth = R * .06; g.lineCap = 'round'; g.beginPath(); g.moveTo(-R * .16, R * .36); g.quadraticCurveTo(0, R * .28, R * .16, R * .36); g.stroke();
-  },
-
   /** 시리우스: 뾰족한 4각 별 몸. 중심의 밝은 핵에 바이저, 십자 회절 광선, 곁을 도는 동반성 */
   spike(b, R, h) {
     const t = G.T, star = () => {
@@ -216,7 +136,7 @@ const ART = {
       const lg = g.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L); lg.addColorStop(0, 'rgba(255,255,255,.9)'); lg.addColorStop(1, 'rgba(160,220,255,0)');
       g.strokeStyle = lg; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * L, Math.sin(a) * L); g.stroke();
     }
-    fillBody(R, b.d.col, star); if (GFX.v >= 2) surface(R, h, 4, star);
+    fillBody(R, b.d.col, star); surface(R, h, 4, star);
     g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(0, 0, R * .5, 0, TAU); g.fill();
     face('visor', R, h, b.state);
     const ca = t * 1.3; g.fillStyle = '#fff'; g.beginPath(); g.arc(Math.cos(ca) * R * 1.9, Math.sin(ca) * R * .95, 5, 0, TAU); g.fill();
@@ -232,7 +152,7 @@ const ART = {
     }
     g.restore();
     for (let i = 0; i < 3; i++) { g.save(); g.rotate(-.3); g.strokeStyle = 'rgba(190,215,255,' + (.5 - i * .1) + ')'; g.lineWidth = 3 - i * .6; g.beginPath(); g.ellipse(0, 0, R * (1.6 + i * .24), R * (.4 + i * .06), 0, PI, TAU); g.stroke(); g.restore(); }
-    fillBody(R, b.d.col, squash); if (GFX.v >= 2) surface(R, h, 12, squash);
+    fillBody(R, b.d.col, squash); surface(R, h, 12, squash);
     g.save(); g.beginPath(); squash(); g.clip(); g.rotate(-.3);
     const band = g.createLinearGradient(0, -R * .3, 0, R * .3); band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(.5, 'rgba(255,255,255,.55)'); band.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = band; g.fillRect(-R, -R * .3, R * 2, R * .6); g.restore();

@@ -7,7 +7,7 @@ import { drawShip, SHIP_SC } from './ship-art.js';
 import { rr, txt, shardIcon, reducedMotion, telemetry } from './gfx.js';
 import { TABS, SLOTS, LIST, ITEMS, GLOW_LEVELS, UPGRADES, SPEC_STATS, SPEC_STEP, SPEC_PRICE, PAINT_TARGETS, PAINT_GROUPS, TARGET_NAMES } from './shop-data.js';
 import { SHOP, priceOf, owned, equipped, paintedOn, specLv, buy, equip, unequip } from './shop.js';
-import { cfgFor, paintDef, shipOpts, glowOf, hslOf, colorAt, isDuo, emitDecor, drawShipCos } from './cos.js';
+import { cfgFor, paintDef, shipOpts, glowOf, hslOf, colorAt, emitDecor, drawShipCos } from './cos.js';
 import { spawnLand, drawShapeIcon } from './land-fx.js';
 import { DECOR } from './decor.js';
 import { MODE } from './ops.js';
