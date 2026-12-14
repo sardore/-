@@ -4,6 +4,7 @@ import { rnd, TAU } from './util.js';
 import { BIOMES } from './data.js';
 import { fs } from './stats.js';
 import { animateSpecial } from './special.js';
+import { stageTheme } from './progress.js';
 
 /** 종류별 비율표에서 하나 뽑는다 */
 function pickMix(mix) {
@@ -27,6 +28,8 @@ function pickType(i, biome) {
 }
 /** n 일반 · r 적색왜성 · g 가스행성 · a 소행성(떠나면 부서짐) · m 거대 암석.
  * 블랙쉽 전용: s 중계기지 · d 보관고 · h 홀로그램 위성 · l 탐조등 위성 · k 출격 갑판(거대) · v 보급 부두(거대). 크기는 지금 필드 배율을 따른다 */
+/** 일반 행성 색상 범위: 스테이지 테마가 정하고(블랙쉽은 테마가 없어 바이옴) */
+const hueRange = biome => { const th = stageTheme(); return th ? th.ph : BIOMES[biome].ph; };
 export function mkPlanet(i, x, y, biome = 'normal', forceType) {
   const t = forceType || pickType(i, biome), k = fs();
   let R, ring;
@@ -44,7 +47,7 @@ export function mkPlanet(i, x, y, biome = 'normal', forceType) {
   }
   if (t !== 'm' && t !== 'k' && t !== 'v') ring -= Math.min(i * .45, 16) * (t === 'a' ? .5 : 1);
   R *= k; ring *= k;
-  const hue = t === 'r' ? 8 : t === 'g' ? (biome === 'nebula' ? rnd(255, 300) : 36) : t === 'a' ? rnd(18, 42) : t === 'm' ? 24 : rnd(...BIOMES[biome].ph);
+  const hue = t === 'r' ? 8 : t === 'g' ? (biome === 'nebula' ? rnd(255, 300) : 36) : t === 'a' ? rnd(18, 42) : t === 'm' ? 24 : rnd(...hueRange(biome));
   return { i, x, y, R, cap: R + ring, t, hue, seen: false, ph: rnd(0, TAU), dead: false, re: 0, born: 1, sq: 0, pulse: 0, brittle: t === 'a' };
 }
 

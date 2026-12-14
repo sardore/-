@@ -3,7 +3,7 @@
  * 새 파일인 이유: 이 화면을 맡는 기존 모듈이 없다(타이틀은 한 화면짜리). 스크롤은 상점과 같은 scroll.js 를 쓴다. */
 import { G, V, g } from './state.js';
 import { TAU, PI, clamp, easeOut } from './util.js';
-import { MAP, nodeById, BIOMES, BOSSES, UNLOCKS } from './data.js';
+import { MAP, nodeById, BIOMES, BOSSES, UNLOCKS, THEMES } from './data.js';
 import { MS, isDone, reached, nodeOpen, unlockNode, selectNode, startRun } from './progress.js';
 import { startTutorial } from './tutorial.js';
 import { mkPlanet } from './planets.js';
@@ -133,7 +133,7 @@ function planetOf(n) {
   if (!M.planets[n.id]) {
     const bio = typeof n.leg === 'string' ? n.leg : 'normal', t = LOOK[bio] || 'n', p = mkPlanet(9, 0, 0, bio, t);
     p.R = t === 'g' ? 21 : t === 'm' ? 27 : t === 'r' ? 19 : 24; p.cap = 0; p.seen = true;
-    if (bio === 'monster') p.hue = 118;
+    const th = THEMES[n.id]; if (t === 'n' && th) p.hue = (th.ph[0] + th.ph[1]) / 2;   // 지도 행성도 그 스테이지의 행성 색
     M.planets[n.id] = p;
   }
   return M.planets[n.id];
