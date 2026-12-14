@@ -40,22 +40,22 @@ export const BOSSES = [
   { n: '베텔게우스',       e: 'BETELGEUSE',       R: 63, hp: 540,  atk: 12,    hue: 16,  kind: 'super', col: ['#ffd0a0', '#ff6a2a', '#7a1608'], pat: ['meteor', 'collapse', 'dimming', 'nova'], q: 3, escape: true, line: '곧 폭발할 초거성' },
   { n: 'TON 618',          e: 'TON 618',          R: 80, hp: 1100, atk: 14,   hue: 275, kind: 'quasar', col: ['#000', '#05030a', '#000'], pat: ['snare', 'jet', 'collapse', 'accrete', 'rain', 'sing'], q: 3, line: '태양 660억 개의 질량, 우주의 끝' }
 ,
-  { n: '아크투루스',       e: 'ARCTURUS',         R: 50, hp: 380,  atk: 8,    hue: 40,  kind: 'swirl', col: ['#fff2c4', '#ffc23a', '#a86a10'], pat: ['beam', 'collapse', 'spiral'], q: 2, line: '목동자리의 주황빛 거성' },
-  { n: '폴라리스',         e: 'POLARIS',          R: 46, hp: 380,  atk: 8,  hue: 52,  kind: 'twin',  col: ['#ffffff', '#fff2a0', '#b8a030'], pat: ['beam', 'hole', 'twin'], q: 2, line: '북극성, 동반성을 거느린 길잡이' },
+  { n: '아크투루스',       e: 'ARCTURUS',         R: 50, hp: 380,  atk: 8,    hue: 40,  kind: 'swirl', col: ['#fff2c4', '#ffc23a', '#a86a10'], pat: ['spiral', 'warden', 'collapse'], q: 2, line: '목동자리의 주황빛 거성' },
+  { n: '폴라리스',         e: 'POLARIS',          R: 46, hp: 380,  atk: 8,  hue: 52,  kind: 'twin',  col: ['#ffffff', '#fff2a0', '#b8a030'], pat: ['hole', 'startrail', 'guide'], q: 2, line: '북극성, 동반성을 거느린 길잡이' },
   { n: '리겔',             e: 'RIGEL',            R: 58, hp: 560,  atk: 11,  hue: 222, kind: 'hex', col: ['#ffffff', '#a8c8ff', '#3050c8'], pat: ['comet', 'hole', 'jet', 'hex', 'cage'], favor: ['cage'], q: 3, line: '오리온의 발끝, 푸른 초거성' },
   { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 560,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'rain', 'lobes', 'ejecta'], favor: ['ejecta'], q: 2, line: '언제 터질지 모르는 극대거성' },
-  { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 460,  atk: 10,   hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'devour', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' },
+  { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 460,  atk: 10,   hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['devour', 'pool', 'retch'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' },
   // 스테이지 2A 목동자리
   { n: '알비레오',         e: 'ALBIREO',          R: 46, hp: 220,  atk: 6,    hue: 42,  kind: 'double', col: ['#fff6d0', '#ffc94a', '#9a6210'], pat: ['comet', 'duet'], q: 1, line: '금빛과 푸른빛, 색이 다른 쌍둥이 별' },
-  { n: '미라',             e: 'MIRA',             R: 48, hp: 300,  atk: 7,    hue: 352, kind: 'mira',   col: ['#ffd0d8', '#ff5a7a', '#7a1030'], pat: ['meteor', 'collapse', 'tail'], q: 2, line: '혜성 꼬리를 끄는 맥동 변광성' },
+  { n: '미라',             e: 'MIRA',             R: 48, hp: 300,  atk: 7,    hue: 352, kind: 'mira',   col: ['#ffd0d8', '#ff5a7a', '#7a1030'], pat: ['collapse', 'throb', 'tail'], q: 2, line: '혜성 꼬리를 끄는 맥동 변광성' },
   // 스테이지 2B 북극성 항로
   { n: '데네브',           e: 'DENEB',            R: 46, hp: 220,  atk: 6,    hue: 192, kind: 'swan',   col: ['#ffffff', '#c8f0ff', '#4a9ac8'], pat: ['comet', 'wings'], q: 1, line: '백조자리 꼬리, 새하얀 초거성' },
   { n: '알골',             e: 'ALGOL',            R: 47, hp: 280,  atk: 7,    hue: 232, kind: 'eclipse', col: ['#ffffff', '#b8c4ff', '#3a48b0'], pat: ['flare', 'hole', 'eclipse'], q: 2, line: '주기적으로 어두워지는 식쌍성' },
   // 스테이지 3 독 행성 지대
-  { n: '북쪽왕관자리 R',   e: 'R CORONAE BOREALIS', R: 48, hp: 240, atk: 7,   hue: 58,  kind: 'soot',   col: ['#fffbd0', '#f2d84a', '#7a6a10'], pat: ['meteor', 'soot'], q: 1, line: '그을음을 뿜어 스스로를 가리는 별' },
-  { n: 'WR 104',           e: 'WR 104',           R: 50, hp: 380,  atk: 8,    hue: 268, kind: 'pinwheel', col: ['#ffffff', '#d0b8ff', '#5a2ab0'], pat: ['comet', 'collapse', 'pinwheel'], q: 2, line: '먼지 바람개비를 돌리는 볼프-레이에 별' },
+  { n: '북쪽왕관자리 R',   e: 'R CORONAE BOREALIS', R: 48, hp: 240, atk: 7,   hue: 58,  kind: 'soot',   col: ['#fffbd0', '#f2d84a', '#7a6a10'], pat: ['meteor', 'soot', 'fade'], q: 1, line: '그을음을 뿜어 스스로를 가리는 별' },
+  { n: 'WR 104',           e: 'WR 104',           R: 50, hp: 380,  atk: 8,    hue: 268, kind: 'pinwheel', col: ['#ffffff', '#d0b8ff', '#5a2ab0'], pat: ['pinwheel', 'dustshell', 'collapse'], q: 2, line: '먼지 바람개비를 돌리는 볼프-레이에 별' },
   // 스테이지 4A 붉은 거성들(첫 보스)
-  { n: '가넷 별',          e: 'GARNET STAR',      R: 54, hp: 260,  atk: 9,    hue: 345, kind: 'garnet', col: ['#ffc8d4', '#d8264a', '#5a0418'], pat: ['meteor', 'facet'], q: 1, line: '허셜의 석류석, 가장 붉은 별' },
+  { n: '가넷 별',          e: 'GARNET STAR',      R: 54, hp: 260,  atk: 9,    hue: 345, kind: 'garnet', col: ['#ffc8d4', '#d8264a', '#5a0418'], pat: ['facet', 'gcage', 'meteor'], q: 1, line: '허셜의 석류석, 가장 붉은 별' },
   // 스테이지 4B 푸른 성단
   { n: '플레이아데스',     e: 'PLEIADES',         R: 52, hp: 260,  atk: 8,    hue: 208, kind: 'cluster', col: ['#ffffff', '#a8d4ff', '#2a5ab8'], pat: ['comet', 'seven'], q: 1, line: '일곱 자매가 모인 푸른 성단' },
   { n: '스피카',           e: 'SPICA',            R: 52, hp: 420,  atk: 10,   hue: 214, kind: 'egg',    col: ['#ffffff', '#b0c8ff', '#3a54c0'], pat: ['orbit', 'collapse', 'tide'], q: 2, line: '서로를 달걀 모양으로 당기는 쌍성' },
@@ -169,7 +169,6 @@ export const ATK = Object.assign({
   cross:    { n: '십자 섬광', c: '#9fe0ff', cast: '십자 섬광',      pow: 1.2 },   // 시리우스
   spokes:   { n: '방사 광선', c: '#8fb0ff', cast: '방사 광선',      pow: 1.1 },   // 베가
   spiral:   { n: '나선 폭발', c: '#ffc23a', cast: '나선 폭발',      pow: .9 },    // 아크투루스
-  twin:     { n: '쌍성 폭격', c: '#fff2a0', cast: '쌍성 폭격',      pow: 1.1 },   // 폴라리스
   pool:     { n: '독 웅덩이', c: '#7dff7a', cast: '독 웅덩이',      pow: .8 },    // 포식성 그롬
   quake:    { n: '지축 균열', c: '#ff9a3a', cast: '지축 균열',      pow: 1.1 },   // 알데바란
   pulse:    { n: '맥동파',   c: '#ff5a4a', cast: '심장 맥동파',    pow: 1.2 },   // 안타레스
@@ -181,9 +180,9 @@ export const ATK = Object.assign({
   tail:     { n: '혜성 꼬리', c: '#ff7a9a', cast: '혜성 꼬리',      pow: 1 },     // 미라: 가로지르는 혜성과 남는 꼬리
   wings:    { n: '날갯짓',   c: '#c8f0ff', cast: '백조의 날갯짓',  pow: .8 },    // 데네브: 행성을 옆으로 밀고 깃털을 흩날린다
   eclipse:  { n: '식',       c: '#8a96ff', cast: '어둠의 식',      pow: 1.1, keep: 4 },   // 알골: 어둠 속에서 짝별이 쫓아온다
-  soot:     { n: '그을음',   c: '#c8c070', cast: '그을음 구름',    pow: 0, keep: 4 },     // 북쪽왕관자리 R: 행성을 붙잡을 수 없게 한다
+  soot:     { n: '그을음',   c: '#c8c070', cast: '그을음 구름',    pow: .9, keep: 4 },    // 북쪽왕관자리 R: 행성을 붙잡을 수 없게 한다. 첫 구름은 기체를 따라 행성을 바꾸고, 내려앉을 때 그 행성에 있으면 다친다
   pinwheel: { n: '바람개비', c: '#ffaa60', cast: '먼지 바람개비',  pow: 1 },     // WR 104: 행성 전체가 돌고 먼지 팔이 같이 돈다
-  facet:    { n: '결정화',   c: '#ff5a7a', cast: '석류석 결정',    pow: 1.2, keep: 3 },   // 가넷 별: 굳은 행성이 깨지며 파편
+  facet:    { n: '결정화',   c: '#ff5a7a', cast: '석류석 결정',    pow: 1.2, keep: 2 },   // 가넷 별: 굳은 행성이 깨지며 파편, 한 조각은 기체가 닿을 자리를 겨눈다
   seven:    { n: '일곱 자매', c: '#a8d4ff', cast: '일곱 자매',      pow: 1 },     // 플레이아데스: 기체를 겨눈 돌진
   tide:     { n: '조석',     c: '#90b0ff', cast: '조석 충돌',      pow: 1.3 },   // 스피카: 두 행성이 끌려가 부딪힌다
   lighthouse: { n: '등대',   c: '#7affee', cast: '펄서 등대',      pow: 1.1 },   // 게 펄서: 돌며 깜빡이는 쌍둥이 빛줄기
@@ -192,6 +191,11 @@ export const ATK = Object.assign({
   stomp:    { n: '발구르기', c: '#ffa04a', cast: '황소의 발구르기', pow: 1 },     // 알데바란: 쿵 하는 순간 행성 위에 있으면 다친다
   heart:    { n: '심장 박동', c: '#ff3a4a', cast: '붉은 심장 박동', pow: 1.2 },   // 안타레스: 행성이 심장 쪽으로 끌려가고 닿으면 탄다
   cage:     { n: '육각 감옥', c: '#7fb0ff', cast: '푸른 육각 감옥', pow: 1.2 },   // 리겔: 도는 육각 벽이 조여 든다, 틈으로 탈출
+  throb:    { n: '맥동 고리', c: '#ff7a9a', cast: '맥동 고리',      pow: 1 },     // 미라: 틈 하나가 행성을 가리키는 고리가 차례로 퍼진다 (star-tricks.js)
+  warden:   { n: '수호 위성', c: '#ffc23a', cast: '곰 지킴이 위성', pow: 1, keep: 3 },   // 아크투루스: 기체 궤도를 뒤에서 따라잡는 위성, 행성을 옮기면 따라온다
+  startrail: { n: '일주 운동', c: '#fff2a0', cast: '별의 일주',     pow: 1.1 },   // 폴라리스: 틈 하나씩 난 별 궤적 동심원이 돌며 조여 든다
+  guide:    { n: '길잡이',   c: '#fff6c0', cast: '길잡이 별',      pow: 1.3 },   // 폴라리스: 가리킨 행성 둘레만 남기고 아레나 전체가 휩쓸린다
+  fade:     { n: '급감광',   c: '#c8b060', cast: '급감광',         pow: 0, keep: 2 },     // 북쪽왕관자리 R: 별빛이 꺼지며 모든 행성의 포획 폭이 줄어든다 (star-tricks.js)
   ejecta:   { n: '대분출',   c: '#ff7a3a', cast: '대분출',         pow: 1 },     // 에타 카리나: 튕겨 다니는 용암 덩어리
   // 변형(of): 다른 보스의 장치를 이 보스의 컨셉에 맞춘 이름·색·피해와 일부 수치(opt)로 쓴다(star-skills.js)
   hyades:   { n: '히아데스', c: '#ffb070', cast: '히아데스 돌진',  pow: 1.1, of: 'seven', opt: { n: [4, 6], r: 16 } },   // 알데바란: 앞에 겹쳐 보이는 히아데스 성단의 큰 별들이 돌진 (일곱 자매의 변형)
@@ -199,7 +203,10 @@ export const ATK = Object.assign({
   orbit:    { n: '쌍성 공전', c: '#9ab8ff', cast: '쌍성 공전',      pow: 1, of: 'pinwheel', opt: { w: .5 } },   // 스피카: 서로 도는 두 별이 행성을 더 빨리 돌린다 (바람개비의 변형)
   dimming:  { n: '대감광',   c: '#b08a70', cast: '대감광 먼지',    pow: 0, keep: 5, of: 'soot', opt: { more: 1 } },   // 베텔게우스: 크게 어두워졌던 때의 먼지가 행성을 하나 더, 더 오래 덮는다 (그을음의 변형)
   accrete:  { n: '강착',     c: '#d070ff', cast: '강착 원반 흡입', pow: 1.3, of: 'stream', opt: { more: 1 } },   // TON 618: 행성을 하나 더 삼킨다 (흡입의 변형)
-  devour:   { n: '포식',     c: '#7dff7a', cast: '행성 포식',      pow: 1.1, of: 'stream' },   // 포식성 그롬: 행성을 끌어와 삼킨다 (흡입의 변형)
+  devour:   { n: '포식',     c: '#7dff7a', cast: '행성 포식',      pow: 1.1, of: 'stream', opt: { spit: { n: 9, spread: 1.4, v: 340 } } },   // 포식성 그롬: 행성을 끌어와 삼키고 더 넓게 뱉는다 (흡입의 변형)
+  retch:    { n: '게워 내기', c: '#9aff6a', cast: '게워 내기',      pow: 1, of: 'ejecta', opt: { n: [7, 8, 9] } },   // 포식성 그롬: 삼킨 덩어리를 튕겨 다니게 게워 낸다 (대분출의 변형)
+  gcage:    { n: '석류석 감옥', c: '#ff5a7a', cast: '석류석 감옥',  pow: 1.2, of: 'cage' },   // 가넷 별: 결정 벽이 돌며 조여 든다 (육각 감옥의 변형)
+  dustshell: { n: '먼지 껍질', c: '#d0b8ff', cast: '먼지 껍질',     pow: 1, of: 'throb', opt: { n: [2, 3, 3], gap: 1, v: 260 } },   // WR 104: 바람개비가 남긴 먼지 껍질이 틈 하나씩 연달아 퍼진다 (맥동 고리의 변형)
   swell:    { n: '외피 팽창', c: '#ff6a2a', cast: '외피 팽창',      pow: 1 },     // 베텔게우스: 처음 분노할 때 한 번, 외피 탈출(escape.js)의 이름·색
   sing:     { n: '특이점',   c: '#d070ff', cast: '특이점 붕괴',    pow: 1.2, keep: 5 },   // TON 618
   // 무한 모드(endless.js)의 카탈로그 보스 전용 패턴: 이 보스들이 둘씩 가지고 나온다

@@ -38,10 +38,6 @@ export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
         zs.push({ shape: 'c', rel: true, x: clamp(b.x + Math.cos(an) * d, r, G.w - r) - b.x, y: Math.sin(an) * d, r, delay: i * .2, fuse: .7, blast: .25, fade: .6 });
       } break;
     }
-    case 'twin': { // 쌍성 폭격: 한 행성과 그 좌우 대칭 자리가 동시에 터진다
-      const dx = Math.max(Math.abs(tg.x - G.w / 2), 70 * fk), r = 62 * fk;
-      zs.push({ shape: 'c', x: G.w / 2 - dx, y: tg.y, r, fuse: 1.0, blast: .35 }, { shape: 'c', x: G.w / 2 + dx, y: tg.y, r, fuse: 1.0, blast: .35 }); break;
-    }
     case 'pool': { // 독 웅덩이: 행성 세 곳에 오래 남는 독
       const ps = pl.slice().sort(() => Math.random() - .5).slice(0, 3);
       for (const p of ps) zs.push({ shape: 'c', x: p.x, y: p.y, r: 48 * fk, fuse: .9, blast: 3.6, fade: 1.2 }); break;
