@@ -1,6 +1,6 @@
 /* 항성 보스전의 진행: 프레임 갱신·이동, 기체의 충돌(피해), 격파와 다음 구간으로의 전환. 아레나는 boss-arena.js, 공격은 boss-attacks.js */
 import { G } from './state.js';
-import { TAU, rnd, clamp, pickOf, save } from './util.js';
+import { TAU, rnd, clamp, pickOf } from './util.js';
 import { STAGE_N } from './data.js';
 import { capOf, fs } from './stats.js';
 import { beep, thump, noise, vibe } from './audio.js';
@@ -109,7 +109,6 @@ function finishBoss() {
   const b = G.boss, s = G.ship, stage = b.stage;
   if (G.tuto) { regrowAll(); solidifyAll(); G.boss = null; G.haz = []; tutorialClear(); return; }   // 튜토리얼의 태양: 보상을 주고 끝낸다
   addScore(400 * (stage + 1) + b.loop * 500, s.x, s.y - 30, '#ffe27a', b.d.n + ' 격파!', 24);
-  if (G.kills > G.bestBoss && !G.debug && !G.ops) { G.bestBoss = G.kills; save('swingby_boss', G.bestBoss); }
   regrowAll(); solidifyAll();
   G.boss = null; G.haz = [];
   if (G.ops) { // 블랙쉽: 무한 모드가 없다. 구출·기록·다음 구역은 ops.js

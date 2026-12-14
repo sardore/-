@@ -4,7 +4,7 @@
 import { G, V, g } from './state.js';
 import { TAU, PI, clamp, easeOut } from './util.js';
 import { MAP, nodeById, BIOMES, BOSSES, UNLOCKS } from './data.js';
-import { MS, isDone, reached, nodeOpen, unlockNode, selectNode, startRun } from './progress.js';
+import { MS, isDone, reached, nodeOpen, unlockNode, selectNode, startRun, keyGain } from './progress.js';
 import { startTutorial } from './tutorial.js';
 import { mkPlanet } from './planets.js';
 import { drawPlanet2 } from './draw-planet2.js';
@@ -156,14 +156,14 @@ function drawNode(n, T) {
   telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.id, x, ly, 10, open ? c : 'rgba(255,255,255,.35)');
   txt(n.n, x, ly + 16, 13, open ? '#fff' : 'rgba(255,255,255,.45)', 'center', 800);
   if (done && MS.best[n.id]) telemetry(String(MS.best[n.id]), x, ly + 31, 10, 'rgba(255,255,255,.45)');
-  else if (!done && n.reward && n.kind !== 'tuto') drawRewardHint(n.reward, x, ly + 30, open ? 1 : .5);
+  else if (!done && n.reward && n.kind !== 'tuto') drawRewardHint(n, x, ly + 30, open ? 1 : .5);
 }
 const SUN = makeSunBoss();
 
 /** 아직 못 받은 첫 클리어 보상을 작은 아이콘으로: 열쇠 · 별 조각 · 새 기능 */
-function drawRewardHint(r, x, y, a) {
-  const items = [];
-  if (r.key) items.push(k => drawKey(k, y - 3, 6, GOLD));
+function drawRewardHint(n, x, y, a) {
+  const r = n.reward, items = [];
+  if (keyGain(n)) items.push(k => drawKey(k, y - 3, 6, GOLD));
   if (r.shards) items.push(k => shardIcon(k, y - 3, 5));
   if (r.unlock) items.push(k => { g.fillStyle = '#c8a8ff'; star(k, y - 3, 6); });
   g.globalAlpha = a; items.forEach((f, i) => f(x + (i - (items.length - 1) / 2) * 16)); g.globalAlpha = 1;
@@ -228,7 +228,8 @@ function drawSheet(n) {
     txt('첫 클리어', s.x + 20, y + 5, 11, 'rgba(255,255,255,.5)', 'left', 700);
     let x = s.x + 84;
     if (r.shards) { shardIcon(x + 6, y, 7); x += telemetry('+' + r.shards, x + 16, y + 5, 13, GOLD, 'left') + 28; }
-    if (r.key) { drawKey(x + 8, y, 7, GOLD); x += telemetry('×' + r.key, x + 20, y + 5, 13, GOLD, 'left') + 32; }
+    const kg = keyGain(n);
+    if (kg) { drawKey(x + 8, y, 7, GOLD); x += telemetry('×' + kg, x + 20, y + 5, 13, GOLD, 'left') + 32; }
     if (r.unlock) { g.fillStyle = '#c8a8ff'; star(x + 7, y, 7); txt(UNLOCKS[r.unlock].n, x + 18, y + 5, 13, '#d8c8ff', 'left', 800); }
   }
   const b = btnRect(s), on = st === 'go' || st === 'tuto' || st === 'key';
