@@ -46,24 +46,24 @@ export const BOSSES = [
   { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 560,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'beam', 'lobes'], q: 2, line: '언제 터질지 모르는 극대거성' },
   { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 460,  atk: 10,   hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'hole', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' },
   // 스테이지 2A 목동자리
-  { n: '알비레오',         e: 'ALBIREO',          R: 46, hp: 240,  atk: 6,    hue: 42,  kind: 'double', col: ['#fff6d0', '#ffc94a', '#9a6210'], pat: ['comet', 'duet'], q: 1, line: '금빛과 푸른빛, 색이 다른 쌍둥이 별' },
+  { n: '알비레오',         e: 'ALBIREO',          R: 46, hp: 220,  atk: 6,    hue: 42,  kind: 'double', col: ['#fff6d0', '#ffc94a', '#9a6210'], pat: ['comet', 'duet'], q: 1, line: '금빛과 푸른빛, 색이 다른 쌍둥이 별' },
   { n: '미라',             e: 'MIRA',             R: 48, hp: 300,  atk: 7,    hue: 352, kind: 'mira',   col: ['#ffd0d8', '#ff5a7a', '#7a1030'], pat: ['meteor', 'collapse', 'tail'], q: 2, line: '혜성 꼬리를 끄는 맥동 변광성' },
   // 스테이지 2B 북극성 항로
-  { n: '데네브',           e: 'DENEB',            R: 46, hp: 240,  atk: 6,    hue: 192, kind: 'swan',   col: ['#ffffff', '#c8f0ff', '#4a9ac8'], pat: ['comet', 'wings'], q: 1, line: '백조자리 꼬리, 새하얀 초거성' },
-  { n: '알골',             e: 'ALGOL',            R: 47, hp: 300,  atk: 7,    hue: 232, kind: 'eclipse', col: ['#ffffff', '#b8c4ff', '#3a48b0'], pat: ['flare', 'hole', 'eclipse'], q: 2, line: '주기적으로 어두워지는 식쌍성' },
+  { n: '데네브',           e: 'DENEB',            R: 46, hp: 220,  atk: 6,    hue: 192, kind: 'swan',   col: ['#ffffff', '#c8f0ff', '#4a9ac8'], pat: ['comet', 'wings'], q: 1, line: '백조자리 꼬리, 새하얀 초거성' },
+  { n: '알골',             e: 'ALGOL',            R: 47, hp: 280,  atk: 7,    hue: 232, kind: 'eclipse', col: ['#ffffff', '#b8c4ff', '#3a48b0'], pat: ['flare', 'hole', 'eclipse'], q: 2, line: '주기적으로 어두워지는 식쌍성' },
   // 스테이지 3 독 행성 지대
-  { n: '북쪽왕관자리 R',   e: 'R CORONAE BOREALIS', R: 48, hp: 300, atk: 7,   hue: 58,  kind: 'soot',   col: ['#fffbd0', '#f2d84a', '#7a6a10'], pat: ['meteor', 'soot'], q: 1, line: '그을음을 뿜어 스스로를 가리는 별' },
+  { n: '북쪽왕관자리 R',   e: 'R CORONAE BOREALIS', R: 48, hp: 240, atk: 7,   hue: 58,  kind: 'soot',   col: ['#fffbd0', '#f2d84a', '#7a6a10'], pat: ['meteor', 'soot'], q: 1, line: '그을음을 뿜어 스스로를 가리는 별' },
   { n: 'WR 104',           e: 'WR 104',           R: 50, hp: 380,  atk: 8,    hue: 268, kind: 'pinwheel', col: ['#ffffff', '#d0b8ff', '#5a2ab0'], pat: ['comet', 'collapse', 'pinwheel'], q: 2, line: '먼지 바람개비를 돌리는 볼프-레이에 별' },
   // 스테이지 4A 붉은 거성들(첫 보스)
-  { n: '가넷 별',          e: 'GARNET STAR',      R: 54, hp: 380,  atk: 9,    hue: 345, kind: 'garnet', col: ['#ffc8d4', '#d8264a', '#5a0418'], pat: ['meteor', 'facet'], q: 1, line: '허셜의 석류석, 가장 붉은 별' },
+  { n: '가넷 별',          e: 'GARNET STAR',      R: 54, hp: 260,  atk: 9,    hue: 345, kind: 'garnet', col: ['#ffc8d4', '#d8264a', '#5a0418'], pat: ['meteor', 'facet'], q: 1, line: '허셜의 석류석, 가장 붉은 별' },
   // 스테이지 4B 푸른 성단
-  { n: '플레이아데스',     e: 'PLEIADES',         R: 52, hp: 380,  atk: 8,    hue: 208, kind: 'cluster', col: ['#ffffff', '#a8d4ff', '#2a5ab8'], pat: ['comet', 'seven'], q: 1, line: '일곱 자매가 모인 푸른 성단' },
-  { n: '스피카',           e: 'SPICA',            R: 52, hp: 470,  atk: 10,   hue: 214, kind: 'egg',    col: ['#ffffff', '#b0c8ff', '#3a54c0'], pat: ['beam', 'collapse', 'tide'], q: 2, line: '서로를 달걀 모양으로 당기는 쌍성' },
+  { n: '플레이아데스',     e: 'PLEIADES',         R: 52, hp: 260,  atk: 8,    hue: 208, kind: 'cluster', col: ['#ffffff', '#a8d4ff', '#2a5ab8'], pat: ['comet', 'seven'], q: 1, line: '일곱 자매가 모인 푸른 성단' },
+  { n: '스피카',           e: 'SPICA',            R: 52, hp: 420,  atk: 10,   hue: 214, kind: 'egg',    col: ['#ffffff', '#b0c8ff', '#3a54c0'], pat: ['beam', 'collapse', 'tide'], q: 2, line: '서로를 달걀 모양으로 당기는 쌍성' },
   // 스테이지 5 초거성의 끝
-  { n: '게 펄서',          e: 'CRAB PULSAR',      R: 40, hp: 400,  atk: 9,    hue: 184, kind: 'pulsar', col: ['#ffffff', '#a8fff4', '#1a8a90'], pat: ['comet', 'lighthouse'], q: 1, line: '1초에 30번 도는 초신성의 심장' },
+  { n: '게 펄서',          e: 'CRAB PULSAR',      R: 40, hp: 280,  atk: 9,    hue: 184, kind: 'pulsar', col: ['#ffffff', '#a8fff4', '#1a8a90'], pat: ['comet', 'lighthouse'], q: 1, line: '1초에 30번 도는 초신성의 심장' },
   // 블랙홀 스테이지
-  { n: '시그너스 X-1',     e: 'CYGNUS X-1',       R: 58, hp: 460,  atk: 10,   hue: 204, kind: 'feeder', col: ['#ffffff', '#9cc8ff', '#2a4aa8'], pat: ['beam', 'stream'], q: 1, line: '보이지 않는 짝에게 빨려 드는 푸른 초거성' },
-  { n: '마그네타',         e: 'MAGNETAR',         R: 44, hp: 700,  atk: 13,   hue: 296, kind: 'magnetar', col: ['#ffe8ff', '#e07aff', '#5a1a8a'], pat: ['jet', 'flare', 'storm'], q: 2, line: '우주에서 가장 강한 자석' },
+  { n: '시그너스 X-1',     e: 'CYGNUS X-1',       R: 58, hp: 300,  atk: 10,   hue: 204, kind: 'feeder', col: ['#ffffff', '#9cc8ff', '#2a4aa8'], pat: ['beam', 'stream'], q: 1, line: '보이지 않는 짝에게 빨려 드는 푸른 초거성' },
+  { n: '마그네타',         e: 'MAGNETAR',         R: 44, hp: 600,  atk: 13,   hue: 296, kind: 'magnetar', col: ['#ffe8ff', '#e07aff', '#5a1a8a'], pat: ['jet', 'flare', 'storm'], q: 2, line: '우주에서 가장 강한 자석' },
 ];
 /** 보스 난이도 눈금의 칸 수: G.kills(이번 판에서 지나온 보스 자리)가 보스 강도·아레나·산소 보정의 기준이다.
  * 스테이지는 node.stage 칸에서 시작해 보스마다 한 칸씩 오르고, 이 칸 수를 넘으면 무한 모드(endless.js)다 */

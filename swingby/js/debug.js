@@ -36,6 +36,7 @@ function aimed() {
   else {
     let bp = null;
     for (const q of G.planets) { if (q.seen || q.dead || q.y > s.y) continue; if (!bp || q.y > bp.y) bp = q; }
+    if (!bp) for (const q of G.planets) { if (q === p || q.dead || q.ghost || q.y > s.y - 40) continue; if (!bp || q.y > bp.y) bp = q; }   // 보스를 잡은 뒤 남은 아레나 행성은 다 본 행성이다: 바로 위 행성으로
     if (!bp) return false;
     tx = bp.x; ty = bp.y; tr = capOf(bp) * .5;
   }
