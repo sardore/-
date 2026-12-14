@@ -14,7 +14,7 @@ import { fs, arenaK, shipR } from './stats.js';
 import { arenaH } from './camera.js';
 import { hurt } from './boss-attacks.js';
 import { burst, sparks, ringFx, shakeAdd, flashScreen } from './fx.js';
-import { beep, thump, noise, sweep } from './audio.js';
+import { beep, thump, noise } from './audio.js';
 import { txt } from './gfx.js';
 
 /** 탐조: 아레나 전체를 훑는 대신 피해가 매우 낮다(위로 올라가 튕겨 나오면 그만이라는 설계 — pow 는 ops-data.js) */

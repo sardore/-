@@ -1,7 +1,7 @@
 /* 캔버스, 화면 크기, 그리고 게임 전체가 공유하는 단일 상태 G.
  * 다른 모듈은 상태를 직접 갖지 않고 모두 G 를 읽고 쓴다. */
 import { W0, PI, load } from './util.js';
-import { baseStats, STAGES } from './data.js';
+import { baseStats } from './data.js';
 
 export const cv = document.getElementById('c');
 export const g = cv.getContext('2d');
@@ -27,7 +27,9 @@ function freshRun() {
     w: W0, camY: 0, camTop: null, safeGen: 0, vz: 1,             // w: 지금 필드 폭(진행할수록 넓어짐) · vz: 카메라 줌(필드가 넓어지면 줌아웃, 갈림길에서 더)
     // 진행
     score: 0, combo: 0, maxCombo: 0, hops: 0, kills: 0, cleared: false, newBest: false,
-    nextOffer: Infinity, nextBoss: 10, nextBi: STAGES[0][0], starChain: 0,
+    node: 1, chClear: false, reward: null,   // 이번 판의 성도 노드(MAP 인덱스) · 스테이지를 깼는가 · 보상창 내용(progress.js clearNode)
+    path: [], ckills: 0, pendClear: false,   // 진화 경로 · 이번 판에 잡은 보스 수 · 진화·카드를 고른 뒤 보상창으로
+    nextOffer: Infinity, nextBoss: 10, nextBi: 0, starChain: 0,
     starScore: 0, starPaid: 0, shardGain: 0, endHop: null,   // 별에서 얻은 점수 · 이미 별 조각으로 정산한 몫 · 이번 판에 얻은 별 조각 · TON 618 격파(무한 모드 시작) 때의 행성 수
     // 기체
     ship: null, stats: baseStats(), tier: 1, shipId: 'base',

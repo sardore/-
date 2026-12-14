@@ -1,15 +1,14 @@
 /* 한 프레임 그리기 순서: 배경 → 월드(줌/흔들림 적용) → 화면 효과 → UI → 오버레이 */
 import { G, V, g } from './state.js';
 import { rnd } from './util.js';
-import { drawBackdrop } from './draw-backdrop.js';
 import { drawBackdrop2, drawWalls2 } from './draw-backdrop2.js';
-import { GFX } from './gfx.js';
 import { BIOMES } from './data.js';
 import { viewTop, viewBot } from './camera.js';
 import { drawWorld, drawPlayer, drawFx } from './draw-world.js';
 import { drawBoss, drawTele, drawHaz, drawFloorWarn } from './draw-boss.js';
 import { drawHud, drawLowO2, drawMuteButton, drawOverlays, drawScreens } from './draw-ui.js';
 import { drawPick } from './draw-pick.js';
+import { drawMap } from './map-ui.js';
 import { drawShop } from './shop-ui.js';
 import { drawTutoWorld, drawTutoScreen } from './tutorial-draw.js';
 import { drawOpsWorld, drawOpsFleet } from './ops-draw.js';
@@ -36,15 +35,16 @@ function bloom() {
 export function draw() {
   const { VW, VH, S, DPR } = V;
   g.setTransform(DPR * S, 0, 0, DPR * S, 0, 0);
-  (GFX.v >= 2 ? drawBackdrop2 : drawBackdrop)();
+  drawBackdrop2();
   if (G.st === 'shop') { drawShop(); drawMuteButton(); return; }   // 상점은 배경 위에 화면 전체를 덮는다
+  if (G.st === 'map') { drawMap(); drawMuteButton(); return; }     // 성도도 화면 전체를 덮는다
   g.save();
   const sx = G.shake > 0 ? rnd(-G.shake, G.shake) : 0, sy = G.shake > 0 ? rnd(-G.shake, G.shake) : 0;
   const z = (1 + G.zoom) * G.vz;
   g.translate(VW / 2, VH / 2); g.scale(z, z); g.translate(-G.w / 2 + sx, -VH / 2 - G.camY + sy);
   const wc = G.biome === 'normal' ? 'rgba(125,211,255,.16)' : BIOMES[G.biome].c + '55'; g.strokeStyle = wc; g.lineWidth = G.biome === 'normal' ? 2 : 3;
   g.beginPath(); g.moveTo(0, viewTop() - 20); g.lineTo(0, viewBot() + 20); g.moveTo(G.w, viewTop() - 20); g.lineTo(G.w, viewBot() + 20); g.stroke();
-  if (GFX.v >= 2) drawWalls2();
+  drawWalls2();
   drawWorld();
   if (G.ops) drawOpsWorld();   // 블랙쉽: 벽·소형함·포탄
   const b = G.boss;
@@ -54,7 +54,7 @@ export function draw() {
   drawFx();
   drawTutoWorld();
   g.restore();
-  if (GFX.v >= 2) bloom();
+  bloom();
 
   if (G.flashA > 0) { g.globalAlpha = Math.min(1, G.flashA); g.fillStyle = G.flashC; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; }
   drawFloorWarn();

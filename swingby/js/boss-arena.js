@@ -2,7 +2,7 @@
 import { freezeSpecial } from './special.js';
 import { G, V } from './state.js';
 import { W0, TAU, rnd, clamp, pickOf } from './util.js';
-import { BIOMES, BOSSES, STAGES } from './data.js';
+import { BIOMES, BOSSES, STAGE_N } from './data.js';
 import { capOf, bossO2, fs, arenaK } from './stats.js';
 import { arenaH } from './camera.js';
 import { beep, thump, noise, vibe } from './audio.js';
@@ -12,6 +12,7 @@ import { endlessNext, makeEndlessBoss } from './endless.js';
 import { makeSunBoss } from './sun.js';
 import { OPS_BOSSES, OPS } from './ops-data.js';
 import { opsPrepare } from './ops.js';
+import { bossTag } from './progress.js';
 
 const ARENA_RING = .78;               // 보스전에서 서 있던 행성의 포획 링 폭 비율 (아레나 행성은 처음부터 좁게 만든다)
 export const SWAY_FROM = 1, SWAY_Y = 26;   // 보스가 움직이기 시작하는 스테이지(0부터)와 위아래 흔들림 폭
@@ -25,24 +26,24 @@ const SCROLL = { base: 12, max: 1.4, ton: 1.8, accel: .8, gap: [58, 86] };
 const ACT = { ghost: 40, ramp: 24, alpha: .1 };
 /** 이동 템포 배율: 첫 보스 1.0 → 후반 보스 1.4(스테이지에 따라 일정하게), TON 618 은 예외로 1.8. 블랙쉽은 첫 보스 1.0 → 마지막 보스 1.8(OPS.scrollMax) */
 const scrollTempo = b => b.d.kind === 'quasar' ? SCROLL.ton
-  : G.ops ? 1 + (OPS.scrollMax - 1) * Math.min(b.stage, STAGES.length - 1) / (STAGES.length - 1)   // 블랙쉽: 8번째 보스까지 더 가파르게 오른다
-  : 1 + (SCROLL.max - 1) * Math.min(b.stage, STAGES.length - 2) / (STAGES.length - 2);
+  : G.ops ? 1 + (OPS.scrollMax - 1) * Math.min(b.stage, STAGE_N - 1) / (STAGE_N - 1)   // 블랙쉽: 8번째 보스까지 더 가파르게 오른다
+  : 1 + (SCROLL.max - 1) * Math.min(b.stage, STAGE_N - 2) / (STAGE_N - 2);
 const HORIZON_SCROLL = 2;   // TON 618 의 사건의 지평선: 맵이 밀려나는 속도 배율
 const scrollSpeed = b => SCROLL.base * scrollTempo(b) * arenaK() * (b.horizon ? HORIZON_SCROLL : 1);   // 행성 간격은 거리 기준이라 빨라지면 행성이 나오는 빈도(시간당)도 같은 비율로 늘어난다
 
 /* ---------- 시작: 아레나 ---------- */
 /** 후반 보스일수록 맵이 크다: 첫 보스 ×1.0 → 마지막 보스 ×(1+ARENA_GROW). 기체·행성·보스는 √ 로만 커지므로 화면에서는 상대적으로 작아지고 거리는 멀어진다 */
 const ARENA_GROW = .3;
-const arenaGrow = stage => 1 + ARENA_GROW * clamp(stage, 0, STAGES.length - 1) / (STAGES.length - 1);
+const arenaGrow = stage => 1 + ARENA_GROW * clamp(stage, 0, STAGE_N - 1) / (STAGE_N - 1);
 
 /** 지금 서 있는 행성을 기준으로 보스 아레나를 만든다 */
 export function startBoss() {
   G.planets.forEach(freezeSpecial);   // 움직이는 특수 행성은 보스전에 가져가지 않는다: 서 있던 행성도 평범한 행성으로 굳는다
-  const s = G.ship, P = s.p, tuto = !!G.tuto, ops = !!G.ops, endless = !tuto && !ops && endlessNext(), n = G.kills - STAGES.length;   // endless: TON 618 이후의 무한 모드 보스(카탈로그 이름, 무작위 패턴) · tuto: 튜토리얼의 태양
+  const s = G.ship, P = s.p, tuto = !!G.tuto, ops = !!G.ops, endless = !tuto && !ops && endlessNext(), n = G.kills - STAGE_N;   // endless: TON 618 이후의 무한 모드 보스(카탈로그 이름, 무작위 패턴) · tuto: 튜토리얼의 태양
   const bi = tuto ? -2 : ops ? -3 : endless ? -1 : G.nextBi, d0 = tuto ? makeSunBoss() : ops ? OPS_BOSSES[G.kills] : endless ? makeEndlessBoss(n) : BOSSES[bi];   // ops: 블랙쉽의 적 함선(OPS_BOSSES)
-  const stage = tuto ? 0 : ops ? G.kills : endless ? STAGES.length - 2 : G.kills % STAGES.length, loop = endless || tuto || ops ? 0 : Math.floor(G.kills / STAGES.length);
+  const stage = tuto ? 0 : ops ? G.kills : endless ? STAGE_N - 2 : G.kills % STAGE_N, loop = endless || tuto || ops ? 0 : Math.floor(G.kills / STAGE_N);
   // 아레나는 보스가 시작될 때의 필드 폭에 스테이지 가산(ARENA_GROW)을 곱한 폭이다. 필드 폭은 보스전 동안 고정이고, 크기는 fk(√), 거리는 K(선형) 배율을 따른다
-  const grow = arenaGrow(endless ? STAGES.length - 1 : stage), px = P.x / G.w;
+  const grow = arenaGrow(endless ? STAGE_N - 1 : stage), px = P.x / G.w;
   G.w *= grow; P.x = px * G.w;
   const fk = fs(), K = arenaK();
   P.x = clamp(P.x, 70 * fk, G.w - 70 * fk); G.vz = W0 / G.w;
@@ -61,9 +62,9 @@ export function startBoss() {
     off: by - G.arenaTop, spawnOff: by - G.arenaTop + d.R + (50 + sway) * fk,   // 화면 윗변에서 보스·새 행성 등장선까지의 거리 (실체가 되는 선은 ACT.ghost 아래)
     sv: 0, lastY: Math.min(...list.map(q => q.y)), gap: rnd(...SCROLL.gap) * K, made: 0     // 현재 스크롤 속도 · 마지막 행성 높이 · 다음 행성까지의 간격
   };
-  G.bo2max = G.bo2 = endless ? bossO2(STAGES.length - 1, 0) : bossO2(stage, loop) + (tuto ? 8 : 0);   // 보스 순서에 따른 산소 보정은 기존 8보스(마지막 보스까지)에서 끝난다: 무한 모드는 보스를 깨도 더 늘지 않는다
+  G.bo2max = G.bo2 = endless ? bossO2(STAGE_N - 1, 0) : bossO2(stage, loop) + (tuto ? 8 : 0);   // 보스 순서에 따른 산소 보정은 기존 8보스(마지막 보스까지)에서 끝난다: 무한 모드는 보스를 깨도 더 늘지 않는다
   if (tuto) G.stats.shield = 1;   // 튜토리얼 앞부분에서는 몇 번을 떨어져도 되살려 줬지만 보스전에는 한 번만 G.bcombo = 0; s.hitF = false; s.charging = false; G.haz = [];
-  G.banner = { t: 0, dur: 3, a: tuto ? 'TUTORIAL' : ops ? 'TARGET ' + (stage + 1) + ' / ' + OPS_BOSSES.length : endless ? 'ENDLESS ' + d.endless : 'BOSS ' + (stage + 1) + ' / ' + STAGES.length + (loop ? '  ·  ' + (loop + 1) + '회차' : ''), b: d.n, c: 'hsl(' + d.hue + ',100%,70%)', sub: d.line };
+  G.banner = { t: 0, dur: 3, a: tuto ? 'TUTORIAL' : ops ? 'TARGET ' + (stage + 1) + ' / ' + OPS_BOSSES.length : endless ? 'ENDLESS ' + d.endless : bossTag(), b: d.n, c: 'hsl(' + d.hue + ',100%,70%)', sub: d.line };
   if (ops) opsPrepare();
   G.shake = 8; flashScreen(.35, 'hsl(' + d.hue + ',100%,70%)'); thump(70, 28, 1.4, .4); noise(1.6, .25, 900, 60); vibe([40, 30, 80]);
 }

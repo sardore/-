@@ -1,7 +1,7 @@
 /* 돌진 포대: 강한 돌진이 없는 고단계 기체 일부(철갑 수송함·이동 요새)가 가진 장비. 차지한 돌진을 시작하면 비행 중에 포탄을 연달아 쏜다.
  * 표적은 보스(전투 중) → 가까운 소형함 → 진행 방향 순. 포탄은 벽(쓰레기)과 소형함, 보스에 맞고, 피해는 충돌 능력치를 따른다. 규칙 데이터는 ships.js 의 bat {n, dmg} */
 import { G, g } from './state.js';
-import { PI, rnd } from './util.js';
+import { rnd } from './util.js';
 import { SHIPS } from './ships.js';
 import { ramMul } from './stats.js';
 import { sparks, burst } from './fx.js';

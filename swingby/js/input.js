@@ -3,11 +3,12 @@
 import { G, V, cv } from './state.js';
 import { audioUnlock, toggleMute, beep } from './audio.js';
 import { pressStart, pressEnd } from './player.js';
-import { choose, offer, startRun } from './progress.js';
+import { choose, startRun, curNode, hasUnlock } from './progress.js';
 import { startTutorial, tutoPress } from './tutorial.js';
 import { startOps, MODE, toggleMode } from './ops.js';
 import { pickLayout } from './draw-pick.js';
-import { MUTE_HIT } from './draw-ui.js';
+import { MUTE_HIT, rewardShown } from './draw-ui.js';
+import { openMap, mapDown, mapMove, mapUp, mapWheel, mapKey, closeMap } from './map-ui.js';
 import { openShop, closeShop, shopDown, shopMove, shopUp, shopWheel, moveTitlePointer, titleMenuHit, deadShopHit, deadModeHit } from './shop-ui.js';
 
 /** 눌렀을 때. screen 좌표(px,py)는 화면 픽셀, key 가 true 면 키보드 입력 */
@@ -18,7 +19,14 @@ export function pointerDown(px, py, key) {
   if (G.st === 'play') G.held = true;
   if (!key && x > V.VW - MUTE_HIT && y > V.VH - MUTE_HIT) { toggleMute(); return; }
   switch (G.st) {
-    case 'title': { const mk = key ? null : titleMenuHit(x, y); if (mk === 'shop') openShop(); else if (mk === 'tuto') startTutorial(); else if (mk === 'ops') toggleMode(); else if (MODE.ops) startOps(); else { G.st = 'play'; beep(520, .1); } break; }
+    case 'title': {
+      const mk = key ? null : titleMenuHit(x, y);
+      if (mk === 'shop') openShop(); else if (mk === 'tuto') startTutorial();
+      else if (mk === 'ops') { if (hasUnlock('ops') || MODE.ops) toggleMode(); else beep(160, .12, 'square', .05); }   // 블랙쉽은 2-1 을 깨야 열린다
+      else if (MODE.ops) startOps(); else { openMap(); beep(520, .08); }   // 일반 모드: 성도에서 스테이지를 고른다
+      break;
+    }
+    case 'map': if (key) mapKey(); else mapDown(x, y); break;
     case 'shop': if (!key) shopDown(x, y); break;
     case 'play': pressStart(); break;
     case 'pick': {
@@ -27,14 +35,18 @@ export function pointerDown(px, py, key) {
       pickLayout().rects.forEach((r, i) => { if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) choose(i); });
       break;
     }
-    case 'clear': if (G.clearT > 1) { if (G.tuto || G.ops) startRun(); else { offer(); if (G.st === 'clear') G.st = 'play'; } } break;
-    case 'dead': if (G.deadT > .7) { if (G.tuto) startTutorial(); else if (!key && deadShopHit(x, y)) openShop(); else if (!key && deadModeHit(x, y)) { startRun(); toggleMode(); G.st = 'title'; } else if (G.ops) { if (!startOps()) startRun(); } else { startRun(); G.st = 'play'; } } break;
+    case 'clear': // 튜토리얼·스테이지 클리어는 성도로(새로 닿은 스테이지로 카메라가 간다), 블랙쉽은 타이틀로
+      if (G.chClear) { if (rewardShown()) { const from = curNode().id, to = G.reward.opened[0]; startRun(); openMap(from, to); } }
+      else if (G.clearT > 1) { if (G.tuto) { startRun(); openMap('sun', '1'); } else startRun(); }
+      break;
+    case 'dead': if (G.deadT > .7) { if (G.tuto) startTutorial(); else if (!key && deadShopHit(x, y)) openShop(); else if (!key && deadModeHit(x, y)) { if (G.ops) { startRun(); toggleMode(); G.st = 'title'; } else { startRun(); openMap(); } } else if (G.ops) { if (!startOps()) startRun(); } else { startRun(); G.st = 'play'; } } break;
   }
 }
 /** 뗐을 때. 상점에서는 탭·드래그 판정에 위치가 필요하다 (위치가 없으면 취소) */
 export function pointerUp(px, py) {
   G.held = false;
   if (G.st === 'shop') shopUp(px == null ? null : px / V.S, py == null ? null : py / V.S);
+  else if (G.st === 'map') mapUp(px == null ? null : px / V.S, py == null ? null : py / V.S);
   else pressEnd();
 }
 
@@ -44,16 +56,18 @@ export function bindInput() {
   cv.addEventListener('pointercancel', () => pointerUp());
   cv.addEventListener('pointermove', e => {
     if (G.st === 'shop') shopMove(e.clientY / V.S);
+    if (G.st === 'map') mapMove(e.clientY / V.S);
     if (G.st === 'title' && e.pointerType === 'mouse') moveTitlePointer(e.clientX / V.S, e.clientY / V.S);
   });
   cv.addEventListener('pointerleave', () => moveTitlePointer(-1, -1));
-  cv.addEventListener('wheel', e => { if (G.st === 'shop') shopWheel(e.deltaY); }, { passive: true });
+  cv.addEventListener('wheel', e => { if (G.st === 'shop') shopWheel(e.deltaY); else if (G.st === 'map') mapWheel(e.deltaY); }, { passive: true });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('blur', () => pointerUp());
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
     if (e.key === 'm' || e.key === 'M') { toggleMute(); return; }
     if (G.st === 'shop') { if (e.key === 'Escape') closeShop(); return; }
+    if (G.st === 'map' && e.key === 'Escape') { closeMap(); return; }
     if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); pointerDown(0, 0, true); }
     else if (G.st === 'pick' && G.pickT > .45 && '123'.includes(e.key)) choose(+e.key - 1);
   });

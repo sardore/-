@@ -1,6 +1,6 @@
 /* 강화 창(바텀 시트): 상점의 강화 트랙(지금은 글로우)을 단계별로 올리고, 도달한 단계 중 하나를 골라 적용한다.
  * 단계표는 shop-data.js(UPGRADES), 규칙·저장은 shop.js(upNext/upTry/upUse). 상점 화면(shop-ui.js)이 열고 그리기·탭을 넘겨준다.
- *  - 가운데는 지금 단계와 다음 단계의 빛을 나란히 보여 준다. 아래 단계 줄을 누르면 그 단계가 바로 적용된다(도달한 단계만).
+ *  - 가운데는 지금 단계와 다음 단계를 실제 기체(장착한 꾸밈 + 그 단계 글로우)로 나란히 보여 준다. 아래 단계 줄을 누르면 그 단계가 바로 적용된다(도달한 단계만).
  *  - 버튼 하나가 비용·확률을 함께 보여 준다. 낮은 단계를 적용 중이면 같은 자리가 '최고 단계로' 버튼이 된다.
  *  - 강화는 단계가 오를수록 비용이 오르고 확률이 내려간다. 실패하면 별 조각만 사라지고 단계는 그대로다.
  *  - 시트는 위쪽 미리보기를 가리지 않아서, 단계를 바꾸면 미리보기의 기체 글로우가 바로 바뀐다. */
@@ -10,8 +10,13 @@ import { rr, txt, shardIcon } from './gfx.js';
 import { UPGRADES } from './shop-data.js';
 import { SHOP, upNext, upTry, upUse } from './shop.js';
 import { beep } from './audio.js';
+import { SHIPS } from './ships.js';
+import { SHIP_SC } from './ship-art.js';
+import { cfgFor, drawShipCos } from './cos.js';
+import { drawAura } from './draw-world.js';
 
-const GOLD = '#ffe27a', INK = '#1d1606', GLOW = '#9fd8ff', W = 384, SHEET_H = 318, FOOT = 56;   // 시트는 소리 버튼 위에 떠서 미리보기를 가리지 않는다
+const GOLD = '#ffe27a', INK = '#1d1606', W = 384, SHEET_H = 318, FOOT = 56;   // 시트는 소리 버튼 위에 떠서 미리보기를 가리지 않는다
+const SHIP = 'gal';    // 카드에 보여 줄 기체(상점 미리보기의 기본 기체와 같다)
 const CHARGE = .9;     // 강화하기를 누른 뒤 결과가 나오기까지(초)
 const SHOW = 1.6;      // 결과 띠가 보이는 시간(초)
 
@@ -103,12 +108,21 @@ export function drawUpgrade() {
   g.restore();
 }
 
+/** 시트: 짙은 남색 판 · 위쪽 금빛 테 · 위에서 내리는 은은한 빛 · 잔잔히 반짝이는 별 몇 개 */
 function drawSheet(L) {
-  const bg = g.createLinearGradient(0, L.y, 0, L.y + L.h); bg.addColorStop(0, '#1a1e44'); bg.addColorStop(1, '#0b0d20');
+  const bg = g.createLinearGradient(0, L.y, 0, L.y + L.h); bg.addColorStop(0, '#1c2150'); bg.addColorStop(.5, '#11143a'); bg.addColorStop(1, '#080a1c');
   rr(L.x, L.y, L.w, L.h, 24); g.fillStyle = bg; g.fill();
-  g.save(); g.clip(); const sh = g.createRadialGradient(L.x + L.w / 2, L.y, 8, L.x + L.w / 2, L.y, L.w * .65); sh.addColorStop(0, 'rgba(255,226,122,.13)'); sh.addColorStop(1, 'rgba(255,226,122,0)');
-  g.fillStyle = sh; g.fillRect(L.x, L.y, L.w, L.h); g.restore();
-  rr(L.x, L.y, L.w, L.h, 24); g.strokeStyle = 'rgba(255,226,122,.3)'; g.lineWidth = 1.2; g.stroke();
+  g.save(); g.clip();
+  const sh = g.createRadialGradient(L.x + L.w / 2, L.y - 20, 8, L.x + L.w / 2, L.y - 20, L.w * .7); sh.addColorStop(0, 'rgba(255,226,122,.16)'); sh.addColorStop(1, 'rgba(255,226,122,0)');
+  g.fillStyle = sh; g.fillRect(L.x, L.y, L.w, L.h);
+  for (let i = 0; i < 14; i++) {
+    const sx = L.x + (i * 53 % 17) / 17 * L.w, sy = L.y + 20 + (i * 37 % 13) / 13 * (L.h - 40), tw = .5 + .5 * Math.sin(G.T * (1.3 + i % 3 * .4) + i * 2.1);
+    g.fillStyle = 'rgba(255,240,200,' + .25 * tw + ')'; g.beginPath(); g.arc(sx, sy, .6 + .8 * tw, 0, TAU); g.fill();
+  }
+  g.restore();
+  const edge = g.createLinearGradient(0, L.y, 0, L.y + L.h); edge.addColorStop(0, 'rgba(255,226,122,.75)'); edge.addColorStop(.35, 'rgba(255,226,122,.22)'); edge.addColorStop(1, 'rgba(255,226,122,.08)');
+  rr(L.x, L.y, L.w, L.h, 24); g.strokeStyle = edge; g.lineWidth = 1.4; g.stroke();
+  rr(L.x + 3, L.y + 3, L.w - 6, L.h - 6, 21); g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; g.stroke();
   rr(L.x + L.w / 2 - 18, L.y + 8, 36, 4, 2); g.fillStyle = 'rgba(255,255,255,.2)'; g.fill();
 }
 
@@ -121,52 +135,71 @@ function drawHeader(L, s) {
   if (U.msg && G.T - U.msg.t < 1.2) { g.globalAlpha = clamp((1.2 - (G.T - U.msg.t)) / .3, 0, 1); txt(U.msg.s, c.x - 12, L.y + 41, 13, U.msg.c, 'right', 800); g.globalAlpha = 1; }
 }
 
-/** 단계 줄: 도달한 단계는 금빛 점, 다음 단계는 깜빡이는 테두리, 적용 단계는 흰 고리. 눌러서 적용 단계를 바꾼다 */
+/** 보석 하나: 마름모(중심 x,y · 반지름 r). on 이면 금빛으로 채우고 윗면에 빛을 얹는다 */
+function gem(x, y, r, on, hi) {
+  g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath();
+  if (!on) { g.fillStyle = '#12142e'; g.fill(); return; }
+  const gr = g.createLinearGradient(x, y - r, x, y + r); gr.addColorStop(0, '#fff6c8'); gr.addColorStop(.5, hi ? GOLD : '#f2c14e'); gr.addColorStop(1, '#a8741c'); g.fillStyle = gr; g.fill();
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * .5, y - r * .5); g.lineTo(x, y); g.lineTo(x - r * .5, y - r * .5); g.closePath(); g.fill();
+}
+
+/** 단계 줄: 도달한 단계는 금빛 보석, 다음 단계는 깜빡이는 테두리, 적용 단계는 흰 고리. 후광이 붙는 단계는 큰 보석. 눌러서 적용 단계를 바꾼다 */
 function drawTrack(L, LV, s, T) {
   const top = L.n - 1, run = U.run ? clamp((T - U.run.t0) / CHARGE, 0, 1) : 0, y = L.node(0).y;
   g.lineWidth = 2; g.lineCap = 'round';
   g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(L.node(0).x, y); g.lineTo(L.node(top).x, y); g.stroke();
-  if (s.max > 0) { g.strokeStyle = 'rgba(255,226,122,.55)'; g.beginPath(); g.moveTo(L.node(0).x, y); g.lineTo(L.node(s.max).x, y); g.stroke(); }
+  if (s.max > 0) {
+    const ln = g.createLinearGradient(L.node(0).x, 0, L.node(s.max).x, 0); ln.addColorStop(0, 'rgba(255,226,122,.25)'); ln.addColorStop(1, 'rgba(255,226,122,.8)');
+    g.strokeStyle = ln; g.beginPath(); g.moveTo(L.node(0).x, y); g.lineTo(L.node(s.max).x, y); g.stroke();
+  }
+  if (run > 0 && s.max < top) { g.strokeStyle = GOLD; g.beginPath(); g.moveTo(L.node(s.max).x, y); g.lineTo(L.node(s.max).x + (L.node(s.max + 1).x - L.node(s.max).x) * run, y); g.stroke(); }
   for (let i = 0; i <= top; i++) {
-    const p = L.node(i), reached = i <= s.max, next = i === s.max + 1, used = i === s.use;
-    const pop = U.res && U.res.ok && U.res.lv === i ? Math.max(0, 1 - (T - U.res.t) / .35) : 0, r = (used ? 7 : 5) * (1 + .5 * pop);
-    if (reached) { g.fillStyle = used ? GOLD : 'hsl(44,90%,' + (58 + 14 * i / top) + '%)'; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill(); }
-    else {
-      g.fillStyle = '#12142e'; g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.fill();
-      g.strokeStyle = next ? 'rgba(255,226,122,' + (.45 + .35 * Math.sin(T * 5)) + ')' : 'rgba(255,255,255,.16)'; g.lineWidth = 1.3; g.stroke();
-      if (next && run > 0) { g.strokeStyle = GOLD; g.lineWidth = 2.2; g.beginPath(); g.arc(p.x, p.y, r + 3, -Math.PI / 2, -Math.PI / 2 + TAU * run); g.stroke(); }
+    const p = L.node(i), reached = i <= s.max, next = i === s.max + 1, used = i === s.use, big = LV[i].aura > 0;
+    const pop = U.res && U.res.ok && U.res.lv === i ? Math.max(0, 1 - (T - U.res.t) / .35) : 0, r = ((used ? 8 : 6) + (big ? 1.5 : 0)) * (1 + .5 * pop);
+    if (used) { g.save(); g.shadowColor = GOLD; g.shadowBlur = 14; gem(p.x, p.y, r, true, true); g.restore(); }
+    else gem(p.x, p.y, r, reached, false);
+    if (!reached) {
+      g.strokeStyle = next ? 'rgba(255,226,122,' + (.45 + .35 * Math.sin(T * 5)) + ')' : 'rgba(255,255,255,' + (big ? .3 : .16) + ')'; g.lineWidth = 1.3;
+      g.beginPath(); g.moveTo(p.x, p.y - r); g.lineTo(p.x + r, p.y); g.lineTo(p.x, p.y + r); g.lineTo(p.x - r, p.y); g.closePath(); g.stroke();
     }
-    if (used) { g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.arc(p.x, p.y, r + 4, 0, TAU); g.stroke(); }
+    if (used) { g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.arc(p.x, p.y, r + 5, 0, TAU); g.stroke(); }
   }
 }
 
-/** 빛 구슬: 단계의 실제 번짐 세기로 그린다. dim 은 아직 닿지 않은 단계 */
-function orb(x, y, lv, top, T, dim) {
-  const k = lv.blur[1] / top.blur[1], R = 14 + 34 * k + (dim ? 0 : 2 * Math.sin(T * 3));
-  g.save(); g.globalAlpha = dim ? .55 : 1;
-  const halo = g.createRadialGradient(x, y, 3, x, y, R); halo.addColorStop(0, 'rgba(210,240,255,' + (.35 + .5 * k) + ')'); halo.addColorStop(.45, 'rgba(159,216,255,' + (.18 + .3 * k) + ')'); halo.addColorStop(1, 'rgba(159,216,255,0)');
-  g.fillStyle = halo; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill();
-  if (lv.aura) { g.strokeStyle = 'rgba(255,236,170,' + .45 * Math.min(1, lv.aura) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 18 + 6 * lv.aura + (dim ? 0 : 2 * Math.sin(T * 2)), 0, TAU); g.stroke(); }
-  g.shadowColor = GLOW; g.shadowBlur = lv.blur[1] * .7; g.fillStyle = '#eef9ff'; g.beginPath(); g.arc(x, y, 8, 0, TAU); g.fill();
+/** 기체 카드: 받침대 빛 위에 떠 있는 실제 기체(장착한 꾸밈 + lv 단계 글로우). dim 은 아직 닿지 않은 단계, lit 은 충전 중 밝아지는 정도 */
+function shipCard(x, y, w, h, lv, LV, T, o) {
+  const cx = x + w / 2, gy = y + h - 46, L1 = LV[lv];
+  rr(x, y, w, h, 18);
+  const bg = g.createLinearGradient(0, y, 0, y + h); bg.addColorStop(0, o.next ? 'rgba(60,46,14,.55)' : 'rgba(34,40,86,.6)'); bg.addColorStop(1, 'rgba(6,8,22,.75)'); g.fillStyle = bg; g.fill();
+  g.strokeStyle = o.next ? 'rgba(255,226,122,' + (.4 + .25 * Math.sin(T * 4)) + ')' : 'rgba(255,255,255,.14)'; g.lineWidth = 1.2; g.stroke();
+  g.save(); rr(x, y, w, h, 18); g.clip();
+  const pd = g.createRadialGradient(cx, gy + 4, 2, cx, gy + 4, w * .42); pd.addColorStop(0, o.next ? 'rgba(255,226,122,.32)' : 'rgba(159,216,255,.25)'); pd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.save(); g.translate(cx, gy + 4); g.scale(1, .28); g.translate(-cx, -gy - 4); g.fillStyle = pd; g.beginPath(); g.arc(cx, gy + 4, w * .42, 0, TAU); g.fill(); g.restore();
+  const c = cfgFor(SHOP.eq, SHIP, lv), base = SHIPS[SHIP], sc = 2.3 / SHIP_SC[base.t], bob = Math.sin(T * 2 + (o.next ? 1.4 : 0)) * 3;
+  g.save(); g.globalAlpha = o.dim ? .45 + .55 * (o.lit || 0) : 1; g.translate(cx, gy - 26 + bob); g.rotate(-Math.PI / 2);
+  drawShipCos(g, base, c, T, { flame: .7, sc, flying: true, aura: (col, k) => drawAura(col, T, 34, k) }); g.restore();
   g.restore();
+  txt('Lv ' + lv, cx, y + h - 22, 16, o.next ? GOLD : '#fff', 'center', 900);
+  txt(L1.n, cx, y + h - 6, 11, o.next ? 'rgba(255,226,122,.75)' : 'rgba(255,255,255,.6)', 'center', 700);
+  if (o.tag) { g.font = '800 10px ' + FONT; const tw = g.measureText(o.tag).width + 14; rr(x + 10, y + 10, tw, 18, 9); g.fillStyle = o.next ? 'rgba(255,226,122,.18)' : 'rgba(255,255,255,.1)'; g.fill(); txt(o.tag, x + 10 + tw / 2, y + 23, 10, o.next ? GOLD : 'rgba(255,255,255,.7)', 'center', 800); }
 }
 
 /** 가운데: 지금 단계 → 다음 단계. 끝까지 올렸거나 낮은 단계를 쓰는 중이면 지금 단계 하나만 */
 function drawCompare(L, LV, s, nx, T) {
-  const C = L.cmp, top = LV[LV.length - 1], cy = C.y + 50, cur = LV[s.use];
+  const C = L.cmp;
   if (!canShowTry()) {
-    const cx = C.x + C.w / 2; orb(cx, cy, cur, top, T, false);
-    txt('Lv ' + s.use + '  ' + cur.n, cx, C.y + C.h - 10, 17, '#fff', 'center', 900);
-    if (!upNext(U.k) && s.use === s.max) txt('MAX', cx, C.y + C.h + 12, 12, GOLD, 'center', 900);
+    const w = 190; shipCard(C.x + C.w / 2 - w / 2, C.y, w, C.h, s.use, LV, T, { tag: !upNext(U.k) && s.use === s.max ? 'MAX' : '적용 중' });
     return;
   }
-  const ax = C.x + C.w * .25, bx = C.x + C.w * .75, nl = LV[nx.lv], run = U.run ? clamp((T - U.run.t0) / CHARGE, 0, 1) : 0;
-  orb(ax, cy, cur, top, T, false); orb(bx, cy, nl, top, T, true);
-  if (run > 0) { g.save(); g.globalAlpha = run; orb(bx, cy, nl, top, T, false); g.restore(); }
-  g.fillStyle = 'rgba(255,226,122,' + (.55 + .3 * Math.sin(T * 4)) + ')'; const mx = C.x + C.w / 2;
-  g.beginPath(); g.moveTo(mx - 6, cy - 9); g.lineTo(mx + 6, cy); g.lineTo(mx - 6, cy + 9); g.closePath(); g.fill();
-  txt('Lv ' + s.use, ax, C.y + C.h - 24, 15, '#fff', 'center', 900); txt(cur.n, ax, C.y + C.h - 5, 12, 'rgba(255,255,255,.6)', 'center', 700);
-  txt('Lv ' + nx.lv, bx, C.y + C.h - 24, 15, GOLD, 'center', 900); txt(nl.n, bx, C.y + C.h - 5, 12, 'rgba(255,226,122,.75)', 'center', 700);
+  const gap = 34, w = (C.w - gap) / 2, run = U.run ? clamp((T - U.run.t0) / CHARGE, 0, 1) : 0, mx = C.x + C.w / 2, my = C.y + C.h / 2 - 14;
+  shipCard(C.x, C.y, w, C.h, s.use, LV, T, { tag: '지금' });
+  shipCard(C.x + w + gap, C.y, w, C.h, nx.lv, LV, T, { next: true, dim: true, lit: run, tag: '다음' });
+  for (let i = 0; i < 3; i++) {   // 흐르는 화살표 세 개
+    const ph = ((T * 1.6 + i / 3) % 1), ax = mx - 10 + ph * 20; g.globalAlpha = Math.sin(ph * Math.PI) * (run > 0 ? 1 : .7);
+    g.strokeStyle = GOLD; g.lineWidth = 2.2; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(ax - 4, my - 6); g.lineTo(ax + 2, my); g.lineTo(ax - 4, my + 6); g.stroke();
+  }
+  g.globalAlpha = 1;
+  const d = LV[nx.lv].blur[1] - LV[s.use].blur[1]; txt('빛 +' + d, mx, my + 26, 11, 'rgba(255,226,122,.8)', 'center', 800);
 }
 
 /** 강화 버튼 하나: 왼쪽 '강화', 오른쪽 비용 · 성공 확률. 누르면 버튼이 충전 막대로 바뀐다 */

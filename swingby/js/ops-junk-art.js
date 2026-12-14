@@ -154,7 +154,6 @@ const JUNK = {
     const g = c.createRadialGradient(-hl * .3 - 1.5, -2, 0, -hl * .3, 0, hh * .5); g.addColorStop(0, '#d8f4ff'); g.addColorStop(.5, '#4a8ab0'); g.addColorStop(1, '#0c2230'); c.fillStyle = g; c.beginPath(); c.ellipse(-hl * .3, 0, hh * .5, hh * .5, 0, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 1.3; c.stroke();
   }
 };
-export const JUNK_SHAPES = Object.keys(JUNK);
 
 /** 쓰레기 한 조각(월드 좌표 그리기 안에서). w: 벽 객체, K: 지역 색(KINDS) */
 export function drawJunk(c, w, K, T) {

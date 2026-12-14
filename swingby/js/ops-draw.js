@@ -1,7 +1,7 @@
 /* 블랙쉽 모드의 화면: 월드에 그리는 것(벽·소형함·포탄·선단), HUD(작전 시간·동행·점수 배율), 클리어/실패 화면 */
 import { G, V, g } from './state.js';
 import { clamp } from './util.js';
-import { OPS, OPS_BOSSES, fleetBonus } from './ops-data.js';
+import { OPS, fleetBonus } from './ops-data.js';
 import { SHIPS } from './ships.js';
 import { viewTop, viewBot } from './camera.js';
 import { txt, telemetry } from './gfx.js';

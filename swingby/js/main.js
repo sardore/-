@@ -1,6 +1,6 @@
 /* 진입점: 초기화와 메인 루프 */
 import { resize, g } from './state.js';
-import { startRun } from './progress.js';
+import { startRun, loadMap } from './progress.js';
 import { step } from './game.js';
 import { draw } from './draw.js';
 import { bindInput } from './input.js';
@@ -9,6 +9,7 @@ import { startOpsFromUrl } from './ops.js';
 
 window.addEventListener('resize', resize);
 resize();
+loadMap();
 startRun();
 bindInput();
 installDebug();

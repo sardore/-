@@ -32,30 +32,78 @@ export const BOSS_MUL = 1.3;
 /* ---------- 보스 ----------
  * kind: 그리는 방식, pat: 쓰는 패턴, q: 동시에 예고해 두는 공격 수, atk: 한 번 맞을 때 깎이는 산소(초) */
 export const BOSSES = [
-  { n: '프록시마 센타우리', e: 'PROXIMA CENTAURI', R: 44, hp: 120,  atk: 6,    hue: 10,  kind: 'dwarf', col: ['#ffd9a8', '#ff7a3a', '#8a2208'], pat: ['flare', 'meteor'], q: 1, line: '가장 가까운 이웃 별' },
+  { n: '프록시마 센타우리', e: 'PROXIMA CENTAURI', R: 44, hp: 120,  atk: 6,    hue: 10,  kind: 'dwarf', col: ['#ffd9a8', '#ff7a3a', '#8a2208'], pat: ['flare', 'meteor', 'flicker'], q: 1, line: '가장 가까운 이웃 별' },
   { n: '시리우스',         e: 'SIRIUS',           R: 44, hp: 170,  atk: 7,  hue: 205, kind: 'spike', col: ['#ffffff', '#9fd8ff', '#2a62b8'], pat: ['beam', 'comet', 'cross'], q: 2, line: '밤하늘에서 가장 밝은 별' },
   { n: '베가',             e: 'VEGA',             R: 47, hp: 220,  atk: 6,    hue: 218, kind: 'ring',  col: ['#ffffff', '#b4c8ff', '#4660c8'], pat: ['comet', 'collapse', 'spokes'], q: 2, line: '빠르게 자전하는 푸른 별' },
-  { n: '알데바란',         e: 'ALDEBARAN',        R: 55, hp: 400,  atk: 9,  hue: 28,  kind: 'bull', col: ['#ffe0a0', '#ff9a3a', '#a04a10'], pat: ['collapse', 'flare', 'quake'], q: 2, line: '황소의 눈, 늙은 거성' },
-  { n: '안타레스',         e: 'ANTARES',          R: 59, hp: 470,  atk: 10,  hue: 2,   kind: 'pulse', col: ['#ffc0a0', '#e83a2a', '#6a0a10'], pat: ['beam', 'collapse', 'meteor', 'pulse'], q: 3, line: '전갈의 심장, 맥동하는 적색 초거성' },
+  { n: '알데바란',         e: 'ALDEBARAN',        R: 55, hp: 470,  atk: 10, hue: 28,  kind: 'bull', col: ['#ffe0a0', '#ff9a3a', '#a04a10'], pat: ['collapse', 'flare', 'quake'], q: 2, line: '황소의 눈, 늙은 거성' },
+  { n: '안타레스',         e: 'ANTARES',          R: 59, hp: 560,  atk: 11,  hue: 2,   kind: 'pulse', col: ['#ffc0a0', '#e83a2a', '#6a0a10'], pat: ['beam', 'collapse', 'meteor', 'pulse'], q: 3, line: '전갈의 심장, 맥동하는 적색 초거성' },
   { n: '베텔게우스',       e: 'BETELGEUSE',       R: 63, hp: 680,  atk: 12,    hue: 16,  kind: 'super', col: ['#ffd0a0', '#ff6a2a', '#7a1608'], pat: ['meteor', 'collapse', 'beam', 'flare', 'nova'], q: 3, line: '곧 폭발할 초거성' },
   { n: 'TON 618',          e: 'TON 618',          R: 80, hp: 1100, atk: 14,   hue: 275, kind: 'quasar', col: ['#000', '#05030a', '#000'], pat: ['beam', 'jet', 'collapse', 'meteor', 'flare', 'sing'], q: 3, line: '태양 660억 개의 질량, 우주의 끝' }
 ,
-  { n: '아크투루스',       e: 'ARCTURUS',         R: 50, hp: 270,  atk: 7,    hue: 40,  kind: 'swirl', col: ['#fff2c4', '#ffc23a', '#a86a10'], pat: ['beam', 'collapse', 'spiral'], q: 2, line: '목동자리의 주황빛 거성' },
-  { n: '폴라리스',         e: 'POLARIS',          R: 42, hp: 240,  atk: 6,  hue: 52,  kind: 'twin',  col: ['#ffffff', '#fff2a0', '#b8a030'], pat: ['beam', 'hole', 'twin'], q: 2, line: '북극성, 동반성을 거느린 길잡이' },
+  { n: '아크투루스',       e: 'ARCTURUS',         R: 50, hp: 380,  atk: 8,    hue: 40,  kind: 'swirl', col: ['#fff2c4', '#ffc23a', '#a86a10'], pat: ['beam', 'collapse', 'spiral'], q: 2, line: '목동자리의 주황빛 거성' },
+  { n: '폴라리스',         e: 'POLARIS',          R: 46, hp: 380,  atk: 8,  hue: 52,  kind: 'twin',  col: ['#ffffff', '#fff2a0', '#b8a030'], pat: ['beam', 'hole', 'twin'], q: 2, line: '북극성, 동반성을 거느린 길잡이' },
   { n: '리겔',             e: 'RIGEL',            R: 58, hp: 560,  atk: 11,  hue: 222, kind: 'hex', col: ['#ffffff', '#a8c8ff', '#3050c8'], pat: ['comet', 'hole', 'jet', 'hex'], q: 3, line: '오리온의 발끝, 푸른 초거성' },
-  { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 640,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'wind', 'beam', 'lobes'], q: 3, line: '언제 터질지 모르는 극대거성' },
-  { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 420,  atk: 9,    hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'hole', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' }
+  { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 560,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'beam', 'lobes'], q: 2, line: '언제 터질지 모르는 극대거성' },
+  { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 460,  atk: 10,   hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['meteor', 'hole', 'collapse', 'pool'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' },
+  // 스테이지 2A 목동자리
+  { n: '알비레오',         e: 'ALBIREO',          R: 46, hp: 220,  atk: 6,    hue: 42,  kind: 'double', col: ['#fff6d0', '#ffc94a', '#9a6210'], pat: ['comet', 'duet'], q: 1, line: '금빛과 푸른빛, 색이 다른 쌍둥이 별' },
+  { n: '미라',             e: 'MIRA',             R: 48, hp: 300,  atk: 7,    hue: 352, kind: 'mira',   col: ['#ffd0d8', '#ff5a7a', '#7a1030'], pat: ['meteor', 'collapse', 'tail'], q: 2, line: '혜성 꼬리를 끄는 맥동 변광성' },
+  // 스테이지 2B 북극성 항로
+  { n: '데네브',           e: 'DENEB',            R: 46, hp: 220,  atk: 6,    hue: 192, kind: 'swan',   col: ['#ffffff', '#c8f0ff', '#4a9ac8'], pat: ['comet', 'wings'], q: 1, line: '백조자리 꼬리, 새하얀 초거성' },
+  { n: '알골',             e: 'ALGOL',            R: 47, hp: 280,  atk: 7,    hue: 232, kind: 'eclipse', col: ['#ffffff', '#b8c4ff', '#3a48b0'], pat: ['flare', 'hole', 'eclipse'], q: 2, line: '주기적으로 어두워지는 식쌍성' },
+  // 스테이지 3 독 행성 지대
+  { n: '북쪽왕관자리 R',   e: 'R CORONAE BOREALIS', R: 48, hp: 240, atk: 7,   hue: 58,  kind: 'soot',   col: ['#fffbd0', '#f2d84a', '#7a6a10'], pat: ['meteor', 'soot'], q: 1, line: '그을음을 뿜어 스스로를 가리는 별' },
+  { n: 'WR 104',           e: 'WR 104',           R: 50, hp: 380,  atk: 8,    hue: 268, kind: 'pinwheel', col: ['#ffffff', '#d0b8ff', '#5a2ab0'], pat: ['comet', 'collapse', 'pinwheel'], q: 2, line: '먼지 바람개비를 돌리는 볼프-레이에 별' },
+  // 스테이지 4A 붉은 거성들(첫 보스)
+  { n: '가넷 별',          e: 'GARNET STAR',      R: 54, hp: 260,  atk: 9,    hue: 345, kind: 'garnet', col: ['#ffc8d4', '#d8264a', '#5a0418'], pat: ['meteor', 'facet'], q: 1, line: '허셜의 석류석, 가장 붉은 별' },
+  // 스테이지 4B 푸른 성단
+  { n: '플레이아데스',     e: 'PLEIADES',         R: 52, hp: 260,  atk: 8,    hue: 208, kind: 'cluster', col: ['#ffffff', '#a8d4ff', '#2a5ab8'], pat: ['comet', 'seven'], q: 1, line: '일곱 자매가 모인 푸른 성단' },
+  { n: '스피카',           e: 'SPICA',            R: 52, hp: 420,  atk: 10,   hue: 214, kind: 'egg',    col: ['#ffffff', '#b0c8ff', '#3a54c0'], pat: ['beam', 'collapse', 'tide'], q: 2, line: '서로를 달걀 모양으로 당기는 쌍성' },
+  // 스테이지 5 초거성의 끝
+  { n: '게 펄서',          e: 'CRAB PULSAR',      R: 40, hp: 280,  atk: 9,    hue: 184, kind: 'pulsar', col: ['#ffffff', '#a8fff4', '#1a8a90'], pat: ['comet', 'lighthouse'], q: 1, line: '1초에 30번 도는 초신성의 심장' },
+  // 블랙홀 스테이지
+  { n: '시그너스 X-1',     e: 'CYGNUS X-1',       R: 58, hp: 300,  atk: 10,   hue: 204, kind: 'feeder', col: ['#ffffff', '#9cc8ff', '#2a4aa8'], pat: ['beam', 'stream'], q: 1, line: '보이지 않는 짝에게 빨려 드는 푸른 초거성' },
+  { n: '마그네타',         e: 'MAGNETAR',         R: 44, hp: 600,  atk: 13,   hue: 296, kind: 'magnetar', col: ['#ffe8ff', '#e07aff', '#5a1a8a'], pat: ['jet', 'flare', 'storm'], q: 2, line: '우주에서 가장 강한 자석' },
 ];
-/** 스테이지마다 만날 수 있는 보스(BOSSES 인덱스). 2개면 갈림길에서 고른다. 한 판에 8스테이지 = 8종을 만난다.
- * 4번째(11)는 독 행성 지대의 도전 보스 — 갈림길 없이 지대를 지나 바로 만난다 */
-export const STAGES = [[0], [1, 2], [7, 8], [11], [3, 4], [9], [5, 10], [6]];
-/** 독 행성 지대: 이 스테이지(STAGES 인덱스)의 보스 앞에 반드시 나온다. len 은 지대를 지나는 행성 수 */
-export const MONSTER_ZONE = { stage: 3, len: 12 };
-/** 기체 진화에 필요한 누적 보스 격파 수 (현재 단계 → 격파 수). 2단→3단은 보스 2, 3단→4단은 보스 5 격파 때(4단 뒤로는 카드가 자주 나와 쉬워지므로 늦춘다) */
-export const EVOLVE_AT = { 2: 2, 3: 5 };
-/** 4단에 닿은 뒤 행성을 몇 개 지날 때마다 강화 카드를 줄지 */
+/** 보스 난이도 눈금의 칸 수: G.kills(이번 판에서 지나온 보스 자리)가 보스 강도·아레나·산소 보정의 기준이다.
+ * 스테이지는 node.stage 칸에서 시작해 보스마다 한 칸씩 오르고, 이 칸 수를 넘으면 무한 모드(endless.js)다 */
+export const STAGE_N = 9;
+/** 성도(지도): 행성 하나가 스테이지 하나이고, 스테이지마다 보스 셋을 차례로 잡는다. 한 판 = 한 스테이지, 기체는 판마다 1단에서 새로 키운다.
+ *  kind   stage(기본) · tuto(태양: 튜토리얼) · hole(블랙홀: 마지막) · fog(미지의 안개: 무한 모드, 1단으로 시작해 보스가 끝없이 이어진다)
+ *  r, x   지도 위치: r 아래에서부터의 줄, x 가로(0~1)
+ *  links  다음 노드. 다음 노드는 앞 노드 하나만 깨도 닿는다. lock 이 있는 노드는 닿은 뒤 열쇠 1개로 연다
+ *  stage  첫 보스의 난이도 칸(STAGE_N 눈금). 두 번째·세 번째 보스는 한 칸씩 위
+ *  boss   나오는 차례대로 보스 셋(BOSSES 인덱스)
+ *  leg    항로의 바이옴. 문자열이면 그 바이옴으로 곧장, 배열이면 그 둘을 첫 보스 전 갈림길에서 고른다
+ *  reward 처음 깼을 때의 보상: shards 별 조각 · key 열쇠 · unlock 새 기능(UNLOCKS) */
+export const MAP = [
+  { id: 'sun', kind: 'tuto', n: '태양', r: 0, x: .5, links: ['1'], reward: { shards: 20 } },
+  { id: '1', n: '가까운 별들', r: 1, x: .5, root: true, stage: 0, boss: [0, 1, 2], leg: ['nebula', 'redzone'], links: ['2A', '2B'], reward: { key: 1, unlock: 'tier4', shards: 100 } },
+  { id: '2A', n: '목동자리', r: 2.4, x: .27, lock: true, stage: 2, boss: [12, 13, 7], leg: 'redzone', links: ['3'], reward: { key: 1, shards: 150 } },
+  { id: '2B', n: '북극성 항로', r: 2.4, x: .73, lock: true, stage: 2, boss: [14, 15, 8], leg: ['belt', 'void'], links: ['3'], reward: { key: 1, shards: 150 } },
+  { id: '3', n: '독 행성 지대', r: 3.8, x: .5, stage: 3, boss: [16, 17, 11], leg: 'monster', links: ['4A', '4B'], reward: { key: 1, unlock: 'ops', shards: 200 } },
+  { id: '4A', n: '붉은 거성들', r: 5.2, x: .27, lock: true, stage: 4, boss: [18, 3, 4], leg: 'redzone', links: ['5'], reward: { key: 1, shards: 250 } },
+  { id: '4B', n: '푸른 성단', r: 5.2, x: .73, lock: true, stage: 4, boss: [19, 20, 9], leg: ['nebula', 'void'], links: ['5'], reward: { key: 1, shards: 250 } },
+  { id: '5', n: '초거성의 끝', r: 6.6, x: .5, stage: 5, boss: [21, 10, 5], leg: ['redzone', 'nebula'], links: ['hole'], reward: { shards: 400 } },
+  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 8, x: .5, stage: 6, boss: [22, 23, 6], leg: 'void', links: ['fog'], reward: { shards: 1000 } },
+  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 9.4, x: .5, stage: STAGE_N, links: [] }
+];
+export const nodeById = id => MAP.find(n => n.id === id);
+/** 스테이지를 깨면 열리는 새 기능 */
+export const UNLOCKS = { tier4: { n: '4단 진화', sub: '스테이지에서 보스를 둘 잡으면 4단 기체로' }, ops: { n: '블랙쉽 모드', sub: '타이틀 왼쪽 버튼' } };
+/** 디버그로 보스를 바로 부를 때: 그 보스가 나오는 노드의 MAP 인덱스와, 그 보스 차례의 난이도 칸 */
+export function bossSlot(bi) {
+  const i = Math.max(1, MAP.findIndex(n => n.boss && n.boss.includes(bi))), n = MAP[i];
+  return { node: i, kills: n.stage + Math.max(0, n.boss.indexOf(bi)) };
+}
+/** 독 행성 지대: 이 바이옴 항로는 len 개의 행성을 지나야 첫 보스를 만난다 */
+export const MONSTER_ZONE = { len: 12 };
+/** 스테이지 안에서 보스를 잡은 뒤 다음 보스까지 지나는 행성 수 */
+export const BOSS_GAP = 10;
+/** 기체 진화에 필요한 이번 판의 보스 격파 수 (현재 단계 → 격파 수). 1단→2단은 행성 8개째, 2단→3단은 첫 보스, 3단→4단은 두 번째 보스(4단 진화를 연 뒤). 진화하지 않는 격파는 강화 카드 */
+export const EVOLVE_AT = { 2: 1, 3: 2 };
+/** 끝 단계에 닿은 뒤 행성을 몇 개 지날 때마다 강화 카드를 줄지 */
 export const CARD_EVERY = 8;
-export const LAST_STAGE = STAGES.length - 1;
 
 /* 공격 패턴: n 짧은 이름, c 색, cast 시전 문구, pow 피해 배율(보스 atk 에 곱한다), keep 발동 뒤 유지되는 턴 수(예고 지연 없이 바로 작동하는 지속형만) */
 export const ATK = Object.assign({
@@ -78,6 +126,19 @@ export const ATK = Object.assign({
   hex:      { n: '육각 결정', c: '#7fa8ff', cast: '육각 결정',      pow: 1.1 },   // 리겔
   nova:     { n: '초신성',   c: '#ff7a2a', cast: '초신성 폭발',    pow: 1.5 },   // 베텔게우스
   lobes:    { n: '쌍엽 분출', c: '#ff8a50', cast: '쌍엽 분출',      pow: 1.3 },   // 에타 카리나
+  flicker:  { n: '연속 플레어', c: '#ffa070', cast: '연속 플레어',    pow: .9 },    // 프록시마
+  duet:     { n: '두 빛깔',  c: '#ffd86a', cast: '금빛·푸른빛',    pow: 1.1 },   // 알비레오: 빛깔별로 행성 둘레가 차례로 터진다 (star-skills.js)
+  tail:     { n: '혜성 꼬리', c: '#ff7a9a', cast: '혜성 꼬리',      pow: 1 },     // 미라: 가로지르는 혜성과 남는 꼬리
+  wings:    { n: '날갯짓',   c: '#c8f0ff', cast: '백조의 날갯짓',  pow: .8 },    // 데네브: 행성을 옆으로 밀고 깃털을 흩날린다
+  eclipse:  { n: '식',       c: '#8a96ff', cast: '어둠의 식',      pow: 1.1, keep: 4 },   // 알골: 어둠 속에서 짝별이 쫓아온다
+  soot:     { n: '그을음',   c: '#c8c070', cast: '그을음 구름',    pow: 0, keep: 4 },     // 북쪽왕관자리 R: 행성을 붙잡을 수 없게 한다
+  pinwheel: { n: '바람개비', c: '#ffaa60', cast: '먼지 바람개비',  pow: 1 },     // WR 104: 행성 전체가 돌고 먼지 팔이 같이 돈다
+  facet:    { n: '결정화',   c: '#ff5a7a', cast: '석류석 결정',    pow: 1.2, keep: 3 },   // 가넷 별: 굳은 행성이 깨지며 파편
+  seven:    { n: '일곱 자매', c: '#a8d4ff', cast: '일곱 자매',      pow: 1 },     // 플레이아데스: 기체를 겨눈 돌진
+  tide:     { n: '조석',     c: '#90b0ff', cast: '조석 충돌',      pow: 1.3 },   // 스피카: 두 행성이 끌려가 부딪힌다
+  lighthouse: { n: '등대',   c: '#7affee', cast: '펄서 등대',      pow: 1.1 },   // 게 펄서: 돌며 깜빡이는 쌍둥이 빛줄기
+  stream:   { n: '흡입',     c: '#7ab8ff', cast: '행성 흡입',      pow: 1.2 },   // 시그너스 X-1: 행성을 끌어당겨 삼킨다
+  storm:    { n: '자기 울타리', c: '#f08aff', cast: '자기 울타리',  pow: 1.1, keep: 3 },   // 마그네타: 행성 사이 번개 울타리
   sing:     { n: '특이점',   c: '#d070ff', cast: '특이점 붕괴',    pow: 1.2, keep: 5 },   // TON 618
   // 무한 모드(endless.js)의 카탈로그 보스 전용 패턴: 이 보스들이 둘씩 가지고 나온다
   rain:     { n: '별똥비',   c: '#8affd8', cast: '별똥비',         pow: 1 },

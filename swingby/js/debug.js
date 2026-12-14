@@ -1,6 +1,6 @@
 /* 디버그/자동 테스트용 훅 (window.__dbg) + 단순 봇. 게임 로직은 건드리지 않고 공개 함수만 쓴다. */
 import { G } from './state.js';
-import { BOSSES, STAGES } from './data.js';
+import { BOSSES, bossSlot } from './data.js';
 import { SHIPS } from './ships.js';
 import { curDef, capOf } from './stats.js';
 import { step } from './game.js';
@@ -36,6 +36,7 @@ function aimed() {
   else {
     let bp = null;
     for (const q of G.planets) { if (q.seen || q.dead || q.y > s.y) continue; if (!bp || q.y > bp.y) bp = q; }
+    if (!bp) for (const q of G.planets) { if (q === p || q.dead || q.ghost || q.y > s.y - 40) continue; if (!bp || q.y > bp.y) bp = q; }   // 보스를 잡은 뒤 남은 아레나 행성은 다 본 행성이다: 바로 위 행성으로
     if (!bp) return false;
     tx = bp.x; ty = bp.y; tr = capOf(bp) * .5;
   }
@@ -46,9 +47,9 @@ function aimed() {
 /** 한 프레임 분량의 봇 입력. 돌격 기체는 보스전에서 차지가 찬 뒤 정렬되면 놓는다 */
 function botAct() {
   const s = G.ship;
-  if (G.st === 'title') { pointerDown(0, 0, true); return; }
+  if (G.st === 'title' || G.st === 'map') { pointerDown(0, 0, true); return; }
   if (G.st === 'pick') { if (G.pickT > .5) choose(0); return; }
-  if (G.st === 'clear' && G.clearT > 1) { pointerDown(0, 0, true); return; }
+  if (G.st === 'clear' && G.clearT > 1) { pointerDown(0, 0, true); return; }   // 보상창은 줄이 다 나온 뒤에만 넘어간다
   if (G.st === 'dead' && G.deadT > .8) { pointerDown(0, 0, true); return; }
   if (G.st !== 'play' || s.mode !== 'orb') return;
   if (G.boss && G.boss.state !== 'fight') return;
@@ -67,7 +68,7 @@ export function installDebug() {
       haz: G.haz.length
     }),
     /** 지정한 보스(BOSSES 인덱스)와 바로 싸운다 */
-    jump(bi) { if (G.st === 'title') G.st = 'play'; G.nextBi = bi; G.kills = Math.max(0, STAGES.findIndex(s => s.includes(bi))); G.hops = Math.max(G.hops, 1); G.nextBoss = 0; },
+    jump(bi) { if (G.st === 'title') G.st = 'play'; const sl = bossSlot(bi); G.node = sl.node; G.kills = sl.kills; G.nextBi = bi; G.hops = Math.max(G.hops, 1); G.nextBoss = 0; },
     sim(sec, o) { o = o || {}; const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { if (!o.nobot) botAct(); step(1 / 60); if (o.draw && i % o.draw === 0) draw(); } return this.get(); },
     draw: () => draw(),
     set(o) { if (o.hp != null && G.boss) G.boss.hp = o.hp; if (o.o2 != null) G.bo2 = o.o2; if (o.shield != null) G.stats.shield = o.shield; if (o.hops != null) G.hops = o.hops; if (o.stats) Object.assign(G.stats, o.stats); },

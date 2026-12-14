@@ -1,17 +1,17 @@
 /* 항성 보스전의 진행: 프레임 갱신·이동, 기체의 충돌(피해), 격파와 다음 구간으로의 전환. 아레나는 boss-arena.js, 공격은 boss-attacks.js */
 import { G } from './state.js';
 import { TAU, rnd, clamp, pickOf, save } from './util.js';
-import { BOSSES, STAGES, BIOMES, MONSTER_ZONE } from './data.js';
+import { STAGE_N } from './data.js';
 import { capOf, fs } from './stats.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, slowmo, addScore, toast } from './fx.js';
 import { scheduleFork } from './fork.js';
-import { afterBoss } from './progress.js';
+import { afterBoss, nodeEnds, stageBoss, nextStageBoss } from './progress.js';
 import { heatRam, heatMul, flameColor } from './heat.js';
 import { isDashing, impactDamage, bounceShip, bounceSpeed, standoff } from './impact.js';
 import { SWAY_FROM, SWAY_Y, regrowAll, scrollArena, solidifyAll } from './boss-arena.js';
 import { queueAttack, beamAngle, updateHaz } from './boss-attacks.js';
-import { endlessNext, ENDLESS } from './endless.js';
+import { ENDLESS } from './endless.js';
 import { tutorialClear } from './tutorial.js';
 import { opsAfterBoss, opsProgress } from './ops.js';
 import { opsFinalForm } from './ops-core.js';
@@ -107,16 +107,13 @@ function finishBoss() {
     if (opsAfterBoss(b)) return;   // 마지막 보스: 클리어
     settleAfterBoss(s); opsProgress(); return;
   }
-  G.biome = 'normal';
-  const next = G.kills % STAGES.length;
-  G.nextBi = endlessNext() ? -1 : STAGES[next][0];   // -1: 다음 보스는 무한 모드의 무작위 카탈로그 보스
-  if (endlessNext()) { G.nextBoss = G.hops + ENDLESS.gap; scheduleFork(); }
-  else if (next === MONSTER_ZONE.stage) { // 독 행성 지대: 갈림길 없이 지대를 지나 도전 보스를 만난다
-    G.biome = 'monster'; G.nextBoss = G.hops + MONSTER_ZONE.len;
-    G.banner = { t: 0, dur: 2.8, a: 'ZONE', b: BIOMES.monster.n + ' 지대', c: BIOMES.monster.c, sub: '도전 보스  ' + BOSSES[G.nextBi].n };
-  } else { G.nextBoss = G.hops + 14; scheduleFork(); }   // 갈림길에서 고르면 nextBi 를 덮어쓴다
+  if (nodeEnds()) { settleAfterBoss(s); afterBoss(); return; }   // 스테이지의 세 번째 보스: 진화·카드를 고른 뒤 보상창
+  if (stageBoss() != null) { nextStageBoss(); settleAfterBoss(s); afterBoss(); return; }   // 스테이지의 다음 보스로 이어 간다
+  G.biome = 'normal';   // 무한 모드: 다음 보스는 무작위 카탈로그 보스(-1). 깊이가 차면 인력이 줄기 시작한다
+  G.nextBi = -1; G.nextBoss = G.hops + ENDLESS.gap; scheduleFork();
+  if (G.endHop == null && G.kills - STAGE_N >= ENDLESS.gravFrom) G.endHop = G.hops;
   settleAfterBoss(s);
-  afterBoss(stage);
+  afterBoss();
 }
 /** 보스전이 끝난 직후엔 궤도가 무너지지 않게 보호하고, 월드 생성을 아레나의 가장 높은 행성 위에서 이어 간다 */
 function settleAfterBoss(s) {

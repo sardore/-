@@ -5,7 +5,7 @@ import { G } from './state.js';
 import { PI, TAU, rnd } from './util.js';
 import { OPS_CORE } from './ops-data.js';
 import { fs, arenaK } from './stats.js';
-import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, slowmo } from './fx.js';
+import { burst, sparks, ringFx, hitstop, punch, flashScreen, slowmo } from './fx.js';
 import { thump, noise, vibe, sweep } from './audio.js';
 
 /** 기함이 쓰러졌을 때 부른다(boss.js ram). 핵으로 바뀌었으면 true — 그러면 아직 격파가 아니다 */

@@ -12,6 +12,7 @@ import { place, randIn, uniqueZones } from './boss-zones.js';
 import { dumpLanes } from './ops-zones.js';
 import { spawnJunk } from './ops-walls.js';
 import { isSkill, skillTele, skillExec, skillUpdate, skillTurn, skillPing } from './ops-skills.js';
+import { isStar, starTele, starExec, starUpdate, starTurn, starPing } from './star-skills.js';
 
 /* ---------- 공격 예고 ---------- */
 function mkTele(k) {
@@ -41,6 +42,7 @@ function mkTele(k) {
     for (let n = 0; n < 40; n++) { o.x = rnd(G.w * .3, G.w * .7); o.y = rnd(ymin + 40 * fk, ymax - 60 * K); if (G.planets.every(p => Math.hypot(p.x - o.x, p.y - o.y) > p.R + 60 * fk)) break; }
   } else if (k === 'dump') Object.assign(o, dumpLanes(al.length ? al : G.planets, fk));   // 블랙쉽: 쓰레기가 쏟아지고 비워 둔 길(gaps)만 안전하다(화면에는 쏟아질 길만 표시)
   else if (isSkill(k)) Object.assign(o, skillTele(k, b, al, fk, K, ymin, ymax));   // 블랙쉽 보스 전용 스킬(ops-skills.js)
+  else if (isStar(k)) Object.assign(o, starTele(k, b, al));   // 항성 보스의 장치형 패턴(star-skills.js)
   else { o.zones = uniqueZones(k, b, al, fk, K, ymin, ymax); if (k === 'nova') o.t = 3; }
   return o;
 }
@@ -67,6 +69,7 @@ function telePing(a) {
   else if (a.k === 'hole' || a.k === 'sing') ringFx(a.x, a.y, c, 10 * fk, 80 * fk, .5, 3);
   else if (a.k === 'collapse') ringFx(a.p.x, a.p.y, c, a.p.R, a.r, .5, 3);
   else if (isSkill(a.k)) skillPing(a, b);
+  else if (isStar(a.k)) starPing(a, b);
 }
 export function queueAttack(kind) {
   const b = G.boss;
@@ -88,7 +91,7 @@ export function bossTurn() {
   for (const a of b.q) a.t--;
   const due = b.q.filter(a => a.t <= 0); b.q = b.q.filter(a => a.t > 0);
   for (const a of due) execAttack(a);
-  for (const h of G.haz) if (h.turns != null) { h.turns--; skillTurn(h); }
+  for (const h of G.haz) if (h.turns != null) { h.turns--; skillTurn(h); starTurn(h); }
   G.haz = G.haz.filter(h => h.turns == null || h.turns > 0);
   for (const p of G.planets) if (p.dead && --p.re <= 0) regrow(p);
   // 매 턴 쓰지 않는다: 가끔 새 공격을 예고하고, 오래 쉬면 확정 예고
@@ -133,6 +136,7 @@ function execAttack(a) {
     case 'sing': G.haz.push({ k: 'hole', x: a.x, y: a.y, turns: at.keep, r: a.hr, pull: a.pull, str: 26000, t: 0, born: 0, pow }); beep(90, .7, 'sawtooth', .14); shakeAdd(6); break;
     case 'dump': spawnJunk(a.xs, G.arenaTop - 30 * fs(), 300 * fs(), 70); thump(70, 30, .7, .4, 'sawtooth'); noise(.7, .2, 1500, 200); break;
     case 'scan': case 'turret': case 'crate': case 'arc': case 'homing': case 'ricochet': case 'quake': skillExec(a, b, c, pow); break;
+    case 'duet': case 'tail': case 'wings': case 'eclipse': case 'soot': case 'pinwheel': case 'facet': case 'seven': case 'tide': case 'lighthouse': case 'stream': case 'storm': starExec(a, b, c, pow); break;
     default: if (a.zones) a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow }, place(z, b), { anchor: !!(z.rel || z.vert) }))); break;
   }
 }
@@ -157,8 +161,7 @@ function zoneBlast(h) {
     if (h.kind === 'collapse') {
       const p = h.p;
       if (!p.dead) { p.dead = true; p.re = 4; burst(p.x, p.y, 'hsl(' + p.hue + ',90%,70%)', 32, 320); hitstop(.06); }
-      const sh = G.ship;
-      if (sh.mode === 'orb' && sh.p === p) { const an = Math.atan2(sh.y - p.y, sh.x - p.x); sh.mode = 'free'; sh.last = null; sh.vx = Math.cos(an) * spd() * .7; sh.vy = Math.sin(an) * spd() * .7; sh.air = 0; sh.hitF = false; sh.charging = false; }
+      ejectFrom(p);
     }
   } else if (h.shape !== 'w') { // 띠·도넛
     thump(85, 35, .6, .36, 'sawtooth'); noise(.8, .24, 3500, 250); shakeAdd(8); flashScreen(.12, col); punch(.025);
@@ -173,6 +176,12 @@ function hurtZone(h, s) {
   if (h.shape === 'b') { if (h.w > h.hh) hurt(s.x, s.y + 30, h.pow); else hurt(h.x, s.y, h.pow); return; }   // 가로 띠는 위로, 세로 띠는 옆으로 튕겨 낸다
   const dx = s.x - h.x, dy = s.y - h.y, sg = (-dx * Math.sin(h.a) + dy * Math.cos(h.a)) >= 0 ? 1 : -1;
   hurt(s.x + Math.sin(h.a) * sg * 30, s.y - Math.cos(h.a) * sg * 30, h.pow);
+}
+
+/** 행성이 사라지거나 쓸 수 없게 될 때, 그 행성을 돌던 기체를 바깥으로 튕겨 낸다(피해는 없다) */
+export function ejectFrom(p) {
+  const sh = G.ship;
+  if (sh.mode === 'orb' && sh.p === p) { const an = Math.atan2(sh.y - p.y, sh.x - p.x); sh.mode = 'free'; sh.last = null; sh.vx = Math.cos(an) * spd() * .7; sh.vy = Math.sin(an) * spd() * .7; sh.air = 0; sh.hitF = false; sh.charging = false; }
 }
 
 /* ---------- 피격 / 충돌 ---------- */
@@ -238,6 +247,7 @@ export function updateHaz(dt, b) {
     else if (h.k === 'horizon') updateHorizon(h, dt);
     else if (h.k === 'rbeam') updateRBeam(h, dt, b, s);
     else if (h.k.startsWith('o_')) skillUpdate(h, dt, b, s);
+    else if (h.k.startsWith('s_')) starUpdate(h, dt, b, s);
     else if (h.k === 'wind') {
       if (s.mode === 'free') s.vx += h.dir * 230 * fs() * dt;
       if (Math.random() < dt * 40) G.parts.push({ x: h.dir > 0 ? -5 : G.w + 5, y: rnd(G.arenaTop, G.arenaBot), vx: h.dir * rnd(300, 500), vy: rnd(-10, 10), t: 0, l: .9, c: 'rgba(150,255,210,.6)', s: 2, line: true });

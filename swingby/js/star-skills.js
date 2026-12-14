@@ -1,0 +1,466 @@
+/* 항성 보스의 장치형 패턴 12종. 범위만 다른 존이 아니라 행성을 옮기거나 삼키고, 움직이는 탄·시야·포획 규칙을 바꾸는 기믹이다.
+ *   duet       두 빛깔(알비레오) — 행성을 금빛·푸른빛으로 번갈아 나눠, 금빛 무리 둘레가 먼저, 푸른빛 무리가 나중에 터진다. 다른 빛깔 행성으로 갈아타 피한다
+ *   tail       혜성 꼬리(미라) — 혜성이 물결치며 아레나를 가로지르고, 지나간 자리에 잠깐 꼬리가 남는다
+ *   wings      날갯짓(데네브) — 두 번의 날갯짓이 아레나 행성을 모두 옆으로 밀고(돌던 기체도 함께 밀린다), 깃털이 흩날려 떨어진다
+ *   eclipse    식(알골) — 세 턴 동안 기체 둘레만 보이도록 어두워지고, 어두운 짝별이 천천히 기체를 쫓는다
+ *   soot       그을음(북쪽왕관자리 R) — 그을음 구름이 행성에 내려앉아 세 턴 동안 붙잡을 수 없게 한다. 돌던 기체는 튕겨 난다
+ *   pinwheel   바람개비(WR 104) — 아레나 행성 전체가 가운데를 축으로 천천히 돌고, 축에서 뻗은 먼지 팔 둘이 같이 돈다
+ *   facet      결정화(가넷 별) — 행성이 석류석으로 굳어 두 턴 뒤 깨지며 파편을 사방으로 쏜다
+ *   seven      일곱 자매(플레이아데스) — 보스 둘레에 선 작은 별들이 차례로 그 순간 기체가 있는 자리를 겨눠 돌진한다
+ *   tide       조석(스피카) — 두 행성이 서로 끌려가 한가운데서 부딪혀 터진다
+ *   lighthouse 등대(게 펄서) — 보스의 쌍둥이 빛줄기가 돌며 일정한 박자로 깜빡인다. 꺼진 틈에 지나간다
+ *   stream     흡입(시그너스 X-1) — 행성을 끌어당겨 삼킨다. 삼켜지는 행성에 남아 있으면 크게 다친다
+ *   storm      자기 울타리(마그네타) — 가까운 행성끼리 번개 울타리로 이어져 두 턴 동안 그 선을 지나면 다친다
+ * 흐름은 ops-skills.js 와 같다: boss-attacks.js 가 starTele/starExec/starUpdate/starTurn/starPing 을, draw-boss.js 가 starDrawTele/starDraw 를 부른다.
+ * 오래 남는 것(식·그을음·결정·울타리)의 턴 수는 data.js ATK 의 keep(발동한 턴도 한 턴으로 센다). 위험 요소는 G.haz 에 k 가 's_' 로 시작하는 항목이다. 옮긴 행성은 사라질 때 제자리로 돌려놓아 다시 자랄 때 원래 자리에 난다. */
+import { G, g } from './state.js';
+import { PI, TAU, rnd, clamp, pickOf, hexA } from './util.js';
+import { fs, arenaK, shipR } from './stats.js';
+import { viewTop, viewBot } from './camera.js';
+import { hurt, ejectFrom } from './boss-attacks.js';
+import { ATK } from './data.js';
+import { burst, sparks, ringFx, shakeAdd, flashScreen } from './fx.js';
+import { beep, thump, noise } from './audio.js';
+
+export const STAR_SKILLS = new Set(['duet', 'tail', 'wings', 'eclipse', 'soot', 'pinwheel', 'facet', 'seven', 'tide', 'lighthouse', 'stream', 'storm']);
+export const isStar = k => STAR_SKILLS.has(k);
+
+const GOLD = '#ffd24a', BLUE = '#7ab8ff';
+const DUET = { at: [.7, 1.9] };                      // 금빛·푸른빛 무리가 터지는 시각
+const TAIL = { life: 1.0, v: 330, amp: 46 };          // 꼬리 한 점이 남는 시간 · 혜성 속도 · 물결 높이
+const WING = { at: [.35, 1.35], dx: 80, slide: .55 }; // 날갯짓 시각 · 행성이 밀리는 거리 · 미끄러지는 시간
+const WHEEL = { from: .7, dur: 3.6, w: .36, arm: 240 }; // 돌기 시작 · 도는 시간 · 각속도 · 먼지 팔 길이
+const LIGHT = { from: .6, dur: 4, w: .8, on: .5, off: .32, half: .07 };
+const SUCK = { dur: 2.4 };
+const TIDE = { dur: 1.5, r: 82 };
+const FENCE = { arm: .9 };
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const live = list => list.filter(p => !p.dead && !p.ghost);
+const nearest = (list, p, n, lo = 0, hi = Infinity) => list.filter(q => q !== p && dist(q, p) > lo && dist(q, p) < hi).sort((u, v) => dist(u, p) - dist(v, p)).slice(0, n);
+const shipPlanet = () => G.ship.mode === 'orb' && G.ship.p && !G.ship.p.dead ? G.ship.p : null;
+const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+const ring = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
+const line = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+const dashed = (on, off, o) => { g.setLineDash([on, off]); g.lineDashOffset = o || 0; };
+const solid = () => g.setLineDash([]);
+const segD = (px, py, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy || 1, t = clamp(((px - x1) * dx + (py - y1) * dy) / l2, 0, 1); return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)); };
+const inWedge = (s, x, y, a, half, len) => {
+  const dx = s.x - x, dy = s.y - y, d = Math.hypot(dx, dy); if (d > len || d < 10) return false;
+  let df = Math.atan2(dy, dx) - a; df = Math.atan2(Math.sin(df), Math.cos(df));
+  return Math.abs(df) < half + Math.atan2(shipR() * .6, Math.max(d, 30));
+};
+const keepIn = (p, fk) => { p.x = clamp(p.x, p.R + 12 * fk, G.w - p.R - 12 * fk); };
+/** 행성을 없앤다: 돌던 기체는 튕겨 나고, 옮겨졌던 행성은 다시 자랄 자리(제자리)로 돌려놓는다 */
+function kill(p, home) {
+  if (p.dead) return;
+  ejectFrom(p); burst(p.x, p.y, 'hsl(' + p.hue + ',90%,70%)', 26, 280);
+  if (home) { p.x = home.x; p.y = home.y; }
+  p.dead = true; p.re = 4;
+}
+/** 둘레가 터지는 반지름: 그 행성을 도는 궤도는 모두 든다 */
+const aroundR = (p, fk) => p.cap + 6 * fk;
+/** 그을음이 내려앉아 붙잡을 수 없는 행성인가 (player.js 포획 판정) */
+export const sooted = p => G.haz.some(h => h.k === 's_sooted' && h.p === p);
+
+/* ---------- 예고: 정해 둘 것을 고른다 ---------- */
+export function starTele(k, b, al) {
+  const fk = fs(), K = arenaK(), pl = live(al.length ? al : G.planets), ph = b.phase, tg = shipPlanet() || pickOf(pl);
+  switch (k) {
+    case 'duet': { const ps = pl.slice().sort((u, v) => u.x - v.x), o = Math.random() < .5 ? 0 : 1; return { ps, grp: ps.map((p, i) => (i + o) % 2) }; }
+    case 'tail': return { dir: Math.random() < .5 ? 1 : -1, y: tg.y };
+    case 'wings': return { dir: Math.random() < .5 ? 1 : -1 };
+    case 'eclipse': return {};
+    case 'soot': return { ps: [tg, ...nearest(pl, tg, 1 + ph)] };
+    case 'pinwheel': return { dir: Math.random() < .5 ? 1 : -1, cy: (b.y + b.hr + G.arenaBot) / 2 };
+    case 'facet': return { ps: [tg, ...nearest(pl, tg, ph)] };
+    case 'seven': return { n: ph ? 7 : 5 };
+    case 'tide': {
+      for (const a of [tg, ...pl.slice().sort(() => Math.random() - .5)]) { const c = nearest(pl, a, 1, 140 * fk, 460 * fk)[0]; if (c) return { p1: a, p2: c }; }
+      return { p1: tg, p2: tg };
+    }
+    case 'lighthouse': return { dir: Math.random() < .5 ? 1 : -1 };
+    case 'stream': return { ps: ph ? [tg, ...nearest(pl, tg, 1)] : [tg] };
+    case 'storm': {
+      const pairs = [], used = new Set();
+      for (const p of [tg, ...pl.slice().sort(() => Math.random() - .5)]) {
+        if (pairs.length >= 2 + ph) break;
+        const q = nearest(pl, p, 3, 0, 380 * fk).find(c => !used.has(p.i + ':' + c.i) && !used.has(c.i + ':' + p.i));
+        if (q) { pairs.push([p, q]); used.add(p.i + ':' + q.i); }
+      }
+      void K; return { pairs };
+    }
+  }
+  return {};
+}
+
+/* ---------- 발동 ---------- */
+export function starExec(a, b, c, pow) {
+  const fk = fs();
+  switch (a.k) {
+    case 'duet': G.haz.push({ k: 's_duet', ps: a.ps, grp: a.grp, done: 0, col: c, pow, t: 0 }); break;
+    case 'tail': G.haz.push({ k: 's_comet', dir: a.dir, x: a.dir > 0 ? -40 * fk : G.w + 40 * fk, y0: a.y, y: a.y, trail: [], ts: 0, col: c, pow, t: 0 }); noise(1.6, .14, 2400, 400); break;
+    case 'wings': G.haz.push({ k: 's_wings', dir: a.dir, flaps: 0, fs: [], col: c, pow, t: 0 }); break;
+    case 'eclipse': G.haz.push({ k: 's_eclipse', turns: ATK.eclipse.keep, x: b.x, y: b.y + b.hr, dark: 0, col: c, pow, t: 0 }); thump(50, 20, 1.4, .4); break;
+    case 'soot': G.haz.push({ k: 's_soot', cl: a.ps.filter(p => !p.dead).map((p, i) => ({ p, x0: b.x, y0: b.y + b.hr * .5, x: b.x, y: b.y, at: i * .18, landed: false })), col: c, t: 0 }); noise(.9, .16, 600, 120); break;
+    case 'pinwheel': G.haz.push({ k: 's_wheel', dir: a.dir, cx: G.w / 2, cy: a.cy, ang: rnd(0, TAU), col: c, pow, t: 0 }); break;
+    case 'facet': for (const p of a.ps) if (!p.dead) { G.haz.push({ k: 's_crystal', p, turns: ATK.facet.keep, born: 0, col: c, pow, t: 0 }); ringFx(p.x, p.y, c, p.R, p.R + 40 * fk, .5, 3); } beep(880, .2, 'triangle', .08); break;
+    case 'seven': for (let i = 0; i < a.n; i++) {
+      const an = PI * (.12 + .76 * i / (a.n - 1)), r = b.hr + 62 * fk;
+      G.haz.push({ k: 's_shot', kind: 'sister', x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r * .8, vx: 0, vy: 0, wait: .7 + i * .3, go: -1, r: 12 * fk, col: c, pow, t: 0 });
+    } break;
+    case 'tide': if (a.p1 !== a.p2 && !a.p1.dead && !a.p2.dead) G.haz.push({ k: 's_tide', p1: a.p1, p2: a.p2, h1: { x: a.p1.x, y: a.p1.y }, h2: { x: a.p2.x, y: a.p2.y }, mx: (a.p1.x + a.p2.x) / 2, my: (a.p1.y + a.p2.y) / 2, boom: false, col: c, pow, t: 0 }); break;
+    case 'lighthouse': G.haz.push({ k: 's_light', dir: a.dir, ang: PI / 2 - a.dir * 1.35, col: c, pow, t: 0 }); break;
+    case 'stream': G.haz.push({ k: 's_suck', ps: a.ps.filter(p => !p.dead).map(p => ({ p, home: { x: p.x, y: p.y }, eaten: false })), col: c, pow, t: 0 }); thump(55, 22, 2.2, .35); break;
+    case 'storm': G.haz.push({ k: 's_fence', pairs: a.pairs.filter(([p, q]) => !p.dead && !q.dead), turns: ATK.storm.keep, col: c, pow, t: 0 }); break;
+  }
+}
+
+/* ---------- 매 프레임 ---------- */
+export function starUpdate(h, dt, b, s) {
+  const fk = fs(), sr = shipR();
+  switch (h.k) {
+    case 's_duet':
+      while (h.done < 2 && h.t >= DUET.at[h.done]) {
+        const gi = h.done++, col = gi ? BLUE : GOLD;
+        h.ps.forEach((p, i) => {
+          if (h.grp[i] !== gi || p.dead) return;
+          const r = aroundR(p, fk); ringFx(p.x, p.y, col, p.R, r * 1.25, .45, 5); burst(p.x, p.y, col, 14, 220);
+          if (dist(s, p) < r + sr * .6) hurt(p.x, p.y, h.pow);
+        });
+        thump(110, 40, .35, .3); shakeAdd(7); flashScreen(.1, col);
+      }
+      if (h.t > DUET.at[1] + .6) h.dead = true;
+      break;
+    case 's_comet': {
+      const out = h.dir > 0 ? h.x > G.w + 60 * fk : h.x < -60 * fk;
+      if (!out) {
+        h.x += h.dir * TAIL.v * fk * dt; h.y = h.y0 + Math.sin(h.t * 3) * TAIL.amp * fk;
+        if ((h.ts += dt) > .035) { h.ts = 0; h.trail.push({ x: h.x, y: h.y, t: 0 }); }
+        if (Math.random() < dt * 60) G.parts.push({ x: h.x, y: h.y, vx: -h.dir * rnd(40, 120), vy: rnd(-40, 40), t: 0, l: .5, c: h.col, s: 3 });
+      }
+      for (const q of h.trail) q.t += dt;
+      h.trail = h.trail.filter(q => q.t < TAIL.life);
+      if (!out && Math.hypot(s.x - h.x, s.y - h.y) < 22 * fk + sr) hurt(h.x, h.y, h.pow);
+      else for (const q of h.trail) if (q.t < TAIL.life * .8 && Math.hypot(s.x - q.x, s.y - q.y) < 13 * fk * (1 - q.t / TAIL.life) + sr * .6) { hurt(q.x, q.y, h.pow * .6); break; }
+      if (out && !h.trail.length) h.dead = true;
+      break;
+    }
+    case 's_wings': {
+      while (h.flaps < 2 && h.t >= WING.at[h.flaps]) {
+        const d = h.flaps ? -h.dir : h.dir; h.flaps++;
+        for (const p of G.planets) if (!p.dead) p.wing = { t: 0, x0: p.x, dx: d * WING.dx * fk };
+        if (s.mode === 'free') s.vx += d * 260 * fk;
+        for (let i = 0; i < 4; i++) h.fs.push({ x: b.x + rnd(-1, 1) * b.hr * 1.6, y: b.y + b.hr * .4, vx: d * rnd(40, 140) * fk, vy: rnd(110, 160) * fk, t: 0, ph: rnd(0, TAU) });
+        noise(.6, .22, 900, 150); shakeAdd(5);
+        for (let i = 0; i < 30; i++) G.parts.push({ x: d > 0 ? rnd(-10, G.w * .3) : rnd(G.w * .7, G.w + 10), y: rnd(G.arenaTop, G.arenaBot), vx: d * rnd(380, 600), vy: rnd(-20, 20), t: 0, l: .6, c: 'rgba(220,245,255,.6)', s: 2, line: true });
+      }
+      for (const p of G.planets) if (p.wing) {
+        const w = p.wing; w.t += dt; const f = Math.min(1, w.t / WING.slide), e = 1 - Math.pow(1 - f, 3);
+        p.x = w.x0 + w.dx * e; keepIn(p, fk); if (f >= 1) p.wing = null;
+      }
+      for (const q of h.fs) {
+        q.t += dt; q.x += (q.vx + Math.sin(q.t * 3 + q.ph) * 70 * fk) * dt; q.y += q.vy * dt; q.vx *= .985;
+        if (Math.hypot(s.x - q.x, s.y - q.y) < 11 * fk + sr * .6) { q.hit = true; hurt(q.x, q.y, h.pow); }
+      }
+      h.fs = h.fs.filter(q => !q.hit && q.y < G.arenaBot + 80 * fk);
+      if (h.flaps >= 2 && h.t > 2 && !h.fs.length && !G.planets.some(p => p.wing)) h.dead = true;
+      break;
+    }
+    case 's_eclipse': {
+      h.dark = Math.min(1, h.dark + dt * 1.2);
+      if (h.t > 1) {
+        const dx = s.x - h.x, dy = s.y - h.y, d = Math.hypot(dx, dy) || 1, v = 64 * fk;
+        h.x += dx / d * v * dt; h.y += dy / d * v * dt;
+        if (d < 28 * fk + sr) hurt(h.x, h.y, h.pow);
+      }
+      break;
+    }
+    case 's_soot': {
+      for (const c of h.cl) {
+        if (c.landed) continue;
+        const f = clamp((h.t - c.at) / .9, 0, 1), e = f * f;
+        c.x = c.x0 + (c.p.x - c.x0) * e; c.y = c.y0 + (c.p.y - c.y0) * e - Math.sin(f * PI) * 60 * fk;
+        if (f >= 1) {
+          c.landed = true;
+          if (!c.p.dead) { G.haz.push({ k: 's_sooted', p: c.p, turns: ATK.soot.keep, t: 0 }); ejectFrom(c.p); burst(c.p.x, c.p.y, '#5a5448', 22, 160); thump(90, 30, .3, .25); }
+        }
+      }
+      if (h.cl.every(c => c.landed)) h.dead = true;
+      break;
+    }
+    case 's_wheel': {
+      const on = h.t > WHEEL.from && h.t < WHEEL.from + WHEEL.dur, w = on ? h.dir * WHEEL.w : 0;
+      if (w) {
+        const da = w * dt, c = Math.cos(da), sn = Math.sin(da), top = b.y + b.hr + 30 * fk;
+        for (const p of G.planets) {
+          if (p.dead || p.ghost) continue;
+          const dx = p.x - h.cx, dy = p.y - h.cy;
+          p.x = h.cx + dx * c - dy * sn; p.y = Math.max(top + p.R, h.cy + dx * sn + dy * c); keepIn(p, fk);
+        }
+        h.ang += da * 1.6;
+        for (const sg of [0, PI]) if (inWedge(s, h.cx, h.cy, h.ang + sg, .1, WHEEL.arm * fk)) hurt(h.cx, h.cy, h.pow);
+      }
+      if (h.t > WHEEL.from + WHEEL.dur + .4) h.dead = true;
+      break;
+    }
+    case 's_crystal': h.born = Math.min(1, h.born + dt * 2); if (h.p.dead) h.dead = true; break;
+    case 's_shot': {
+      if (h.kind === 'sister' && h.go < 0) {
+        h.x += Math.sin(h.t * 4 + h.wait * 7) * 10 * fk * dt;
+        if (h.t >= h.wait) {
+          const dx = s.x - h.x, dy = s.y - h.y, d = Math.hypot(dx, dy) || 1, v = 560 * fk;
+          h.vx = dx / d * v; h.vy = dy / d * v; h.go = 0; beep(1200, .06, 'triangle', .05);
+        }
+        break;
+      }
+      if (h.go >= 0) h.go += dt;
+      h.x += h.vx * dt; h.y += h.vy * dt;
+      if (Math.random() < dt * 40) G.parts.push({ x: h.x, y: h.y, vx: -h.vx * .1, vy: -h.vy * .1, t: 0, l: .35, c: h.col, s: 2.5 });
+      if (Math.hypot(s.x - h.x, s.y - h.y) < h.r + sr * .6) { hurt(h.x, h.y, h.pow); h.dead = true; }
+      if (h.x < -60 || h.x > G.w + 60 || h.y > G.arenaBot + 140 * fk || h.y < G.arenaTop - 300 * fk || h.go > 3) h.dead = true;
+      break;
+    }
+    case 's_tide': {
+      const p1 = h.p1, p2 = h.p2;
+      if (!h.boom) {
+        if (p1.dead || p2.dead) { h.dead = true; break; }
+        const f = Math.min(1, h.t / TIDE.dur), e = f * f * f, L = dist(h.h1, h.h2) || 1, ux = (h.h2.x - h.h1.x) / L, uy = (h.h2.y - h.h1.y) / L;
+        p1.x = h.h1.x + (h.mx - ux * p1.R - h.h1.x) * e; p1.y = h.h1.y + (h.my - uy * p1.R - h.h1.y) * e;
+        p2.x = h.h2.x + (h.mx + ux * p2.R - h.h2.x) * e; p2.y = h.h2.y + (h.my + uy * p2.R - h.h2.y) * e;
+        if (f >= 1) {
+          h.boom = true; h.bt = h.t;
+          kill(p1, h.h1); kill(p2, h.h2);
+          const r = TIDE.r * fk; ringFx(h.mx, h.my, '#fff', 8, r * 1.2, .45, 6); burst(h.mx, h.my, h.col, 40, 380);
+          thump(70, 30, .6, .45); noise(.7, .3, 3000, 200); shakeAdd(13); flashScreen(.2, h.col);
+          if (Math.hypot(s.x - h.mx, s.y - h.my) < r + sr * .6) hurt(h.mx, h.my, h.pow);
+        }
+      } else if (h.t > h.bt + .5) h.dead = true;
+      break;
+    }
+    case 's_light': {
+      const k = h.t - LIGHT.from;
+      if (k > 0 && k < LIGHT.dur) {
+        h.ang += h.dir * LIGHT.w * dt;
+        h.on = k % (LIGHT.on + LIGHT.off) < LIGHT.on;
+        if (h.on) for (const sg of [0, PI]) if (inWedge(s, b.x, b.y, h.ang + sg, LIGHT.half, 1100 * arenaK())) hurt(s.x - Math.cos(h.ang + sg) * 10, s.y, h.pow);
+      } else h.on = false;
+      if (k > LIGHT.dur) h.dead = true;
+      break;
+    }
+    case 's_suck': {
+      const f = Math.min(1, h.t / SUCK.dur), e = f * f;
+      for (const q of h.ps) {
+        if (q.eaten) continue;
+        const p = q.p; if (p.dead) { q.eaten = true; continue; }
+        p.x = q.home.x + (b.x - q.home.x) * e; p.y = q.home.y + (b.y - q.home.y) * e;
+        if (Math.random() < dt * 40) { const an = rnd(0, TAU); G.parts.push({ x: p.x + Math.cos(an) * p.R, y: p.y + Math.sin(an) * p.R, vx: (b.x - p.x) * .8, vy: (b.y - p.y) * .8, t: 0, l: .6, c: h.col, s: 2.5 }); }
+        if (f >= 1 || dist(p, b) < b.hr * .8) {
+          q.eaten = true;
+          const on = s.mode === 'orb' && s.p === p;
+          kill(p, q.home); if (on) hurt(b.x, b.y, h.pow * 1.5);
+          burst(b.x, b.y, h.col, 30, 260); thump(60, 25, .5, .4); shakeAdd(10); b.flash = 1;
+        }
+      }
+      if (s.mode === 'free' && f < 1) { const dx = b.x - s.x, dy = b.y - s.y, d = Math.hypot(dx, dy) || 1; if (d < 280 * fk) { s.vx += dx / d * 220 * fk * dt; s.vy += dy / d * 220 * fk * dt; } }
+      if (h.ps.every(q => q.eaten)) h.dead = true;
+      break;
+    }
+    case 's_fence': {
+      if (h.t < FENCE.arm) break;
+      if (!h.armed) { h.armed = true; thump(160, 60, .2, .25, 'square'); }
+      for (const [p, q] of h.pairs) {
+        if (p.dead || q.dead) continue;
+        const L = dist(p, q) || 1, ux = (q.x - p.x) / L, uy = (q.y - p.y) / L;
+        if (segD(s.x, s.y, p.x + ux * p.R, p.y + uy * p.R, q.x - ux * q.R, q.y - uy * q.R) < 7 * fk + sr * .5) { hurt(s.x - uy * 20, s.y + ux * 20, h.pow); break; }
+      }
+      if (Math.random() < dt * 20) { const pr = pickOf(h.pairs); if (pr && !pr[0].dead && !pr[1].dead) { const f = Math.random(); sparks(pr[0].x + (pr[1].x - pr[0].x) * f, pr[0].y + (pr[1].y - pr[0].y) * f, '#fff', 2, 120, rnd(0, TAU), 1); } }
+      break;
+    }
+  }
+}
+
+/** 턴이 지날 때(h.turns 가 하나 줄어든 뒤): 결정은 다 굳으면 깨진다 */
+export function starTurn(h) {
+  if (h.k !== 's_crystal' || h.turns > 0) return;
+  const p = h.p, fk = fs(); if (p.dead) return;
+  const s = G.ship, on = dist(s, p) < aroundR(p, fk);
+  kill(p, null); if (on) hurt(p.x, p.y, h.pow);
+  const a0 = rnd(0, TAU);
+  for (let i = 0; i < 8; i++) { const an = a0 + i * TAU / 8, v = 300 * fk; G.haz.push({ k: 's_shot', kind: 'shard', x: p.x + Math.cos(an) * p.R, y: p.y + Math.sin(an) * p.R, vx: Math.cos(an) * v, vy: Math.sin(an) * v, ang: an, go: 0, r: 9 * fk, col: h.col, pow: h.pow * .8, t: 0 }); }
+  ringFx(p.x, p.y, '#fff', p.R, p.R + 60 * fk, .4, 5); beep(1400, .15, 'triangle', .1); noise(.5, .25, 5000, 800); shakeAdd(9);
+}
+
+/** 직전 턴에 한 번 더 알리는 링 */
+export function starPing(a, b) {
+  const ps = a.ps || (a.p1 ? [a.p1, a.p2] : a.pairs ? a.pairs.flat() : null);
+  if (ps) for (const p of ps) ringFx(p.x, p.y, '#fff', p.R, p.R + 60, .5, 3);
+  else ringFx(b.x, b.y, '#fff', b.hr, b.hr + 80 * fs(), .5, 3);
+}
+
+/* ---------- 그리기: 발동 후 ---------- */
+export function starDraw(h) {
+  const fk = fs(), T = G.T, b = G.boss;
+  switch (h.k) {
+    case 's_duet': h.ps.forEach((p, i) => {
+      const gi = h.grp[i]; if (p.dead || gi < h.done) return;
+      const col = gi ? BLUE : GOLD, f = clamp(1 - (DUET.at[gi] - h.t) / .9, 0, 1), r = aroundR(p, fk);
+      g.fillStyle = hexA(col, .1 + .25 * f); disc(p.x, p.y, r);
+      g.strokeStyle = hexA(col, .5 + .5 * f); g.lineWidth = 2 + 3 * f; ring(p.x, p.y, r);
+    }); break;
+    case 's_comet': {
+      g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      for (let i = 1; i < h.trail.length; i++) { const q0 = h.trail[i - 1], q = h.trail[i], k = 1 - q.t / TAIL.life; g.strokeStyle = hexA(h.col, .55 * k); g.lineWidth = 26 * fk * k; line(q0.x, q0.y, q.x, q.y); }
+      const gl = g.createRadialGradient(h.x, h.y, 0, h.x, h.y, 34 * fk); gl.addColorStop(0, 'rgba(255,255,255,.95)'); gl.addColorStop(.4, hexA(h.col, .8)); gl.addColorStop(1, hexA(h.col, 0));
+      g.fillStyle = gl; disc(h.x, h.y, 34 * fk); g.restore(); break;
+    }
+    case 's_wings': for (const q of h.fs) { // 깃털
+      g.save(); g.translate(q.x, q.y); g.rotate(Math.sin(q.t * 3 + q.ph) * .6 + PI / 2);
+      g.fillStyle = 'rgba(235,250,255,.9)'; g.beginPath(); g.ellipse(0, 0, 13 * fk, 4.5 * fk, 0, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(120,190,230,.9)'; g.lineWidth = 1.2; line(-13 * fk, 0, 13 * fk, 0); g.restore();
+    } break;
+    case 's_eclipse': {
+      const s = G.ship, top = viewTop() - 60, bot = viewBot() + 60, a = .84 * h.dark * Math.min(1, h.turns > 0 ? 1 : 0);
+      const gr = g.createRadialGradient(s.x, s.y, 80 * fk, s.x, s.y, 200 * fk); gr.addColorStop(0, 'rgba(3,3,14,0)'); gr.addColorStop(1, 'rgba(3,3,14,' + a + ')');
+      g.fillStyle = gr; g.fillRect(-G.w, top, G.w * 3, bot - top);
+      const og = g.createRadialGradient(h.x - 8 * fk, h.y - 8 * fk, 2, h.x, h.y, 28 * fk); og.addColorStop(0, '#3a3450'); og.addColorStop(1, '#07060f');
+      g.fillStyle = og; disc(h.x, h.y, 28 * fk); g.strokeStyle = hexA(h.col, .55 + .3 * Math.sin(T * 5)); g.lineWidth = 2; ring(h.x, h.y, 29 * fk); break;
+    }
+    case 's_soot': for (const c of h.cl) if (!c.landed && h.t >= c.at) sootPuff(c.x, c.y, 16 * fk, .85); break;
+    case 's_sooted': { const p = h.p; if (p.dead) break; for (let i = 0; i < 5; i++) { const an = i / 5 * TAU + T * .4; sootPuff(p.x + Math.cos(an) * p.R * .7, p.y + Math.sin(an) * p.R * .7, p.R * .42, .75); } break; }
+    case 's_wheel': {
+      const on = h.t > WHEEL.from && h.t < WHEEL.from + WHEEL.dur, L = WHEEL.arm * fk;
+      g.strokeStyle = hexA(h.col, .35); g.lineWidth = 2; dashed(5, 7, -T * 20); ring(h.cx, h.cy, 18 * fk); solid();
+      for (const sg of [0, PI]) for (let i = 0; i < 22; i++) {
+        const f = i / 22, an = h.ang + sg - h.dir * f * .9, r = 20 * fk + f * L;
+        g.fillStyle = 'rgba(255,' + (150 + f * 70 | 0) + ',90,' + ((on ? .9 : .35) * (1 - f * .5)) + ')'; disc(h.cx + Math.cos(an) * r, h.cy + Math.sin(an) * r, (3 + f * 5) * fk);
+      }
+      break;
+    }
+    case 's_crystal': { const p = h.p; if (p.dead) break; crystal(p, h.born, h.turns); break; }
+    case 's_shot': {
+      if (h.kind === 'sister') {
+        const s = G.ship;
+        if (h.go < 0 && h.t > h.wait - .45) { g.strokeStyle = hexA(h.col, .6); g.lineWidth = 2; dashed(6, 6, -T * 40); line(h.x, h.y, s.x, s.y); solid(); }
+        const gl = g.createRadialGradient(h.x, h.y, 0, h.x, h.y, h.r * 2.6); gl.addColorStop(0, '#fff'); gl.addColorStop(.35, hexA(h.col, .8)); gl.addColorStop(1, hexA(h.col, 0));
+        g.fillStyle = gl; disc(h.x, h.y, h.r * 2.6);
+        g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5; line(h.x - h.r * 1.8, h.y, h.x + h.r * 1.8, h.y); line(h.x, h.y - h.r * 1.8, h.x, h.y + h.r * 1.8);
+      } else { // 석류석 파편
+        g.save(); g.translate(h.x, h.y); g.rotate(h.ang + h.t * 9); g.fillStyle = '#ff6a88'; g.beginPath(); g.moveTo(h.r * 1.4, 0); g.lineTo(0, h.r * .6); g.lineTo(-h.r * 1.1, 0); g.lineTo(0, -h.r * .6); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(255,230,240,.9)'; g.lineWidth = 1.2; g.stroke(); g.restore();
+      }
+      break;
+    }
+    case 's_tide': {
+      if (h.boom) break;
+      const p1 = h.p1, p2 = h.p2, f = Math.min(1, h.t / TIDE.dur);
+      g.strokeStyle = hexA(h.col, .4 + .5 * f); g.lineWidth = 2 + 4 * f; dashed(10, 8, -T * 60); line(p1.x, p1.y, p2.x, p2.y); solid();
+      g.fillStyle = hexA(h.col, .08 + .22 * f); disc(h.mx, h.my, TIDE.r * fk); g.strokeStyle = hexA('#ffffff', .4 + .5 * f); g.lineWidth = 2; ring(h.mx, h.my, TIDE.r * fk);
+      break;
+    }
+    case 's_light': {
+      if (!b) break;
+      const k = h.t - LIGHT.from, L = 1100 * arenaK();
+      if (k < 0) break;
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (const sg of [0, PI]) {
+        const an = h.ang + sg, hf = LIGHT.half, gg = g.createLinearGradient(b.x, b.y, b.x + Math.cos(an) * L, b.y + Math.sin(an) * L);
+        gg.addColorStop(0, h.on ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.25)'); gg.addColorStop(1, hexA(h.col, h.on ? .25 : .04));
+        g.fillStyle = gg; g.beginPath(); g.moveTo(b.x, b.y); g.arc(b.x, b.y, L, an - hf, an + hf); g.closePath(); g.fill();
+        if (!h.on) { g.strokeStyle = hexA(h.col, .45); g.lineWidth = 1.2; dashed(6, 8, -T * 40); line(b.x, b.y, b.x + Math.cos(an) * L, b.y + Math.sin(an) * L); solid(); }
+      }
+      g.restore(); break;
+    }
+    case 's_suck': {
+      if (!b) break;
+      for (const q of h.ps) {
+        if (q.eaten) continue;
+        const p = q.p; g.save(); g.globalCompositeOperation = 'lighter';
+        const gg = g.createLinearGradient(p.x, p.y, b.x, b.y); gg.addColorStop(0, hexA(h.col, .5)); gg.addColorStop(1, hexA('#ffffff', .1));
+        g.strokeStyle = gg; g.lineWidth = p.R * 1.4; g.lineCap = 'round'; line(p.x, p.y, b.x, b.y); g.restore();
+        g.strokeStyle = hexA(h.col, .8); g.lineWidth = 2.5; ring(p.x, p.y, p.R + 8 * fk);
+      }
+      break;
+    }
+    case 's_fence': {
+      const armed = h.t >= FENCE.arm;
+      for (const [p, q] of h.pairs) {
+        if (p.dead || q.dead) continue;
+        if (!armed) { g.strokeStyle = hexA(h.col, .5 + .5 * h.t / FENCE.arm); g.lineWidth = 3; dashed(6, 6, -T * 40); line(p.x, p.y, q.x, q.y); solid(); continue; }
+        bolt(p.x, p.y, q.x, q.y, h.col, p.i * 7 + q.i);
+      }
+      break;
+    }
+  }
+}
+function sootPuff(x, y, r, a) {
+  g.fillStyle = 'rgba(64,58,48,' + a + ')';
+  for (const [dx, dy, k] of [[0, 0, 1], [-.7, .2, .7], [.7, .25, .75], [.1, -.55, .65]]) disc(x + dx * r, y + dy * r, r * k);
+}
+function crystal(p, born, turns) {
+  const r = p.R * (1.05 + .25 * born), n = 6, rot = G.T * .3;
+  g.save(); g.translate(p.x, p.y);
+  g.fillStyle = 'rgba(255,90,130,' + (.25 + .15 * born) + ')'; g.strokeStyle = 'rgba(255,220,230,.9)'; g.lineWidth = 2;
+  g.beginPath(); for (let i = 0; i < n; i++) { const an = rot + i * TAU / n, rr = i % 2 ? r * .86 : r; i ? g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr) : g.moveTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(255,240,245,.5)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < n; i++) { const an = rot + i * TAU / n; g.moveTo(0, 0); g.lineTo(Math.cos(an) * r, Math.sin(an) * r); } g.stroke();
+  if (turns <= 1) { g.strokeStyle = 'rgba(255,255,255,' + (.5 + .5 * Math.sin(G.T * 14)) + ')'; g.lineWidth = 2; g.beginPath(); g.moveTo(-r * .5, -r * .7); g.lineTo(r * .1, -r * .1); g.lineTo(-r * .2, r * .5); g.moveTo(r * .1, -r * .1); g.lineTo(r * .6, r * .2); g.stroke(); }
+  g.restore();
+}
+function bolt(x1, y1, x2, y2, col, seed) {
+  const L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(4, Math.round(L / 18)), nx = -(y2 - y1) / (L || 1), ny = (x2 - x1) / (L || 1), f = Math.floor(G.T * 24);
+  const pts = [[x1, y1]];
+  for (let i = 1; i < n; i++) { const r = Math.sin(i * 127.1 + f * 311.7 + seed * 74.7) * 43758.5453, o = ((r - Math.floor(r)) - .5) * 14; pts.push([x1 + (x2 - x1) * i / n + nx * o, y1 + (y2 - y1) * i / n + ny * o]); }
+  pts.push([x2, y2]);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round';
+  for (const [w, c] of [[7, hexA(col, .35)], [2.5, 'rgba(255,240,255,.95)']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); }
+  g.restore();
+}
+
+/* ---------- 그리기: 예고(drawTele 안에서 부른다) ---------- */
+/** ui: drawTele 의 도우미 { c, shape(path), cnt(x,y,sz), warn(x,y,sz), gr, pul } */
+export function starDrawTele(a, b, ui) {
+  const { c, shape, cnt, warn, pul } = ui, fk = fs(), T = G.T, below = () => cnt(clamp(b.x, 24, G.w - 24), b.y + b.hr + 60 * fk);
+  const mark = (p, r, col) => { g.strokeStyle = hexA(col, .7 + .3 * pul); g.lineWidth = 3.5; dashed(7, 6, -T * 30); ring(p.x, p.y, r); solid(); };
+  switch (a.k) {
+    case 'duet': a.ps.forEach((p, i) => { if (p.dead) return; const col = a.grp[i] ? BLUE : GOLD; g.fillStyle = hexA(col, .12); disc(p.x, p.y, aroundR(p, fk)); mark(p, aroundR(p, fk), col); }); below(); break;
+    case 'tail': {
+      g.strokeStyle = hexA(c, .5 + .3 * pul); g.lineWidth = 3; dashed(10, 8, -T * 40 * a.dir); g.beginPath();
+      for (let x = 0; x <= G.w; x += 8) { const t = (a.dir > 0 ? x : G.w - x) / (TAIL.v * fk), y = a.y + Math.sin(t * 3) * TAIL.amp * fk; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke(); solid(); warn(a.dir > 0 ? 24 * fk : G.w - 24 * fk, a.y - 30 * fk, 22); cnt(a.dir > 0 ? 24 * fk : G.w - 24 * fk, a.y); break;
+    }
+    case 'wings': {
+      const y = b.y + b.hr + 40 * fk;
+      arrow(G.w / 2 + a.dir * 70 * fk, y, a.dir, c, pul); arrow(G.w / 2 - a.dir * 70 * fk, y + 34 * fk, -a.dir, '#ffffff', pul);   // 첫 날갯짓, 이어서 반대쪽
+      below(); break;
+    }
+    case 'eclipse': g.fillStyle = 'rgba(4,4,16,' + (.12 + .1 * pul) + ')'; disc(b.x, b.y, b.hr * 2.2); below(); break;
+    case 'soot': for (const p of a.ps) { if (p.dead) continue; mark(p, p.R + 10 * fk, '#c8c070'); sootPuff(p.x, p.y - p.R - 16 * fk, 7 * fk, .7); } below(); break;
+    case 'pinwheel': {
+      const r = 46 * fk, cy = a.cy; g.strokeStyle = hexA(c, .6 + .3 * pul); g.lineWidth = 3;
+      g.beginPath(); g.arc(G.w / 2, cy, r, 0, a.dir > 0 ? PI * 1.5 : -PI * 1.5, a.dir < 0); g.stroke();
+      const ea = a.dir > 0 ? PI * 1.5 : -PI * 1.5; g.fillStyle = hexA(c, .9); disc(G.w / 2 + Math.cos(ea) * r, cy + Math.sin(ea) * r, 5 * fk);
+      cnt(G.w / 2, cy); break;
+    }
+    case 'facet': for (const p of a.ps) { if (p.dead) continue; shape(() => { g.beginPath(); for (let i = 0; i < 6; i++) { const an = i * TAU / 6, rr = (p.R + 14 * fk) * (i % 2 ? .9 : 1.05); i ? g.lineTo(p.x + Math.cos(an) * rr, p.y + Math.sin(an) * rr) : g.moveTo(p.x + Math.cos(an) * rr, p.y + Math.sin(an) * rr); } g.closePath(); }); warn(p.x, p.y - p.R - 18 * fk, 18); } if (a.ps[0]) cnt(a.ps[0].x, a.ps[0].y + a.ps[0].R + 22 * fk); break;
+    case 'seven': for (let i = 0; i < a.n; i++) { const an = PI * (.12 + .76 * i / (a.n - 1)), r = b.hr + 62 * fk; g.fillStyle = hexA(c, .35 + .3 * pul); disc(b.x + Math.cos(an) * r, b.y + Math.sin(an) * r * .8, 6 * fk); } below(); break;
+    case 'tide': {
+      const p1 = a.p1, p2 = a.p2; if (p1 === p2) break;
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+      g.strokeStyle = hexA(c, .75 + .25 * pul); g.lineWidth = 4; dashed(10, 7, -T * 30); line(p1.x, p1.y, p2.x, p2.y); solid();
+      mark(p1, p1.R + 10 * fk, c); mark(p2, p2.R + 10 * fk, c);
+      shape(() => { g.beginPath(); g.arc(mx, my, TIDE.r * fk, 0, TAU); }); cnt(mx, my); break;
+    }
+    case 'lighthouse': {
+      const an = PI / 2 - a.dir * 1.35, L = 260 * fk; g.strokeStyle = hexA(c, .55 + .3 * pul); g.lineWidth = 2; dashed(8, 7, -T * 30); line(b.x, b.y, b.x + Math.cos(an) * L, b.y + Math.sin(an) * L); solid();
+      g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, b.hr + 40 * fk, an, an + a.dir * 1.2, a.dir < 0); g.stroke(); below(); break;
+    }
+    case 'stream': for (const p of a.ps) { if (p.dead) continue; g.strokeStyle = hexA(c, .45 + .3 * pul); g.lineWidth = 3; dashed(10, 8, T * 50); line(p.x, p.y, b.x, b.y); solid(); mark(p, p.R + 12 * fk, c); warn(p.x, p.y - p.R - 20 * fk, 20); cnt(p.x, p.y + p.R + 22 * fk); } break;
+    case 'storm': for (const [p, q] of a.pairs) { g.strokeStyle = hexA(c, .65 + .3 * pul); g.lineWidth = 3; dashed(6, 6, -T * 40); line(p.x, p.y, q.x, q.y); solid(); } if (a.pairs[0]) cnt((a.pairs[0][0].x + a.pairs[0][1].x) / 2, (a.pairs[0][0].y + a.pairs[0][1].y) / 2); break;
+  }
+}
+/** 날갯짓 방향 화살표 */
+function arrow(x, y, dir, col, pul) {
+  const fk = fs(), w = 46 * fk;
+  g.fillStyle = hexA(col, .55 + .35 * pul);
+  g.beginPath(); g.moveTo(x + dir * w * .5, y); g.lineTo(x - dir * w * .1, y - 14 * fk); g.lineTo(x - dir * w * .1, y - 6 * fk); g.lineTo(x - dir * w * .5, y - 6 * fk); g.lineTo(x - dir * w * .5, y + 6 * fk); g.lineTo(x - dir * w * .1, y + 6 * fk); g.lineTo(x - dir * w * .1, y + 14 * fk); g.closePath(); g.fill();
+}

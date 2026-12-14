@@ -7,6 +7,7 @@ import { beep, thump, noise, vibe } from './audio.js';
 import { burst, ringFx, hitstop, flashScreen, slowmo, popText } from './fx.js';
 import { forkArrive } from './fork.js';
 import { settleRun } from './shop.js';
+import { recordNode } from './progress.js';
 import { succeed, resetTrail } from './ops-fleet.js';
 import { OPSREC } from './ops.js';
 
@@ -34,5 +35,5 @@ export function die(why) {
   beep(110, .5, 'sawtooth', .14); thump(120, 30, .6, .4); noise(.7, .3, 4000, 100); vibe([60, 40, 120]);
   if (G.ops) { if (!G.debug) { if (G.score > OPSREC.best) { OPSREC.best = G.score; G.ops.newBest = true; save('swingby_ops_best', G.score); } } }   // 블랙쉽은 일반 항해의 최고 기록과 따로 센다
   else if (G.score > G.best && !G.debug && !G.tuto) { G.best = G.score; G.newBest = true; save('swingby_best', G.best); }
-  settleRun();
+  recordNode(); settleRun();
 }

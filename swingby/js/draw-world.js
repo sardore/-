@@ -1,21 +1,19 @@
 /* 월드 요소 그리기: 행성(종류별)·블랙홀·별·갈림길 안내·기체와 차지 연출 */
 import { G, g } from './state.js';
-import { TAU, clamp, easeOut } from './util.js';
+import { TAU, clamp } from './util.js';
 import { BIOMES, BOSSES } from './data.js';
 import { drawShip, SHIP_SC } from './ship-art.js';
 import { maxOrbit, o2max, fs } from './stats.js';
 import { viewTop, viewBot } from './camera.js';
-import { txt, GFX } from './gfx.js';
+import { txt } from './gfx.js';
 import { flameColor } from './heat.js';
 import { SHIPS } from './ships.js';
-import { cfg, shipDef, shipOpts, hslOf, heatHsl, drawShipCos } from './cos.js';
-import { ringPath } from './land-fx.js';
+import { cfg, shipDef, shipOpts, heatHsl, drawShipCos } from './cos.js';
 import { drawCharge } from './charge-fx.js';
 import { drawMonster } from './draw-monster.js';
-import { drawPlanet } from './draw-planet.js';
 import { drawSpecialGuide } from './draw-special.js';
 import { drawPlanet2 } from './draw-planet2.js';
-import { drawTrail2, drawFxLayers2, drawStar2, drawCoin } from './draw-fx2.js';
+import { drawTrail2, drawFxLayers2, drawStar2 } from './draw-fx2.js';
 
 
 function drawHole(h) {
@@ -26,23 +24,15 @@ function drawHole(h) {
   for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(h.x, h.y, h.r + 3, T * 3 + k * TAU / 3, T * 3 + k * TAU / 3 + 1.2); g.stroke(); }
   g.fillStyle = '#000'; g.beginPath(); g.arc(h.x, h.y, h.r, 0, TAU); g.fill();
 }
-/** 별(수집품) v1 */
-function drawStar(t) {
-  const r = 5 + 1.5 * Math.sin(G.T * 5 + t.ph);
-  g.fillStyle = '#ffe27a'; g.beginPath();
-  g.moveTo(t.x, t.y - r); g.lineTo(t.x + r * .35, t.y - r * .35); g.lineTo(t.x + r, t.y); g.lineTo(t.x + r * .35, t.y + r * .35);
-  g.lineTo(t.x, t.y + r); g.lineTo(t.x - r * .35, t.y + r * .35); g.lineTo(t.x - r, t.y); g.lineTo(t.x - r * .35, t.y - r * .35); g.closePath(); g.fill();
-}
-
 /** 화면에 보이는 월드 요소 전부 */
 export function drawWorld() {
-  const top = viewTop(), bot = viewBot(), v2 = GFX.v >= 2, dp = v2 ? drawPlanet2 : drawPlanet, ds = v2 ? drawStar2 : drawStar;
+  const top = viewTop(), bot = viewBot();
   for (const p of G.planets) if (p.sp && p.y > top - 260 && p.y < bot + 260) drawSpecialGuide(p);
-  for (const p of G.planets) { if (p.y < top - 140 || p.y > bot + 140) continue; if (p.fa < 1) g.globalAlpha = p.fa; dp(p); g.globalAlpha = 1; }
+  for (const p of G.planets) { if (p.y < top - 140 || p.y > bot + 140) continue; if (p.fa < 1) g.globalAlpha = p.fa; drawPlanet2(p); g.globalAlpha = 1; }
   drawForkGuides();
   for (const m of G.mons) { if (m.y < top - 100 || m.y > bot + 100) continue; drawMonster(m); }
   for (const h of G.holes) { if (h.y < top - 60 || h.y > bot + 60) continue; drawHole(h); }
-  for (const t of G.stars) { if (t.got || t.y < top - 30 || t.y > bot + 30) continue; ds(t); }
+  for (const t of G.stars) { if (t.got || t.y < top - 30 || t.y > bot + 30) continue; drawStar2(t); }
 }
 
 /** 갈림길: 좌/우 항로의 점선 경로와 라벨(바이옴 · 다음 보스) */
@@ -74,11 +64,7 @@ export function drawPlayer() {
   } else { const m = Math.hypot(s.vx, s.vy) || 1; hx = s.vx / m; hy = s.vy / m; }
   // 꼬리
   const tr = s.trail;
-  if (GFX.v >= 2) drawTrail2(s, def, c.trail);
-  else for (let i = 2; i < tr.length; i += 2) {
-    g.strokeStyle = hslOf(c.trail, def.L.h, T, 72, i / tr.length * .7, 1 - i / tr.length); g.lineWidth = 1 + i / tr.length * (s.mode === 'free' ? 5 : 3) * (1 + (s.boost - 1) * .8 + s.heat * .15);
-    g.beginPath(); g.moveTo(tr[i - 2], tr[i - 1]); g.lineTo(tr[i], tr[i + 1]); g.stroke();
-  }
+  drawTrail2(s, def, c.trail);
   // 돌격 잔상
   for (const gh of s.ghosts) {
     g.save(); g.translate(gh.x, gh.y); g.rotate(gh.a); g.globalAlpha = (1 - gh.t / .32) * .4;
@@ -144,20 +130,7 @@ const drawChargeRing = (s, def) => drawCharge(s.x, s.y, cfg(), def.L.h, s.charge
 
 /** 파티클·링·떠오르는 글자 */
 export function drawFx() {
-  if (GFX.v >= 2) drawFxLayers2();
-  else {
-    for (const f of G.fxr) {
-      if (f.t < 0) continue;
-      const k = f.t / f.dur, r = f.r0 + (f.r1 - f.r0) * easeOut(k);
-      g.globalAlpha = 1 - k; g.strokeStyle = f.c; g.lineWidth = f.w * (1 - k * .6); ringPath(g, f, r); g.stroke();
-    }
-    for (const p of G.parts) {
-      g.globalAlpha = 1 - p.t / p.l;
-      if (p.coin) drawCoin(p, 1 - p.t / p.l);
-      else if (p.line) { g.strokeStyle = p.c; g.lineWidth = p.s * .6; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .05, p.y - p.vy * .05); g.stroke(); }
-      else { g.fillStyle = p.c; const sz = p.s || 3; g.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz); }
-    }
-  }
+  drawFxLayers2();
   for (const t of G.texts) {
     const pop = t.t < .12 ? 1 + (1 - t.t / .12) * .5 : 1;
     g.globalAlpha = 1 - t.t * t.t; txt(t.s, clamp(t.x, 60, G.w - 60), t.y - t.t * 42, (t.sz || 15) * pop, t.c);
