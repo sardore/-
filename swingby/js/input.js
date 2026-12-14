@@ -9,6 +9,7 @@ import { startOps, MODE, toggleMode } from './ops.js';
 import { pickLayout } from './draw-pick.js';
 import { MUTE_HIT, rewardShown } from './draw-ui.js';
 import { openMap, mapDown, mapMove, mapUp, mapWheel, mapKey, closeMap } from './map-ui.js';
+import { pressDown, pressMove, pressUp } from './press.js';
 import { openShop, closeShop, shopDown, shopMove, shopUp, shopWheel, moveTitlePointer, titleMenuHit, deadShopHit, deadModeHit } from './shop-ui.js';
 
 /** 눌렀을 때. screen 좌표(px,py)는 화면 픽셀, key 가 true 면 키보드 입력 */
@@ -17,6 +18,7 @@ export function pointerDown(px, py, key) {
   const x = px / V.S, y = py / V.S;
   if (G.tuto && !key && (G.st === 'play' || G.st === 'pick') && tutoPress(x, y)) return;   // 나가기·건너뛰기 버튼
   if (G.st === 'play') G.held = true;
+  else if (!key) pressDown(x, y);   // UI 화면의 누름 반응(press.js)
   if (!key && x > V.VW - MUTE_HIT && y > V.VH - MUTE_HIT) { toggleMute(); return; }
   switch (G.st) {
     case 'title': {
@@ -44,7 +46,7 @@ export function pointerDown(px, py, key) {
 }
 /** 뗐을 때. 상점에서는 탭·드래그 판정에 위치가 필요하다 (위치가 없으면 취소) */
 export function pointerUp(px, py) {
-  G.held = false;
+  G.held = false; pressUp();
   if (G.st === 'shop') shopUp(px == null ? null : px / V.S, py == null ? null : py / V.S);
   else if (G.st === 'map') mapUp(px == null ? null : px / V.S, py == null ? null : py / V.S);
   else pressEnd();
@@ -55,6 +57,7 @@ export function bindInput() {
   cv.addEventListener('pointerup', e => pointerUp(e.clientX, e.clientY));
   cv.addEventListener('pointercancel', () => pointerUp());
   cv.addEventListener('pointermove', e => {
+    pressMove(e.clientX / V.S, e.clientY / V.S);
     if (G.st === 'shop') shopMove(e.clientY / V.S);
     if (G.st === 'map') mapMove(e.clientY / V.S);
     if (G.st === 'title' && e.pointerType === 'mouse') moveTitlePointer(e.clientX / V.S, e.clientY / V.S);

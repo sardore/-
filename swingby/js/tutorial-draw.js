@@ -2,7 +2,7 @@
 import { G, V, g } from './state.js';
 import { PI, TAU, FONT } from './util.js';
 import { capOf } from './stats.js';
-import { rr, txt } from './gfx.js';
+import { cut, txt } from './gfx.js';
 import { pickLayout } from './draw-pick.js';
 import { exitRect, skipRect } from './tutorial.js';
 
@@ -41,7 +41,7 @@ function tri(x, y, up, col) { g.fillStyle = col; g.beginPath(); g.moveTo(x, y + 
 /** 말풍선 */
 function bubble(s, y) {
   const { VW } = V; g.font = '700 15px ' + FONT; const w = Math.min(VW - 24, g.measureText(s).width + 36);
-  g.save(); rr(VW / 2 - w / 2, y - 18, w, 36, 18); g.fillStyle = 'rgba(8,12,34,.82)'; g.fill(); g.strokeStyle = 'rgba(255,208,112,.8)'; g.lineWidth = 1.5; g.stroke(); g.restore();
+  g.save(); cut(VW / 2 - w / 2, y - 18, w, 36, 18); g.fillStyle = 'rgba(8,12,34,.82)'; g.fill(); g.strokeStyle = 'rgba(255,208,112,.8)'; g.lineWidth = 1.5; g.stroke(); g.restore();
   txt(s, VW / 2, y + 5, 15, '#fff', 'center', 700);
 }
 
@@ -106,7 +106,7 @@ function fingerLoop(x, y, hold, rest, ring) {
 
 function chipsHint() {
   const b = G.boss, { VW } = V, n = b.q.length || 1, cy = 82, w = n * 70, x0 = VW / 2 - w / 2;
-  g.save(); g.strokeStyle = YEL; g.lineWidth = 2.5; g.globalAlpha = .6 + .4 * Math.sin(G.T * 6); rr(x0 - 4, cy - 5, w + 8, 30, 10); g.stroke(); g.restore();
+  g.save(); g.strokeStyle = YEL; g.lineWidth = 2.5; g.globalAlpha = .6 + .4 * Math.sin(G.T * 6); cut(x0 - 4, cy - 5, w + 8, 30, 10); g.stroke(); g.restore();
   // 착지 → 숫자 감소 → 0 → 발동 을 되풀이해서 보여 준다
   const L = 4.2, t = G.T % L, step = Math.min(3, Math.floor(t / 1.2)), y = V.VH * .4 - 54, xs = [VW / 2 - 90, VW / 2, VW / 2 + 90];
   for (let i = 0; i < 3; i++) {
@@ -131,12 +131,12 @@ export function drawTutoScreen() {
   const T = G.tuto; if (!T || (G.st !== 'play' && G.st !== 'pick')) return;
   const { VW, VH } = V;
   for (const [r, s] of [[exitRect(), '나가기'], ...(!G.boss && T.step !== 'free' && G.st === 'play' ? [[skipRect(), '건너뛰기']] : [])]) {
-    rr(r.x, r.y, r.w, r.h, 8); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.stroke();
+    cut(r.x, r.y, r.w, r.h, 8); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.stroke();
     txt(s, r.x + r.w / 2, r.y + 17, 11, 'rgba(255,255,255,.75)', 'center', 600);
   }
   if (G.st === 'pick') { // 진화 선택: 첫 번째 카드를 손가락이 누른다
     const R = pickLayout().rects[0]; if (!R) return;
-    g.save(); g.strokeStyle = YEL; g.lineWidth = 3; g.globalAlpha = .6 + .4 * Math.sin(G.T * 6); rr(R.x - 3, R.y - 3, R.w + 6, R.h + 6, 12); g.stroke(); g.restore();
+    g.save(); g.strokeStyle = YEL; g.lineWidth = 3; g.globalAlpha = .6 + .4 * Math.sin(G.T * 6); cut(R.x - 3, R.y - 3, R.w + 6, R.h + 6, 12); g.stroke(); g.restore();
     const k = (G.T % 1.4) / 1.4; finger(R.x + R.w - 46, R.y + R.h / 2 + 4, k < .3 ? k / .3 : 0, k > .3 ? (k - .3) / .7 : 0);
     bubble(TEXT.evo, VH - 100); return;
   }
