@@ -30,18 +30,15 @@ export function drawEnvelope(x, y, r0, r) {
 /* ---------- 용암 잔해 덩어리: 소행성(draw-planet2.js roughMesh)과 같은 울퉁불퉁한 다면체를 현무암 빛으로 그린다 ----------
  * 모양은 ROCKS 가지만 만들어 돌려 쓰고, 면마다 잡음이 낮은 곳은 스스로 빛나는 용암이다 */
 const ROCKS = 8, BASALT = [[96, 62, 54], [70, 44, 40]], MAGMA = [[214, 74, 30, .5], [255, 140, 56, .8]];
-/** 막다른 길을 두른 덩어리는 터지기 직전처럼 달아올라 있다: 용암 면이 훨씬 많고 겉도 붉다(어느 길이 막혔는지 알려 주는 단서) */
-const HOT = { cut: [-.12, .08], basalt: [[124, 56, 44], [96, 40, 34]] };
 const rockGeo = [];
-function rockShape(v, hot) {
-  const key = v + (hot ? ROCKS : 0);
-  if (rockGeo[key]) return rockGeo[key];
-  const mesh = roughMesh({ ph: v * 1.37 + .21 }), seed = v * 2.1 + 1, [c1, c0] = hot ? HOT.cut : [-.5, -.36], B = hot ? HOT.basalt : BASALT;
-  const cols = mesh.c.map(([x, y, z]) => { const n = noise3(x, y, z, seed, .3); return n < c1 ? MAGMA[1] : n < c0 ? MAGMA[0] : n > .15 ? B[1] : B[0]; });
-  return (rockGeo[key] = { mesh, cols });
+function rockShape(v) {
+  if (rockGeo[v]) return rockGeo[v];
+  const mesh = roughMesh({ ph: v * 1.37 + .21 }), seed = v * 2.1 + 1;
+  const cols = mesh.c.map(([x, y, z]) => { const n = noise3(x, y, z, seed, .3); return n < -.5 ? MAGMA[1] : n < -.36 ? MAGMA[0] : n > .15 ? BASALT[1] : BASALT[0]; });
+  return (rockGeo[v] = { mesh, cols });
 }
 function drawRock(c, ch) {
-  const R = rockShape(ch.v % ROCKS, ch.d >= 0);
+  const R = rockShape(ch.v % ROCKS);
   drawMesh(R.mesh, rotMat(ch.a, ch.a * .7 - 1, .3 + (ch.a % 1)), ch.x, ch.y, ch.r, i => R.cols[i], { sort: true, amb: .3, rim: .3, seam: true, ctx: c });
 }
 
@@ -67,20 +64,14 @@ function wallTile(e, i) {
 export function drawEscapeBack(b) {
   const e = b.esc; if (!e || e.ph === 'out') return;
   const top = viewTop() - 80, bot = viewBot() + 80, T = G.T;
-  if (e.ph === 'intro') { drawEnvelope(b.x, b.y, b.hr, e.env); return; }
+  if (e.ph === 'intro') { drawEnvelope(b.x, b.y, b.hr, e.env); if (e.t <= 2.75) goalAura(e.goal); return; }
   const fk = fs(), hw = ESC.hw * fk;
-  // 길 바닥: 본 길은 목적지 쪽으로 빛 알갱이가 흘러 올라가고, 막다른 길은 터지기 직전처럼 붉게 맥박친다(단서)
+  // 길 바닥: 본 길만 목적지 쪽으로 빛 알갱이가 흘러 올라간다(막다른 길에는 표시가 없다)
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
   const ribbon = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); let on = false; for (const p of pts) { if (p.y < top - hw || p.y > bot + hw) { on = false; continue; } on ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); on = true; } g.stroke(); };
   const vis = pts => pts.filter(p => p.y > top - hw * 2 && p.y < bot + hw * 2);
   const main = vis(e.line);
   ribbon(main, hw * 2, 'rgba(255,80,30,.07)'); ribbon(main, hw * 1.1, 'rgba(255,130,60,.05)');
-  for (const d of e.decoys) {
-    if (d.boom) continue;
-    const pts = []; for (let y = d.yF; y >= d.yE; y -= 36 * fk) pts.push({ x: d.D(y), y });
-    const v = vis(pts), pul = .5 + .5 * Math.sin(T * 5 + d.id * 2);
-    ribbon(v, hw * 1.8, 'rgba(255,40,20,' + (.05 + .09 * pul) + ')'); ribbon(v, hw * .9, 'rgba(255,60,30,' + (.03 + .07 * pul) + ')');
-  }
   const gap = 64 * fk, off = (T * 150 * fk) % gap;   // 본 길의 흐름
   for (let y = Math.floor(bot / gap) * gap - off; y > Math.max(top, e.yG); y -= gap) {
     const x = e.X(y), a = .35 + .25 * Math.sin(y * .05 + T * 3), gl = g.createRadialGradient(x, y, 0, x, y, 12 * fk);
@@ -99,6 +90,13 @@ export function drawEscapeBack(b) {
   const H = arenaH(), lg = g.createLinearGradient(0, G.arenaBot - H * .28, 0, G.arenaBot + 40);
   lg.addColorStop(0, 'rgba(255,60,20,0)'); lg.addColorStop(1, 'rgba(255,90,30,.32)');
   g.fillStyle = lg; g.fillRect(-G.w, G.arenaBot - H * .28, G.w * 3, H * .28 + 80);
+  goalAura(e.goal);
+}
+/** 목적지 뒤의 붉은 후광: 행성보다 먼저 그려서 행성 겉모습은 착지한 뒤와 똑같이 보인다 */
+function goalAura(p) {
+  const pul = .5 + .5 * Math.sin(G.T * 5), au = g.createRadialGradient(p.x, p.y, p.R * .8, p.x, p.y, p.R * 3.4);
+  au.addColorStop(0, hexA('#ff4a3a', .55 + .2 * pul)); au.addColorStop(1, hexA('#ff4a3a', 0));
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = au; disc(p.x, p.y, p.R * 3.4); g.restore();
 }
 
 /* ---------- 월드: 맨 앞 (목적지 표시) ---------- */
@@ -108,9 +106,6 @@ export function drawEscapeFront(b) {
   drawRush(b, e);
   if (e.decoys) for (const d of e.decoys) if (d.boom) for (const q of d.chain) if (q.done) drawBlast(q.x, q.y, d.bt - q.at, ESC.hw * fk, q.at * 37 + d.id);
   if (e.ph === 'intro' && e.t > 2.75) return;   // 위로 날아가 사라진 뒤
-  const au = g.createRadialGradient(p.x, p.y, p.R * .8, p.x, p.y, p.R * 3.4);
-  au.addColorStop(0, hexA('#ff4a3a', .55 + .2 * pul)); au.addColorStop(1, hexA('#ff4a3a', 0));
-  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = au; disc(p.x, p.y, p.R * 3.4); g.restore();
   g.strokeStyle = hexA('#ff6a5a', .6 + .4 * pul); g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, p.R + 10 * fk + 6 * pul, 0, TAU); g.stroke();
   const top = viewTop();
   if (p.y > top + 70 * fk) { // 보이면: 위에서 내려 꽂는 화살표
