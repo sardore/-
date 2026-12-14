@@ -39,7 +39,7 @@ const freshOps = () => ({
 });
 
 /** 새 작전을 시작한다. 티켓이 켜져 있으면(OPS.ticketOn) 별 조각 OPS.ticket 개를 내야 한다. 시작하지 못하면 false.
- * 상점의 영구 초기 스펙은 얹지 않는다(기록 경쟁이 공평하도록) */
+ * 상점의 장비 효과는 얹지 않는다(기록 경쟁이 공평하도록) */
 export function startOps() {
   if (OPS.ticketOn && !spendShards(OPS.ticket)) return false;
   newRun();

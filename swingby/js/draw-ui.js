@@ -7,6 +7,8 @@ import { SHIPS } from './ships.js';
 import { isMuted } from './audio.js';
 import { cut, poly, txt, reducedMotion, telemetry, shardIcon } from './gfx.js';
 import { drawTitleMenu, drawDeadShopBtn } from './shop-ui.js';
+import { drawGearIcon } from './shop-gear-ui.js';
+import { GEAR_GRADES, gearName } from './shop-data.js';
 import { drawTitle2 } from './draw-title2.js';
 import { OPSREC, fmtTime, MODE } from './ops.js';
 import { drawOpsHud, drawOpsEnd } from './ops-draw.js';
@@ -200,15 +202,15 @@ export function drawScreens() {
     const b = G.boss; if (b && b.state === 'fight') txt(b.d.n + ' 남은 체력 ' + Math.max(1, Math.round(b.hp / b.max * 100)) + '%', VW / 2, VH * .3 + 52, 13, 'rgba(255,200,170,.85)', 'center', 600);
     telemetry(String(G.score), VW / 2, VH * .3 + 110, 64, '#f1f1e9', 'center', 360); txt(G.newBest ? '★ 신기록 ★' : '최고 ' + G.best, VW / 2, VH * .3 + 140, 16, G.newBest ? '#ffe27a' : 'rgba(255,255,255,.6)', 'center', 700);
     txt('행성 ' + G.hops + '개  ·  최대 콤보 x' + G.maxCombo + '  ·  보스 ' + G.ckills + '회 격파', VW / 2, VH * .3 + 172, 14, 'rgba(255,255,255,.75)', 'center', 500);
-    txt(G.debug ? '(디버그판: 별 조각 저장 안 함)' : '별 조각 +' + G.shardGain, VW / 2, VH * .3 + 198, 14, '#ffe27a', 'center', 800);
+    txt(G.debug ? '(디버그판: 별 조각 저장 안 함)' : '별 조각 +' + G.shardGain + (G.gearGain.length ? '  ·  장비 ' + G.gearGain.length + '개' : ''), VW / 2, VH * .3 + 198, 14, '#ffe27a', 'center', 800);
     if (G.deadT > .7) { drawDeadShopBtn(); g.globalAlpha = .6 + .4 * Math.sin(T * 4); txt('터치해서 다시 도전', VW / 2, VH - 80, 19, '#fff'); }
     g.globalAlpha = 1;
   }
 }
 
-/** 보상창: 스테이지를 깨면 한 줄씩 차례로 튀어나온다 — 점수 · 별 조각(이번 판 + 첫 클리어) · 열쇠 · 새 기능 · 새로 닿은 스테이지 */
+/** 보상창: 스테이지를 깨면 한 줄씩 차례로 튀어나온다 — 점수 · 별 조각(이번 판 + 첫 클리어) · 이번 판에 얻은 장비 · 열쇠 · 새 기능 · 새로 닿은 스테이지 */
 const ROW_GAP = .32;
-export const rewardRows = () => { const r = G.reward; return 2 + (r.bonus ? 1 : 0) + (r.key ? 1 : 0) + (r.unlock ? 1 : 0) + (r.opened.length ? 1 : 0); };
+export const rewardRows = () => { const r = G.reward; return 2 + (G.gearGain.length ? 1 : 0) + (r.bonus ? 1 : 0) + (r.key ? 1 : 0) + (r.unlock ? 1 : 0) + (r.opened.length ? 1 : 0); };
 /** 모든 줄이 다 나왔는가 (그 뒤에 누르면 성도로) */
 export const rewardShown = () => G.clearT > .5 + rewardRows() * ROW_GAP;
 function drawReward() {
@@ -217,6 +219,7 @@ function drawReward() {
   const rows = [];
   rows.push(['shard', '별 조각', '+' + G.shardGain, GOLD, G.shardGain]);
   if (r.bonus) rows.push(['shard', '첫 클리어 보너스', '+' + r.bonus, GOLD, r.bonus]);
+  if (G.gearGain.length) { const top = G.gearGain.reduce((a, d) => d.g > a.g ? d : a); rows.push(['gear', '장비 ' + G.gearGain.length + '개', G.gearGain.slice(0, 3).map(d => d.it ? gearName(d) : '별 조각 +' + d.shards).join(' · ') + (G.gearGain.length > 3 ? ' 외 ' + (G.gearGain.length - 3) : ''), GEAR_GRADES[top.g].c, null, top]); }
   if (r.key) rows.push(['key', '열쇠', '+' + r.key, GOLD]);
   if (r.unlock) rows.push(['unlock', '새 기능 · ' + UNLOCKS[r.unlock].n, UNLOCKS[r.unlock].sub, '#d8c8ff']);
   const sh = SHIPS[G.shipId]; if (curNode().ch && sh) rows.push(['ship', '기체 Lv' + sh.t + ' · ' + sh.n, '챕터의 다음 스테이지로 이어진다', '#cfe0ff']);
@@ -234,9 +237,10 @@ function drawReward() {
     cut(px, y, pw, rh, rh / 2); g.fillStyle = row[0] === 'unlock' ? 'rgba(38,30,72,.95)' : 'rgba(18,21,40,.95)'; g.fill(); g.strokeStyle = row[3] + '66'; g.lineWidth = 1.2; g.stroke();
     const ix = px + 30, iy = y + rh / 2;
     if (row[0] === 'shard') shardIcon(ix, iy, 9); else if (row[0] === 'key') drawKey(ix, iy, 9, GOLD); else if (row[0] === 'unlock') drawUnlockIcon(r.unlock, ix, iy, T);
+    else if (row[0] === 'gear') drawGearIcon(ix, iy, 11, row[5].s, row[5].g);
     else if (row[0] === 'ship') { g.save(); g.translate(ix, iy); g.rotate(-PI / 2); drawShip(g, sh, .8, T, .7); g.restore(); }
     else { g.fillStyle = row[3]; poly(ix, iy, 7, 4); g.fill(); }
-    if (row[0] === 'unlock' || row[0] === 'path' || row[0] === 'ship') { txt(row[1], px + 56, y + 21, 14, '#fff', 'left', 800); txt(row[2], px + 56, y + 38, 11, row[3], 'left', 600); }
+    if (row[0] === 'unlock' || row[0] === 'path' || row[0] === 'ship' || row[0] === 'gear') { txt(row[1], px + 56, y + 21, 14, '#fff', 'left', 800); txt(row[2], px + 56, y + 38, 11, row[3], 'left', 600); }
     else {
       txt(row[1], px + 56, y + 31, 15, '#fff', 'left', 800);
       const v = row[4] != null ? Math.round(row[4] * clamp((t - .5 - i * ROW_GAP) / .6, 0, 1)) : null;   // 숫자가 올라가며 쌓인다

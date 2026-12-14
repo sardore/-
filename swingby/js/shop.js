@@ -1,15 +1,16 @@
-/* 별 조각 상점의 저장 상태와 규칙: 보유 별 조각·구매·장착·초기 스펙 단계, 판이 끝날 때의 정산.
+/* 별 조각 상점의 저장 상태와 규칙: 보유 별 조각·구매·장착·장비(획득·장착·강화·합성), 판이 끝날 때의 정산.
  * 그리기는 shop-ui.js, 장착한 이펙트를 실제로 쓰는 쪽은 cos.js. */
 import { G } from './state.js';
 import { load, save } from './util.js';
-import { ITEMS, SPEC_STEP, SPEC_PRICE, SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES } from './shop-data.js';
+import { ITEMS, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, gearWeights, GEAR_DROP, GEAR_BOX_PRICE, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES } from './shop-data.js';
 
 const ALL = /[?&]allshop\b/.test(location.search);   // 테스트용: 주소에 ?allshop 이 있으면 전부 구매된 상태(저장 안 함)
 const KEY = 'swingby_shop', KEY_SHARDS = 'swingby_shards';
 
-/** 저장되는 상태. own 보유 상품 · eq 칸별 장착 상품 · spec 초기 스펙 단계(shield 는 0/1) · up 강화 트랙별 {max 도달한 최고 단계, use 적용 중인 단계}.
+/** 저장되는 상태. own 보유 상품 · eq 칸별 장착 상품 · up 강화 트랙별 {max 도달한 최고 단계, use 적용 중인 단계}
+ * · gear 장비 {bag 가진 장비 [{id, s 칸, g 등급, lv 단계}], on 칸별 장착 장비 id, n 다음 id}.
  * ver 는 바뀔 때마다 오른다(캐시 무효화) */
-export const SHOP = { shards: 0, own: {}, eq: {}, spec: {}, up: {}, ver: 0 };
+export const SHOP = { shards: 0, own: {}, eq: {}, up: {}, gear: { bag: [], on: {}, n: 1 }, ver: 0 };
 for (const k in UPGRADES) SHOP.up[k] = { max: 0, use: 0 };
 const upTop = k => UPGRADES[k].levels.length - 1;
 
@@ -31,19 +32,23 @@ const upTop = k => UPGRADES[k].levels.length - 1;
     const sl = slot === 'paint' ? 'hull' : slot, id = slot === 'paint' ? LEGACY_PAINT[o.eq[slot]] || o.eq[slot] : o.eq[slot], it = ITEMS[id];
     if (it && SHOP.own[it.id] && (it.slot === sl || (it.slot === 'pt' && PAINT_TARGETS.some(t => t.k === sl)))) SHOP.eq[sl] = it.id;
   }
-  for (const k in o.spec || {}) SHOP.spec[k] = Math.max(0, Math.min(k === 'shield' ? 1 : SPEC_PRICE.length, o.spec[k] | 0));
-  if (ALL) { // ?allshop: 모든 상품 보유 + 별 조각 넉넉히 (저장하지 않으니 진짜 기록은 그대로다)
-    for (const id in ITEMS) if (!ITEMS[id].spec) SHOP.own[id] = 1;
-    for (const k of ['spd', 'grav', 'o2', 'decay']) SHOP.spec[k] = SPEC_PRICE.length;
-    SHOP.spec.shield = 1; SHOP.shards = 999999; return;   // 강화 트랙은 0 단계에서 시작한다(강화를 직접 해 볼 수 있게)
+  for (const k in o.spec || {}) { // 예전 초기 스펙 → 산 값만큼 별 조각 (장비로 바뀌었다)
+    const lv = Math.max(0, o.spec[k] | 0);
+    SHOP.shards += k === 'shield' ? Math.min(1, lv) * LEGACY_SHIELD_PRICE : LEGACY_SPEC_PRICE.slice(0, lv).reduce((a, b) => a + b, 0); dirty = true;
   }
-  if (refund || dirty) persist();   // 초기 스펙까지 불러온 뒤에 저장한다
+  restoreGear(o.gear) && (dirty = true);
+  if (ALL) { // ?allshop: 모든 상품 보유 + 전설 50단계 장비 한 벌 + 별 조각 넉넉히 (저장하지 않으니 진짜 기록은 그대로다)
+    for (const id in ITEMS) SHOP.own[id] = 1;
+    GEAR_SLOTS.forEach(q => { const it = addGear(q.k, 4); it.lv = GEAR_GRADES[4].cap; SHOP.gear.on[q.k] = it.id; });
+    SHOP.shards = 999999; return;   // 강화 트랙은 0 단계에서 시작한다(강화를 직접 해 볼 수 있게)
+  }
+  if (refund || dirty) persist();   // 장비까지 불러온 뒤에 저장한다
 })();
 
 function persist() {
   SHOP.ver++;
   if (ALL) return;
-  save(KEY, JSON.stringify({ own: Object.keys(SHOP.own), eq: SHOP.eq, spec: SHOP.spec, up: SHOP.up }));
+  save(KEY, JSON.stringify({ own: Object.keys(SHOP.own), eq: SHOP.eq, up: SHOP.up, gear: SHOP.gear }));
   save(KEY_SHARDS, SHOP.shards);
 }
 
@@ -70,32 +75,92 @@ export function upUse(k, lv) {
   s.use = lv; persist(); return true;
 }
 
-export const specLv = k => SHOP.spec[k] || 0;
-const specMax = k => k === 'shield' ? 1 : SPEC_PRICE.length;
-/** 지금 사야 하는 가격 (초기 스펙은 다음 단계 가격, 다 올렸으면 null) */
-export function priceOf(it) {
-  if (!it.spec) return it.price;
-  const lv = specLv(it.spec); if (lv >= specMax(it.spec)) return null;
-  return it.spec === 'shield' ? SHIELD_PRICE : SPEC_PRICE[lv];
-}
-export const owned = it => it.spec ? specLv(it.spec) >= specMax(it.spec) : !!SHOP.own[it.id];
+/** 지금 사야 하는 가격 */
+export const priceOf = it => it.price;
+export const owned = it => !!SHOP.own[it.id];
 /** 페인트는 부위(target)마다 따로 칠한다: 그 부위에 칠해져 있는지. 다른 상품은 자기 칸에 장착돼 있는지 */
 export const equipped = (it, target) => it.slot === 'pt' ? SHOP.eq[target] === it.id : SHOP.eq[it.slot] === it.id;
 /** 이 페인트가 칠해진 부위들 */
 export const paintedOn = it => PAINT_TARGETS.filter(t => SHOP.eq[t.k] === it.id).map(t => t.k);
 
-/** 구매. 결과: 'ok' · 'poor'(별 조각 부족) · 'have'(이미 보유/최대) */
+/** 구매. 결과: 'ok' · 'poor'(별 조각 부족) · 'have'(이미 보유) */
 export function buy(it, target) {
-  const p = priceOf(it);
-  if (p == null || (!it.spec && SHOP.own[it.id])) return 'have';
-  if (SHOP.shards < p) return 'poor';
-  SHOP.shards -= p;
-  if (it.spec) SHOP.spec[it.spec] = specLv(it.spec) + 1;
-  else { SHOP.own[it.id] = 1; SHOP.eq[it.slot === 'pt' ? target || 'hull' : it.slot] = it.id; }   // 산 상품은 바로 장착 (페인트는 고른 부위에)
+  if (SHOP.own[it.id]) return 'have';
+  if (SHOP.shards < it.price) return 'poor';
+  SHOP.shards -= it.price;
+  SHOP.own[it.id] = 1; SHOP.eq[it.slot === 'pt' ? target || 'hull' : it.slot] = it.id;   // 산 상품은 바로 장착 (페인트는 고른 부위에)
   persist(); return 'ok';
 }
 export function equip(it, target) { if (!SHOP.own[it.id]) return; SHOP.eq[it.slot === 'pt' ? target : it.slot] = it.id; persist(); }
 export function unequip(it, target) { delete SHOP.eq[it.slot === 'pt' ? target : it.slot]; persist(); }
+
+/* ---------- 장비 (값은 shop-data.js 의 GEAR_*) ---------- */
+const GS = Object.fromEntries(GEAR_SLOTS.map(q => [q.k, q]));
+/** 저장된 장비를 읽는다. 처음이면 일반 장비 한 벌을 장착해 준다. 저장할 것이 생겼으면 true */
+function restoreGear(v) {
+  const G2 = SHOP.gear;
+  if (!v || !Array.isArray(v.bag)) { GEAR_SLOTS.forEach(q => { G2.on[q.k] = addGear(q.k, 0).id; }); return true; }
+  for (const it of v.bag) if (it && GS[it.s] && GEAR_GRADES[it.g | 0] && it.id > 0) G2.bag.push({ id: it.id | 0, s: it.s, g: it.g | 0, lv: Math.max(1, Math.min(GEAR_GRADES[it.g | 0].cap, it.lv | 0)) });
+  G2.n = Math.max(v.n | 0, ...G2.bag.map(it => it.id + 1), 1);
+  for (const k in v.on || {}) { const it = gearById(v.on[k]); if (it && it.s === k) G2.on[k] = it.id; }
+  return false;
+}
+export const gearById = id => SHOP.gear.bag.find(it => it.id === id) || null;
+export const gearOn = it => SHOP.gear.on[it.s] === it.id;
+/** 가방에 장비를 넣는다(저장은 부른 쪽이). 가방이 차 있으면 넣지 않고 null */
+function addGear(s, g) {
+  if (SHOP.gear.bag.length >= GEAR_BAG) return null;
+  const it = { id: SHOP.gear.n++, s, g, lv: 1 }; SHOP.gear.bag.push(it); return it;
+}
+/** 등급 가중치대로 장비 하나를 뽑아 가방에 넣는다. 가방이 차 있으면 등급 값만큼 별 조각으로 바꾼다. {s, g, it(넣었으면), shards(바꿨으면)} */
+function rollGear(tier, r1 = Math.random(), r2 = Math.random()) {
+  const w = gearWeights(tier), sum = w.reduce((a, b) => a + b, 0);
+  let g = 0, x = r1 * sum; while (g < w.length - 1 && x >= w[g]) x -= w[g++];
+  const s = GEAR_SLOTS[Math.min(GEAR_SLOTS.length - 1, Math.floor(r2 * GEAR_SLOTS.length))].k, it = addGear(s, g);
+  if (!it) SHOP.shards += GEAR_SALVAGE[g];
+  persist(); return { s, g, it, shards: it ? 0 : GEAR_SALVAGE[g] };
+}
+/** 보스를 잡았다: 확률(또는 반드시)로 장비를 얻는다 */
+export const dropGear = (tier, sure) => sure || Math.random() < GEAR_DROP ? rollGear(tier) : null;
+/** 보급 상자를 연다. 'poor' 또는 얻은 장비({s, g, it, shards}) */
+export function openGearBox(tier) {
+  if (SHOP.shards < GEAR_BOX_PRICE) return 'poor';
+  SHOP.shards -= GEAR_BOX_PRICE; return rollGear(tier);
+}
+export function gearEquip(it) { SHOP.gear.on[it.s] = it.id; persist(); }
+export function gearUnequip(it) { if (gearOn(it)) { delete SHOP.gear.on[it.s]; persist(); } }
+/** 다음 단계 비용. 최대 단계면 null */
+export const gearNextCost = it => it.lv < GEAR_GRADES[it.g].cap ? gearLvCost(it.lv) : null;
+/** 한 단계 강화. 'ok' · 'poor' · 'max' */
+export function gearLvUp(it) {
+  const c = gearNextCost(it); if (c == null) return 'max';
+  if (SHOP.shards < c) return 'poor';
+  SHOP.shards -= c; it.lv++; persist(); return 'ok';
+}
+/** 합성 재료: 이 장비와 같은 칸·같은 등급인 다른 장비 둘(장착 안 한 것·낮은 단계부터). 전설이거나 모자라면 null */
+export function mergeMates(it) {
+  if (it.g >= GEAR_GRADES.length - 1) return null;
+  const m = SHOP.gear.bag.filter(q => q !== it && q.s === it.s && q.g === it.g).sort((a, b) => gearOn(a) - gearOn(b) || a.lv - b.lv).slice(0, 2);
+  return m.length === 2 ? m : null;
+}
+/** 셋을 합쳐 다음 등급 하나로: 단계는 셋 중 가장 높은 것을 잇는다. 셋 중 하나를 장착하고 있었으면 새 장비를 장착한다 */
+export function gearMerge(it) {
+  const m = mergeMates(it); if (!m) return null;
+  const three = [it, ...m], wasOn = three.some(gearOn);
+  SHOP.gear.bag = SHOP.gear.bag.filter(q => !three.includes(q));
+  const nu = { id: SHOP.gear.n++, s: it.s, g: it.g + 1, lv: Math.max(...three.map(q => q.lv)) };
+  SHOP.gear.bag.push(nu);
+  if (wasOn) SHOP.gear.on[it.s] = nu.id;
+  persist(); return nu;
+}
+/** 장비 하나의 효과: {stat, v(%p), shield(개)} */
+export const gearFx = it => { const q = GS[it.s]; return { stat: q.stat, v: gearBonus(it.s, it.g, it.lv), shield: q.shield ? q.shield[it.g] : 0 }; };
+/** 장착한 장비 전체의 효과 {능력치: %p, shield: 개} */
+export function gearTotals() {
+  const t = {};
+  for (const k in SHOP.gear.on) { const it = gearById(SHOP.gear.on[k]); if (!it) continue; const f = gearFx(it); t[f.stat] = (t[f.stat] || 0) + f.v; if (f.shield) t.shield = (t.shield || 0) + f.shield; }
+  return t;
+}
 
 /** 판이 끝났다(사망·클리어): 이번 판 별 점수(배율·체인 반영 후)의 2/10(SHARD_RATE)을 별 조각으로 저장한다. 같은 판에서 두 번 불러도 중복 지급하지 않는다.
  * 디버그판은 저장하지 않는다. TON 618 을 쓰러뜨린 뒤(무한 모드)에도 계속 쌓인다. 이번에 얻은 개수를 돌려준다 */
@@ -110,9 +175,9 @@ export function settleRun() {
 /** 별 조각을 직접 지급한다 (튜토리얼 보상) */
 export function grantShards(n) { SHOP.shards += n; persist(); }
 
-/** 새 판의 시작 능력치에 영구 초기 스펙을 얹는다 (디버그판 제외) */
-export function applyStartSpecs(stats) {
-  for (const k in SHOP.spec) if (k === 'shield') stats.shield += SHOP.spec[k]; else stats[k] += SPEC_STEP * SHOP.spec[k];
+/** 새 판의 시작 능력치에 장착한 장비의 효과를 얹는다 (디버그판은 applyDebugRun 이 덮어쓴다) */
+export function applyGear(stats) {
+  const t = gearTotals(); for (const k in t) stats[k] += t[k];
 }
 
 /** 별 조각을 쓴다(블랙쉽 티켓 같은 내부 결제용). 모자라면 false */
