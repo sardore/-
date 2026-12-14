@@ -7,7 +7,8 @@ import { drawShip, SHIP_SC } from './ship-art.js';
 import { cut, poly, txt, shardIcon, reducedMotion, telemetry } from './gfx.js';
 import { TABS, SLOTS, LIST, ITEMS, GLOW_LEVELS, UPGRADES, PAINT_TARGETS, PAINT_GROUPS, TARGET_NAMES } from './shop-data.js';
 import { SHOP, priceOf, owned, equipped, paintedOn, buy, equip, unequip } from './shop.js';
-import { gearReset, drawGearPreview, gearPreviewTap, drawGearList, gearListTap, gearListHeight, drawGearBar, gearBarTap } from './shop-gear-ui.js';
+import { gearReset, drawGearPreview, gearPreviewTap, drawGearList, gearListTap, gearListHeight, drawGearBar, gearView } from './shop-gear-ui.js';
+import { popShown, popTap, drawPop, closePop } from './shop-gear-pop.js';
 import { cfgFor, paintDef, shipOpts, glowOf, hslOf, colorAt, emitDecor, drawShipCos } from './cos.js';
 import { spawnLand, drawShapeIcon } from './land-fx.js';
 import { DECOR } from './decor.js';
@@ -29,7 +30,7 @@ const PW = 372, CHIP_H = 28, ROW = 52, HEAD = 40, GOLD = '#ffe27a';
 const P = { tab: 'fx', target: 'hull', sc: newScroll(), sel: null, msg: '', msgT: 0, parts: [], fxr: [], last: 0, nextRing: 0, nextStar: 0, starOff: 0 };
 
 /* ---------- 열기·닫기 ---------- */
-export function openShop() { closeUpgrade(); gearReset(); Object.assign(P, { tab: 'fx', target: 'hull', sc: newScroll(), sel: null, msg: '', parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
+export function openShop() { closeUpgrade(); closePop(); gearReset(); Object.assign(P, { tab: 'fx', target: 'hull', sc: newScroll(), sel: null, msg: '', parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
 /** 디버그/테스트: 상점을 열고 그 상품을 골라 미리보기 한다 */
 export function previewItem(id, target) { const it = ITEMS[id]; if (!it) return; openShop(); P.tab = it.tab; P.sel = id; if (target) P.target = target; if (it.up) openUpgrade(it.up); }
 /** 닫으면 시작화면으로: 새 판을 만들어 장착한 장비를 반영한다 */
@@ -62,20 +63,22 @@ const maxScroll = () => Math.max(0, (P.tab === 'gear' ? gearListHeight() : rows(
 
 /* ---------- 입력 ---------- */
 export const shopDown = (x, y) => scrollDown(P.sc, x, y);
-export function shopMove(y) { const d = P.sc.d; if (d && !upgradeOpen()) scrollMove(P.sc, y, maxScroll(), inRect(layout().list, d.x, d.y)); }
+export function shopMove(y) { const d = P.sc.d; if (d && !upgradeOpen() && !popShown()) scrollMove(P.sc, y, maxScroll(), inRect(layout().list, d.x, d.y)); }
 export const shopWheel = dy => scrollWheel(P.sc, dy);
 /** 손가락을 뗐다: 거의 움직이지 않았으면 탭으로 처리 (x 가 없으면 취소) */
 export function shopUp(x, y) {
   if (!scrollUp(P.sc, x)) return;
   if (upgradeOpen()) { upgradeTap(x, y); return; }   // 강화 창이 열려 있으면 탭은 전부 창으로
+  if (popShown()) { popTap(x, y); return; }         // 장비 창·개봉 연출도 마찬가지
   const L = layout();
   if (inRect(L.back, x, y)) { closeShop(); return; }
   if (y >= L.tabY && y <= L.tabY + 30 && x >= L.x && x <= L.x + PW) { const t = TABS[Math.min(TABS.length - 1, Math.floor((x - L.x) / L.tabW))]; if (t.k !== P.tab) { P.tab = t.k; P.sc = newScroll(); P.sel = null; gearReset(); beep(480, .05); } return; }
   if (P.tab === 'paint' && y >= L.chipY && y <= L.chipY + CHIP_H && x >= L.x && x <= L.x + PW) { const t = PAINT_TARGETS[Math.min(PAINT_TARGETS.length - 1, Math.floor((x - L.x) / (PW / PAINT_TARGETS.length)))]; if (t.k !== P.target) { P.target = t.k; beep(560, .05); } return; }
-  if (P.tab === 'gear') { // 장비 탭: 위쪽 칸 · 막대 버튼 · 목록
+  if (P.tab === 'gear') { // 장비 탭: 위쪽 칸 · 목록(막대는 안내만)
+    const v = gearView();
     if (inRect(L.prev, x, y)) gearPreviewTap(L.prev, x, y);
-    else if (inRect(L.bar, x, y)) gearBarTap(L.bar, x, y);
     else if (inRect(L.list, x, y)) gearListTap(PW, x - L.list.x, y - L.list.y + P.sc.pos);
+    if (gearView() !== v) P.sc = newScroll();   // 가방 ↔ 보급: 스크롤을 처음으로
     return;
   }
   if (inRect(barBtn(L), x, y)) { act(); return; }
@@ -126,6 +129,7 @@ export function drawShop() {
   drawList(L);
   drawBar(L);
   if (upgradeOpen()) drawUpgrade();
+  drawPop();
 }
 /** 페인트 탭: 어느 부위에 칠할지 고르는 칩 줄. 그 부위에 지금 칠해진 색이 작은 점으로 보인다 */
 function drawChips(L) {
