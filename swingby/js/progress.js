@@ -1,6 +1,6 @@
 /* 성장: 기체 진화(테크트리), 강화 카드, 보스 격파 후 진행 규칙 */
 import { G, newRun } from './state.js';
-import { CARDS, STAT_INFO, LAST_STAGE, EVOLVE_AT } from './data.js';
+import { CARDS, STAT_INFO, LAST_STAGE, EVOLVE_AT, CARD_EVERY } from './data.js';
 import { SHIPS } from './ships.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, ringFx, flashScreen, punch, slowmo, shakeAdd, popText } from './fx.js';
@@ -41,7 +41,7 @@ export function evolveTo(d) {
   flashScreen(.7, '#fff'); punch(.07); slowmo(.45, .9); shakeAdd(10); vibe([30, 30, 70]);
   burst(s.x, s.y, col, 40, 320); burst(s.x, s.y, '#fff', 22, 240); ringFx(s.x, s.y, '#fff', 6, 170, .7, 5); ringFx(s.x, s.y, col, 6, 120, .55, 3);
   thump(90, 30, .5, .4); noise(.6, .25, 6000, 200); [0, 1, 2, 3].forEach(i => setTimeout(() => beep(520 * Math.pow(1.26, i), .16, 'triangle', .1), i * 90));
-  if (G.tier >= 4 && !G.ops) G.nextOffer = G.hops + 4;   // 블랙쉽은 주기적인 카드 없이 보스를 쓰러뜨릴 때만 준다
+  if (G.tier >= 4 && !G.ops) G.nextOffer = G.hops + CARD_EVERY;   // 블랙쉽은 주기적인 카드 없이 보스를 쓰러뜨릴 때만 준다
 }
 
 /** 새 판 시작: 상점의 영구 초기 스펙을 얹고, 디버그판이면 초고스펙 설정으로 덮어쓴다 */
@@ -58,7 +58,7 @@ export function choose(i) {
 export function checkProgress() {
   if (G.ops) { if (!opsCheck() && G.hops >= G.nextBoss && G.st === 'play') startBoss(); return; }   // 블랙쉽: 진화는 보스 격파·보급 부두, 카드 주기는 없다
   if (G.tier === 1 && G.hops >= (G.tuto ? 4 : 8)) startEvo();          // 첫 보스 직전에 2단 진화 (튜토리얼은 더 일찍)
-  else if (G.hops >= G.nextOffer) { G.nextOffer += 4; offer('강화 선택'); }
+  else if (G.hops >= G.nextOffer) { G.nextOffer += CARD_EVERY; offer('강화 선택'); }
   else if (G.hops >= G.nextBoss && G.st === 'play') startBoss();
 }
 
