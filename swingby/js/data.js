@@ -28,8 +28,8 @@ export const CARDS = [
 
 /** 보스를 쓰러뜨릴 때마다 점수 배율이 30%씩 복리로 오른다 (화면에는 표시하지 않는다) */
 export const BOSS_MUL = 1.3;
-/** 처음 나온 스테이지보다 뒤 스테이지에 다시 나오는 보스의 체력 배율(boss-arena.js startBoss) */
-export const RETURN_HP = 1.3;
+/** 처음 나온 스테이지보다 뒤 스테이지에 다시 나오는 보스의 공격력 배율(boss-arena.js startBoss) */
+export const RETURN_ATK = 1.3;
 
 /* ---------- 보스 ----------
  * kind: 그리는 방식, pat: 쓰는 패턴, q: 동시에 예고해 두는 공격 수, atk: 한 번 맞을 때 깎이는 산소(초) */
