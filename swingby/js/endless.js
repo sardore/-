@@ -3,7 +3,7 @@
  * 공격력·체력은 보스를 잡을 때마다 지수로 오른다 — 인력 감소(선형)보다 가팔라서 언젠가는 반드시 게임오버가 된다. */
 import { G } from './state.js';
 import { rint, shuffle, rnd, clamp } from './util.js';
-import { STAGES } from './data.js';
+import { STAGE_N } from './data.js';
 import { genLook } from './boss-gen.js';
 
 /** 체력·공격력에 곱하는 무작위 편차 (1 ± var) */
@@ -25,7 +25,7 @@ const COMMON = ['meteor', 'comet', 'beam', 'jet', 'flare', 'hole', 'collapse', '
 const CATALOGS = [['HD', 359083, 3], ['HIP', 118322, 3], ['HR', 9110, 1], ['GJ', 1291, 1], ['SAO', 258997, 1]];
 
 /** 지금 판이 무한 모드(TON 618 격파 이후의 보스)인지 */
-export const endlessNext = () => G.kills >= STAGES.length;
+export const endlessNext = () => G.kills >= STAGE_N;
 /** 클리어 뒤에 지난 행성 수에 비례하는 궤도 붕괴 배율 (클리어 전에는 1) */
 export const endlessGrav = () => G.endHop == null ? 1 : Math.max(0, 1 - ENDLESS.grav * Math.max(0, G.hops - G.endHop));
 

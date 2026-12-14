@@ -1,12 +1,12 @@
 /* 항성 보스전의 진행: 프레임 갱신·이동, 기체의 충돌(피해), 격파와 다음 구간으로의 전환. 아레나는 boss-arena.js, 공격은 boss-attacks.js */
 import { G } from './state.js';
 import { TAU, rnd, clamp, pickOf, save } from './util.js';
-import { STAGES } from './data.js';
+import { STAGE_N } from './data.js';
 import { capOf, fs } from './stats.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, slowmo, addScore, toast } from './fx.js';
 import { scheduleFork } from './fork.js';
-import { afterBoss, nodeEnds } from './progress.js';
+import { afterBoss, nodeEnds, stageBoss, nextStageBoss } from './progress.js';
 import { heatRam, heatMul, flameColor } from './heat.js';
 import { isDashing, impactDamage, bounceShip, bounceSpeed, standoff } from './impact.js';
 import { SWAY_FROM, SWAY_Y, regrowAll, scrollArena, solidifyAll } from './boss-arena.js';
@@ -107,10 +107,11 @@ function finishBoss() {
     if (opsAfterBoss(b)) return;   // 마지막 보스: 클리어
     settleAfterBoss(s); opsProgress(); return;
   }
-  if (nodeEnds()) { settleAfterBoss(s); afterBoss(); return; }   // 스테이지의 보스: 진화·카드를 고른 뒤 보상창
+  if (nodeEnds()) { settleAfterBoss(s); afterBoss(); return; }   // 스테이지의 세 번째 보스: 진화·카드를 고른 뒤 보상창
+  if (stageBoss() != null) { nextStageBoss(); settleAfterBoss(s); afterBoss(); return; }   // 스테이지의 다음 보스로 이어 간다
   G.biome = 'normal';   // 무한 모드: 다음 보스는 무작위 카탈로그 보스(-1). 깊이가 차면 인력이 줄기 시작한다
   G.nextBi = -1; G.nextBoss = G.hops + ENDLESS.gap; scheduleFork();
-  if (G.endHop == null && G.kills - STAGES.length >= ENDLESS.gravFrom) G.endHop = G.hops;
+  if (G.endHop == null && G.kills - STAGE_N >= ENDLESS.gravFrom) G.endHop = G.hops;
   settleAfterBoss(s);
   afterBoss();
 }

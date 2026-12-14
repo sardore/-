@@ -2,7 +2,7 @@
 import { G, V, g } from './state.js';
 import { W0, TAU, PI, FONT, clamp, easeOut } from './util.js';
 import { drawShip } from './ship-art.js';
-import { STAGES, ATK, BIOMES, BOSSES, EVOLVE_AT, UNLOCKS, nodeById } from './data.js';
+import { ATK, BIOMES, BOSSES, EVOLVE_AT, UNLOCKS, nodeById } from './data.js';
 import { SHIPS } from './ships.js';
 import { isMuted } from './audio.js';
 import { rr, txt, reducedMotion, telemetry, shardIcon } from './gfx.js';
@@ -11,7 +11,7 @@ import { drawTitle2 } from './draw-title2.js';
 import { OPSREC, fmtTime, MODE } from './ops.js';
 import { drawOpsHud, drawOpsEnd } from './ops-draw.js';
 import { OPS_BOSSES } from './ops-data.js';
-import { curNode, MS } from './progress.js';
+import { curNode, MS, bossTag } from './progress.js';
 import { drawKey, drawUnlockIcon } from './map-ui.js';
 
 export const MUTE_HIT = 58;      // 오른쪽 아래 음소거 버튼의 터치 영역(월드 단위)
@@ -43,7 +43,7 @@ export function drawHud() {
     const bl = G.nextBoss - G.hops;
     txt(bl > 0 ? '보스까지 ' + bl : '', OX + 14, 66, 12, 'rgba(255,150,130,.75)', 'left', 600);
     if (G.biome !== 'normal') { const bm = BIOMES[G.biome]; g.fillStyle = bm.c; g.beginPath(); g.arc(OX + 18, 82, 4, 0, TAU); g.fill(); txt(bm.n, OX + 28, 86, 12, bm.c, 'left', 700); }
-  } else txt(G.tuto ? '튜토리얼' : G.ops ? '보스 ' + (b.stage + 1) + ' / ' + OPS_BOSSES.length : b.d.endless ? 'ENDLESS ' + b.d.endless : 'STAGE ' + curNode().id, OX + 14, 48, 12, 'rgba(255,255,255,.6)', 'left', 600);
+  } else txt(G.tuto ? '튜토리얼' : G.ops ? '보스 ' + (b.stage + 1) + ' / ' + OPS_BOSSES.length : b.d.endless ? 'ENDLESS ' + b.d.endless : bossTag(), OX + 14, 48, 12, 'rgba(255,255,255,.6)', 'left', 600);
   if (G.ops) drawOpsHud();
   else if (!G.tuto) {
     txt('최고 ' + G.best, OX + W0 - 14, 30, 14, 'rgba(255,255,255,.75)', 'right', 600);
@@ -160,8 +160,8 @@ export function drawScreens() {
     drawTitleMenu();
     if (window.__BUILD) txt('build ' + window.__BUILD, 10, VH - 10, 10, 'rgba(255,255,255,.32)', 'left', 600);   // 어느 버전을 받았는지 확인용
     if (G.debug && BOSSES[G.nextBi]) txt('DEBUG · ' + BOSSES[G.nextBi].n, VW / 2, VH - 138, 12, '#ffd24a', 'center', 800);
-    const rec = MODE.ops ? { best: OPSREC.best, boss: OPSREC.boss, n: OPS_BOSSES.length, extra: OPSREC.time > 0 ? '  ·  최단 ' + fmtTime(OPSREC.time) : '' } : { best: G.best, boss: G.bestBoss, n: STAGES.length, extra: '' };   // 고른 모드의 기록을 같은 표기로
-    if (rec.best > 0 && MODE.ops) txt('최고 기록 ' + rec.best + (rec.boss > 0 ? '  ·  보스 ' + Math.min(rec.boss, rec.n) + '/' + rec.n + (rec.boss >= rec.n ? ' 클리어' : '') : '') + rec.extra, VW / 2, VH - 52, 14, 'rgba(255,255,255,.6)', 'center', 500);
+    const n = OPS_BOSSES.length, extra = OPSREC.time > 0 ? '  ·  최단 ' + fmtTime(OPSREC.time) : '';   // 블랙쉽 모드의 기록
+    if (OPSREC.best > 0 && MODE.ops) txt('최고 기록 ' + OPSREC.best + (OPSREC.boss > 0 ? '  ·  보스 ' + Math.min(OPSREC.boss, n) + '/' + n + (OPSREC.boss >= n ? ' 클리어' : '') : '') + extra, VW / 2, VH - 52, 14, 'rgba(255,255,255,.6)', 'center', 500);
   }
   if (G.st === 'clear' && G.tuto) { // 튜토리얼 클리어: 태양 격파와 보상
     const a = clamp(G.clearT * 1.5, 0, 1); g.fillStyle = 'rgba(5,6,15,' + (.7 * a) + ')'; g.fillRect(0, 0, VW, VH); g.globalAlpha = a;

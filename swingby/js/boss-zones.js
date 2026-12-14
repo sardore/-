@@ -85,6 +85,68 @@ export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
     }
     case 'lobes': // 쌍엽 분출: 보스 양옆으로 세로 기둥 두 줄
       zs.push({ shape: 'b', rel: true, vert: true, x: -92 * fk, w: 30 * fk, fuse: 1.1, blast: .9 }, { shape: 'b', rel: true, vert: true, x: 92 * fk, w: 30 * fk, delay: .3, fuse: 1.1, blast: .9 }); break;
+    case 'flicker': { // 연속 플레어: 노린 행성과 가까운 두 행성이 차례로 짧게 터진다
+      const ps = [tg, ...pl.filter(p => p !== tg).sort((p, q) => Math.hypot(p.x - tg.x, p.y - tg.y) - Math.hypot(q.x - tg.x, q.y - tg.y)).slice(0, 2)];
+      ps.forEach((p, i) => zs.push({ shape: 'c', x: p.x, y: p.y, r: 50 * fk, delay: i * .4, fuse: .8, blast: .25 })); break;
+    }
+    case 'duet': // 두 빛깔: 노린 행성 둘레의 고리가 먼저, 0.7초 뒤 한가운데가 터진다 — 고리 밖으로 멀리 나가 있으면 둘 다 피한다
+      zs.push({ shape: 'o', x: tg.x, y: tg.y, r1: 72 * fk, r2: 168 * fk, fuse: 1.0, blast: .35 }, { shape: 'c', x: tg.x, y: tg.y, r: 72 * fk, delay: .7, fuse: 1.0, blast: .35 }); break;
+    case 'tail': { // 혜성 꼬리: 한 행성의 높이를 한쪽 끝에서 반대쪽 끝으로 쓸고, 지나간 자리가 잠깐 남는다
+      const sg = Math.random() < .5 ? -1 : 1, n = 8, r = 38 * fk;
+      for (let i = 0; i < n; i++) { const f = i / (n - 1); zs.push({ shape: 'c', x: G.w / 2 + sg * (f - .5) * (G.w - r * 2), y: tg.y + Math.sin(f * PI) * 30 * fk, r, delay: i * .12, fuse: .75, blast: .3, fade: .7 }); } break;
+    }
+    case 'wings': { // 백조 날개: 양 옆 날개가 바깥부터 차례로 접혀 들어온다 — 보스 바로 아래가 마지막까지 안전하다
+      const steps = [1.2, .86, .52];
+      steps.forEach((o, i) => { for (const sg of [-1, 1]) zs.push({ shape: 'w', rel: true, x: 0, y: 0, a: PI / 2 + sg * o, half: .16, len: 950 * K, delay: i * .38, fuse: .9, blast: .3 }); }); break;
+    }
+    case 'eclipse': { // 식: 큰 그림자가 노린 행성을 덮고, 1초 뒤 다른 행성을 한 번 더 덮는다
+      const c = pl.filter(p => Math.hypot(p.x - tg.x, p.y - tg.y) > 190 * fk), q = c.length ? pickOf(c) : null, r = 96 * fk;
+      for (const [p, d] of q ? [[tg, 0], [q, 1]] : [[tg, 0]]) zs.push({ shape: 'c', x: p.x, y: p.y, r, delay: d, fuse: 1.3, blast: .45 }); break;
+    }
+    case 'soot': { // 그을음 구름: 보스 앞을 가리는 장막이 오래 남고, 아래쪽 행성 두 곳에 그을음 덩이가 떨어진다
+      zs.push({ shape: 'b', rel: true, x: 0, y: b.hr + 70 * K, w: G.w, hh: 52 * K, fuse: 1.0, blast: 2.6, fade: 1 });
+      const low = pl.filter(p => p.y > b.y + b.hr + 150 * K).sort(() => Math.random() - .5).slice(0, 2);
+      for (const p of low) zs.push({ shape: 'c', x: p.x, y: p.y, r: 46 * fk, delay: .3, fuse: 1.0, blast: .35 }); break;
+    }
+    case 'pinwheel': { // 먼지 바람개비: 보스에서 뻗은 세 팔이 세 번에 걸쳐 돌아간다
+      const a0 = rnd(0, TAU), sg = Math.random() < .5 ? -1 : 1;
+      for (let st = 0; st < 3; st++) for (let i = 0; i < 3; i++) zs.push({ shape: 'w', rel: true, x: 0, y: 0, a: a0 + i * TAU / 3 + sg * st * .7, half: .15, len: 950 * K, delay: st * .5, fuse: .75, blast: .28 });
+      break;
+    }
+    case 'facet': { // 석류석 결정: 노린 행성을 네모 테두리가 감싸고, 0.6초 뒤 더 큰 테두리가 감싼다 (테두리 안과 밖은 안전)
+      for (const [d, dl] of [[78 * fk, 0], [150 * fk, .6]]) {
+        const t = 15 * fk;
+        zs.push({ shape: 'b', x: tg.x, y: tg.y - d, w: d + t, hh: t, delay: dl, fuse: .95, blast: .3 }, { shape: 'b', x: tg.x, y: tg.y + d, w: d + t, hh: t, delay: dl, fuse: .95, blast: .3 });
+        zs.push({ shape: 'b', x: tg.x - d, y: tg.y, w: t, hh: d, delay: dl, fuse: .95, blast: .3 }, { shape: 'b', x: tg.x + d, y: tg.y, w: t, hh: d, delay: dl, fuse: .95, blast: .3 });
+      } break;
+    }
+    case 'seven': { // 일곱 자매: 플레이아데스의 국자 모양대로 일곱 별이 하나씩 떨어진다
+      const sh = [[-1.3, -.5], [-.7, -.9], [-.1, -.6], [.5, -.95], [.25, -.1], [.95, .25], [-.45, .35]], u = 78 * fk, r = 32 * fk, cx = clamp(tg.x, u * 1.5, G.w - u * 1.5);
+      sh.forEach(([x, y], i) => zs.push({ shape: 'c', x: cx + x * u, y: tg.y + y * u + 25 * fk, r, delay: i * .14, fuse: .8, blast: .28 })); break;
+    }
+    case 'tide': { // 조석 당김: 양쪽 세로 띠가 먼저, 0.8초 뒤 가운데 띠가 터진다 — 옆에서 가운데로, 다시 옆으로
+      const w = G.w / 6;
+      zs.push({ shape: 'b', vert: true, x: w, w, fuse: 1.0, blast: .4 }, { shape: 'b', vert: true, x: G.w - w, w, fuse: 1.0, blast: .4 }, { shape: 'b', vert: true, x: G.w / 2, w: w * .92, delay: .8, fuse: 1.0, blast: .4 }); break;
+    }
+    case 'lighthouse': { // 펄서 등대: 가는 빛줄기 다섯이 깜빡이며 엇갈린 자리로 세 번 옮겨 간다 — 줄기 사이로 비켜 선다
+      const gap = .42, base = PI / 2 - gap * 2;
+      for (let st = 0; st < 3; st++) for (let i = 0; i < 5; i++) zs.push({ shape: 'w', rel: true, x: 0, y: 0, a: base + i * gap + (st % 2 ? gap / 2 : 0), half: .07, len: 950 * K, delay: st * .55, fuse: .7, blast: .25 });
+      break;
+    }
+    case 'stream': { // 강착 흐름: 보스에서 노린 행성까지 휘어 흐르는 가스 덩이들, 끝에서 크게 터진다
+      const sg = tg.x < b.x ? -1 : 1, mx = clamp(b.x + sg * 200 * fk, 40 * fk, G.w - 40 * fk), my = (b.y + tg.y) / 2, n = 6;
+      for (let i = 1; i <= n; i++) {
+        const f = i / n, x = (1 - f) * (1 - f) * b.x + 2 * f * (1 - f) * mx + f * f * tg.x, y = (1 - f) * (1 - f) * (b.y + b.hr) + 2 * f * (1 - f) * my + f * f * tg.y;
+        zs.push({ shape: 'c', x, y, r: (i === n ? 78 : 30) * fk, delay: i * .13, fuse: .8, blast: i === n ? .45 : .25 });
+      } break;
+    }
+    case 'storm': { // 자기 폭풍: 보스 양쪽으로 쌍극 자기력선 두 고리가 그려지며 차례로 터진다
+      const n = 7, ry = Math.min(330 * K, (ymax - b.y) * .9), rx = Math.min(150 * fk, G.w * .26), r = 26 * fk;
+      for (const sg of [-1, 1]) for (let i = 0; i < n; i++) {
+        const t = (i + 1) / (n + 1) * PI, x = b.x + sg * Math.sin(t) * rx, y = b.y + (1 - Math.cos(t)) / 2 * ry;
+        zs.push({ shape: 'c', x: clamp(x, r, G.w - r), y, r, delay: i * .1, fuse: .85, blast: .3 });
+      } break;
+    }
     default: return opsZones(k, b, pl, tg, fk, K, ymin, ymax);   // 블랙쉽 모드의 적 함선 전용 패턴
   }
   return zs;

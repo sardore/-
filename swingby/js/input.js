@@ -37,7 +37,7 @@ export function pointerDown(px, py, key) {
     }
     case 'clear': // 튜토리얼·스테이지 클리어는 성도로(새로 닿은 스테이지로 카메라가 간다), 블랙쉽은 타이틀로
       if (G.chClear) { if (rewardShown()) { const from = curNode().id, to = G.reward.opened[0]; startRun(); openMap(from, to); } }
-      else if (G.clearT > 1) { if (G.tuto) { startRun(); openMap('sun', '1-1'); } else startRun(); }
+      else if (G.clearT > 1) { if (G.tuto) { startRun(); openMap('sun', '1'); } else startRun(); }
       break;
     case 'dead': if (G.deadT > .7) { if (G.tuto) startTutorial(); else if (!key && deadShopHit(x, y)) openShop(); else if (!key && deadModeHit(x, y)) { if (G.ops) { startRun(); toggleMode(); G.st = 'title'; } else { startRun(); openMap(); } } else if (G.ops) { if (!startOps()) startRun(); } else { startRun(); G.st = 'play'; } } break;
   }
