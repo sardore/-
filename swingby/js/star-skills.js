@@ -32,8 +32,9 @@ import { ATK } from './data.js';
 import { burst, sparks, ringFx, shakeAdd, flashScreen, punch } from './fx.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { TRICKS, trickTele, trickExec, trickUpdate, trickDraw, trickDrawTele } from './star-tricks.js';
+import { DEEP, deepTele, deepExec, deepUpdate, deepDraw, deepDrawTele } from './star-deep.js';
 
-export const STAR_SKILLS = new Set(['duet', 'tail', 'wings', 'eclipse', 'soot', 'pinwheel', 'facet', 'seven', 'tide', 'lighthouse', 'stream', 'storm', 'stomp', 'heart', 'cage', 'ejecta', ...TRICKS]);   // TRICKS: star-tricks.js 의 2부 패턴
+export const STAR_SKILLS = new Set(['duet', 'tail', 'wings', 'eclipse', 'soot', 'pinwheel', 'facet', 'seven', 'tide', 'lighthouse', 'stream', 'storm', 'stomp', 'heart', 'cage', 'ejecta', ...TRICKS, ...DEEP]);   // TRICKS: star-tricks.js 의 2부 패턴 · DEEP: star-deep.js 의 3부 패턴
 /** 장치를 고르는 원래 패턴 키와 변형 수치 */
 const base = k => (ATK[k] && ATK[k].of) || k;
 const opt = k => (ATK[k] && ATK[k].opt) || {};
@@ -122,7 +123,7 @@ export function starTele(k, b, al) {
     case 'heart': return { n: byPh(HEART.n, ph) };
     case 'cage': return { ps: [tg], gap: Math.floor(rnd(0, 6)), dir: Math.random() < .5 ? 1 : -1 };
     case 'ejecta': return { n: byPh(o.n || EJECTA.n, ph) };
-    default: return trickTele(base(k), b, ph, o);
+    default: return DEEP.has(base(k)) ? deepTele(base(k), b, ph, o, tg) : trickTele(base(k), b, ph, o);
   }
   return {};
 }
@@ -160,7 +161,7 @@ export function starExec(a, b, c, pow) {
       const sd = i % 2 ? 1 : -1, an = PI / 2 + sd * rnd(.45, 1.25), v = EJECTA.v * rnd(.85, 1.15) * fk;
       G.haz.push({ k: 's_rock', x: b.x + Math.cos(an) * b.hr, y: b.y + Math.sin(an) * b.hr, vx: Math.cos(an) * v, vy: Math.sin(an) * v, r: EJECTA.r * rnd(.85, 1.2) * fk, ang: rnd(0, TAU), spin: rnd(-3, 3), seed: rnd(0, 99), col: c, pow, t: 0 });
     } burst(b.x, b.y + b.hr * .5, c, 40, 360); thump(60, 24, .7, .45); noise(.9, .3, 2200, 150); shakeAdd(11); flashScreen(.15, c); break;
-    default: trickExec(a, base(a.k), b, c, pow, keep);
+    default: if (DEEP.has(base(a.k))) deepExec(a, base(a.k), b, c, pow); else trickExec(a, base(a.k), b, c, pow, keep);
   }
 }
 
@@ -401,7 +402,7 @@ export function starUpdate(h, dt, b, s) {
       if (h.t > EJECTA.life) h.dead = true;
       break;
     }
-    default: trickUpdate(h, dt, b, s);
+    default: trickUpdate(h, dt, b, s); deepUpdate(h, dt, b, s);   // 두 모듈은 저마다 자기 h.k 만 다룬다
   }
 }
 
@@ -607,7 +608,7 @@ export function starDraw(h) {
       g.strokeStyle = 'rgba(90,20,6,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(pts[1][0] * .5, pts[1][1] * .5); g.lineTo(0, 0); g.lineTo(pts[4][0] * .55, pts[4][1] * .55); g.stroke();
       g.restore(); break;
     }
-    default: trickDraw(h);
+    default: trickDraw(h); deepDraw(h);
   }
 }
 /** 바람개비의 나선 팔(팔 좌표, 행성과 함께 돈다). 팔 하나는 r = r0 + b·θ 로 아레나 끝까지 감기고, 행성 포획 범위 근처는 틈이다.
@@ -741,7 +742,7 @@ export function starDrawTele(a, b, ui) {
       g.beginPath(); g.arc(b.x, b.y, b.hr + 50 * fk, PI / 2 + sd * .45, PI / 2 + sd * 1.25, sd < 0); g.stroke(); solid();
       const an = PI / 2 + sd * 1.25, r = b.hr + 50 * fk; g.fillStyle = hexA(c, .9); disc(b.x + Math.cos(an) * r, b.y + Math.sin(an) * r, 5 * fk);
     } below(); break;
-    default: trickDrawTele(a, base(a.k), b, ui);
+    default: if (DEEP.has(base(a.k))) deepDrawTele(a, base(a.k), b, ui); else trickDrawTele(a, base(a.k), b, ui);
   }
 }
 /** 날갯짓 방향 화살표 */
