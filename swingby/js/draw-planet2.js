@@ -4,7 +4,7 @@ import { G, g } from './state.js';
 import { PI, TAU, easeOut } from './util.js';
 import { capOf } from './stats.js';
 import { hash, drawPlanet } from './draw-planet.js';
-import { icosphere, rotMat, drawMesh, drawBand, noise3, hslRgb } from './geo3d.js';
+import { icosphere, rotMat, drawMesh, drawBand, noise3, hslRgb, rot, shade, lit } from './geo3d.js';
 import { drawOpsPlanet } from './ops-planet-art.js';
 import { OPS_PLANET_TYPES } from './ops-data.js';
 
@@ -17,6 +17,9 @@ const SKINS = {
   sea: {   // 바다 · 대륙 · 극지 얼음
     pal: h => [hslRgb(h, 60, 46), hslRgb(h - 95, 34, 52), hslRgb(h, 18, 94)],
     col: (C, x, y, z, n) => Math.abs(y) > .92 ? C[2] : n > .25 ? C[1] : C[0] },
+  rock: {  // 크레이터가 팬 맨 암석(공용 지대·거대 암석행성)
+    pal: h => [hslRgb(h, 26, 50), hslRgb(h, 22, 36)],
+    col: (C, x, y, z, n, sd) => noise3(x * 2, y * 2, z * 2, sd + 3, .3) > .45 ? C[1] : C[0] },
   dune: {  // 바람이 깎은 모래 능선 줄무늬와 검은 암반
     pal: h => [hslRgb(h + 4, 70, 64), hslRgb(h - 2, 62, 50), hslRgb(h - 10, 34, 30)],
     col: (C, x, y, z, n) => n > .5 ? C[2] : Math.sin(y * 11 + n * 3.2) > .1 ? C[0] : C[1] },
@@ -47,12 +50,11 @@ const frac = v => v - Math.floor(v);
  * 색은 종류마다 두세 가지뿐이고 면마다 흔들지 않는다 — 입체감은 면이 받는 빛으로만 낸다 */
 function geo(p) {
   if (p.geo) return p.geo;
-  const t = p.t, h = p.hue, seed = p.ph * 7.13, sk = t === 'n' && (SKINS[p.skin] || SKINS.sea);
+  const t = p.t, h = p.hue, seed = p.ph * 7.13, sk = t === 'n' ? SKINS[p.skin] || SKINS.sea : t === 'm' ? SKINS.rock : null;
   const mesh = t === 'a' ? roughMesh(p) : sk && sk.mesh ? sk.mesh(p) : icosphere(2);
   const C = sk ? sk.pal(h) : {
     g: [hslRgb(h + 6, 78, 76), hslRgb(h, 68, 62), hslRgb(h - 10, 58, 48)], // 밝은 띠 · 중간 · 어두운 띠
     r: [[...hslRgb(28, 100, 66), .6], [...hslRgb(10, 100, 54), .55]],       // 스스로 빛나는 적색왜성: 뜨거운 곳 · 바탕
-    m: [hslRgb(h, 26, 50), hslRgb(h, 22, 36)],                           // 거대 암석 · 크레이터
     a: [hslRgb(h, 28, 48)],
   }[t] || [hslRgb(h, 50, 50)];
   const cols = mesh.c.map(([cx, cy, cz], i) => {
@@ -61,7 +63,6 @@ function geo(p) {
     switch (t) {
       case 'g': { const b = Math.sin(cy * 7 + .5 * Math.sin(cy * 3 + seed)); return b > .4 ? C[0] : b < -.4 ? C[2] : C[1]; }
       case 'r': return n > .3 ? C[0] : C[1];
-      case 'm': return noise3(cx * 2, cy * 2, cz * 2, seed + 3, .3) > .45 ? C[1] : C[0];
       default: return C[0];
     }
   });
@@ -85,15 +86,63 @@ function gasRing(p, R, M, front) {
   drawBand(M, p.x, p.y, R * 1.35, R * 1.75, 64, front, l => hsl(p.hue + 4, 55, 58 + 24 * l, front ? .72 : .45));
 }
 
+/* ---------- 얼음 조각 행성(zone-gim.js shard) ----------
+ * 행성 본체의 면 넷(한 번 덜 쪼갠 구의 삼각형 하나)이 조각 하나로 흩어져 있다. 모이는 정도 a(0~1)만큼 제자리로 날아와 원래의 로우폴리 구가 되고(반투명),
+ * 떠나서 부서지면(out) 다시 흩어지며 사라진다. 조각마다 흩어진 거리·회전축·늦게 출발하는 정도가 다르다 */
+const SHARD_LAG = .35;
+function shardSeeds(p, n) {
+  if (p.gm.seeds) return p.gm.seeds;
+  return (p.gm.seeds = Array.from({ length: n }, (_, i) => {
+    const ax = [hash(p, i + 300) - .5, hash(p, i + 400) - .5, hash(p, i + 500) - .5], al = Math.hypot(...ax) || 1;
+    return { d: .3 + .75 * hash(p, i + 600), ax: ax.map(v => v / al), sp: (hash(p, i + 700) - .5) * 9, lag: hash(p, i + 800) * SHARD_LAG, bob: hash(p, i + 900) * TAU };
+  }));
+}
+/** 조각을 모인 정도 k 로 그린다. 반투명하고, 모서리에 얼음빛이 돈다 */
+function drawShards(p, x, y, R, M, G3, k, alpha) {
+  const T = G.T, mesh = G3.mesh, V = mesh.v, sd = shardSeeds(p, mesh.f.length >> 2), list = [];
+  for (let i = 0; i < mesh.f.length; i++) {
+    const f = mesh.f[i], gi = i >> 2, q = sd[gi], e = easeOut((k - q.lag) / (1 - SHARD_LAG)), u = 1 - e;   // 쪼갤 때 한 삼각형의 면 넷이 이어서 생긴다(geo3d icosphere)
+    const pf = mesh.f.slice(gi * 4, gi * 4 + 4), c = [0, 1, 2].map(j => pf.reduce((a, ff) => a + V[ff[0]][j] + V[ff[1]][j] + V[ff[2]][j], 0) / 12);
+    const push = q.d * u + .05 * u * Math.sin(T * 1.2 + q.bob), th = (q.sp + T * .6) * u, sc = 1 - .25 * u;
+    const cs = Math.cos(th), sn = Math.sin(th), [ax, ay, az] = q.ax;
+    const P = f.map(vi => { // 조각 중심을 축으로 돌리고(로드리게스), 바깥으로 밀어 낸다
+      const l = [0, 1, 2].map(j => (V[vi][j] - c[j]) * sc), dt = ax * l[0] + ay * l[1] + az * l[2];
+      const cr = [ay * l[2] - az * l[1], az * l[0] - ax * l[2], ax * l[1] - ay * l[0]];
+      const w = [0, 1, 2].map(j => c[j] * (1 + push) + l[j] * cs + cr[j] * sn + q.ax[j] * dt * (1 - cs));
+      return rot(M, w);
+    });
+    const u1 = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], v1 = [P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]];
+    let nm = [u1[1] * v1[2] - u1[2] * v1[1], u1[2] * v1[0] - u1[0] * v1[2], u1[0] * v1[1] - u1[1] * v1[0]];
+    const nl = Math.hypot(...nm) || 1; nm = nm.map(v => v / nl);
+    if (nm[2] < 0) { if (e > .98) continue; nm = nm.map(v => -v); }   // 흩어진 조각은 양면, 다 모이면 뒷면은 건너뛴다
+    list.push({ P, nm, z: (P[0][2] + P[1][2] + P[2][2]) / 3, col: G3.cols[i], e });
+  }
+  list.sort((a, b) => a.z - b.z);
+  g.save(); g.globalAlpha *= alpha; g.lineJoin = 'round';
+  for (const it of list) {
+    const P = it.P, col = it.col;
+    g.beginPath(); g.moveTo(x + P[0][0] * R, y + P[0][1] * R); g.lineTo(x + P[1][0] * R, y + P[1][1] * R); g.lineTo(x + P[2][0] * R, y + P[2][1] * R); g.closePath();
+    g.fillStyle = lit(col, col[3] ? col[3] + shade(it.nm, .4, .35) * (1 - col[3]) : shade(it.nm, .4, .35)); g.fill();
+    g.strokeStyle = it.e > .98 ? lit(col, 1.15, .5) : 'rgba(225,250,255,' + (.2 + .4 * (1 - it.e)) + ')'; g.lineWidth = .7; g.stroke();
+  }
+  g.restore();
+}
+
 export function drawPlanet2(p) {
-  if (p.dead) { drawPlanet(p); return; }
+  const sh = p.gm && p.gm.k === 'shard';
+  if (p.dead) { // 부서진 행성. 얼음 조각 행성은 조각이 다시 흩어지며 사라진다
+    if (sh) { const G3 = geo(p); if (p.gm.out < 1) drawShards(p, p.x, p.y, p.R, rotMat(G.T * G3.sp + p.ph, G3.tilt, G3.lean), G3, 1 - p.gm.out, .65 * (1 - p.gm.out)); }
+    else drawPlanet(p);
+    return;
+  }
   const s = G.ship, cur = s.mode === 'orb' && s.p === p, T = G.T, h = p.hue, t = p.t;
   const sc = easeOut(p.born) * (1 + .12 * Math.sin(p.sq * PI * 2) * p.sq), R = p.R * sc, x = p.x, y = p.y;
   // 포획 범위: 점선 + 지금 도는 행성은 안쪽이 살짝 차오른다. cap 이 없는 행성(성도의 노드 그림)은 본체만
-  const cr = p.cap ? capOf(p) : 0;
+  const cr = p.cap && !(sh && p.ghost) ? capOf(p) : 0;   // 아직 모이지 않은 얼음 조각은 붙잡을 수 없다
   if (cr) { g.setLineDash([5, 7]); g.lineDashOffset = -T * 14; g.lineWidth = t === 'm' ? 2 : 1.5; g.strokeStyle = hsl(h, 85, 70, (cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4); circle(x, y, cr); g.stroke(); g.setLineDash([]); }
   if (cur && cr) { const f = g.createRadialGradient(x, y, R, x, y, cr); f.addColorStop(0, hsl(h, 90, 65, 0)); f.addColorStop(1, hsl(h, 90, 65, .1)); g.fillStyle = f; circle(x, y, cr); g.fill(); }
   if (R < 2) return;                    // 막 생겨나는 중
+  if (sh && p.ghost) { const G3 = geo(p); drawShards(p, x, y, R, rotMat(T * G3.sp + p.ph, G3.tilt, G3.lean), G3, p.gm.a, .55 + .2 * p.gm.a); return; }
   // 빛무리 + 대기 테두리
   const gl = g.createRadialGradient(x, y, R * .6, x, y, R * 2.1);
   gl.addColorStop(0, hsl(h, 90, 60, (t === 'm' ? .2 : .32) + p.pulse * .4)); gl.addColorStop(1, hsl(h, 90, 60, 0)); g.fillStyle = gl; circle(x, y, R * 2.1); g.fill();
@@ -107,7 +156,8 @@ export function drawPlanet2(p) {
   const RM = rotMat(0, G3.tilt * .6 - .3, -.38);   // 고리는 자전하지 않고, 위에서 살짝 내려다본다(아래쪽 절반이 앞)
   if (t === 'g') gasRing(p, R, RM, false);
   // 본체: 면마다 빛을 받는 로우폴리 구. 적색왜성은 스스로 빛나서 어두운 면이 거의 없다
-  drawMesh(G3.mesh, M, x, y, R, i => G3.cols[i], { sort: t === 'a' || G3.sort, edge: G3.edge, ew: Math.max(.5, R * .02), amb: t === 'r' ? .6 : .3, rim: t === 'r' ? .1 : .22, seam: true });
+  if (sh) drawShards(p, x, y, R, M, G3, 1, .72);   // 다 모인 얼음 조각 행성: 반투명한 임시 행성
+  else drawMesh(G3.mesh, M, x, y, R, i => G3.cols[i], { sort: t === 'a' || G3.sort, edge: G3.edge, ew: Math.max(.5, R * .02), amb: t === 'r' ? .6 : .3, rim: t === 'r' ? .1 : .22, seam: true });
   if (t === 'a') { // 균열: 떠나면 부서진다는 표시
     g.strokeStyle = 'rgba(255,235,200,.6)'; g.lineWidth = 1.2; g.beginPath();
     g.moveTo(x - R * .5, y - R * .3); g.lineTo(x, y + R * .05); g.lineTo(x + R * .45, y - R * .35); g.moveTo(x, y + R * .05); g.lineTo(x + R * .1, y + R * .6); g.stroke();

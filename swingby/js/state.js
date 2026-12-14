@@ -23,7 +23,7 @@ function freshRun() {
     ops: null,                         // 블랙쉽 모드 중이면 그 상태(ops.js): 작전 시간·선단·벽·소형함 …
     st: 'title',                       // title · shop · play · pick · clear · dead
     // 월드
-    planets: [], stars: [], holes: [], mons: [], genY: 0, genI: 0, biome: 'normal', pat: { k: '', left: 0, side: 1, gap: false },
+    planets: [], stars: [], holes: [], mons: [], gim: [], genY: 0, genI: 0, biome: 'normal', guest: null, guestAt: 0, pat: { k: '', left: 0, side: 1, gap: false },
     w: W0, camY: 0, camTop: null, safeGen: 0, vz: 1,             // w: 지금 필드 폭(진행할수록 넓어짐) · vz: 카메라 줌(필드가 넓어지면 줌아웃)
     // 진행
     score: 0, combo: 0, maxCombo: 0, hops: 0, kills: 0, cleared: false, newBest: false,
@@ -64,3 +64,6 @@ export function newRun() {
     charging: false, charge: 0, boost: 1, heat: 0, ghosts: []
   };
 }
+
+/** 기체가 지금 있는 지대: 마지막으로 붙잡은 행성의 지대(공용 지대 구간이면 그 지대). 먼지·벽 색·지대 표시·점수 배율이 따른다 */
+export const hereZone = () => (G.ship && G.ship.p && G.ship.p.z) || G.biome;

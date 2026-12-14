@@ -7,8 +7,9 @@ import { mkPlanet } from './planets.js';
 import { pickSpecial, applySpecial } from './special.js';
 import { addStars, maybeHole } from './scatter.js';
 import { maybeMonster } from './monsters.js';
+import { placeGim } from './zone-gim.js';
 import { opsGen, opsSqueeze } from './ops.js';
-import { BIOMES } from './data.js';
+import { BIOMES, GUEST } from './data.js';
 
 /* ---------- 필드 폭 ----------
  * 진행할수록 필드가 점점 넓어지고(카메라는 줌아웃) 행성·간격도 같이 커진다. 보스 아레나는 항상 기본 폭. */
@@ -42,8 +43,10 @@ const PATTERNS = [
   { k: 'cluster', from: 18, w: 1.5, len: [3, 3] },
   { k: 'drift',   from: 22, w: 1.5, len: [3, 4] }
 ];
+/** 다음에 만들 행성의 지대: 공용 지대 구간이면 그 지대, 아니면 이번 스테이지(구간)의 지대 */
+const genZone = () => G.guest && G.genI >= G.guestAt && G.genI < G.guestAt + GUEST.len ? G.guest : G.biome;
 function nextPattern(prevK) {
-  const zp = BIOMES[G.biome].pat || {}, pats = PATTERNS.map(p => Object.assign({}, p, zp[p.k]));
+  const zp = BIOMES[genZone()].pat || {}, pats = PATTERNS.map(p => Object.assign({}, p, zp[p.k]));
   const open = pats.filter(p => G.genI >= p.from), other = open.filter(p => p.k !== prevK), pool = other.length ? other : open;
   const tot = pool.reduce((a, p) => a + p.w, 0);
   let r = Math.random() * tot, pick = pool[0];
@@ -83,7 +86,7 @@ export function gen() {
     G.genY -= dy;
     const gt = G.ops && opsGen.type();   // 블랙쉽: 거대 행성 기믹이 나올 차례인가
     const kind = !gt && mod !== 'giant' && mod !== 'drift' && pickSpecial(prev);   // 후반의 특수 이동 행성(special.js)
-    const p = mkPlanet(G.genI++, x, G.genY, G.biome, kind ? 'n' : gt || (mod === 'giant' ? 'g' : undefined));
+    const p = mkPlanet(G.genI++, x, G.genY, genZone(), kind ? 'n' : gt || (mod === 'giant' ? 'g' : undefined));
     if (gt) opsGen.giantify(p);
     if (mod === 'giant' && p.t === 'g') { const ring = p.cap - p.R; p.R *= 1.5; p.cap = p.R + ring * 1.35; p.giant = true; }
     if (mod === 'drift' && p.t !== 'm') p.drift = { x0: x, amp: Math.min(70 * fs(), x - 40, G.w - 40 - x), sp: rnd(.5, .8), t: rnd(0, TAU) };
@@ -92,8 +95,9 @@ export function gen() {
     if (G.safeGen > 0) { G.safeGen--; addStars(prev, p); continue; }   // 보스 격파 직후 구간: 블랙홀·독 행성·벽·소형함 없음
     if (kind || prev.sp) continue;   // 특수 행성 앞뒤로는 별·블랙홀·독 행성·벽·소형함을 두지 않는다(움직이는 행성과 겹치지 않게)
     addStars(prev, p);
+    placeGim(prev, p);   // 지대 전용 기믹(zone-gim.js)
     maybeHole(prev, p, dy);
-    if (BIOMES[G.biome].mons) maybeMonster(prev, p, dy);
+    if (BIOMES[p.z].mons) maybeMonster(prev, p, dy);
     if (G.ops) opsGen.extras(prev, p, dy);   // 벽·소형함
   }
 }

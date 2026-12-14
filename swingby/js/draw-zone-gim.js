@@ -1,0 +1,147 @@
+/* 지대 전용 기믹 그리기(zone-gim.js). 행성 뒤: 모래 돌풍 띠·중력 렌즈·충격파·분화 예고와 용암 줄기. 행성 앞: 떠 있는 결정.
+ * 얼음 조각 행성의 본체는 행성 그림(draw-planet2.js)이 그린다 */
+import { G, g } from './state.js';
+import { TAU, PI, clamp } from './util.js';
+import { fs } from './stats.js';
+import { GIM } from './data.js';
+import { gimOf, ventPhase } from './zone-gim.js';
+import { SOLIDS, rotMat, drawMesh, hslRgb } from './geo3d.js';
+
+const frac = v => v - Math.floor(v);
+const h1 = (i, k) => frac(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453);
+const lighter = fn => { g.globalCompositeOperation = 'lighter'; fn(); g.globalCompositeOperation = 'source-over'; };
+
+/** 행성보다 먼저 그리는 기믹 */
+export function drawGimBack(top, bot) {
+  for (const o of G.gim) {
+    if (o.k === 'gust' && o.y > top - 90 && o.y < bot + 90) drawGust(o);
+    else if (o.k === 'wave' && o.y - o.r < bot && o.y + o.r > top) drawWave(o);
+  }
+  for (const h of G.holes) if (gimOf(h.z) === 'lens' && h.y > top - 200 && h.y < bot + 200) drawLens(h);
+  for (const p of G.planets) {
+    if (!p.gm || p.dead || p.y < top - 200 || p.y > bot + 200) continue;
+    if (p.gm.k === 'vent') drawVent(p, p.gm);
+    else if (p.gm.k === 'flare') drawFlareWarn(p, p.gm);
+  }
+}
+/** 행성 위에 그리는 기믹 */
+export function drawGimFront(top, bot) {
+  for (const o of G.gim) if (o.k === 'prism' && o.y > top - 60 && o.y < bot + 60) drawPrism(o);
+}
+
+/* ---------- 모래 돌풍: 띠 가운데가 짙은 모래빛, 흘러가는 모래 줄과 방향 갈매기표 ---------- */
+function drawGust(o) {
+  const T = G.T, f = fs(), W = G.w, d = o.dir;
+  const bg = g.createLinearGradient(0, o.y - o.h, 0, o.y + o.h);
+  bg.addColorStop(0, 'rgba(240,180,100,0)'); bg.addColorStop(.5, 'rgba(255,196,120,.22)'); bg.addColorStop(1, 'rgba(240,180,100,0)');
+  g.fillStyle = bg; g.fillRect(0, o.y - o.h, W, o.h * 2);
+  g.lineCap = 'round';
+  for (let j = 0; j < 26; j++) {
+    const v = h1(j, o.ph) - .5, yy = o.y + v * 1.8 * o.h, len = (26 + 54 * h1(j, 3)) * f, sp = (160 + 140 * h1(j, 5)) * f;
+    const span = W + len * 2, pos = frac(h1(j, 7) + T * sp / span) * span - len, x = d > 0 ? pos : W - pos;
+    const a = .85 * (1 - Math.abs(v) * 1.6);
+    if (a <= 0) continue;
+    const gr = g.createLinearGradient(x, yy, x - d * len, yy);
+    gr.addColorStop(0, 'rgba(255,226,170,' + a + ')'); gr.addColorStop(1, 'rgba(255,226,170,0)');
+    g.strokeStyle = gr; g.lineWidth = 1.2 + 2 * h1(j, 9); g.beginPath(); g.moveTo(x, yy); g.lineTo(x - d * len, yy); g.stroke();
+  }
+  // 갈매기표 셋이 흐르는 방향으로 깜빡이며 지나간다
+  g.strokeStyle = 'rgba(255,226,170,.75)'; g.lineWidth = 2.6 * f; g.lineJoin = 'miter';
+  for (let i = 0; i < 3; i++) {
+    const k = frac(T * .6 + i / 3), cx = d > 0 ? k * W : (1 - k) * W, a = Math.sin(k * PI);
+    g.globalAlpha = a * .8; g.beginPath(); g.moveTo(cx - d * 7 * f, o.y - 9 * f); g.lineTo(cx + d * 4 * f, o.y); g.lineTo(cx - d * 7 * f, o.y + 9 * f); g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+/* ---------- 중력 렌즈: 휘어 보이는 빛의 고리와 빨려 드는 빛 알갱이, 당기는 범위의 옅은 테 ---------- */
+function drawLens(h) {
+  const T = G.T, R = GIM.lens.R * fs();
+  g.setLineDash([2, 10]); g.lineDashOffset = T * 20; g.strokeStyle = 'rgba(190,150,255,.22)'; g.lineWidth = 1.2;
+  g.beginPath(); g.arc(h.x, h.y, R, 0, TAU); g.stroke(); g.setLineDash([]);
+  lighter(() => {
+    const er = h.r * 2.3;
+    for (let k = 0; k < 4; k++) { // 아인슈타인 고리: 밝기가 고르지 않은 호 넷이 천천히 돈다
+      const a0 = T * .5 + k * TAU / 4, w = .9 + .5 * Math.sin(T * 1.3 + k);
+      g.strokeStyle = 'rgba(225,200,255,' + (.5 + .3 * Math.sin(T * 2 + k * 1.7)) + ')'; g.lineWidth = 2.2;
+      g.beginPath(); g.ellipse(h.x, h.y, er, er * .92, .3, a0, a0 + w); g.stroke();
+    }
+    for (let i = 0; i < 16; i++) { // 빨려 드는 빛 알갱이: 바깥에서 나선을 그리며 안으로
+      const u = frac(T * .28 + i / 16), r = R * (1 - u) + h.r, a = i * 2.4 + u * 5.5;
+      g.fillStyle = 'rgba(200,170,255,' + (.15 + .55 * u) + ')'; g.beginPath(); g.arc(h.x + Math.cos(a) * r, h.y + Math.sin(a) * r, 1 + u * 1.6, 0, TAU); g.fill();
+    }
+  });
+}
+
+/* ---------- 충격파: 뜨거운 바깥 테와 흰 안쪽 테가 퍼지며 옅어진다 ---------- */
+function drawWave(o) {
+  const k = clamp(o.t / GIM.flare.life, 0, 1), a = 1 - k;
+  lighter(() => {
+    g.strokeStyle = 'rgba(255,120,70,' + .55 * a + ')'; g.lineWidth = 3 + 7 * a; g.beginPath(); g.arc(o.x, o.y, o.r, 0, TAU); g.stroke();
+    g.strokeStyle = 'rgba(255,240,210,' + .7 * a + ')'; g.lineWidth = 1.4; g.beginPath(); g.arc(o.x, o.y, o.r - 2, 0, TAU); g.stroke();
+  });
+}
+/** 충격파 직전: 적색왜성 둘레에 고리가 조여 든다 */
+function drawFlareWarn(p, m) {
+  const c = GIM.flare, k = (m.t - (c.per - c.warn)) / c.warn; if (k < 0) return;
+  lighter(() => {
+    g.strokeStyle = 'rgba(255,150,90,' + (.2 + .5 * k) + ')'; g.lineWidth = 1.5 + 2 * k;
+    g.beginPath(); g.arc(p.x, p.y, p.R * (2.4 - 1.2 * k), 0, TAU); g.stroke();
+  });
+}
+
+/* ---------- 분화구: 표면의 화구 표시, 예고(깜빡이는 부채꼴 테), 분출(용암 줄기) ---------- */
+function drawVent(p, m) {
+  const c = GIM.vent, ph = ventPhase(m), f = fs(), a = m.ang, L = c.len * f, R = p.R, T = G.T;
+  const ox = p.x + Math.cos(a) * R, oy = p.y + Math.sin(a) * R;
+  const wedge = (r0, r1, h) => { g.beginPath(); g.arc(p.x, p.y, r1, a - h, a + h); g.arc(p.x, p.y, r0, a + h, a - h, true); g.closePath(); };
+  if (ph.st === 'warn') {
+    const fl = .5 + .5 * Math.sin(T * (14 + ph.k * 20));
+    g.fillStyle = 'rgba(255,90,40,' + (.05 + .1 * ph.k) + ')'; wedge(R, R + L, c.half); g.fill();
+    g.setLineDash([5, 5]); g.lineDashOffset = -T * 40; g.strokeStyle = 'rgba(255,140,80,' + (.35 + .45 * fl) + ')'; g.lineWidth = 1.6; wedge(R, R + L * ph.k, c.half); g.stroke(); g.setLineDash([]);
+  } else if (ph.st === 'on') {
+    const e = Math.sin(clamp(ph.k, 0, 1) * PI), len = L * (.55 + .45 * Math.min(1, ph.k * 3));
+    lighter(() => {
+      const gr = g.createRadialGradient(ox, oy, 0, ox, oy, len);
+      gr.addColorStop(0, 'rgba(255,240,180,' + .9 * e + ')'); gr.addColorStop(.35, 'rgba(255,140,40,' + .7 * e + ')'); gr.addColorStop(1, 'rgba(255,60,20,0)');
+      g.fillStyle = gr; wedge(R * .9, R + len, c.half * (.7 + .3 * e)); g.fill();
+      g.strokeStyle = 'rgba(255,250,220,' + .8 * e + ')'; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(ox, oy); g.lineTo(p.x + Math.cos(a) * (R + len * .85), p.y + Math.sin(a) * (R + len * .85)); g.stroke();
+    });
+  }
+  // 화구: 표면의 삼각 틈이 예고에 맞춰 달아오른다
+  const glow = ph.st === 'idle' ? .35 + .15 * Math.sin(T * 3 + p.ph) : ph.st === 'warn' ? .5 + .5 * ph.k : 1;
+  const nx = Math.cos(a), ny = Math.sin(a), tx = -ny, ty = nx, s = R * .26;
+  lighter(() => {
+    const vg = g.createRadialGradient(ox, oy, 0, ox, oy, s * 3); vg.addColorStop(0, 'rgba(255,150,60,' + .6 * glow + ')'); vg.addColorStop(1, 'rgba(255,90,30,0)');
+    g.fillStyle = vg; g.beginPath(); g.arc(ox, oy, s * 3, 0, TAU); g.fill();
+  });
+  g.fillStyle = 'rgba(255,' + (120 + 100 * glow | 0) + ',60,' + (.6 + .4 * glow) + ')';
+  g.beginPath(); g.moveTo(ox - nx * s * .9 + tx * s, oy - ny * s * .9 + ty * s); g.lineTo(ox + nx * s * .3, oy + ny * s * .3); g.lineTo(ox - nx * s * .9 - tx * s, oy - ny * s * .9 - ty * s); g.closePath(); g.fill();
+}
+
+/* ---------- 결정: 길쭉한 쌍뿔 결정이 돌고, 면마다 무지개빛이 흐른다. 맞으면 번쩍이며 스펙트럼이 갈라진다 ---------- */
+const PRISM = { v: SOLIDS.gem.v.map(([x, y, z]) => [x * 1.15, y * 1.2, z * 1.15]), f: SOLIDS.gem.f };
+function drawPrism(o) {
+  const T = G.T, r = o.r, x = o.x, y = o.y + Math.sin(T * 1.6 + o.rot) * 2;
+  lighter(() => {
+    const gl = g.createRadialGradient(x, y, 0, x, y, r * 3.2);
+    gl.addColorStop(0, 'rgba(170,200,255,' + (.35 + .5 * o.fl) + ')'); gl.addColorStop(1, 'rgba(170,200,255,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 3.2, 0, TAU); g.fill();
+  });
+  const M = rotMat(o.rot, .35, .15);
+  drawMesh(PRISM, M, x, y, r, i => [...hslRgb((T * 40 + i * 30) % 360, 70, 72 + 18 * o.fl), .25 + .5 * o.fl], { amb: .35, rim: .5, edge: 'rgba(255,255,255,.8)', ew: 1 });
+  if (o.fl > 0) lighter(() => { // 갈라지는 스펙트럼
+    const a = Math.atan2(G.ship.vy, G.ship.vx);
+    for (let i = 0; i < 6; i++) {
+      const b = a + (i - 2.5) * .09, L = r * (3 + 4 * (1 - o.fl));
+      g.strokeStyle = 'hsla(' + (i * 60) + ',100%,70%,' + .7 * o.fl + ')'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * L, y + Math.sin(b) * L); g.stroke();
+    }
+  });
+  // 곁을 도는 작은 조각 둘
+  for (let i = 0; i < 2; i++) {
+    const a = T * 1.4 + i * PI, sx = x + Math.cos(a) * r * 1.9, sy = y + Math.sin(a) * r * .7;
+    drawMesh(SOLIDS.gem, rotMat(T * 3 + i, .3, .2), sx, sy, r * .28, () => [...hslRgb(210 + i * 60, 60, 80), .3], { amb: .4, rim: .5, edge: 'rgba(255,255,255,.6)', ew: .6 });
+  }
+}

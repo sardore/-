@@ -33,7 +33,7 @@ export function mkPlanet(i, x, y, biome = 'normal', forceType) {
   if (t !== 'm' && t !== 'k' && t !== 'v') ring -= Math.min(i * .45, 16) * (t === 'a' ? .5 : 1);
   R *= k; ring *= k;
   const z = BIOMES[biome], hue = t === 'r' ? 8 : t === 'g' ? rnd(...(z.gh || [36, 36])) : t === 'a' ? rnd(...(z.ah || [18, 42])) : t === 'm' ? 24 : rnd(...z.ph);
-  return { i, x, y, R, cap: R + ring, t, hue, skin: z.skin || 'sea', seen: false, ph: rnd(0, TAU), dead: false, re: 0, born: 1, sq: 0, pulse: 0, brittle: t === 'a' };
+  return { i, x, y, R, cap: R + ring, t, hue, z: biome, skin: z.skin || 'sea', seen: false, ph: rnd(0, TAU), dead: false, re: 0, born: 1, sq: 0, pulse: 0, brittle: t === 'a' };
 }
 
 /** 소행성이 부서진다. 보스전에서는 잠시 뒤 다시 생기고, 평소에는 그대로 사라진다 */

@@ -1,6 +1,6 @@
 /* 성장: 기체 진화(테크트리), 강화 카드, 보스 격파 후 진행 규칙 */
 import { G, newRun } from './state.js';
-import { CARDS, STAT_INFO, EVOLVE_AT, CARD_EVERY, MAP, nodeById, MONSTER_ZONE, BOSS_GAP, THEMES, BIOMES } from './data.js';
+import { CARDS, STAT_INFO, EVOLVE_AT, CARD_EVERY, MAP, nodeById, MONSTER_ZONE, BOSS_GAP, GUEST, THEMES, BIOMES } from './data.js';
 import { SHIPS } from './ships.js';
 import { ENDLESS } from './endless.js';
 import { beep, thump, noise, vibe } from './audio.js';
@@ -100,7 +100,11 @@ export const nodeEnds = () => { const n = curNode(); return !!n.boss && G.kills 
 /** 보스 차례 표기: STAGE 2A  BOSS 1/3 (블랙홀 스테이지는 FINAL) */
 export const bossTag = () => { const n = curNode(); return (n.kind === 'hole' ? 'FINAL' : 'STAGE ' + n.id) + '  BOSS ' + (G.kills - n.stage + 1) + '/' + n.boss.length; };
 /** 스테이지의 다음 보스를 건다: 보스를 잡은 뒤 BOSS_GAP 행성을 더 지나면 나온다 */
-export function nextStageBoss() { G.nextBi = stageBoss(); G.nextBoss = G.hops + BOSS_GAP; }
+export function nextStageBoss() {
+  const n = curNode();
+  G.nextBi = stageBoss(); G.nextBoss = G.hops + BOSS_GAP;
+  G.guest = n.guest ? n.guest[G.kills - n.stage - 1] || null : null; G.guestAt = G.genI + GUEST.from;   // 이 구간 가운데에 끼어드는 공용 지대
+}
 /** 판이 끝났다(사망·클리어): 이번 노드의 최고 점수를 적는다 */
 export function recordNode() {
   if (G.debug || G.tuto || G.ops) return;

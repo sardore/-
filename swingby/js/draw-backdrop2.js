@@ -1,5 +1,5 @@
 /* 배경 v2: 예전 배경(하늘·구름·먼지) 위에 깜빡이는 별 층을 얹고, 보스전 스크롤에는 속도선을, 필드 양옆에는 빛 번짐을 더한다 */
-import { G, V, g } from './state.js';
+import { G, V, g, hereZone } from './state.js';
 import { TAU } from './util.js';
 import { BIOMES } from './data.js';
 import { viewTop, viewBot } from './camera.js';
@@ -37,7 +37,7 @@ export function drawBackdrop2() {
 
 /** 필드 양옆 벽: 선 안쪽으로 번지는 빛 (월드 좌표) */
 export function drawWalls2() {
-  const hex = BIOMES[G.biome].c, rgb = G.biome === 'normal' ? [125, 211, 255] : [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const z = hereZone(), hex = BIOMES[z].c, rgb = z === 'normal' ? [125, 211, 255] : [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const top = viewTop() - 20, h = viewBot() - top + 20, bw = 26;
   for (const side of [0, 1]) {
     const x = side ? G.w : 0, gr = g.createLinearGradient(x, 0, x + (side ? -bw : bw), 0);

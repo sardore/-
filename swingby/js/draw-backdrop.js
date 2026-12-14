@@ -1,7 +1,7 @@
 /* 배경: 하늘 그라데이션 · 하늘 연출 · 옅은 구름 · 먼지 · 발밑의 거대한 행성 · 가장자리 비네트.
  * 하늘·대기·발밑 행성·하늘 연출은 스테이지 테마(data.js THEMES, 연출은 draw-theme.js), 먼지·가장자리 색은 바이옴이 정한다.
  * 블랙쉽(테마 없음)은 바이옴의 하늘을 쓴다. 바뀌면 색이 부드럽게 넘어간다. */
-import { G, V, g } from './state.js';
+import { G, V, g, hereZone } from './state.js';
 import { TAU, rnd } from './util.js';
 import { icosphere, rotMat, drawMesh, noise3, hslRgb, rot, LIGHT } from './geo3d.js';
 import { BIOMES } from './data.js';
@@ -23,9 +23,9 @@ const cur = copy(LOOKS.normal);       // 지금 화면에 쓰는 (보간 중인)
 const TLOOK = new Map();
 /** 목표 모습: 하늘·대기·구름은 테마, 먼지·가장자리는 바이옴. 테마가 없으면 바이옴 그대로 */
 function target(th) {
-  const b = LOOKS[G.biome]; if (!th) return b;
+  const z = hereZone(), b = LOOKS[z]; if (!th) return b;
   let m = TLOOK.get(th); if (!m) TLOOK.set(th, m = {});
-  return m[G.biome] || (m[G.biome] = Object.assign(copy(b), { top: rgb(th.sky[0]), bot: rgb(th.sky[1]), haze: th.haze.slice(), cl: th.cl }));
+  return m[z] || (m[z] = Object.assign(copy(b), { top: rgb(th.sky[0]), bot: rgb(th.sky[1]), haze: th.haze.slice(), cl: th.cl }));
 }
 let lastT = 0;
 
