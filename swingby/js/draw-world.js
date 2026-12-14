@@ -10,7 +10,7 @@ import { SHIPS } from './ships.js';
 import { cfg, shipDef, shipOpts, heatHsl, drawShipCos } from './cos.js';
 import { drawCharge } from './charge-fx.js';
 import { drawMonster } from './draw-monster.js';
-import { drawSpecialGuide } from './draw-special.js';
+import { drawSpecialGuide, drawSpecialFront } from './draw-special.js';
 import { drawPlanet2 } from './draw-planet2.js';
 import { drawGimBack, drawGimFront } from './draw-zone-gim.js';
 import { drawTrail2, drawFxLayers2, drawStar2 } from './draw-fx2.js';
@@ -29,7 +29,7 @@ export function drawWorld() {
   const top = viewTop(), bot = viewBot();
   for (const p of G.planets) if (p.sp && p.y > top - 260 && p.y < bot + 260) drawSpecialGuide(p);
   drawGimBack(top, bot);
-  for (const p of G.planets) { if (p.y < top - 140 || p.y > bot + 140) continue; if (p.fa < 1) g.globalAlpha = p.fa; drawPlanet2(p); g.globalAlpha = 1; }
+  for (const p of G.planets) { if (p.y < top - 140 || p.y > bot + 140) continue; if (p.fa < 1) g.globalAlpha = p.fa; drawPlanet2(p); g.globalAlpha = 1; if (p.sp) drawSpecialFront(p); }
   for (const m of G.mons) { if (m.y < top - 100 || m.y > bot + 100) continue; drawMonster(m); }
   for (const h of G.holes) { if (h.y < top - 60 || h.y > bot + 60) continue; drawHole(h); }
   drawGimFront(top, bot);
