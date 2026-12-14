@@ -157,16 +157,15 @@ export const gearFull = it => GEAR_GRADES[it.g].n + ' ' + gearName(it);
 /** 주 능력치(%p, 정수): 칸의 최대치(top) × 등급 배율 × 단계(1단계 절반 → 50단계 전부) */
 export const gearBonus = (s, g, lv) => Math.max(1, Math.round(gearSlot(s).top * GEAR_GRADES[g].k * (.5 + .5 * lv / GEAR_LV_TOP)));
 /** lv → lv+1 강화 비용(별 조각) */
-export const gearLvCost = lv => 15 * lv;
-/** 노드 단계(tier)별 등급 가중치: 뒤 스테이지일수록 높은 등급이 잘 나온다. 전설은 5단계부터 */
-export const gearWeights = t => [Math.max(5, 60 - 5 * t), 30, 8 + 2 * t, 2 + 1.5 * t, Math.max(0, t - 4) * .8];
-/** 보스를 잡으면 이 확률로 장비가 떨어진다. 스테이지의 마지막 보스는 반드시 */
+export const gearLvCost = lv => 10 * lv;
+/** 보스를 잡으면 이 확률로 장비가 떨어진다. 스테이지의 마지막 보스는 반드시. 등급은 보급 상자와 같은 가중치(GEAR_DROP_W) */
 export const GEAR_DROP = .6;
-/** 보급 상자. w: 등급 가중치(null 이면 지금까지 깬 가장 먼 스테이지 단계의 gearWeights). ten: 10개 한 번에 열 때 가격(1개 값 ×9) */
+export const GEAR_DROP_W = [55, 30, 12, 3, 0];
+/** 보급 상자. w: 등급 가중치(일반·우수·희귀·영웅·전설). 높은 등급은 상자 등급으로 얻는다. ten: 10개 한 번에 열 때 가격(1개 값 ×9) */
 export const GEAR_BOXES = [
-  { k: 'basic', n: '보급 상자', d: '깬 스테이지가 멀수록 높은 등급', price: 500,  ten: 4500,  w: null,                 c: '#c79a52', band: '#ffe27a' },
-  { k: 'adv',   n: '고급 상자', d: '희귀 이상 확정',                price: 1800, ten: 16200, w: [0, 0, 72, 24, 4],    c: '#4f7fc8', band: '#9fd8ff' },
-  { k: 'myth',  n: '전설 상자', d: '영웅 이상 확정 · 전설 25%',       price: 6000, ten: 54000, w: [0, 0, 0, 75, 25],    c: '#7a4ab8', band: '#ffaa4a' }
+  { k: 'basic', n: '보급 상자', d: '일반~영웅',                  price: 300,  ten: 2700,  w: GEAR_DROP_W,          c: '#8e99ab', band: '#ffd23a' },
+  { k: 'adv',   n: '고급 상자', d: '희귀 이상 확정',              price: 1200, ten: 10800, w: [0, 0, 72, 24, 4],    c: '#4f7fc8', band: '#9fd8ff' },
+  { k: 'myth',  n: '전설 상자', d: '영웅 이상 확정 · 전설 25%',     price: 4000, ten: 36000, w: [0, 0, 0, 75, 25],    c: '#55348c', band: '#ffaa4a' }
 ];
 /** 가방 크기: 넘치게 얻은 장비는 등급 값(GEAR_SALVAGE)의 별 조각으로 바뀐다 */
 export const GEAR_BAG = 60;
