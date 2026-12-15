@@ -1,13 +1,14 @@
 /* 베텔게우스 외피 탈출(escape.js)의 그림: 외피, 용암 회랑(빛나는 길·용암 잔해 벽), 목적지 표시 */
 import { G, g } from './state.js';
-import { TAU, W0, clamp, hexA, easeOut } from './util.js';
+import { TAU, clamp, hexA, easeOut } from './util.js';
 import { ATK } from './data.js';
 import { fs } from './stats.js';
-import { viewTop, viewBot, viewL, viewR, viewW, arenaH } from './camera.js';
+import { viewTop, viewBot, viewL, viewW, arenaH } from './camera.js';
 import { ESC } from './escape.js';
 import { roughMesh } from './draw-planet2.js';
 import { rotMat, drawMesh, noise3, lit } from './geo3d.js';
 import { disc } from './gfx.js';
+import { goalMark } from './draw-goal.js';
 
 
 /** 부풀어 오른 붉은 외피: 일렁이는 가장자리, 안쪽에서 끓는 대류 세포, 밝은 테두리 */
@@ -102,18 +103,11 @@ function goalAura(p) {
 /* ---------- 월드: 맨 앞 (목적지 표시) ---------- */
 export function drawEscapeFront(b) {
   const e = b.esc; if (!e || e.ph === 'out' || !e.goal) return;
-  const p = e.goal, T = G.T, fk = fs(), c = ATK.swell.c, pul = .5 + .5 * Math.sin(T * 5);
+  const p = e.goal, fk = fs(), c = ATK.swell.c;
   drawRush(b, e);
   if (e.decoys) for (const d of e.decoys) if (d.boom) for (const q of d.chain) if (q.done) drawBlast(q.x, q.y, d.bt - q.at, ESC.hw * fk, q.at * 37 + d.id);
   if (e.ph === 'intro' && e.t > 2.75) return;   // 위로 날아가 사라진 뒤
-  g.strokeStyle = hexA('#ff6a5a', .6 + .4 * pul); g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, p.R + 10 * fk + 6 * pul, 0, TAU); g.stroke();
-  const top = viewTop();
-  if (p.y > top + 70 * fk) { // 보이면: 위에서 내려 꽂는 화살표
-    arrowDown(p.x, p.y - p.R - 34 * fk - 8 * Math.abs(Math.sin(T * 4)) * fk, c);
-  } else { // 화면 위로 벗어났으면: 위쪽 가장자리에 방향 표시
-    const x = clamp(p.x, viewL() + 40 * fk, viewR() - 40 * fk), y = top + 110 * viewW() / W0 + 4 * Math.sin(T * 5) * fk;   // 위쪽 진행 막대 아래
-    g.fillStyle = hexA('#ff5a4a', .9); g.beginPath(); g.moveTo(x, y - 16 * fk); g.lineTo(x + 14 * fk, y + 6 * fk); g.lineTo(x - 14 * fk, y + 6 * fk); g.closePath(); g.fill();
-  }
+  goalMark(p, c, '#ff6a5a');
 }
 /** 화면을 위에서 아래로 쏟아져 내리는 불티 줄기: 위로 치고 올라가는 속도감. 화면 기준이라 상태 없이 시각만으로 자리를 정한다(창이 올라가는 속도 b.sv 만큼 더 빠르다) */
 const RUSH = { n: 44, sp: [620, 1300], len: [50, 150] };
@@ -162,10 +156,4 @@ function drawBlast(x, y, a, R, seed) {
     g.beginPath(); for (let k = 0; k < 3; k++) { const q = rt + k * TAU / 3 + (k ? h(i + k) * .8 : 0); k ? g.lineTo(px + Math.cos(q) * sz, py + Math.sin(q) * sz) : g.moveTo(px + Math.cos(q) * sz, py + Math.sin(q) * sz); }
     g.closePath(); g.fill(); g.stroke(); g.globalAlpha = 1;
   }
-}
-
-function arrowDown(x, y, col) {
-  const fk = fs(), w = 16 * fk, h = 26 * fk;
-  g.fillStyle = hexA(col, .95); g.strokeStyle = 'rgba(255,240,220,.9)'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(x - w * .45, y - h); g.lineTo(x + w * .45, y - h); g.lineTo(x + w * .45, y - h * .35); g.lineTo(x + w, y - h * .35); g.lineTo(x, y + h * .2); g.lineTo(x - w, y - h * .35); g.lineTo(x - w * .45, y - h * .35); g.closePath(); g.fill(); g.stroke();
 }
