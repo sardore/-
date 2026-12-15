@@ -32,7 +32,7 @@ function mkTele(k) {
     o.zs.sort((u, v) => u.x - v.x);
   } else if (k === 'beam') {
     const tg = G.ship.mode === 'orb' && Math.random() < .5 ? G.ship.p : pickOf(al.length ? al : G.planets);
-    o.tx = tg.x; o.ty = tg.y; o.jit = rnd(-.08, .08); o.half = .16; o.len = 950 * K; o.a = beamAngle(o, b);
+    o.tx = tg.x; o.ty = tg.y; o.jit = rnd(-.08, .08); o.half = .3; o.len = 950 * K; o.a = beamAngle(o, b);
   } else if (k === 'jet') { o.as = [PI / 2 - .82, PI / 2 + .82]; o.half = .24; o.len = 950 * K; }
   else if (k === 'flare') o.r = b.hr + (150 + (b.phase > 0 ? 28 : 0)) * fk;
   else if (k === 'hole') { for (let n = 0; n < 40; n++) { o.x = rnd(60 * fk, G.w - 60 * fk); o.y = rnd(ymin + 20 * fk, ymax); if (G.planets.every(p => Math.hypot(p.x - o.x, p.y - o.y) > p.R + 60 * fk)) break; } }

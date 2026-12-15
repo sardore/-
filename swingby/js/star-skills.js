@@ -42,7 +42,7 @@ export const isStar = k => STAR_SKILLS.has(base(k));
 export const GOLD = '#ffd24a', BLUE = '#7ab8ff';
 export const DUET = { first: 1.3, gap: [2.4, 2.1, 1.85], n: [1, 3, 4], appr: .8 };   // 첫 박자 · 단계별 박자 간격 · 단계별 박자 수 · 다가오는 고리가 보이는 시간
 export const TAIL = { life: 1.7, v: 380, amp: 46, dy: 150, per: .9, on: .34 };   // 꼬리 한 점이 남는 시간 · 혜성 속도 · 물결 높이 · 되돌아오는 길의 높이 차 · 꼬리 맥동 주기 · 그중 밝은(다치는) 비율
-const WING = { at: [.35, 1.35], dx: 56, slide: .55, fs: 3 }; // 날갯짓 시각 · 행성이 밀리는 거리 · 미끄러지는 시간 · 날갯짓마다 깃털 수
+const WING = { at: [.35, 1.35], dx: 80, slide: .55 }; // 날갯짓 시각 · 행성이 밀리는 거리 · 미끄러지는 시간
 export const WHEEL = { from: .9, dur: 4.4, w: .36, r0: 30, b: 64, band: 12, clear: 22, step: 11 }; // 돌기 시작 · 도는 시간 · 각속도 · 나선 시작 반지름 · 나선 간격(한 바퀴에 2πb) · 팔 두께 · 행성 둘레 틈 여유 · 점 간격
 export const LIGHT = { from: .6, dur: 4, w: .8, on: .42, off: .62, half: .07 };
 const FACET = { n: 12, v: 300, clear: 56, at: 90 };   // 깨질 때 파편 수(최대) · 속도 · 이웃 파편 판정 사이 최소 빈자리 · 그 빈자리를 재는 거리(깨진 자리 밖)
@@ -195,7 +195,7 @@ export function starUpdate(h, dt, b, s) {
         const d = h.flaps ? -h.dir : h.dir; h.flaps++;
         for (const p of G.planets) if (!p.dead) p.wing = { t: 0, x0: p.x, dx: d * WING.dx * fk };
         if (s.mode === 'free') s.vx += d * 260 * fk;
-        for (let i = 0; i < WING.fs; i++) h.fs.push({ x: b.x + rnd(-1, 1) * b.hr * 1.6, y: b.y + b.hr * .4, vx: d * rnd(40, 140) * fk, vy: rnd(110, 160) * fk, t: 0, ph: rnd(0, TAU) });
+        for (let i = 0; i < 4; i++) h.fs.push({ x: b.x + rnd(-1, 1) * b.hr * 1.6, y: b.y + b.hr * .4, vx: d * rnd(40, 140) * fk, vy: rnd(110, 160) * fk, t: 0, ph: rnd(0, TAU) });
         noise(.6, .22, 900, 150); shakeAdd(5);
         for (let i = 0; i < 30; i++) G.parts.push({ x: d > 0 ? rnd(-10, G.w * .3) : rnd(G.w * .7, G.w + 10), y: rnd(G.arenaTop, G.arenaBot), vx: d * rnd(380, 600), vy: rnd(-20, 20), t: 0, l: .6, c: 'rgba(220,245,255,.6)', s: 2, line: true });
       }
