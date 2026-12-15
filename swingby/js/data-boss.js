@@ -132,7 +132,7 @@ export const ATK = Object.assign({
   devour:   { n: '포식',     c: '#7dff7a', cast: '행성 포식',      pow: 1.1, of: 'stream', opt: { more: 0, spit: { n: 9, spread: 1.4, v: 340 } } },   // 포식성 그롬: 행성을 끌어와 삼키고 더 넓게 뱉는다 (흡입의 변형)
   retch:    { n: '게워 내기', c: '#9aff6a', cast: '게워 내기',      pow: 1, of: 'ejecta', opt: { n: [7, 8, 9] } },   // 포식성 그롬: 삼킨 덩어리를 튕겨 다니게 게워 낸다 (대분출의 변형)
   gcage:    { n: '석류석 감옥', c: '#ff5a7a', cast: '석류석 감옥',  pow: 1.2, of: 'cage' },   // 가넷 별: 결정 벽이 돌며 조여 든다 (육각 감옥의 변형)
-  dustshell: { n: '먼지 껍질', c: '#d0b8ff', cast: '먼지 껍질',     pow: 1, of: 'throb', opt: { n: [2, 2, 3], gap: 1.2, v: 220 } },   // WR 104: 바람개비가 남긴 먼지 껍질이 틈 하나씩 연달아 퍼진다 (맥동 고리의 변형)
+  dustshell: { n: '먼지 껍질', c: '#d0b8ff', cast: '먼지 껍질',     pow: 1, of: 'throb', opt: { n: [2, 2, 3], gap: 1.2, v: 220, open: .75 } },   // WR 104: 바람개비가 남긴 먼지 껍질이 틈 하나씩 연달아 퍼진다 (맥동 고리의 변형)
   swell:    { n: '외피 팽창', c: '#ff6a2a', cast: '외피 팽창',      pow: 1 },     // 베텔게우스: 처음 분노할 때 한 번, 외피 탈출(escape.js)의 이름·색
   sing:     { n: '특이점',   c: '#d070ff', cast: '특이점 붕괴',    pow: 1.2, keep: 5 },   // TON 618
   // 무한 모드(endless.js)의 카탈로그 보스 전용 패턴: 이 보스들이 둘씩 가지고 나온다

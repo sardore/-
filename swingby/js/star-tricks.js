@@ -7,7 +7,7 @@
  *             원마다 틈이 하나, 원을 건너거나 원이 궤도를 지나갈 때는 그 틈이어야 한다
  *   guide     길잡이(폴라리스) — 별빛이 행성 하나를 가리키고, 시간이 다 되면 그 행성 둘레를 뺀 아레나 전체가 별빛에 휩쓸린다
  *   fade      급감광(북쪽왕관자리 R) — 별빛이 꺼져 네 턴 동안 기체 바로 둘레 말고는 보이지 않는다(draw-star-skills.js darkView)
- * 변형(data.js ATK 의 of·opt): throb n·gap·v · warden n·rel · startrail k·w·gap · guide fuse 를 바꿔 쓴다.
+ * 변형(data.js ATK 의 of·opt): throb n·gap·v·open · warden n·rel · startrail k·w·gap · guide fuse 를 바꿔 쓴다.
  * 수치와 난이도 계산은 DESIGN.md '패턴 난이도 계산'. */
 import { G, g } from './state.js';
 import { PI, TAU, rnd, pickOf, dist } from './util.js';
@@ -19,7 +19,7 @@ import { live, shipPlanet, aroundR, byPh } from './star-skills.js';
 
 export const TRICKS = new Set(['throb', 'warden', 'startrail', 'guide', 'fade']);
 
-export const THROB = { n: [2, 2, 3], at: .5, gap: 1.05, v: 240, band: 20, open: .75, reach: 340 };   // 단계별 고리 수 · 첫 고리 · 고리 간격 · 퍼지는 속도 · 고리 두께 · 틈 최소 각 · 틈이 가리킬 행성을 찾는 거리
+export const THROB = { n: [1, 2, 3], at: .5, gap: 1.05, v: 240, band: 20, open: .6, reach: 340 };   // 단계별 고리 수 · 첫 고리 · 고리 간격 · 퍼지는 속도 · 고리 두께 · 틈 최소 각 · 틈이 가리킬 행성을 찾는 거리
 export const WARDEN = { n: [2, 2, 3], rel: 3.4, arm: .8, r: 13, move: .6 };   // 단계별 위성 수 · 기체보다 빠른 각속도(rad/s) · 첫 무해 시간 · 반지름 · 옮겨 가는 시간
 export const STRAIL = { arm: 1, dur: 3.6, band: 10, gap: 1.8, w: [.5, -.65, .8], k: [.35, .75], drift: 6 };   // 예고선 · 지속 · 두께 · 틈 각 · 원마다 각속도 · 원 반지름(보스~아레나 바닥 비율) · 안쪽으로 조여 드는 속도
 export const GUIDE = { fuse: [4.2, 3.8, 3.4], safe: 24, near: [120, 320] };   // 단계별 남은 시간 · 안전 원 여유 · 가리킬 행성까지 거리
@@ -33,7 +33,7 @@ export const STAR4 = (x, y, r, rot) => { g.beginPath(); for (let i = 0; i < 8; i
 /* ---------- 예고 ---------- */
 export function trickTele(k, b, ph, o) {
   switch (k) {
-    case 'throb': return { n: byPh(o.n || THROB.n, ph), gap: o.gap || THROB.gap, v: o.v || THROB.v };
+    case 'throb': return { n: byPh(o.n || THROB.n, ph), gap: o.gap || THROB.gap, v: o.v || THROB.v, open: o.open || THROB.open };
     case 'warden': return { n: byPh(o.n || WARDEN.n, ph), rel: o.rel || WARDEN.rel };
     case 'startrail': return { sg: Math.random() < .5 ? 1 : -1, ks: o.k || STRAIL.k, ws: o.w || STRAIL.w, gap: o.gap || STRAIL.gap };
     case 'guide': return { fuse: byPh(o.fuse || GUIDE.fuse, ph) };
@@ -46,7 +46,7 @@ export function trickTele(k, b, ph, o) {
 export function trickExec(a, k, b, c, pow, keep) {
   const fk = fs(), s = G.ship;
   switch (k) {
-    case 'throb': G.haz.push({ k: 's_throb', n: a.n, gap: a.gap, v: a.v, rings: [], made: 0, prev: null, col: c, pow, t: 0 }); break;
+    case 'throb': G.haz.push({ k: 's_throb', n: a.n, gap: a.gap, v: a.v, open: a.open, rings: [], made: 0, prev: null, col: c, pow, t: 0 }); break;
     case 'fade': G.haz.push({ k: 's_fade', turns: keep, dark: 0, col: c, t: 0 }); thump(40, 18, 1.2, .4); noise(1, .12, 500, 80); break;
     case 'warden': {
       const p = shipPlanet() || live(G.planets).filter(inArena).sort((u, v) => dist(u, s) - dist(v, s))[0]; if (!p) break;
@@ -89,13 +89,13 @@ export function trickUpdate(h, dt, b, s) {
         const from = h.prev || shipPlanet() || s, pl = live(G.planets).filter(p => inArena(p) && p !== shipPlanet() && p !== h.prev);
         const near = pl.filter(p => dist(p, from) < THROB.reach * fk).sort((u, v) => dist(u, from) - dist(v, from)).slice(0, 2);
         const p = pickOf(near.length ? near : pl) || null; h.prev = p;
-        h.rings.push({ r: b.hr, p, ang: p ? bearing(b, p) : bearing(b, s) + PI / 2, open: THROB.open });
+        h.rings.push({ r: b.hr, p, ang: p ? bearing(b, p) : bearing(b, s) + PI / 2, open: h.open });
         thump(46, 20, .45, .5); b.flash = 1; shakeAdd(4);
       }
       const far = Math.max(Math.hypot(b.x, G.arenaBot - b.y), Math.hypot(G.w - b.x, G.arenaBot - b.y)) + 60 * fk;
       for (const q of h.rings) {
         q.r += h.v * fk * dt;
-        if (q.p && !q.p.dead) { const d = dist(b, q.p); q.ang = bearing(b, q.p); q.open = Math.max(THROB.open, 2 * Math.atan((q.p.cap + sr) / d) + .1); }   // 틈은 그 행성 궤도가 다 들어갈 만큼
+        if (q.p && !q.p.dead) { const d = dist(b, q.p); q.ang = bearing(b, q.p); q.open = Math.max(h.open, 2 * Math.atan((q.p.cap + sr) / d) + .1); }   // 틈은 그 행성 궤도가 다 들어갈 만큼
         const ds = dist(s, b);
         if (Math.abs(ds - q.r) < THROB.band * fk / 2 + sr * .6 && Math.abs(angDiff(bearing(b, s), q.ang)) > q.open / 2) hurt(s.x + (s.x - b.x) / ds * 20, s.y + (s.y - b.y) / ds * 20, h.pow);
       }

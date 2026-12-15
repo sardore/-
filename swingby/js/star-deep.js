@@ -36,7 +36,7 @@ export const SSTAR = { n: [3, 3, 4], e: [.78, .9], reach: [.55, .95], per: 2.3, 
 export const RAGE = {
   spray: { per: .34, v: 170, r: 7, spin: 1.9, pow: .6 },   // 알갱이 간격 · 속도 · 크기 · 뿌리는 방향이 도는 각속도 · 피해
   ion: { lo: 110, hi: 330, per: 7, band: 16, gap: 1.05, w: .32, pow: .8 },   // 고리 반지름 범위(보스 표면에서) · 숨 주기 · 두께 · 틈 각 · 틈이 도는 각속도 · 피해
-  shed: { per: 5.2, v: 200, pow: .8 },   // 껍질 간격 · 퍼지는 속도 · 피해
+  shed: { per: 5.2, v: 200, pow: .8, open: .75 },   // 껍질 간격 · 퍼지는 속도 · 피해 · 틈 최소 각
   kilonova: { per: 5.5, n: 16, v: 150, r: 8, pow: .7 },   // 파편 고리 간격 · 파편 수 · 속도 · 크기 · 피해
   echo: { per: 3.2, lag: 1.6, warn: 1, r: 58, pow: .8 },   // 간격 · 몇 초 전 자리 · 빛나다 터질 때까지 · 터지는 반지름 · 피해
   orbit: { per: 3.4, e: .85, reach: .8, prec: .12, pow: .9 }   // 공전 주기 · 이심률 · 원점 깊이 · 근점 이동(rad/s) · 피해
@@ -240,7 +240,7 @@ function rageUpdate(h, dt, b, s, fk, sr) {
       break;
     }
     case 'shed':
-      if (h.t >= h.next) { h.next = h.t + RAGE.shed.per; G.haz.push({ k: 's_throb', n: 1, gap: 1, v: RAGE.shed.v, rings: [], made: 0, prev: null, col: h.col, pow: RAGE.shed.pow, t: 0 }); }   // 미라 맥동 고리의 장치(star-tricks.js)
+      if (h.t >= h.next) { h.next = h.t + RAGE.shed.per; G.haz.push({ k: 's_throb', n: 1, gap: 1, v: RAGE.shed.v, open: RAGE.shed.open, rings: [], made: 0, prev: null, col: h.col, pow: RAGE.shed.pow, t: 0 }); }   // 미라 맥동 고리의 장치(star-tricks.js)
       break;
   }
 }
