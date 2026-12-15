@@ -10,6 +10,7 @@ import { maybeMonster } from './monsters.js';
 import { placeGim } from './zone-gim.js';
 import { opsGen, opsSqueeze } from './ops.js';
 import { BIOMES, GUEST } from './data.js';
+import { poleClamp } from './polar.js';
 
 /* ---------- 필드 폭 ----------
  * 진행할수록 필드가 점점 넓어지고(카메라는 줌아웃) 행성·간격도 같이 커진다. 보스 아레나는 항상 기본 폭. */
@@ -85,11 +86,12 @@ export function gen() {
     const { x, dy, mod } = place(prev);
     G.genY -= dy;
     const gt = G.ops && opsGen.type();   // 블랙쉽: 거대 행성 기믹이 나올 차례인가
-    const kind = !gt && mod !== 'giant' && mod !== 'drift' && pickSpecial(prev);   // 후반의 특수 이동 행성(special.js)
+    const kind = !gt && mod !== 'giant' && mod !== 'drift' && !(G.pole && G.pole.mid) && pickSpecial(prev);   // 북극성이 항로에 개입하는 동안은 움직이는 특수 행성이 없다(북극광에 들어가지 않게)   // 후반의 특수 이동 행성(special.js)
     const p = mkPlanet(G.genI++, x, G.genY, genZone(), kind ? 'n' : gt || (mod === 'giant' ? 'g' : undefined));
     if (gt) opsGen.giantify(p);
     if (mod === 'giant' && p.t === 'g') { const ring = p.cap - p.R; p.R *= 1.5; p.cap = p.R + ring * 1.35; p.giant = true; }
     if (mod === 'drift' && p.t !== 'm') p.drift = { x0: x, amp: Math.min(70 * fs(), x - 40, G.w - 40 - x), sp: rnd(.5, .8), t: rnd(0, TAU) };
+    poleClamp(p);   // 북극성의 항로 개입: 행성은 북극광이 닿지 않는 가운데로(polar.js)
     if (kind) { const { post, moon } = applySpecial(kind, p, mkPlanet); if (moon) G.planets.push(moon); G.genY = p.y - post; }
     G.planets.push(p);
     if (G.safeGen > 0) { G.safeGen--; addStars(prev, p); continue; }   // 보스 격파 직후 구간: 블랙홀·독 행성·벽·소형함 없음

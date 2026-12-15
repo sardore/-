@@ -4,6 +4,7 @@
 import { G, g } from './state.js';
 import { TAU } from './util.js';
 import { h01, spires, FAR_SPIRES, NEAR } from './draw-theme-near.js';
+import { harborSky, pier } from './draw-polar.js';
 
 
 /** 먼 천체가 가라앉는 양 */
@@ -11,6 +12,7 @@ const sink = VH => Math.min(VH * .1, Math.max(0, -G.camY) * .002);
 
 
 const FX = {
+  harbor: harborSky, pier,   // 북극성 항구: 천구의 북극을 도는 별 궤적 · 항구 신호 돛대(draw-polar.js)
   /** 새벽: 지평선 왼쪽에서 번지는 따뜻한 빛과 느리게 도는 빛줄기 */
   dawn(VW, VH, T) {
     const x = VW * .3, y = VH * .76, r = Math.max(VW, VH) * .8;

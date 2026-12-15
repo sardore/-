@@ -5,6 +5,7 @@ import { PI, TAU, kepler } from './util.js';
 import { drawGen } from './boss-gen.js';
 import { drawOpsBoss } from './ops-boss-art.js';
 import { icosphere, rotMat, drawMesh, noise3, hslRgb } from './geo3d.js';
+import { drawPolestar } from './draw-polar.js';
 
 const hsl = (h, s, l, a = 1) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + a + ')';
 
@@ -19,7 +20,7 @@ const circle = R => () => g.arc(0, 0, R, 0, TAU);
 
 /** 표면: 몸통 안쪽에 천천히 자전하는 다면체 별. 면마다 빛을 받아 은은하게 각이 지고, 몇 군데만 뜨겁게 빛난다. cells 가 클수록 빨리 돈다 */
 const STAR_N = icosphere(2).c.map(([x, y, z]) => noise3(x, y, z, 1.7, .3));
-function surface(R, h, cells = 6, clip = circle(R)) {
+export function surface(R, h, cells = 6, clip = circle(R)) {
   g.save(); g.beginPath(); clip(); g.clip();
   const hot = [...hslRgb(h + 18, 100, 84), .6, .32], base = [...hslRgb(h + 6, 90, 70), 0, .22];
   drawMesh(icosphere(2), rotMat(G.T * (.06 + cells * .015), .4, .35), 0, 0, R * 1.03, i => STAR_N[i] > .45 ? hot : base, { amb: .25, rim: 0 });
@@ -81,7 +82,7 @@ const FACE = {
   /** 세로로 길게 째진 두 눈 */
   slit(R, h) { for (const s of [-1, 1]) eye(s * R * .3, -R * .1, R * .07, R * .22, s * .12, h); }
 };
-const face = (name, R, h, state) => { if (state !== 'intro') FACE[name](R, h); };
+export const face = (name, R, h, state) => { if (state !== 'intro') FACE[name](R, h); };
 
 /* ---------- 보스별 몸 ---------- */
 const ART = {
@@ -240,6 +241,9 @@ const ART = {
     }
     fillBody(R, b.d.col, circle(R)); surface(R, h, 5); face('spark', R, h, b.state);
   },
+
+  /** 북극성(북극성 항구): 별의 일주 궤적 · 천측 고리 · 북쪽이 가장 긴 빛살 · 두 동반성(draw-polar.js) */
+  polestar: drawPolestar,
 
   /** 리겔: 푸른 결정. 육각 몸통과 꼭짓점에서 뻗는 여섯 광선 */
   hex(b, R, h) {

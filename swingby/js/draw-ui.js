@@ -56,7 +56,7 @@ export function drawHud() {
 }
 
 function drawBossHud() {
-  const b = G.boss, hide = hudHide(b);
+  const b = G.boss, hide = Math.max(hudHide(b), b.state === 'flee' ? clamp(b.st / .6, 0, 1) : 0);   // 북극성이 달아날 때도 위로 사라진다
   if (hide < 1) { g.save(); g.globalAlpha = 1 - hide; g.translate(0, -120 * hide * hide); drawBossTop(b); g.restore(); }   // 베텔게우스 외피 탈출 동안은 위로 올라가 사라진다
   if (escaping(b) && b.esc.ph === 'run') drawEscapeBar(b);
   drawBossO2();

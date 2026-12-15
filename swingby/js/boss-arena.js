@@ -1,6 +1,7 @@
 /* 보스 아레나: 서 있던 행성을 기준으로 전투장을 만들고(행성 배치·보스 등장), 부서진 행성을 되살린다 */
 import { freezeSpecial } from './special.js';
 import { clearGim } from './zone-gim.js';
+import { poleBossStart } from './polar.js';
 import { G, V } from './state.js';
 import { W0, TAU, rnd, clamp, pickOf } from './util.js';
 import { BIOMES, BOSSES, STAGE_N, RETURN_ATK, bossGear, bossSlot } from './data.js';
@@ -39,7 +40,7 @@ const arenaGrow = stage => 1 + ARENA_GROW * clamp(stage, 0, STAGE_N - 1) / (STAG
 
 /** 지금 서 있는 행성을 기준으로 보스 아레나를 만든다 */
 export function startBoss() {
-  G.planets.forEach(freezeSpecial); clearGim();   // 지대 기믹도 보스전에 가져가지 않는다   // 움직이는 특수 행성은 보스전에 가져가지 않는다: 서 있던 행성도 평범한 행성으로 굳는다
+  G.planets.forEach(freezeSpecial); clearGim(); poleBossStart();   // 지대 기믹도 보스전에 가져가지 않는다   // 움직이는 특수 행성은 보스전에 가져가지 않는다: 서 있던 행성도 평범한 행성으로 굳는다
   const s = G.ship, P = s.p, tuto = !!G.tuto, ops = !!G.ops, endless = !tuto && !ops && endlessNext(), n = G.kills - STAGE_N;   // endless: TON 618 이후의 무한 모드 보스(카탈로그 이름, 무작위 패턴) · tuto: 튜토리얼의 태양
   const bi = tuto ? -2 : ops ? -3 : endless ? -1 : G.nextBi, d0 = tuto ? makeSunBoss() : ops ? OPS_BOSSES[G.kills] : endless ? makeEndlessBoss(n) : BOSSES[bi];   // ops: 블랙쉽의 적 함선(OPS_BOSSES)
   const stage = tuto ? 0 : ops ? G.kills : endless ? STAGE_N - 2 : G.kills % STAGE_N, loop = endless || tuto || ops ? 0 : Math.floor(G.kills / STAGE_N);
@@ -48,7 +49,8 @@ export function startBoss() {
   G.w *= grow; P.x = px * G.w;
   const fk = fs();
   P.x = clamp(P.x, 70 * fk, G.w - 70 * fk); G.vz = W0 / G.w;
-  const ks = clamp(V.VH / 860, .78, 1), d = Object.assign({}, d0, { R: d0.R * ks * fk });
+  const enc = d0.enc ? Math.min(d0.enc.length - 1, Math.max(0, G.kills - curNode().stage)) : 0, e = d0.enc ? d0.enc[enc] : null;   // 북극성: 같은 보스를 세 번 만난다(BOSSES 의 enc)
+  const ks = clamp(V.VH / 860, .78, 1), d = Object.assign({}, d0, e, { R: d0.R * ks * fk, hp: d0.hp * (e && e.hp || 1) });
   G.stars = []; G.holes = []; G.mons = [];
   P.cap = P.R + (P.cap - P.R) * ARENA_RING; s.r = Math.min(s.r, Math.max(P.R + 14, capOf(P) - 6));   // 서 있던 행성의 포획 범위도 같이 줄인다
   const { by, sway } = layArena(P, d.R, stage, grow);
@@ -59,7 +61,8 @@ export function startBoss() {
   G.boss = {
     bi, stage, loop, d, hp, max: hp, R: d.R, hr: d.kind === 'quasar' ? d.R * 1.35 : d.R, mt: 0, mv: 1,
     idle: 0, cast: 0, st: 0, state: 'intro', flash: 0, sq: 0, q: [], turn: 0, phase: 0, hitT: 0, last: '', ph: rnd(0, TAU),
-    sv: 0, made: 0     // 현재 스크롤 속도
+    sv: 0, made: 0,    // 현재 스크롤 속도
+    enc                // 같은 보스를 몇 번째 만나는가(0부터)
   };
   placeBoss(G.boss, by, sway);
   G.bo2max = G.bo2 = endless ? bossO2(STAGE_N - 1, 0) : bossO2(stage, loop) + (tuto ? 8 : 0);   // 보스 순서에 따른 산소 보정은 기존 8보스(마지막 보스까지)에서 끝난다: 무한 모드는 보스를 깨도 더 늘지 않는다

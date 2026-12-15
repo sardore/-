@@ -5,6 +5,7 @@
  *  prism 결정 성단     항로 옆에 떠 있는 결정. 부딪히면 꺾여 튕기고 별 둘을 흩뿌린다
  *  flare 초거성 화염대 적색왜성이 주기적으로 충격파 고리를 내보내 비행 중인 기체를 바깥으로 민다
  *  lens  사건의 지평선 블랙홀 둘레의 중력 렌즈. 가까이 지나가면 블랙홀 쪽으로 휜다
+ *  pole  북극성 항구     밝음·어둠 행성. 얼음 조각 행성 장치로 한쪽 색에 앉으면 반대색이 살아나고 같은 색은 잔해가 된다(polar.js)
  * 지대 전체에 늘 걸리는 효과(BIOMES.field, 값은 data.js FIELD): draft 내리부는 항성풍 · ripple 중력파에 출렁이는 행성 · stream 흘러가는 별 조각(맥동·시간 지연은 stats.js, 성운 장막은 그리기만)
  * 행성에 붙는 기믹은 p.gm, 행성 사이에 놓이는 것(돌풍·결정·충격파)은 G.gim 에 둔다 */
 import { G, hereZone } from './state.js';
@@ -15,6 +16,7 @@ import { fs, shipR, spd } from './stats.js';
 import { bounceShip, standoff, bounceSpeed, flingShip } from './impact.js';
 import { burst, sparks, ringFx, shakeAdd, punch, addScore } from './fx.js';
 import { beep, thump, noise, sweep, vibe } from './audio.js';
+import { assignPole, poleLand, poleStep } from './polar.js';
 
 export const gimOf = z => BIOMES[z] && BIOMES[z].gim;
 /** 지금 자리에 늘 걸리는 힘(보스전에서는 없음) */
@@ -33,6 +35,7 @@ export function placeGim(prev, p) {
     case 'shard':
       if (plain && G.genI >= c.from && !(prev.gm && prev.gm.k === 'shard') && Math.random() < c.p) { p.gm = { k, a: 0, on: false, out: 0 }; p.ghost = true; p.brittle = true; }
       break;
+    case 'pole': if (plain) assignPole(p); break;
     case 'vent': if (plain && G.genI >= c.from && Math.random() < c.p) p.gm = { k, ang: rnd(0, TAU), t: rnd(0, c.per * .5), hit: false }; break;
     case 'flare': if (p.t === 'r' && !p.sp) p.gm = { k, t: rnd(0, c.per) }; break;
     case 'gust': {
@@ -53,10 +56,11 @@ export function placeGim(prev, p) {
 
 /** 기체가 행성 p 에 착지했다: 앞쪽 가까운 얼음 조각 구름이 모이기 시작한다 */
 export function landGim(p) {
+  poleLand(p);   // 밝음·어둠 행성(polar.js)
   const reach = GIM.shard.reach * fs();
   for (const q of G.planets) {
     const m = q.gm;
-    if (!m || m.k !== 'shard' || m.on || q.dead || q.y >= p.y || p.y - q.y > reach) continue;
+    if (!m || m.k !== 'shard' || m.pole != null || m.on || q.dead || q.y >= p.y || p.y - q.y > reach) continue;
     m.on = true; sweep(500, 1500, .5, .06, 'triangle'); beep(1320, .12, 'sine', .05);
   }
 }
@@ -64,14 +68,14 @@ export function landGim(p) {
 /** 보스전이 시작된다: 행성 사이 기믹은 치우고, 서 있던 행성의 기믹도 떼어 평범한 행성으로 굳힌다 */
 export function clearGim() {
   G.gim = [];
-  for (const p of G.planets) { if (p.gm) { if (p.gm.k === 'shard') p.ghost = false; delete p.gm; } delete p.wob; }   // 중력파에 출렁이던 행성은 지금 자리에서 굳는다
+  for (const p of G.planets) { if (p.gm) { if (p.gm.k === 'shard') p.ghost = false; if (p.gm.pole != null) { p.hue = 214; delete p.geo; } delete p.gm; } delete p.wob; }   // 밝음·어둠 행성은 색 없는 항구 행성으로   // 중력파에 출렁이던 행성은 지금 자리에서 굳는다
 }
 
 export function updateGim(dt) {
   const s = G.ship, free = s.mode === 'free', f = fs();
   for (const p of G.planets) {
     const m = p.gm; if (!m) continue;
-    if (m.k === 'shard') shardStep(p, m, dt);
+    if (m.k === 'shard') { if (m.pole != null) poleStep(p, m, dt); else shardStep(p, m, dt); }
     else if (m.k === 'vent') ventStep(p, m, dt, s, f);
     else if (m.k === 'flare') { m.t += dt; if (m.t >= GIM.flare.per) { m.t -= GIM.flare.per; G.gim.push({ k: 'wave', x: p.x, y: p.y, r: p.R, t: 0, hit: false }); thump(90, 40, .3, .18); noise(.4, .1, 1800, 200); } }
   }
