@@ -1,6 +1,6 @@
-/* 지대 전용 기믹 그리기(zone-gim.js). 행성 뒤: 모래 돌풍 띠·중력 렌즈·충격파·분화 예고와 용암 줄기. 행성 앞: 떠 있는 결정.
+/* 지대 전용 기믹 그리기(zone-gim.js). 행성 뒤: 항성풍 줄기·모래 돌풍 띠·중력 렌즈·충격파·분화 예고와 용암 줄기. 행성 앞: 떠 있는 결정.
  * 얼음 조각 행성의 본체는 행성 그림(draw-planet2.js)이 그린다 */
-import { G, g } from './state.js';
+import { G, g, hereZone } from './state.js';
 import { TAU, PI, clamp } from './util.js';
 import { fs } from './stats.js';
 import { GIM } from './data.js';
@@ -13,6 +13,7 @@ const lighter = fn => { g.globalCompositeOperation = 'lighter'; fn(); g.globalCo
 
 /** 행성보다 먼저 그리는 기믹 */
 export function drawGimBack(top, bot) {
+  if (!G.boss && gimOf(hereZone()) === 'draft') drawDraft(top, bot);   // 항성풍은 보스전에서 멎는다(zone-gim.js updateGim)
   for (const o of G.gim) {
     if (o.k === 'gust' && o.y > top - 90 && o.y < bot + 90) drawGust(o);
     else if (o.k === 'wave' && o.y - o.r < bot && o.y + o.r > top) drawWave(o);
@@ -29,6 +30,19 @@ export function drawGimFront(top, bot) {
   for (const o of G.gim) if (o.k === 'prism' && o.y > top - 60 && o.y < bot + 60) drawPrism(o);
 }
 
+/* ---------- 항성풍: 위에서 내리꽂히는 가는 빛줄기. 머리(아래쪽)가 밝고 꼬리는 사라진다 ---------- */
+function drawDraft(top, bot) {
+  const T = G.T, f = fs(), W = G.w, span = bot - top + 240 * f;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (let j = 0; j < 34; j++) {
+    const len = (50 + 110 * h1(j, 3)) * f, sp = (520 + 380 * h1(j, 5)) * f, x = W * h1(j, 1) + Math.sin(T * .8 + j) * 6 * f;
+    const y = top - 120 * f + frac(h1(j, 7) + T * sp / span) * span, a = .1 + .16 * h1(j, 9);
+    const gr = g.createLinearGradient(x, y - len, x, y); gr.addColorStop(0, 'rgba(200,225,255,0)'); gr.addColorStop(1, 'rgba(225,240,255,' + a + ')');
+    g.strokeStyle = gr; g.lineWidth = .8 + 1.6 * h1(j, 11); g.beginPath(); g.moveTo(x - 4 * f, y - len); g.lineTo(x, y); g.stroke();
+  }
+  g.restore();
+}
+
 /* ---------- 모래 돌풍: 띠 가운데가 짙은 모래빛, 흘러가는 모래 줄과 방향 갈매기표 ---------- */
 function drawGust(o) {
   const T = G.T, f = fs(), W = G.w, d = o.dir;
@@ -36,7 +50,7 @@ function drawGust(o) {
   bg.addColorStop(0, 'rgba(240,180,100,0)'); bg.addColorStop(.5, 'rgba(255,196,120,.22)'); bg.addColorStop(1, 'rgba(240,180,100,0)');
   g.fillStyle = bg; g.fillRect(0, o.y - o.h, W, o.h * 2);
   g.lineCap = 'round';
-  for (let j = 0; j < 26; j++) {
+  for (let j = 0, n = Math.round(o.h / f / 2.4); j < n; j++) {
     const v = h1(j, o.ph) - .5, yy = o.y + v * 1.8 * o.h, len = (26 + 54 * h1(j, 3)) * f, sp = (160 + 140 * h1(j, 5)) * f;
     const span = W + len * 2, pos = frac(h1(j, 7) + T * sp / span) * span - len, x = d > 0 ? pos : W - pos;
     const a = .85 * (1 - Math.abs(v) * 1.6);

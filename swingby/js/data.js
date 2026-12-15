@@ -122,7 +122,8 @@ export const nodeById = id => MAP.find(n => n.id === id);
  *  sky     하늘 위/아래 색 · haze 대기·구름 색 [h,s,l] · cl 하늘 구름 세기
  *  ground  발밑 행성: style 표면 모양(land 대륙 · dune 모래 능선 · ice 얼음 판 · lava 용암 균열 · crystal 결정 · gas 가로 띠 · shard 부서진 암반)
  *          pal 깊은 곳 → 높은 곳 여섯 층 색 [h,s,l] · glow 스스로 빛나는 층 번호
- *  fx      하늘 연출(draw-theme.js) */
+ *  fx      하늘 연출(draw-theme.js)
+ *  near    발밑 행성 앞에 얹는 가까운 연출(draw-theme.js, 없으면 생략) */
 export const THEMES = {
   sun:  { sky: ['#0b1030', '#3a2446'], haze: [24, 80, 58], cl: .12, fx: 'dawn',
     ground: { style: 'land', pal: [[215, 60, 18], [205, 55, 28], [45, 40, 52], [110, 35, 30], [95, 25, 40], [40, 20, 80]] } },
@@ -144,8 +145,8 @@ export const THEMES = {
     ground: { style: 'ice', pal: [[350, 30, 18], [5, 35, 30], [14, 40, 46], [20, 38, 62], [24, 30, 76], [200, 30, 90]] } },
   '6':  { sky: ['#01080a', '#0a2026'], haze: [172, 70, 46], cl: .2, fx: 'ringneb',
     ground: { style: 'gas', pal: [[195, 50, 16], [180, 55, 26], [170, 60, 36], [160, 55, 46], [6, 60, 48], [355, 70, 60]], glow: [5] } },
-  '8':  { sky: ['#01040f', '#081a46'], haze: [214, 85, 62], cl: .08, fx: 'bluegiant',
-    ground: { style: 'lava', pal: [[225, 20, 8], [222, 22, 12], [220, 24, 16], [218, 20, 21], [212, 90, 56], [200, 100, 72]], glow: [4, 5] } },
+  '8':  { sky: ['#03102e', '#1a3f86'], haze: [214, 85, 62], cl: .08, fx: 'bluegiant', near: 'spires',
+    ground: { style: 'gas', pal: [[218, 30, 30], [215, 34, 40], [212, 38, 50], [210, 40, 60], [206, 38, 70], [200, 34, 82]] } },
   '9':  { sky: ['#04010c', '#140630'], haze: [278, 75, 58], cl: .06, fx: 'merger',
     ground: { style: 'crystal', pal: [[262, 45, 14], [270, 50, 24], [278, 55, 36], [286, 60, 50], [292, 70, 64], [300, 40, 82]], glow: [5] } },
   '10': { sky: ['#0c020a', '#2a0820'], haze: [330, 70, 56], cl: .24, fx: 'magellan',
@@ -173,14 +174,16 @@ export const MONSTER_ZONE = { len: 12 };
  *  vent   분화구 행성: per 주기 · warn 예고 · on 분출 시간 · len 용암 줄기 길이 · half 줄기 반각 · v 튕겨 나가는 속도 배율
  *  prism  떠 있는 결정: r 크기 · off 항로에서 비켜선 거리
  *  flare  적색왜성의 충격파: per 주기 · warn 예고 · v 퍼지는 속도 · push 미는 속도 · life 수명
- *  lens   블랙홀 중력 렌즈: R 당기는 범위 · pull 가장 안쪽의 가속 */
+ *  lens   블랙홀 중력 렌즈: R 당기는 범위 · pull 가장 안쪽의 가속
+ *  draft  청색 거성의 항성풍: 지대 안에서 날고 있는 기체를 늘 아래로 민다. pow 아래로 미는 가속 */
 export const GIM = {
   shard: { p: .6, from: 6, reach: 520, dur: .9 },
-  gust:  { p: .5, from: 5, h: 64, pow: 190, gap: 380 },
+  gust:  { p: .5, from: 5, h: 170, pow: 150, gap: 560 },
   vent:  { p: .55, from: 6, per: 3.6, warn: .95, on: .55, len: 150, half: .3, v: 1.05 },
   prism: { p: .55, from: 5, r: 22, off: [52, 88] },
   flare: { per: 3.2, warn: .8, v: 300, push: 250, life: 1.1 },
-  lens:  { R: 150, pull: 430 }
+  lens:  { R: 150, pull: 430 },
+  draft: { pow: 180 }
 };
 /** 공용 지대 구간: 보스를 잡은 뒤 from 번째 행성부터 len 개 */
 export const GUEST = { from: 3, len: 5 };
@@ -306,9 +309,9 @@ export const BIOMES = Object.assign({
   ringneb: { n: '행성상 성운', c: '#6affe0', sc: 1.45, skin: 'ember', gim: 'flare', ph: [160, 192], gh: [165, 195], mix: { g: .4, n: .4, r: .2 },
              pat: { giant: { w: 2.5, from: 4 }, zigzag: { w: 2, from: 6 } },
              look: LK('#020a0c', '#0c1e24', [170, 70, 48], .18, ['#c8fff4', 1.1, 1], ['#0a5a52', .36]) },
-  bluegiant: { n: '청색 항성풍대', c: '#9cc4ff', sc: 1.5, skin: 'lava', gim: 'gust', ph: [200, 224], gh: [205, 225], ah: [200, 220], mix: { n: .5, a: .3, g: .2 },
+  bluegiant: { n: '청색 항성풍대', c: '#9cc4ff', sc: 1.5, skin: 'lava', gim: 'draft', ph: [200, 224], gh: [205, 225], ah: [200, 220], mix: { n: .5, a: .3, g: .2 },
              pat: { drift: { w: 3, from: 4 }, column: { w: 2, from: 6 } },
-             look: LK('#020616', '#0a1a44', [212, 85, 60], .1, ['#dce8ff', 1.4, -1], ['#1a3aa8', .36]) },
+             look: LK('#020616', '#0a1a44', [212, 85, 60], .1, ['#dce8ff', 1.5, -7], ['#1a3aa8', .36]) },
   neutron: { n: '중성자별 잔해', c: '#c8a0ff', sc: 1.5, skin: 'crystal', gim: 'prism', ph: [268, 296], gh: [272, 300], ah: [265, 290], mix: { n: .5, a: .3, g: .2 }, holes: 1.4,
              pat: { cluster: { w: 2.5, from: 4 }, zigzag: { w: 2, from: 6 } },
              look: LK('#06020f', '#180a34', [276, 80, 60], .08, ['#e8d8ff', 1.1, .3], ['#4a1a9a', .36]) },

@@ -5,8 +5,9 @@
  *  prism 결정 성단     항로 옆에 떠 있는 결정. 부딪히면 꺾여 튕기고 별 둘을 흩뿌린다
  *  flare 초거성 화염대 적색왜성이 주기적으로 충격파 고리를 내보내 비행 중인 기체를 바깥으로 민다
  *  lens  사건의 지평선 블랙홀 둘레의 중력 렌즈. 가까이 지나가면 블랙홀 쪽으로 휜다
+ *  draft 청색 항성풍대 위에서 내리부는 항성풍. 지대 안에서 날고 있는 동안 늘 아래로 밀린다
  * 행성에 붙는 기믹은 p.gm, 행성 사이에 놓이는 것(돌풍·결정·충격파)은 G.gim 에 둔다 */
-import { G } from './state.js';
+import { G, hereZone } from './state.js';
 import { rnd, clamp, TAU } from './util.js';
 import { BIOMES, GIM } from './data.js';
 import { fs, shipR, spd } from './stats.js';
@@ -88,6 +89,7 @@ export function updateGim(dt) {
       }
     }
   }
+  if (free && gimOf(hereZone()) === 'draft') s.vy += GIM.draft.pow * f * dt;   // 항성풍
   if (free) for (const h of G.holes) { // 중력 렌즈
     if (gimOf(h.z) !== 'lens') continue;
     const R = GIM.lens.R * f, dx = h.x - s.x, dy = h.y - s.y, d = Math.hypot(dx, dy) || 1;

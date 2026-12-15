@@ -160,6 +160,7 @@ export function drawBackdrop() {
   g.globalAlpha = 1;
 
   drawGround(VW, VH, T, th);
+  if (th && th.near) drawSkyFx(th.near, VW, VH, T, cur.haze);   // 발밑 행성 앞의 가까운 연출(첨탑 …)
 
   // 가장자리 비네트
   if (cur.va > .01) {
