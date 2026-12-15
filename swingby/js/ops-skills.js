@@ -8,7 +8,7 @@
  *   quake 삼중 충격(파놉티콘) — 모든 행성을 지정하고 0.5·1.0·1.5초 뒤 세 번, 행성 근처에 충격파가 터진다(그 사이엔 행성에서 멀리 떠나 있어야 한다)
  * 흐름: boss-attacks.js 의 mkTele/execAttack/updateHaz/bossTurn 이 여기 skillTele/skillExec/skillUpdate/skillTurn 을 부르고,
  * draw-boss.js 가 draw-ops-skills.js 의 skillDrawTele/skillDraw 로 그린다. 위험 요소는 G.haz 에 k 가 'o_' 로 시작하는 항목으로 들어간다. */
-import { G, g } from './state.js';
+import { G } from './state.js';
 import { PI, rnd, clamp, pickOf } from './util.js';
 import { fs, arenaK, shipR } from './stats.js';
 import { arenaH } from './camera.js';
@@ -30,8 +30,6 @@ const spread = (list, n) => list.slice().sort(() => Math.random() - .5).slice(0,
 const angDiff = (a, b) => { const d = a - b; return Math.atan2(Math.sin(d), Math.cos(d)); };
 const segD = (px, py, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy || 1, t = clamp(((px - x1) * dx + (py - y1) * dy) / l2, 0, 1); return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)); };
 const zoneBase = o => Object.assign({ k: 'zone', t: 0, delay: 0, fuse: .9, blast: .3, fade: .8, fired: false }, o);
-export const dashed = (on, off, o) => { g.setLineDash([on, off]); if (o != null) g.lineDashOffset = o; };
-export const solid = () => g.setLineDash([]);
 
 /** 반사 레일의 꺾인 점들: 보스 → (정해 둔 높이의) 벽 → 반대편 벽 → … (nb 번 튕긴다) */
 export function ricoPts(b, wall, ty, nb) {

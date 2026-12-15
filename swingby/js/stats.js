@@ -5,7 +5,7 @@
 import { G, hereZone } from './state.js';
 import { W0, TAU } from './util.js';
 import { SHIPS } from './ships.js';
-import { PLANET_DEC, BIOMES, BOSS_MUL, GUARD_CAP, FIELD } from './data.js';
+import { PLANET_DEC, BIOMES, BOSS_MUL, GUARD_CAP, FIELD, MAP, STAGE_PRESS } from './data.js';
 import { endlessGrav } from './endless.js';
 import { fleetBonus } from './ops-data.js';
 
@@ -20,14 +20,19 @@ export const minOrbit = p => p.R + 20 * fs();
 export const arenaK = () => G.w / W0;
 export const shipR = () => (7 + (G.tier - 1) * 1.6) * fs();                 // 기체 충돌 반경
 
+/** 장비를 감안한 강화 단계: 성도 노드 단계(튜토리얼·블랙쉽은 장비를 쓰지 않으니 1, 안개는 TON 618 과 같은 12) */
+export const gearTier = () => G.tuto || G.ops ? 1 : Math.min(MAP[G.node].tier, 12);
+/** 스테이지 견제 배율(data-boss.js STAGE_PRESS): 보스전 밖에서 단계마다 조금씩 */
+const press = k => G.boss ? 1 : 1 + STAGE_PRESS[k] * (gearTier() - 1);
 /** 진행에 따라 오르는 난이도(궤도 속도·붕괴 속도)의 반영 비율.
- * 일반 항해는 보스 2 격파 뒤로 한 보스마다 17%p 씩 줄어 44% 까지 내려오고, 블랙쉽은 처음부터 훨씬 완만하게 오른다 */
-const relief = () => G.kills < 2 ? 1 : Math.max(.44, 1 - .17 * (G.kills - 1));
+ * 일반 항해는 이 스테이지에서 보스 2 를 쓰러뜨린 뒤로 한 보스마다 17%p 씩 줄어 44% 까지 내려오고, 블랙쉽은 처음부터 훨씬 완만하게 오른다 */
+const runKills = () => G.tuto || G.ops ? G.kills : G.kills - MAP[G.node].stage;
+const relief = () => runKills() < 2 ? 1 : Math.max(.44, 1 - .17 * (runKills() - 1));
 const rampSpd = () => G.ops ? Math.min(G.hops * 1.4, 80) : Math.min(G.hops * 3, 165) * relief();
 const rampDec = () => G.ops ? Math.min(G.hops * .07, 4) : Math.min(G.hops * .22, 9) * relief();
 const baseSpd = () => (235 + rampSpd()) * fs();
-export const spd = () => baseSpd() * pct('spd');     // 비행 속도
-export const orbSpd = () => baseSpd();                // 궤도 회전 속도: 속도 능력치의 영향을 받지 않는다
+export const spd = () => baseSpd() * pct('spd') * press('spd');     // 비행 속도
+export const orbSpd = () => baseSpd() * press('orb');  // 궤도 회전 속도: 속도 능력치의 영향을 받지 않는다
 /** 포획 범위 배율. 인력이 높을수록 효과가 줄어든다: 너무 넓으면 원하는 행성을 고를 수 없어 오히려 답답해진다 */
 const RING_KNEE = 1.5, RING_SLOPE = .4, ORBIT_MAX = 1.45;
 const ringMul = () => { const g = pct('grav'); return g <= RING_KNEE ? g : RING_KNEE + (g - RING_KNEE) * RING_SLOPE; };
@@ -44,13 +49,13 @@ export const timeMul = p => {
   return a + (b - a) * (h - Math.floor(h));
 };
 export const capOf = p => {
-  const full = (p.cap - p.R) * ringMul() * (fieldOn(p, 'pulse') ? 1 + FIELD.pulse.cap * pulseK() : 1), gv = endlessGrav();
+  const full = (p.cap - p.R) * ringMul() * press('grav') * (fieldOn(p, 'pulse') ? 1 + FIELD.pulse.cap * pulseK() : 1), gv = endlessGrav();
   return p.R + (gv >= 1 ? full : Math.max(full * gv, Math.min(full, 24 * fs())));
 };
 /** 궤도 반지름의 상한. 포획 범위가 아무리 넓어도 이보다 먼 궤도는 금방 안쪽으로 끌려 들어온다(큰 궤도는 회전이 느려 답답하다) */
 export const maxOrbit = p => Math.min(capOf(p), p.R + (p.cap - p.R) * ORBIT_MAX);
-export const decRate = p => (5 + rampDec()) * PLANET_DEC[p.t] * (p.sp ? p.sp.dec : 1) / pct('decay') * fs();   // 승강기·위성은 이것만 거쳐 가는 배치가 많아 붕괴가 느리다(special.js)
-export const o2max = () => 2.6 * pct('o2');
+export const decRate = p => (5 + rampDec()) * PLANET_DEC[p.t] * (p.sp ? p.sp.dec : 1) * press('decay') / pct('decay') * fs();   // 승강기·위성은 이것만 거쳐 가는 배치가 많아 붕괴가 느리다(special.js)
+export const o2max = () => 2.6 * pct('o2') * press('o2');
 export const magRange = () => 20 * pct('grav') * fs();
 export const ramMul = () => pct('ram');
 /** 보스전 산소 풀: 스테이지·루프에 따라 늘고 산소 능력치가 절반만큼 반영된다 */

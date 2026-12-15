@@ -71,12 +71,13 @@ export function noise(d, vol, f0, f1) {
 export const vibe = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* 무시 */ } };
 
 /* ---------- 배경음악 ----------
- * 곡은 data-music.js(SONGS · BOSS_MUSIC). 16분음표 한 칸씩 0.3초 앞까지 미리 예약해 연주한다.
+ * 곡은 data-music.js(SONGS · BOSS_MUSIC). 16분음표 한 칸씩 LOOK 초 앞까지 미리 예약해 연주한다.
  * 겹: 화음(pad) · 베이스 · 화음 펼침(arp) · 주선율(lead: 곡마다 고정된 두 마디 동기를 그때 화음에 얹는다) · 종소리 · 바람 · 드럼
  * 평소 곡은 16마디를 한 바퀴로 앞 8마디는 종소리, 뒤 8마디는 주선율이 나온다. 보스곡은 8마디마다 뒤 4마디에 주선율.
  * 곡이 바뀌면 앞 곡의 버스를 줄여 끊고 새 버스로 첫 마디부터 연다. 게임 난수(Math.random)는 쓰지 않는다 */
 const MU = { g: null, comp: null, rev: null, echo: null, bus: null, next: 0, step: 0, ai: 0, key: '', cur: null, seed: 1, want: { mode: 'calm', song: 'title', idx: 0, tier: 0, phase: 0 } };
 const MUSIC_VOL = .42;   // 효과음보다 한발 뒤에 깔린다
+const LOOK = .7;         // 몇 초 앞까지 미리 예약하는가. 그림이 무거워 타이머가 늦어도 음이 끊기지 않게 넉넉히
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const mrnd = () => (MU.seed = (MU.seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 const mpick = a => a[(mrnd() * a.length) | 0];
@@ -113,7 +114,7 @@ function musicInit() {
   try {
     MU.g = AC.createGain(); MU.g.gain.value = muted ? 0 : MUSIC_VOL; MU.g.connect(AC.destination);
     MU.comp = AC.createDynamicsCompressor(); MU.comp.threshold.value = -16; MU.comp.ratio.value = 3; MU.comp.attack.value = .01; MU.comp.release.value = .25; MU.comp.connect(MU.g);
-    MU.rev = AC.createConvolver(); MU.rev.buffer = roomBuf(2.8); const rg = AC.createGain(); rg.gain.value = .55; MU.rev.connect(rg); rg.connect(MU.comp);
+    MU.rev = AC.createConvolver(); MU.rev.buffer = roomBuf(2); const rg = AC.createGain(); rg.gain.value = .55; MU.rev.connect(rg); rg.connect(MU.comp);
     const dl = AC.createDelay(1); dl.delayTime.value = .36; const fb = AC.createGain(); fb.gain.value = .38;
     const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
     MU.echo = AC.createGain(); MU.echo.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(MU.comp);
@@ -129,11 +130,23 @@ function roomBuf(sec) {
 /** 곡 하나의 출구: 원음 · 잔향 · 메아리로 가는 세 갈래. 곡이 바뀌면 통째로 줄여서 끊는다 */
 function newBus(at, lv) {
   const mk = to => { const n = AC.createGain(); n.gain.setValueAtTime(0, AC.currentTime); n.gain.setValueAtTime(lv, at); n.connect(to); return n; };
-  return { d: mk(MU.comp), r: mk(MU.rev), e: mk(MU.echo) };
+  return { d: mk(MU.comp), r: mk(MU.rev), e: mk(MU.echo), lane: {} };
+}
+/** 음색·좌우 자리 하나의 공용 입구: 좌우 배치와 잔향·메아리 보내기를 곡마다 한 번만 만든다(음마다 만들면 노드가 너무 많아 폰에서 소리가 튄다) */
+function lane(name, pan) {
+  const key = name + pan, bus = MU.bus;
+  if (bus.lane[key]) return bus.lane[key];
+  const I = INST[name], n = AC.createGain();
+  let out = n;
+  if (AC.createStereoPanner && pan) { const p = AC.createStereoPanner(); p.pan.value = pan; n.connect(p); out = p; }
+  out.connect(bus.d);
+  if (I.rev) { const s = AC.createGain(); s.gain.value = I.rev; out.connect(s); s.connect(bus.r); }
+  if (I.echo) { const s = AC.createGain(); s.gain.value = I.echo; out.connect(s); s.connect(bus.e); }
+  return (bus.lane[key] = n);
 }
 function closeBus(bus, now) {
-  for (const k in bus) bus[k].gain.setTargetAtTime(0, now, .12);
-  setTimeout(() => { for (const k in bus) bus[k].disconnect(); }, 2000);
+  for (const k of ['d', 'r', 'e']) bus[k].gain.setTargetAtTime(0, now, .12);
+  setTimeout(() => { for (const k of ['d', 'r', 'e']) bus[k].disconnect(); }, 2000);
 }
 
 /** 음 하나. pan -1(왼쪽) ~ 1(오른쪽) */
@@ -144,7 +157,7 @@ function voice(t, m, dur, name, vol, pan) {
   if (Array.isArray(I.lp)) { fl.frequency.setValueAtTime(I.lp[0], t); fl.frequency.exponentialRampToValueAtTime(I.lp[1], t + I.lp[2]); } else fl.frequency.value = I.lp || 5000;
   gg.setValueAtTime(.0001, t); gg.linearRampToValueAtTime(v, t + a);
   let end;
-  if (I.sus) { gg.setTargetAtTime(v * I.sus, t + a, .25); gg.setTargetAtTime(.0001, t + dur, I.r / 4); end = t + dur + I.r; }
+  if (I.sus) { gg.setTargetAtTime(v * I.sus, t + a, .25); gg.setTargetAtTime(0, t + dur, I.r / 6); end = t + dur + I.r; }   // 끝날 때 6배 시간상수가 지나 소리가 다 사라진 뒤에 멈춘다(딱 소리 방지)
   else { end = t + a + I.decay; gg.exponentialRampToValueAtTime(.0001, end); }
   const src = [];
   let lfo = null, lg = null, mod = null;
@@ -157,44 +170,45 @@ function voice(t, m, dur, name, vol, pan) {
     if (lg) lg.connect(o.detune); if (mod) mod.connect(o.frequency);
     o.connect(fl); src.push(o);
   }
-  fl.connect(ga);
-  let out = ga;
-  if (AC.createStereoPanner && pan) { const p = AC.createStereoPanner(); p.pan.value = pan; ga.connect(p); out = p; }
-  out.connect(MU.bus.d);
-  if (I.rev) { const s = AC.createGain(); s.gain.value = I.rev; out.connect(s); s.connect(MU.bus.r); }
-  if (I.echo) { const s = AC.createGain(); s.gain.value = I.echo; out.connect(s); s.connect(MU.bus.e); }
+  fl.connect(ga); ga.connect(lane(name, Math.round(pan * 10) / 10));
   for (const o of src) { o.start(t); o.stop(end + .05); }
+}
+/** 잔향으로만 보내는 공용 입구(드럼용). 곡마다 크기별로 한 번만 만든다 */
+function revSend(v) {
+  const key = '~' + v, bus = MU.bus;
+  if (!bus.lane[key]) { const s = AC.createGain(); s.gain.value = v; s.connect(bus.r); bus.lane[key] = s; }
+  return bus.lane[key];
 }
 /* 드럼 */
 function dKick(t, v) {
   const o = AC.createOscillator(), ga = AC.createGain();
   o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(44, t + .11);
-  ga.gain.setValueAtTime(v, t); ga.gain.exponentialRampToValueAtTime(.001, t + .26);
+  ga.gain.setValueAtTime(0, t); ga.gain.linearRampToValueAtTime(v, t + .003); ga.gain.exponentialRampToValueAtTime(.001, t + .26);
   o.connect(ga); ga.connect(MU.bus.d); o.start(t); o.stop(t + .28);
 }
 function dTom(t, v) {
   const o = AC.createOscillator(), ga = AC.createGain();
   o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(72, t + .2);
-  ga.gain.setValueAtTime(v, t); ga.gain.exponentialRampToValueAtTime(.001, t + .3);
+  ga.gain.setValueAtTime(0, t); ga.gain.linearRampToValueAtTime(v, t + .003); ga.gain.exponentialRampToValueAtTime(.001, t + .3);
   o.connect(ga); ga.connect(MU.bus.d); ga.connect(MU.bus.r); o.start(t); o.stop(t + .32);
 }
 function dNoise(t, d, v, type, f, q, rev) {
   const sr = AC.createBufferSource(), fl = AC.createBiquadFilter(), ga = AC.createGain();
   sr.buffer = noiseBuf(); fl.type = type; fl.frequency.value = f; fl.Q.value = q || .7;
-  ga.gain.setValueAtTime(v, t); ga.gain.exponentialRampToValueAtTime(.001, t + d);
+  ga.gain.setValueAtTime(0, t); ga.gain.linearRampToValueAtTime(v, t + .002); ga.gain.exponentialRampToValueAtTime(.001, t + d);
   sr.connect(fl); fl.connect(ga); ga.connect(MU.bus.d);
-  if (rev) { const s = AC.createGain(); s.gain.value = rev; ga.connect(s); s.connect(MU.bus.r); }
+  if (rev) ga.connect(revSend(rev));
   sr.start(t, mrnd() * .5); sr.stop(t + d + .02);
 }
 function dSnare(t, v) {
   dNoise(t, .16, v * .5, 'bandpass', 1900, .8, .35);
   const o = AC.createOscillator(), ga = AC.createGain(); o.type = 'triangle';
   o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(150, t + .08);
-  ga.gain.setValueAtTime(v * .5, t); ga.gain.exponentialRampToValueAtTime(.001, t + .1);
+  ga.gain.setValueAtTime(0, t); ga.gain.linearRampToValueAtTime(v * .5, t + .002); ga.gain.exponentialRampToValueAtTime(.001, t + .1);
   o.connect(ga); ga.connect(MU.bus.d); o.start(t); o.stop(t + .12);
 }
 const DRUM_HIT = {
-  k: (t, v) => dKick(t, .32 * v), s: (t, v) => dSnare(t, .3 * v), h: (t, v) => dNoise(t, .045, .05 * v, 'highpass', 7500),
+  k: (t, v) => dKick(t, .32 * v), s: (t, v) => dSnare(t, .3 * v), h: (t, v) => dNoise(t, .04, .034 * v, 'highpass', 6800, .5),
   r: (t, v) => dNoise(t, .035, .09 * v, 'bandpass', 2700, 6, .4), t: (t, v) => dTom(t, .2 * v)
 };
 /** 바람: 두 마디에 걸쳐 부풀었다 가라앉는 노이즈 */
@@ -254,9 +268,9 @@ function musicTick() {
     if (MU.cur) { MU.next = now + .3; MU.bus = newBus(MU.next, MU.cur.vol || 1); MU.step = 0; MU.ai = 0; }
   }
   if (!MU.cur) return;
-  if (MU.next < now - .4) MU.next = now + .05;
+  if (MU.next < now - 1) MU.next = now + .05;   // 오래 멈췄다 돌아오면(탭 전환 등) 박자를 지금에 다시 맞춘다
   const S = MU.cur, ph = S.boss ? w.phase || 0 : 0, sd = 60 / (S.bpm + ph * BOSS_MUSIC.phase) / 4;
-  while (MU.next < now + .3) { songStep(S, MU.next, sd, ph); MU.step++; MU.next += sd; }
+  while (MU.next < now + LOOK) { if (MU.next > now + .01) songStep(S, MU.next, sd, ph); MU.step++; MU.next += sd; }   // 이미 늦은 칸은 건너뛴다: 지난 시각으로 예약한 음은 엔벨로프가 깨져 딱 소리가 난다
 }
 function songStep(S, t, sd, phase) {
   const st = MU.step, k = st % 16, bar = (st / 16) | 0, sc = SCALES[S.sc], n = sc.length, boss = !!S.boss;
