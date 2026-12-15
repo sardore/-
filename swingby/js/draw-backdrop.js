@@ -35,6 +35,11 @@ function blend(to, k) {
   cur.haze = [hueLerp(cur.haze[0], to.haze[0], k), lerp(cur.haze[1], to.haze[1], k), lerp(cur.haze[2], to.haze[2], k)];
   for (const key of ['cl', 'ds', 'rise', 'va']) cur[key] = lerp(cur[key], to[key], k);
 }
+/** 화면 높이 sy 에서 지금 하늘의 밝기(0~1, 상대 휘도). 무한 모드 중력장 점선이 배경 밝기에 맞춰 색을 고른다(draw-planet.js capRing) */
+export function skyLum(sy) {
+  const u = Math.min(1, Math.max(0, sy / V.VH)), c = cur.top.map((v, i) => lerp(v, cur.bot[i], u));
+  return (.2126 * c[0] + .7152 * c[1] + .0722 * c[2]) / 255;
+}
 const css = (c, a) => 'rgba(' + c.map(Math.round).join(',') + ',' + (a == null ? 1 : a) + ')';
 
 const dust = [], clouds = [];
