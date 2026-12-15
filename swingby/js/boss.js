@@ -4,7 +4,7 @@ import { TAU, rnd, clamp, pickOf } from './util.js';
 import { STAGE_N } from './data.js';
 import { capOf, fs } from './stats.js';
 import { beep, thump, noise, vibe } from './audio.js';
-import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, slowmo, addScore, toast } from './fx.js';
+import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, slowmo, addScore } from './fx.js';
 import { afterBoss, nodeEnds, stageBoss, nextStageBoss } from './progress.js';
 import { heatRam, heatMul, flameColor } from './heat.js';
 import { isDashing, impactDamage, bounceShip, bounceSpeed, standoff } from './impact.js';
@@ -31,7 +31,7 @@ export function updateBoss(dt) {
     if (b.st > 2.6) {
       b.state = 'fight'; b.st = 0;
       if (G.tryEscape && b.d.escape) { G.tryEscape = false; b.hp = Math.ceil(b.max / 2); b.phase = 1; startEscape(b); return; }   // ?escape 체험: 싸움이 시작되자마자 외피 탈출
-      queueAttack().t = 3; if (!G.tuto) toast('맵이 뒤로 밀려난다 — 아래로 떨어지면 끝! 계속 위로', '#ff9d7a');
+      queueAttack().t = 3;   // 맵이 밀려나는 규칙은 튜토리얼이 가르친다(보스전마다 안내 글을 띄우지 않는다)
     }
     return;
   }
