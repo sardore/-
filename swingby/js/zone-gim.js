@@ -5,17 +5,20 @@
  *  prism 결정 성단     항로 옆에 떠 있는 결정. 부딪히면 꺾여 튕기고 별 둘을 흩뿌린다
  *  flare 초거성 화염대 적색왜성이 주기적으로 충격파 고리를 내보내 비행 중인 기체를 바깥으로 민다
  *  lens  사건의 지평선 블랙홀 둘레의 중력 렌즈. 가까이 지나가면 블랙홀 쪽으로 휜다
- *  draft 청색 항성풍대 위에서 내리부는 항성풍. 지대 안에서 날고 있는 동안 늘 아래로 밀린다
+ * 지대 전체에 늘 걸리는 효과(BIOMES.field, 값은 data.js FIELD): draft 내리부는 항성풍 · ripple 중력파에 출렁이는 행성 · stream 흘러가는 별 조각(맥동·시간 지연은 stats.js, 성운 장막은 그리기만)
  * 행성에 붙는 기믹은 p.gm, 행성 사이에 놓이는 것(돌풍·결정·충격파)은 G.gim 에 둔다 */
 import { G, hereZone } from './state.js';
 import { rnd, clamp, TAU } from './util.js';
-import { BIOMES, GIM } from './data.js';
+import { BIOMES, GIM, FIELD } from './data.js';
+import { viewTop } from './camera.js';
 import { fs, shipR, spd } from './stats.js';
 import { bounceShip, standoff, bounceSpeed, flingShip } from './impact.js';
 import { burst, sparks, ringFx, shakeAdd, punch, addScore } from './fx.js';
 import { beep, thump, noise, sweep, vibe } from './audio.js';
 
 export const gimOf = z => BIOMES[z] && BIOMES[z].gim;
+/** 지금 자리에 늘 걸리는 힘(보스전에서는 없음) */
+export const fieldHere = () => (G.boss ? null : BIOMES[hereZone()] && BIOMES[hereZone()].field) || null;
 /** 분화구의 지금 상태: idle · warn(예고) · on(분출) 과 그 안에서의 진행(0~1) */
 export function ventPhase(m) {
   const c = GIM.vent, t = m.t % c.per, w0 = c.per - c.on - c.warn;
@@ -61,7 +64,7 @@ export function landGim(p) {
 /** 보스전이 시작된다: 행성 사이 기믹은 치우고, 서 있던 행성의 기믹도 떼어 평범한 행성으로 굳힌다 */
 export function clearGim() {
   G.gim = [];
-  for (const p of G.planets) if (p.gm) { if (p.gm.k === 'shard') p.ghost = false; delete p.gm; }
+  for (const p of G.planets) { if (p.gm) { if (p.gm.k === 'shard') p.ghost = false; delete p.gm; } delete p.wob; }   // 중력파에 출렁이던 행성은 지금 자리에서 굳는다
 }
 
 export function updateGim(dt) {
@@ -89,13 +92,46 @@ export function updateGim(dt) {
       }
     }
   }
-  if (free && gimOf(hereZone()) === 'draft') s.vy += GIM.draft.pow * f * dt;   // 항성풍
+  fieldStep(s, dt, f);
   if (free) for (const h of G.holes) { // 중력 렌즈
     if (gimOf(h.z) !== 'lens') continue;
     const R = GIM.lens.R * f, dx = h.x - s.x, dy = h.y - s.y, d = Math.hypot(dx, dy) || 1;
     if (d < R) { const a = GIM.lens.pull * f * (1 - d / R); s.vx += dx / d * a * dt; s.vy += dy / d * a * dt; }
   }
   G.gim = G.gim.filter(o => !o.dead);
+}
+
+/* ---------- 지대 전체에 늘 걸리는 효과(맥동·시간 지연은 stats.js, 장막은 그리기만) ---------- */
+/** 중력파: 화면 오른쪽 위 쌍성 자리에서 퍼지는 파면의 중심·반지름 */
+export function rippleNow() {
+  const c = FIELD.ripple, f = fs();
+  return { x: G.w * 1.05, y: viewTop() - 120 * f, r: (G.T % c.per) * c.v * f };
+}
+/** i 번째 성운 장막(높이마다 하나, 좌우로 엇갈린다) */
+export function veilAt(i) {
+  const c = FIELD.veil, f = fs(), h = k => { const x = Math.sin(i * 91.7 + k * 13.3) * 43758.5453; return x - Math.floor(x); };
+  return { x: G.w * (.2 + .6 * h(1)) + Math.sin(G.T * .15 + i) * 20 * f, y: i * c.gap * f + (h(2) - .5) * 120 * f, R: (c.R[0] + (c.R[1] - c.R[0]) * h(3)) * f, i };
+}
+function fieldStep(s, dt, f) {
+  const k = fieldHere(), c = FIELD[k]; if (!c) return;
+  if (k === 'draft') { if (s.mode === 'free') s.vy += c.pow * f * dt; }
+  else if (k === 'ripple') {   // 파면이 지나간 행성은 파면 방향으로 출렁였다 가라앉는다
+    const o = rippleNow(), top = viewTop() - 200 * f;
+    for (const p of G.planets) {
+      if (p.drift || p.sp || p.dead || p.y < top || (BIOMES[p.z] || {}).field !== 'ripple') continue;
+      const w = p.wob || (p.wob = { x0: p.x, y0: p.y }), dx = w.x0 - o.x, dy = w.y0 - o.y, d = Math.hypot(dx, dy) || 1, since = (o.r - d) / (c.v * f);
+      const e = since > 0 ? Math.sin(since * 9) * Math.exp(-since / c.damp * 2.2) * c.amp * f : 0;
+      p.x = w.x0 + dx / d * e; p.y = w.y0 + dy / d * e;
+    }
+  } else if (k === 'stream') {   // 별 조각이 높이마다 엇갈린 방향으로 흐른다
+    const W = G.w, [v0, v1] = c.v;
+    for (const t of G.stars) {
+      if (t.got) continue;
+      const dir = Math.floor(t.y / (c.band * f)) % 2 ? 1 : -1, h = Math.sin(t.ph * 7.3) * .5 + .5;
+      t.x += dir * (v0 + (v1 - v0) * h) * f * dt;
+      if (t.x > W - 10) t.x = 10; else if (t.x < 10) t.x = W - 10;
+    }
+  }
 }
 
 function shardStep(p, m, dt) {

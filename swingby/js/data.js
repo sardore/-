@@ -139,7 +139,7 @@ export const THEMES = {
     ground: { style: 'lava', pal: [[10, 14, 8], [15, 16, 11], [20, 18, 15], [25, 14, 19], [14, 85, 38], [30, 95, 48]], glow: [4, 5] } },
   '5B': { sky: ['#03041a', '#0d1446'], haze: [220, 80, 60], cl: .08, fx: 'cluster',
     ground: { style: 'crystal', pal: [[235, 50, 16], [225, 55, 26], [210, 60, 40], [195, 70, 55], [185, 75, 66], [190, 40, 82]], glow: [5] } },
-  '7':  { sky: ['#0e0418', '#3a0f2c'], haze: [330, 70, 50], cl: .14, fx: 'flare',
+  '7':  { sky: ['#0e0418', '#3a0f2c'], haze: [330, 70, 50], cl: .14, fx: 'flare', near: 'arches',
     ground: { style: 'gas', pal: [[270, 40, 20], [300, 45, 30], [330, 55, 40], [15, 65, 46], [32, 70, 56], [45, 50, 70]] } },
   '4':  { sky: ['#030206', '#140a10'], haze: [16, 45, 55], cl: .05, fx: 'kuiper',
     ground: { style: 'ice', pal: [[350, 30, 18], [5, 35, 30], [14, 40, 46], [20, 38, 62], [24, 30, 76], [200, 30, 90]] } },
@@ -147,13 +147,13 @@ export const THEMES = {
     ground: { style: 'gas', pal: [[195, 50, 16], [180, 55, 26], [170, 60, 36], [160, 55, 46], [6, 60, 48], [355, 70, 60]], glow: [5] } },
   '8':  { sky: ['#03102e', '#1a3f86'], haze: [214, 85, 62], cl: .08, fx: 'bluegiant', near: 'spires',
     ground: { style: 'gas', pal: [[218, 30, 30], [215, 34, 40], [212, 38, 50], [210, 40, 60], [206, 38, 70], [200, 34, 82]] } },
-  '9':  { sky: ['#04010c', '#140630'], haze: [278, 75, 58], cl: .06, fx: 'merger',
+  '9':  { sky: ['#04010c', '#140630'], haze: [278, 75, 58], cl: .06, fx: 'merger', near: 'debris',
     ground: { style: 'crystal', pal: [[262, 45, 14], [270, 50, 24], [278, 55, 36], [286, 60, 50], [292, 70, 64], [300, 40, 82]], glow: [5] } },
-  '10': { sky: ['#0c020a', '#2a0820'], haze: [330, 70, 56], cl: .24, fx: 'magellan',
+  '10': { sky: ['#0c020a', '#2a0820'], haze: [330, 70, 56], cl: .24, fx: 'magellan', near: 'pillars',
     ground: { style: 'land', pal: [[300, 45, 14], [315, 50, 22], [330, 55, 32], [342, 60, 44], [350, 70, 58], [20, 60, 76]], glow: [4] } },
-  '11': { sky: ['#0a0502', '#241206'], haze: [32, 80, 54], cl: .12, fx: 'galcenter',
+  '11': { sky: ['#0a0502', '#241206'], haze: [32, 80, 54], cl: .12, fx: 'galcenter', near: 'streams',
     ground: { style: 'shard', pal: [[20, 30, 8], [24, 34, 12], [28, 38, 18], [32, 50, 26], [36, 80, 44], [42, 95, 60]], glow: [4, 5] } },
-  hole: { sky: ['#000002', '#06021a'], haze: [265, 70, 40], cl: .05, fx: 'disk',
+  hole: { sky: ['#000002', '#06021a'], haze: [265, 70, 40], cl: .05, fx: 'disk', near: 'warp',
     ground: { style: 'shard', pal: [[260, 20, 6], [255, 25, 10], [250, 30, 14], [265, 40, 20], [275, 60, 32], [285, 70, 46]], glow: [5] } },
   fog:  { sky: ['#06070a', '#1a1c24'], haze: [220, 12, 52], cl: .45, fx: 'mist',
     ground: { style: 'land', pal: [[220, 8, 12], [220, 8, 18], [30, 6, 26], [30, 6, 32], [30, 5, 40], [0, 0, 70]] } }
@@ -174,16 +174,29 @@ export const MONSTER_ZONE = { len: 12 };
  *  vent   분화구 행성: per 주기 · warn 예고 · on 분출 시간 · len 용암 줄기 길이 · half 줄기 반각 · v 튕겨 나가는 속도 배율
  *  prism  떠 있는 결정: r 크기 · off 항로에서 비켜선 거리
  *  flare  적색왜성의 충격파: per 주기 · warn 예고 · v 퍼지는 속도 · push 미는 속도 · life 수명
- *  lens   블랙홀 중력 렌즈: R 당기는 범위 · pull 가장 안쪽의 가속
- *  draft  청색 거성의 항성풍: 지대 안에서 날고 있는 기체를 늘 아래로 민다. pow 아래로 미는 가속 */
+ *  lens   블랙홀 중력 렌즈: R 당기는 범위 · pull 가장 안쪽의 가속 */
 export const GIM = {
   shard: { p: .6, from: 6, reach: 520, dur: .9 },
   gust:  { p: .5, from: 5, h: 170, pow: 150, gap: 560 },
   vent:  { p: .55, from: 6, per: 3.6, warn: .95, on: .55, len: 150, half: .3, v: 1.05 },
   prism: { p: .55, from: 5, r: 22, off: [52, 88] },
   flare: { per: 3.2, warn: .8, v: 300, push: 250, life: 1.1 },
-  lens:  { R: 150, pull: 430 },
-  draft: { pow: 180 }
+  lens:  { R: 150, pull: 430 }
+};
+/** 지대 전체에 늘 걸리는 효과(BIOMES.field). 보스전에서는 멎는다. 길이·속도는 필드 배율(fs)을 곱한다. 글자 안내 없이 그림으로만 보인다
+ *  draft  청색 항성풍(zone-gim.js): 날고 있으면 늘 아래로 밀린다. pow 가속
+ *  pulse  초거성의 맥동(stats.js capOf): 행성의 포획 범위가 별의 맥동에 맞춰 숨 쉰다. per 주기(초) · cap 늘고 주는 비율
+ *  ripple 중력파(zone-gim.js): 오른쪽 위 쌍성에서 퍼지는 파면이 지나가면 행성이 출렁였다 가라앉는다. per 주기 · v 퍼지는 속도 · amp 출렁임 크기 · w 파면 두께 · damp 가라앉는 시간(초)
+ *  veil   성운 장막(draw-zone-gim.js): 짙은 가스 장막이 행성을 가리고, 기체가 다가가야 걷힌다. gap 장막 사이 높이 · R 반지름 범위 · see 걷히기 시작하는 거리 · clear 다 걷히는 거리
+ *  stream 별 흐름(zone-gim.js): 별 조각이 높이마다 엇갈린 방향으로 흘러가고 벽을 넘으면 반대편에서 나온다. v 속도 범위 · band 같은 방향으로 흐르는 띠 높이
+ *  dilate 중력 시간 지연(stats.js timeMul): 행성마다 시간이 다르게 흘러 궤도를 도는 빠르기가 다르다. tf 배율 범위 */
+export const FIELD = {
+  draft:  { pow: 180 },
+  pulse:  { per: 4.2, cap: .32 },
+  ripple: { per: 3.4, v: 420, amp: 26, w: 26, damp: 1.4 },
+  veil:   { gap: 420, R: [120, 190], see: 300, clear: 130 },
+  stream: { v: [45, 95], band: 150 },
+  dilate: { tf: [.55, 1.7] }
 };
 /** 공용 지대 구간: 보스를 잡은 뒤 from 번째 행성부터 len 개 */
 export const GUEST = { from: 3, len: 5 };
@@ -275,7 +288,7 @@ export const PLANET_DEC = Object.assign({ n: 1, r: 1.8, g: .5, a: 1.15, m: .08 }
  * skin 일반 행성 겉모습(draw-planet2.js SKINS) · ph 일반 행성 색상(hue) 범위 · gh 가스행성 색상 범위 · ah 소행성 색상 범위
  * mix 행성 종류 비율 · pat 지형 패턴의 가중치·시작 순번 바꾸기(world.js PATTERNS) · holes 블랙홀 확률 배율
  * mons 독 행성이 떠다니고, 스테이지 지대면 지대를 다 지나야(MONSTER_ZONE) 첫 보스
- * shared 공용 지대: 스테이지 지대 사이에 끼어드는 구간(MAP 의 guest) · gim 지대 전용 기믹(GIM, zone-gim.js) */
+ * shared 공용 지대: 스테이지 지대 사이에 끼어드는 구간(MAP 의 guest) · gim 지대 전용 기믹(GIM, zone-gim.js) · field 지대 전체에 늘 걸리는 효과(FIELD) */
 const LK = (sky0, sky1, haze, cl, dust, vig) => ({ sky: [sky0, sky1], haze, cl, dust, vig });
 export const BIOMES = Object.assign({
   normal:  { n: '일반', c: '#9fb4ff', sc: 1, skin: 'sea', ph: [190, 240], mix: { n: .64, r: .2, g: .16 },
@@ -297,10 +310,10 @@ export const BIOMES = Object.assign({
   crystal: { n: '결정 성단', c: '#8fb4ff', sc: 1.45, skin: 'crystal', gim: 'prism', ph: [200, 250], gh: [215, 245], ah: [200, 230], mix: { n: .55, a: .25, g: .2 }, holes: 1.6,
              pat: { cluster: { w: 3, from: 6 } },
              look: LK('#03041a', '#0d1446', [220, 80, 60], .08, ['#d8e6ff', 1.1, .3], ['#2a3aa8', .34]) },
-  flare:   { n: '초거성 화염대', c: '#ff8ac8', sc: 1.35, skin: 'ember', gim: 'flare', ph: [300, 350], gh: [305, 345], mix: { g: .45, r: .3, n: .25 },
+  flare:   { n: '초거성 화염대', c: '#ff8ac8', sc: 1.35, skin: 'ember', gim: 'flare', field: 'pulse', ph: [300, 350], gh: [305, 345], mix: { g: .45, r: .3, n: .25 },
              pat: { giant: { w: 3, from: 6 } },
              look: LK('#0e0418', '#3a0f2c', [330, 70, 50], .14, ['#ffc0e0', 1.2, 2], ['#a8186a', .36]) },
-  horizon: { n: '사건의 지평선', c: '#a88aff', sc: 1.5, skin: 'void', gim: 'lens', ph: [245, 285], gh: [262, 290], ah: [250, 275], mix: { n: .62, a: .2, g: .18 }, holes: 2.2,
+  horizon: { n: '사건의 지평선', c: '#a88aff', sc: 1.5, skin: 'void', gim: 'lens', field: 'dilate', ph: [245, 285], gh: [262, 290], ah: [250, 275], mix: { n: .62, a: .2, g: .18 }, holes: 2.2,
              look: LK('#000002', '#06021a', [265, 70, 40], .05, ['#a88aff', .8, 0], ['#000000', .65]) },
   // 12단계 성도의 뒤쪽 스테이지: 앞 지대의 겉모습·기믹을 다른 조합과 빛깔로 돌려 쓴다
   kuiper:  { n: '카이퍼 띠', c: '#ffb8a0', sc: 1.4, skin: 'ice', gim: 'shard', ph: [8, 30], gh: [14, 32], ah: [10, 28], mix: { a: .45, n: .4, g: .15 },
@@ -309,16 +322,16 @@ export const BIOMES = Object.assign({
   ringneb: { n: '행성상 성운', c: '#6affe0', sc: 1.45, skin: 'ember', gim: 'flare', ph: [160, 192], gh: [165, 195], mix: { g: .4, n: .4, r: .2 },
              pat: { giant: { w: 2.5, from: 4 }, zigzag: { w: 2, from: 6 } },
              look: LK('#020a0c', '#0c1e24', [170, 70, 48], .18, ['#c8fff4', 1.1, 1], ['#0a5a52', .36]) },
-  bluegiant: { n: '청색 항성풍대', c: '#9cc4ff', sc: 1.5, skin: 'lava', gim: 'draft', ph: [200, 224], gh: [205, 225], ah: [200, 220], mix: { n: .5, a: .3, g: .2 },
+  bluegiant: { n: '청색 항성풍대', c: '#9cc4ff', sc: 1.5, skin: 'lava', field: 'draft', ph: [200, 224], gh: [205, 225], ah: [200, 220], mix: { n: .5, a: .3, g: .2 },
              pat: { drift: { w: 3, from: 4 }, column: { w: 2, from: 6 } },
              look: LK('#020616', '#0a1a44', [212, 85, 60], .1, ['#dce8ff', 1.5, -7], ['#1a3aa8', .36]) },
-  neutron: { n: '중성자별 잔해', c: '#c8a0ff', sc: 1.5, skin: 'crystal', gim: 'prism', ph: [268, 296], gh: [272, 300], ah: [265, 290], mix: { n: .5, a: .3, g: .2 }, holes: 1.4,
+  neutron: { n: '중성자별 잔해', c: '#c8a0ff', sc: 1.5, skin: 'crystal', gim: 'prism', field: 'ripple', ph: [268, 296], gh: [272, 300], ah: [265, 290], mix: { n: .5, a: .3, g: .2 }, holes: 1.4,
              pat: { cluster: { w: 2.5, from: 4 }, zigzag: { w: 2, from: 6 } },
              look: LK('#06020f', '#180a34', [276, 80, 60], .08, ['#e8d8ff', 1.1, .3], ['#4a1a9a', .36]) },
-  magellan: { n: '마젤란 성운', c: '#ff9ac8', sc: 1.55, skin: 'bog', gim: 'vent', ph: [318, 346], gh: [320, 350], mix: { n: .55, g: .25, r: .2 },
+  magellan: { n: '마젤란 성운', c: '#ff9ac8', sc: 1.55, skin: 'bog', gim: 'vent', field: 'veil', ph: [318, 346], gh: [320, 350], mix: { n: .55, g: .25, r: .2 },
              pat: { giant: { w: 2, from: 4 }, drift: { w: 2.5, from: 6 } },
              look: LK('#10030c', '#2c0a24', [330, 75, 56], .22, ['#ffd8ec', 1.2, 1], ['#8a1a5a', .36]) },
-  galcenter: { n: '은하 중심', c: '#ffc890', sc: 1.6, skin: 'ember', gim: 'lens', ph: [22, 46], gh: [26, 44], ah: [20, 40], mix: { n: .5, a: .25, g: .25 }, holes: 1.8,
+  galcenter: { n: '은하 중심', c: '#ffc890', sc: 1.6, skin: 'ember', gim: 'lens', field: 'stream', ph: [22, 46], gh: [26, 44], ah: [20, 40], mix: { n: .5, a: .25, g: .25 }, holes: 1.8,
              pat: { column: { w: 2.5, from: 4 }, cluster: { w: 2, from: 6 } },
              look: LK('#0c0602', '#2a1606', [32, 85, 56], .14, ['#ffe0b0', 1.3, 1], ['#7a3a08', .38]) },
   // 공용 지대: 여러 스테이지의 보스 사이 구간에 잠깐 끼어든다(MAP 의 guest, GUEST)

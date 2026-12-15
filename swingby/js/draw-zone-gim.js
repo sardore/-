@@ -1,10 +1,10 @@
 /* 지대 전용 기믹 그리기(zone-gim.js). 행성 뒤: 항성풍 줄기·모래 돌풍 띠·중력 렌즈·충격파·분화 예고와 용암 줄기. 행성 앞: 떠 있는 결정.
  * 얼음 조각 행성의 본체는 행성 그림(draw-planet2.js)이 그린다 */
-import { G, g, hereZone } from './state.js';
+import { G, g } from './state.js';
 import { TAU, PI, clamp } from './util.js';
-import { fs } from './stats.js';
-import { GIM } from './data.js';
-import { gimOf, ventPhase } from './zone-gim.js';
+import { GIM, FIELD } from './data.js';
+import { gimOf, ventPhase, fieldHere, rippleNow, veilAt } from './zone-gim.js';
+import { fs, timeMul } from './stats.js';
 import { SOLIDS, rotMat, drawMesh, hslRgb } from './geo3d.js';
 
 const frac = v => v - Math.floor(v);
@@ -13,7 +13,7 @@ const lighter = fn => { g.globalCompositeOperation = 'lighter'; fn(); g.globalCo
 
 /** 행성보다 먼저 그리는 기믹 */
 export function drawGimBack(top, bot) {
-  if (!G.boss && gimOf(hereZone()) === 'draft') drawDraft(top, bot);   // 항성풍은 보스전에서 멎는다(zone-gim.js updateGim)
+  const fk = fieldHere(); if (FIELD_DRAW[fk]) FIELD_DRAW[fk](top, bot);   // 지대 전체에 늘 걸리는 효과(보스전에서는 멎는다)
   for (const o of G.gim) {
     if (o.k === 'gust' && o.y > top - 90 && o.y < bot + 90) drawGust(o);
     else if (o.k === 'wave' && o.y - o.r < bot && o.y + o.r > top) drawWave(o);
@@ -27,7 +27,66 @@ export function drawGimBack(top, bot) {
 }
 /** 행성 위에 그리는 기믹 */
 export function drawGimFront(top, bot) {
+  if (fieldHere() === 'veil') drawVeil(top, bot);
   for (const o of G.gim) if (o.k === 'prism' && o.y > top - 60 && o.y < bot + 60) drawPrism(o);
+}
+
+/* ---------- 지대 전체에 늘 걸리는 효과: 글자 없이 그림으로만 보인다(맥동은 행성의 포획 고리가 숨 쉬는 것으로 보인다) ---------- */
+const FIELD_DRAW = { draft: drawDraft, ripple: drawRipple, stream: drawStream, dilate: drawDilate };
+/* 중력파: 오른쪽 위에서 퍼지는 두 겹 파면 */
+function drawRipple() {
+  const o = rippleNow(), f = fs(), c = FIELD.ripple, fade = 1 - o.r / (c.per * c.v * f);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const [dr, w, a] of [[0, c.w * f * 2, .07], [0, 2.5 * f, .4], [-c.w * f * .8, 1.5 * f, .18]]) {
+    if (o.r + dr <= 0) continue;
+    g.strokeStyle = 'rgba(200,170,255,' + a * fade + ')'; g.lineWidth = w; g.beginPath(); g.arc(o.x, o.y, o.r + dr, Math.PI * .45, Math.PI * 1.1); g.stroke();
+  }
+  g.restore();
+}
+/* 별 흐름: 흘러가는 별 조각 뒤로 가는 빛 꼬리 */
+function drawStream(top, bot) {
+  const f = fs(), c = FIELD.stream;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (const t of G.stars) {
+    if (t.got || t.y < top - 20 || t.y > bot + 20) continue;
+    const dir = Math.floor(t.y / (c.band * f)) % 2 ? 1 : -1, L = 26 * f, gr = g.createLinearGradient(t.x - dir * L, t.y, t.x, t.y);
+    gr.addColorStop(0, 'rgba(255,220,150,0)'); gr.addColorStop(1, 'rgba(255,225,160,.35)');
+    g.strokeStyle = gr; g.lineWidth = 2.2 * f; g.beginPath(); g.moveTo(t.x - dir * L, t.y); g.lineTo(t.x - dir * 5 * f, t.y); g.stroke();
+  }
+  g.restore();
+}
+/* 중력 시간 지연: 행성 둘레의 눈금 고리가 그 행성의 시간만큼 돈다. 빠른 행성은 따뜻한 색, 느린 행성은 차가운 색 */
+function drawDilate(top, bot) {
+  const T = G.T, f = fs(), [a0, a1] = FIELD.dilate.tf;
+  g.save(); g.lineCap = 'round';
+  for (const p of G.planets) {
+    if (p.dead || p.y < top - 120 || p.y > bot + 120) continue;
+    const m = timeMul(p); if (m === 1) continue;
+    const u = (m - a0) / (a1 - a0), r = p.R + 9 * f, rot = T * m * 1.6, col = 'hsla(' + (250 - 220 * u) + ',90%,75%,';
+    for (let i = 0; i < 12; i++) {
+      const a = rot + i / 12 * TAU, big = i % 3 === 0, r2 = r + (big ? 6 : 3.5) * f;
+      g.strokeStyle = col + (big ? .5 : .25) + ')'; g.lineWidth = (big ? 1.8 : 1.1) * f;
+      g.beginPath(); g.moveTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); g.lineTo(p.x + Math.cos(a) * r2, p.y + Math.sin(a) * r2); g.stroke();
+    }
+  }
+  g.restore();
+}
+/* 성운 장막: 행성 앞을 덮는 짙은 가스. 기체가 다가가면 걷힌다 */
+function drawVeil(top, bot) {
+  const c = FIELD.veil, f = fs(), s = G.ship, T = G.T, gp = c.gap * f;
+  for (let i = Math.floor((top - 220 * f) / gp); i <= Math.ceil((bot + 220 * f) / gp); i++) {
+    const v = veilAt(i), d = Math.hypot(s.x - v.x, s.y - v.y) - v.R * .4, k = clamp((d - c.clear * f) / ((c.see - c.clear) * f), 0, 1);
+    if (k <= .02) continue;
+    for (let j = 0; j < 8; j++) {   // 뭉게 덩이 여럿이 천천히 일렁인다
+      const a = j / 8 * TAU + T * .05 * (j % 2 ? 1 : -1) + i, x = v.x + Math.cos(a) * v.R * .4, y = v.y + Math.sin(a) * v.R * .3, R = v.R * (.55 + .2 * h1(i + 60, j));
+      const gl = g.createRadialGradient(x - R * .25, y - R * .3, R * .1, x, y, R);
+      gl.addColorStop(0, 'rgba(150,62,112,' + .78 * k + ')'); gl.addColorStop(.55, 'rgba(78,22,62,' + .8 * k + ')'); gl.addColorStop(1, 'rgba(46,10,38,0)');
+      g.fillStyle = gl; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill();
+    }
+    const rim = g.createRadialGradient(v.x - v.R * .4, v.y - v.R * .5, 0, v.x - v.R * .4, v.y - v.R * .5, v.R * .7);   // 빛 받는 가장자리
+    rim.addColorStop(0, 'rgba(255,180,220,' + .2 * k + ')'); rim.addColorStop(1, 'rgba(255,150,210,0)');
+    g.fillStyle = rim; g.beginPath(); g.arc(v.x - v.R * .4, v.y - v.R * .5, v.R * .7, 0, TAU); g.fill();
+  }
 }
 
 /* ---------- 항성풍: 위에서 내리꽂히는 가는 빛줄기. 머리(아래쪽)가 밝고 꼬리는 사라진다 ---------- */

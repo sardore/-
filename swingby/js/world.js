@@ -24,7 +24,7 @@ export function growField(dt) {
 }
 /** 확대된 보스 아레나(boss-arena.js 의 arenaGrow)가 끝나고 필드가 원래 폭으로 돌아올 때, 남은 오브젝트가 벽 밖에 남지 않도록 가로로 같이 줄인다 */
 function squeeze(r) {
-  for (const p of G.planets) { p.x *= r; if (p.drift) p.drift.x0 *= r; }
+  for (const p of G.planets) { p.x *= r; if (p.drift) p.drift.x0 *= r; if (p.wob) p.wob.x0 *= r; }
   for (const L of [G.stars, G.holes]) for (const o of L) o.x *= r;
   for (const m of G.mons) { m.x *= r; if (m.x0 != null) m.x0 *= r; }
   if (G.ops) opsSqueeze(r);

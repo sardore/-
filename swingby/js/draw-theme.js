@@ -3,66 +3,12 @@
  * 멀리 있는 천체(거성·성단·초거성·강착원반)는 위로 올라갈수록 아주 조금 가라앉는다(sink). */
 import { G, g } from './state.js';
 import { TAU } from './util.js';
+import { h01, spires, FAR_SPIRES, NEAR } from './draw-theme-near.js';
 
-/** 고정 난수(같은 i 면 같은 값, 0~1) */
-const h01 = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
 /** 먼 천체가 가라앉는 양 */
 const sink = VH => Math.min(VH * .1, Math.max(0, -G.camY) * .002);
 
-/* ---------- 첨탑: 구름 바다에서 솟은 결정 첨탑. 시차로 내려오는 첨탑 끝이 고도를 보여 준다 ----------
- *  z 시차(올라간 만큼 × z 로 내려온다) · n 개수 · gap 첨탑 끝 사이 높이(VH 배) · w 반폭 범위 · a 세기 · side 화면 양옆에만 · l 면 밝기(왼쪽·앞·오른쪽) */
-const FAR_SPIRES = { z: .08, n: 70, gap: .3, w: [5, 12], a: .34, side: false, l: [58, 48, 38], seed: 40 };
-const NEAR_SPIRES = { z: .3, n: 60, gap: .55, w: [24, 40], a: .78, side: true, l: [30, 19, 10], seed: 90 };
-function spires(VW, VH, T, hz, L) {
-  const climb = Math.max(0, -G.camY) * L.z;
-  for (let j = 0; j < L.n; j++) {
-    const r = k => h01(j * 7 + L.seed + k), top = VH * (.12 + .4 * r(0)) - j * L.gap * VH + climb;
-    if (top > VH) continue;
-    const a = L.a * Math.min(1, Math.max(0, 1 + top / (VH * .6)));   // 아직 높은 첨탑은 대기에 묻혀 옅다
-    if (a < .02) continue;
-    const x = L.side ? (j % 2 ? VW * (.03 + .13 * r(1)) : VW * (.97 - .13 * r(1))) : VW * r(1), w = L.w[0] + (L.w[1] - L.w[0]) * r(2);
-    spire(x, top, w, a, VH, T, hz, L.l, j);
-  }
-}
-/** 첨탑 하나: 육각 기둥(빛 받는 왼쪽 · 앞 · 그늘 오른쪽)이 위에서 결정 촉으로 모인다. 고리 띠가 빛나고 촉 끝에 신호등이 깜빡인다 */
-function spire(x, y, w, a, VH, T, hz, l, j) {
-  const sh = y + w * 2.6, bot = VH + 30, wb = w * (1 + (bot - sh) / VH * .25), h = hz[0];
-  const c = (li, al = 1) => 'hsla(' + (h + 6) + ',38%,' + li + '%,' + al + ')';
-  const quad = (pts, col) => { g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); g.fillStyle = col; g.fill(); };
-  g.save(); g.globalAlpha = a;
-  quad([[x - w, sh], [x - w * .45, sh], [x - wb * .45, bot], [x - wb, bot]], c(l[0]));
-  quad([[x - w * .45, sh], [x + w * .45, sh], [x + wb * .45, bot], [x - wb * .45, bot]], c(l[1]));
-  quad([[x + w * .45, sh], [x + w, sh], [x + wb, bot], [x + wb * .45, bot]], c(l[2]));
-  quad([[x, y], [x - w, sh], [x - w * .45, sh]], c(l[0] + 14));   // 촉
-  quad([[x, y], [x - w * .45, sh], [x + w * .45, sh]], c(l[1] + 10));
-  quad([[x, y], [x + w * .45, sh], [x + w, sh]], c(l[2] + 6));
-  const rim = g.createLinearGradient(0, y, 0, y + VH * .7); rim.addColorStop(0, 'rgba(220,235,255,.7)'); rim.addColorStop(1, 'rgba(220,235,255,0)');   // 왼쪽 위 거성 빛을 받는 모서리
-  g.strokeStyle = rim; g.lineWidth = Math.max(1, w * .06); g.beginPath(); g.moveTo(x, y); g.lineTo(x - w, sh); g.lineTo(x - wb, bot); g.stroke();
-  g.globalCompositeOperation = 'lighter';
-  const gap = w * 4.2;
-  for (let i = 0; i < 40; i++) {   // 고리 띠: 기둥을 둘러 아래로 휜다
-    const yy = sh + gap * (i + .7); if (yy > bot) break;
-    const ww = w * (1 + (yy - sh) / VH * .25), pul = .5 + .5 * Math.sin(T * 1.6 - i * .7 + j);
-    g.strokeStyle = 'hsla(' + (h - 8) + ',100%,78%,' + (.25 + .3 * pul) + ')'; g.lineWidth = Math.max(1, w * .07);
-    g.beginPath(); g.ellipse(x, yy, ww, ww * .16, 0, 0, Math.PI); g.stroke();
-  }
-  g.strokeStyle = 'hsla(' + (h - 10) + ',100%,80%,.22)'; g.lineWidth = Math.max(.8, w * .05);   // 앞면의 세로 창 줄
-  g.beginPath(); for (const u of [-.2, .2]) { g.moveTo(x + u * w, sh + w * .8); g.lineTo(x + u * wb, bot); } g.stroke();
-  const bl = .5 + .5 * Math.sin(T * 3 + j * 1.7), bg = g.createRadialGradient(x, y, 0, x, y, w * 1.4);   // 촉 끝 신호등
-  bg.addColorStop(0, 'rgba(235,245,255,' + (.5 + .5 * bl) + ')'); bg.addColorStop(.3, 'hsla(' + (h - 10) + ',100%,75%,' + .35 * bl + ')'); bg.addColorStop(1, 'hsla(' + h + ',100%,70%,0)');
-  g.fillStyle = bg; g.beginPath(); g.arc(x, y, w * 1.4, 0, TAU); g.fill();
-  g.restore();
-}
-/** 층운: 납작하고 긴 구름 띠가 올라가는 만큼 빠르게 아래로 지나간다 */
-function strata(VW, VH, T, hz) {
-  const climb = Math.max(0, -G.camY) * .6, span = VH * 2.2;
-  for (let i = 0; i < 4; i++) {
-    const y = ((i * span / 4 + climb + h01(i + 200) * 80) % span + span) % span - VH * .5, x = VW * (.5 + .3 * Math.sin(i * 2.3 + T * .03)), rw = VW * (.7 + .3 * h01(i + 201)), rh = VH * (.035 + .025 * h01(i + 202));
-    g.save(); g.translate(x, y); g.scale(rw / rh, 1);
-    const gr = g.createRadialGradient(0, 0, 0, 0, 0, rh); gr.addColorStop(0, 'hsla(' + hz[0] + ',45%,82%,.16)'); gr.addColorStop(.6, 'hsla(' + hz[0] + ',45%,80%,.07)'); gr.addColorStop(1, 'hsla(' + hz[0] + ',45%,80%,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rh, 0, TAU); g.fill(); g.restore();
-  }
-}
 
 const FX = {
   /** 새벽: 지평선 왼쪽에서 번지는 따뜻한 빛과 느리게 도는 빛줄기 */
@@ -271,13 +217,6 @@ const FX = {
     spires(VW, VH, T, hz, FAR_SPIRES);   // 멀리 구름 바다에서 솟은 첨탑들
     g.fillStyle = 'rgba(2,6,20,.25)'; g.fillRect(0, 0, VW, VH);   // 무대가 묻히지 않게 한 겹 낮춘다
   },
-  /** 가까운 첨탑(청색 항성풍대, 발밑 행성 위에 얹는다): 화면 양옆의 큰 첨탑과 지나가는 층운. 올라갈수록 첨탑 끝이 내려와 발밑으로 지나간다 */
-  spires(VW, VH, T, hz) {
-    strata(VW, VH, T, hz);
-    spires(VW, VH, T, hz, NEAR_SPIRES);
-    const fog = g.createLinearGradient(0, VH * .55, 0, VH); fog.addColorStop(0, 'hsla(' + hz[0] + ',40%,72%,0)'); fog.addColorStop(.5, 'hsla(' + hz[0] + ',42%,74%,.22)'); fog.addColorStop(1, 'hsla(' + hz[0] + ',45%,78%,.5)');   // 발밑은 구름 바다에 묻힌다
-    g.fillStyle = fog; g.fillRect(0, VH * .55, VW, VH * .45);
-  },
   /** 중성자별 쌍성: 오른쪽 위에서 두 점이 서로를 돌고, 그 둘레로 나선 무늬의 중력파 물결이 퍼져 별빛을 살짝 일렁이게 한다 */
   merger(VW, VH, T) {
     const x = VW * .72, y = VH * .16 + sink(VH), a = T * 1.6, d = 9;
@@ -341,4 +280,4 @@ const FX = {
 };
 
 /** 테마의 하늘 연출 하나를 그린다(하늘 연출 fx 는 발밑 행성 밑, 가까운 연출 near 는 발밑 행성 위). hz: 지금 대기 색 [h,s,l] */
-export function drawSkyFx(fx, VW, VH, T, hz) { const f = FX[fx]; if (f) f(VW, VH, T, hz); }
+export function drawSkyFx(fx, VW, VH, T, hz) { const f = FX[fx] || NEAR[fx]; if (f) f(VW, VH, T, hz); }

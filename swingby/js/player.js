@@ -1,7 +1,7 @@
 /* 플레이어 기체: 입력 동작(발사·차지), 포획, 사망, 매 프레임의 이동·충돌 */
 import { G } from './state.js';
 import { PI, TAU, rnd } from './util.js';
-import { spd, orbSpd, capOf, decRate, o2max, magRange, shipR, curDef, minOrbit, maxOrbit, fs } from './stats.js';
+import { spd, orbSpd, capOf, decRate, o2max, magRange, shipR, curDef, minOrbit, maxOrbit, fs, timeMul } from './stats.js';
 import { sooted } from './star-skills.js';
 import { SPECIAL } from './special.js';
 import { viewBot } from './camera.js';
@@ -115,7 +115,7 @@ export function stepShip(dt) {
     const p = s.p;
     if (!boss && !(s.grace > 0)) s.r -= decRate(p) * dt;
     const mo = maxOrbit(p); if (s.r > mo) s.r += (mo - s.r) * Math.min(1, dt * 5);   // 너무 먼 궤도로 붙었으면 부드럽게 끌려 들어온다
-    const da = (boss ? orbSpd() * .58 : orbSpd()) * (p.sp && p.sp.k === 'spin' ? SPECIAL.spin : 1) / Math.max(s.r, 8) * dt;   // 고속 자전 행성(special.js)
+    const da = (boss ? orbSpd() * .58 : orbSpd()) * (p.sp && p.sp.k === 'spin' ? SPECIAL.spin : 1) * timeMul(p) / Math.max(s.r, 8) * dt;   // 고속 자전 행성(special.js) · 중력 시간 지연(timeMul)
     s.a += s.dir * da; s.swept += da;
     s.x = p.x + Math.cos(s.a) * s.r; s.y = p.y + Math.sin(s.a) * s.r;
     if (s.charging) chargeFx(dt);
