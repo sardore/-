@@ -1,0 +1,60 @@
+/* 정적 데이터 — 배경음악(audio.js 가 절차로 연주한다. 파일 없음). data.js 가 다시 내보낸다
+ *
+ * 곡(SONGS): 성도 지점 id 마다 하나, 그 밖에 title(타이틀·성도·정비소) · ops(블랙쉽) · escape(베텔게우스 탈출)
+ *  key   으뜸음(MIDI) · sc 음계(SCALES) · prog 화음(음계 도수, 0부터) · bars 화음 하나의 마디 수 · bpm 빠르기
+ *  pad   깔리는 화음 음색 · bass [리듬 16칸('x' 침 · '-' 한 옥타브 위), 음색] · arp [리듬 16칸, 화음음 차례, 옥타브, 음색]
+ *  vol   곡 크기(없으면 1) · lead  주선율 [음색, 옥타브] · bell 반짝이는 종소리(마디마다 확률) · wind 바람 소리 크기 · drum 리듬(DRUMS) · swing 엇박 밀기(0~.3)
+ *  fight 이 곡이 보스전에 따로 바뀌는 것(BOSS_MUSIC 기본 위에 덮는다) */
+export const SCALES = {
+  ion: [0, 2, 4, 5, 7, 9, 11], lyd: [0, 2, 4, 6, 7, 9, 11], mix: [0, 2, 4, 5, 7, 9, 10], dor: [0, 2, 3, 5, 7, 9, 10],
+  aeo: [0, 2, 3, 5, 7, 8, 10], phr: [0, 1, 3, 5, 7, 8, 10], hmin: [0, 2, 3, 5, 7, 8, 11], pdom: [0, 1, 4, 5, 7, 8, 10],
+  whole: [0, 2, 4, 6, 8, 10]
+};
+
+/** 드럼 리듬: 16칸 문자열. k 킥 · s 스네어 · h 하이햇 · r 림 · t 낮은 북 (대문자는 세게) */
+export const DRUMS = {
+  soft:   { k: 'x.......x.......', r: '....x.......x...' },
+  pulse:  { k: 'x...x...x...x...', h: '..x...x...x...x.' },
+  hand:   { t: 'x..x..x...x..x..', r: '....x.......x..x' },
+  tick:   { k: 'x.......x.......', h: 'x.x.x.x.x.x.x.x.' },
+  boss:   { k: 'X...x...X...x...', s: '....X.......X...', h: '..x...x...x...x.' },
+  boss2:  { k: 'X..x..x.X..x....', s: '....X.......X..x', h: 'x.xxx.x.x.xxx.x.' },
+  boss3:  { k: 'X.x.X..xX.x.X..x', s: '....X.......X.X.', h: 'xxxxxxxxxxxxxxxx', t: '..............xx' },
+  drive:  { k: 'X...x..xX...x...', s: '....X.......X...', h: 'x.x.x.x.x.x.x.x.' },
+  run:    { k: 'X.x.X.x.X.x.X.x.', s: '....X.......X..X', h: 'xxxxxxxxxxxxxxxx' }
+};
+
+const A8 = 'x.x.x.x.x.x.x.x.', A16 = 'xxxxxxxxxxxxxxxx', A4 = 'x...x...x...x...';
+export const SONGS = {
+  title: { key: 62, sc: 'lyd', prog: [0, 4, 5, 3], bars: 2, bpm: 70, pad: 'glass', bass: ['x.......x.......', 'sub'], arp: [A8, [0, 2, 1, 3, 2, 1, 0, 1], 1, 'mallet'], lead: ['soft', 1], bell: .35 },
+  sun:   { key: 60, sc: 'ion', prog: [0, 5, 3, 4], bars: 2, bpm: 80, pad: 'warm', bass: ['x.......x...x...', 'sub'], arp: [A8, [0, 1, 2, 1], 1, 'pluck'], lead: ['soft', 1], bell: .2 },
+  '1':   { key: 64, sc: 'mix', prog: [0, 6, 3, 0], bars: 2, bpm: 84, pad: 'warm', bass: ['x.....x...x.....', 'sub'], arp: [A8, [0, 1, 2, 3, 2, 1], 1, 'pluck'], lead: ['soft', 1], bell: .2 },
+  '2A':  { key: 62, sc: 'pdom', prog: [0, 1, 0, 6], bars: 2, bpm: 90, pad: 'warm', bass: ['x..x..x...x.....', 'pluckBass'], arp: ['x.xx.x.xx.x.x.x.', [0, 1, 2, 1, 3, 2], 1, 'pluck'], lead: ['reed', 1], wind: .05, drum: 'hand', swing: .12 },
+  '2B':  { key: 59, sc: 'aeo', prog: [0, 5, 2, 6], bars: 2, bpm: 68, pad: 'glass', bass: ['x...............', 'sub'], arp: ['x...x.x.x...x.x.', [0, 2, 3, 1], 2, 'bell'], lead: ['soft', 1], bell: .5, wind: .05 },
+  '3':   { vol: .85, key: 63, sc: 'dor', prog: [0, 3, 0, 4], bars: 2, bpm: 78, pad: 'murk', bass: ['x..x....x..x.x..', 'sub'], arp: ['x..x..x.x..x..x.', [0, 1, 0, 2], 0, 'bubble'], lead: ['hollow', 1], drum: 'soft', swing: .18 },
+  '4':   { vol: .8, key: 57, sc: 'aeo', prog: [0, 5, 3, 4], bars: 4, bpm: 62, pad: 'glass', bass: ['x...............', 'sub'], arp: ['x.......x...x...', [0, 2, 3], 2, 'bell'], lead: ['soft', 1], bell: .45, wind: .07 },
+  '5A':  { key: 60, sc: 'hmin', prog: [0, 5, 3, 4], bars: 2, bpm: 92, pad: 'dark', bass: ['x.x.x..xx.x.x...', 'sawBass'], arp: [A8, [0, 1, 2, 1], 0, 'pluck'], lead: ['horn', 1], drum: 'pulse' },
+  '5B':  { key: 64, sc: 'lyd', prog: [0, 1, 5, 4], bars: 2, bpm: 96, pad: 'glass', bass: ['x.......x.x.....', 'sub'], arp: [A16, [0, 1, 2, 3, 2, 1, 2, 3], 1, 'mallet'], lead: ['soft', 2], bell: .4 },
+  '6':   { vol: 1.3, key: 55, sc: 'dor', prog: [0, 3, 6, 4], bars: 2, bpm: 82, pad: 'choir', bass: ['x.....x.....x...', 'sub'], arp: ['x..x..x..x..x.x.', [0, 2, 1, 3], 1, 'mallet'], lead: ['soft', 1], bell: .25, swing: .1 },
+  '7':   { key: 54, sc: 'phr', prog: [0, 1, 0, 6], bars: 2, bpm: 98, pad: 'dark', bass: ['x.xx.x.xx.xx.x.x', 'sawBass'], arp: [A16, [0, 1, 2, 1], 1, 'pluck'], lead: ['horn', 1], drum: 'pulse' },
+  '8A':  { key: 58, sc: 'lyd', prog: [0, 1, 4, 5], bars: 2, bpm: 104, pad: 'choir', bass: ['x.x.x.x.x.x.x.x.', 'pulseBass'], arp: [A16, [0, 2, 1, 3, 2, 4, 3, 1], 1, 'mallet'], lead: ['horn', 1], bell: .3, drum: 'drive' },
+  '8B':  { key: 61, sc: 'aeo', prog: [0, 5, 6, 4], bars: 2, bpm: 110, pad: 'hollow', bass: ['x..x..x.x..x..x.', 'pulseBass'], arp: [A16, [0, 1, 2, 3], 1, 'pluck'], lead: ['square', 1], drum: 'tick' },
+  '9':   { key: 63, sc: 'mix', prog: [0, 3, 6, 4], bars: 2, bpm: 76, pad: 'choir', bass: ['x.......x...x...', 'sub'], arp: ['x...x...x.x.x...', [0, 2, 1, 3], 1, 'bell'], lead: ['horn', 1], bell: .4, wind: .03 },
+  '10':  { vol: 1.15, key: 57, sc: 'mix', prog: [0, 6, 3, 4], bars: 2, bpm: 88, pad: 'choir', bass: ['x.....x.x.......', 'sub'], arp: [A8, [0, 1, 2, 3, 4, 3, 2, 1], 1, 'mallet'], lead: ['horn', 1], bell: .25, drum: 'soft' },
+  '11':  { key: 62, sc: 'hmin', prog: [0, 3, 5, 4], bars: 2, bpm: 100, pad: 'dark', bass: ['x.xx.x.xx.x.x.xx', 'sawBass'], arp: [A16, [0, 1, 2, 3, 2, 1], 1, 'pluck'], lead: ['square', 1], drum: 'drive' },
+  hole:  { key: 47, sc: 'phr', prog: [0, 1], bars: 4, bpm: 60, pad: 'murk', bass: ['x...............', 'sub'], arp: ['x.......x.......', [0, 1, 2], 2, 'bell'], lead: ['hollow', 1], bell: .25, wind: .06 },
+  fog:   { vol: .8, key: 60, sc: 'whole', prog: [0, 1, 0, 2], bars: 2, bpm: 66, pad: 'glass', bass: ['x...........x...', 'sub'], arp: ['x..x....x..x....', [0, 1, 2], 1, 'mallet'], lead: ['hollow', 1], bell: .3, wind: .08 },
+  ops:   { key: 55, sc: 'aeo', prog: [0, 5, 2, 6], bars: 1, bpm: 120, pad: 'hollow', bass: ['x.xx.xx.x.xx.xx.', 'sawBass'], arp: [A16, [0, 1, 2, 3, 2, 1], 1, 'pluck'], lead: ['square', 1], drum: 'drive',
+           fight: { bpm: 132, drum: 'boss2' } },
+  escape:{ key: 60, sc: 'phr', prog: [0, 1, 6, 1], bars: 1, bpm: 156, pad: 'dark', bass: [A8, 'sawBass'], arp: [A16, [0, 1, 2, 1], 1, 'pluck'], lead: ['horn', 1], drum: 'run' }
+};
+
+/** 보스전: 그 스테이지 곡의 조성·주선율을 그대로 쓰고 빠르기·리듬·음색만 바꾼다
+ *  bpm 스테이지 단계(보스의 stage)별 빠르기 · phase 분노 단계마다 더하는 빠르기
+ *  drum · bass 그 스테이지 안에서 몇 번째 보스인지(0·1·2)에 따른 리듬. 마지막 보스는 가장 빽빽하다
+ *  pad 화음 음색 · arp 16분 화음 펼침 음색 · lead 주선율 음색 · vol 스테이지 곡 크기에 곱한다 */
+export const BOSS_MUSIC = {
+  bpm: [124, 128, 132, 136, 140, 144, 148], phase: 8,
+  drum: ['boss', 'boss2', 'boss3'], bass: ['x.x.x.x.x.x.x.x.', 'x.xx.x.xx.xx.x.x', 'xxx.xx.xxxx.xx.x'],
+  pad: 'dark', arp: 'pluck', lead: 'horn', vol: 1.2
+};
