@@ -38,7 +38,7 @@ export const SPECIAL = {
   sling: 1.6, slingGap: 70,                      // 떠나는 속도 배 · 다음 행성까지 더 벌리는 간격
   spin: 1.85, spinDec: .7,                       // 도는 속도 배 · 궤도 붕괴 배율
   binary: { D: 100, tc: 8 },                     // 중심에서 각 행성까지(처음) · 화면에 다 들어온 뒤 합쳐질 때까지(초)
-  worm: { dec: 15, v: 2.4, D: [430, 520], trap: .2, trapDec: 10, trapOrb: .72 },   // 궤도 붕괴 배율 · 쏘아지는 속도(기본 속도 배) · 다음 행성까지 · 함정 확률 · 함정의 붕괴 배율·도는 속도 배
+  worm: { dec: 15, v: 2.4, D: [430, 520], trap: .2, trapDec: 6, trapOrb: .6, safe: { dx: [85, 105], dy: [135, 155] } },   // 궤도 붕괴 배율 · 쏘아지는 속도(기본 속도 배) · 다음 행성까지 · 함정 확률 · 함정의 붕괴 배율·도는 속도 배 · 함정 옆 안전 행성 자리(옆·위)
   mega: { r: 30, pull: 210, acc: 520, pass: 64 },   // 메가 블랙홀: 몸 반지름 · 인력 범위 · 가장 센 인력 가속 · 웜홀 길이 몸 가장자리에서 떨어져 지나가는 거리
   tier: { lift: 1, pulse: 1, sling: 2, moon: 3, bomb: 4, spin: 5, binary: 6, mirage: 7, worm: 12 },   // 종류마다 처음 나오는 성도 단계(MAP 의 tier)
   w: { binary: .3 }   // 뽑힐 가중치(없으면 1). 쌍성은 쌍성의 춤(노드 spw) 말고는 드물게
@@ -121,7 +121,7 @@ export function applySpecial(kind, p, mk) {
   let next = null;
   if (kind === 'worm') {   // 보통은 화살표 끝 멀리, 함정이면 옆의 가까운 곳(접선으로 떠나 닿는 거리)
     const q = p.sp;
-    if (q.trap) { q.side = Math.random() < .5 ? -1 : 1; next = { x: clamp(p.x - q.side * rnd(110, 150) * k, 60 * k, G.w - 60 * k), y: p.y - rnd(170, 200) * k }; }
+    if (q.trap) { const S = SPECIAL.worm.safe; q.side = Math.random() < .5 ? -1 : 1; next = { x: clamp(p.x - q.side * rnd(S.dx[0], S.dx[1]) * k, 60 * k, G.w - 60 * k), y: p.y - rnd(S.dy[0], S.dy[1]) * k }; }
     else { const D = rnd(SPECIAL.worm.D[0], SPECIAL.worm.D[1]) * k, a = -PI / 2 + rnd(-.6, .6); next = { x: clamp(p.x + Math.cos(a) * D, 70 * k, G.w - 70 * k), y: p.y + Math.sin(a) * D }; }
   }
   return { post, moon, next };
