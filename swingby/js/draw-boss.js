@@ -134,6 +134,7 @@ export function drawTele(a, b) {
       ps.forEach(p => { shape(() => zonePath(p, gr)); if (p.shape === 'c' && p.r < 200) warn(p.x, p.y - 2, 22); });
       const p0 = ps[0], fk = fs();
       if (p0.shape === 'c' && p0.r < 200) cnt(p0.x, p0.y - p0.r - 12);
+      else if (p0.p) { warn(p0.x, p0.y - p0.p.R - 18 * fk, 20); cnt(p0.x, p0.y + p0.p.R + 22 * fk); }   // 행성에서 나오는 광선(육각 폭발)
       else if (p0.shape === 'b' && p0.w > p0.hh) cnt(G.w - 24 * fk, p0.y);
       else if (p0.shape === 'b') cnt(clamp(p0.x, 22, G.w - 22), b.y + b.hr + 60 * fk);
       else cnt(b.x, b.y + b.hr + 48 * fk);
@@ -211,7 +212,8 @@ export function drawZone(h) {
       else if (h.kind === 'comet') drawFallingComet(h, f);
       else if (h.kind === 'erupt') drawRisingMagma(h, f);
       else if (h.kind === 'collapse' && h.p) drawCracking(h, f);
-    } else if (h.shape === 'w') { // 부채꼴: 가장자리 레이저가 번쩍
+    } else if (h.shape === 'w') { // 부채꼴: 가장자리 레이저가 번쩍. 행성에서 나오는 광선(육각 폭발)은 행성이 갈라진다
+      if (h.p && !h.p.dead) drawCracking(h, f);
       g.strokeStyle = hexA('#ffffff', .5 + .5 * bl); g.lineWidth = 2;
       for (const sg of [-1, 1]) line(h.x, h.y, h.x + Math.cos(h.a + sg * h.half) * h.len * f, h.y + Math.sin(h.a + sg * h.half) * h.len * f);
     }
