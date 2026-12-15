@@ -39,7 +39,7 @@ export const SPECIAL = {
   spin: 1.85, spinDec: .7,                       // 도는 속도 배 · 궤도 붕괴 배율
   binary: { D: 100, tc: 8 },                     // 중심에서 각 행성까지(처음) · 화면에 다 들어온 뒤 합쳐질 때까지(초)
   worm: { dec: 15, v: 2.4, D: [430, 520], trap: .2, trapDec: 6, trapOrb: .6, safe: { dx: [85, 105], dy: [135, 155] } },   // 궤도 붕괴 배율 · 쏘아지는 속도(기본 속도 배) · 다음 행성까지 · 함정 확률 · 함정의 붕괴 배율·도는 속도 배 · 함정 옆 안전 행성 자리(옆·위)
-  mega: { r: 30, pull: 280, acc: 1100, pass: 64 },   // 메가 블랙홀: 몸 반지름 · 인력 범위 · 가장 센 인력 가속 · 웜홀 길이 몸 가장자리에서 떨어져 지나가는 거리
+  mega: { r: 30, pull: 280, acc: 4000, pass: 64, trapGap: [80, 120] },   // 메가 블랙홀: 몸 반지름 · 인력 범위 · 가장 센 인력 가속 · 웜홀 길이 몸 가장자리에서 떨어져 지나가는 거리 · 함정 행성에서 인력 범위 바깥으로 더 떨어진 거리
   tier: { lift: 1, pulse: 1, sling: 2, moon: 3, bomb: 4, spin: 5, binary: 6, mirage: 7, worm: 12 },   // 종류마다 처음 나오는 성도 단계(MAP 의 tier)
   w: { binary: .3 }   // 뽑힐 가중치(없으면 1). 쌍성은 쌍성의 춤(노드 spw) 말고는 드물게
 };
@@ -144,7 +144,7 @@ export function wormLink(p, q) {
     if (hx === inX(hx)) hole = { x: hx, y: hy };
   } else if (w.trap === 'hole') {   // 함정 행성 자체는 인력 범위 밖에 둔다
     w.a = -PI / 2 + w.side * rnd(.35, .55);
-    const D = (M.pull + rnd(40, 80)) * k; hole = { x: inX(p.x + Math.cos(w.a) * D), y: p.y + Math.sin(w.a) * D }; w.a = Math.atan2(hole.y - p.y, hole.x - p.x); w.ax = hole.x; w.ay = hole.y;
+    const D = (M.pull + rnd(M.trapGap[0], M.trapGap[1])) * k; hole = { x: inX(p.x + Math.cos(w.a) * D), y: p.y + Math.sin(w.a) * D }; w.a = Math.atan2(hole.y - p.y, hole.x - p.x); w.ax = hole.x; w.ay = hole.y;
   } else w.a = PI / 2 + rnd(-.45, .45);   // 지나온 쪽으로: 그대로 두면 심우주로 떨어진다
   if (!hole) return null;
   G.holes.push({ z: null, mega: true, x: hole.x, y: hole.y, r, pull: M.pull * k, acc: M.acc * k, ph: rnd(0, TAU) });

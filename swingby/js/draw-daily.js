@@ -4,7 +4,7 @@ import { G, V, g } from './state.js';
 import { TAU, PI, clamp, easeOut, rnd } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon, reducedMotion } from './gfx.js';
 import { DAILY, GEAR_BOXES } from './shop-data.js';
-import { DAY, dailyReady, dailyDone, msToMidnight, claimDaily } from './daily.js';
+import { DAY, dailyReady, dailyDone, untilMidnight, claimDaily } from './daily.js';
 import { drawCrate } from './gear-art.js';
 import { openReveal, popShown, popTap, drawPop, closePop } from './shop-gear-pop.js';
 import { pushed } from './press.js';
@@ -82,9 +82,8 @@ export function drawDaily() {
   });
   else {
     cut(B.x, B.y, B.w, B.h, 12); g.fillStyle = 'rgba(255,255,255,.04)'; g.fill(); g.strokeStyle = 'rgba(201,212,231,.22)'; g.lineWidth = 1; g.stroke();
-    const s = Math.ceil(msToMidnight() / 1000), hh = String(Math.floor(s / 3600)).padStart(2, '0'), mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
     txt('다음 보상까지', B.x + B.w / 2 - 6, B.y + 32, 14, 'rgba(201,212,231,.75)', 'right', 700);
-    telemetry(hh + ':' + mm + ':' + ss, B.x + B.w / 2 + 6, B.y + 32, 16, GOLD, 'left');
+    telemetry(untilMidnight(), B.x + B.w / 2 + 6, B.y + 32, 16, GOLD, 'left');
   }
   drawSparks(T);
   g.restore();
@@ -151,9 +150,9 @@ export function drawDailyIcon(x, y) {
   g.fillStyle = '#2a3150'; for (const dx of [-6, 6]) { g.fillRect(x + dx - 1.5, y - 14, 3, 7); }
   for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { g.fillStyle = r === 1 && c === 2 ? '#e0a83c' : '#8a95ad'; poly(x - 7 + c * 7, y + 2 + r * 6, 2.2, 4); g.fill(); }
 }
-/** 오늘 받을 보상이 있으면 단추 귀퉁이에 금빛 마름모가 깜빡인다 */
-export function drawDailyBadge(x, y) {
-  if (!dailyReady()) return;
+/** 오늘 받을 것이 있으면 단추 귀퉁이에 금빛 마름모가 깜빡인다(기본은 출석 보상, on 으로 다른 것도) */
+export function drawDailyBadge(x, y, on = dailyReady()) {
+  if (!on) return;
   const k = reducedMotion() ? 1 : .75 + .25 * Math.sin(G.T * 5);
   g.save(); g.shadowColor = 'rgba(255,214,110,.9)'; g.shadowBlur = 8 * k; g.fillStyle = GOLD; poly(x, y, 6 * k + 1, 4); g.fill(); g.restore();
   g.fillStyle = '#fff'; poly(x, y, 2.4, 4); g.fill();
