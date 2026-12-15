@@ -14,7 +14,7 @@
  *   stream     흡입(시그너스 X-1) — 행성을 끌어당겨 삼킨다. 삼켜지는 행성에 남아 있으면 크게 다친다. 삼킬 때마다 기체 쪽으로 부채꼴 탄을 뱉는다(opt.spit).
  *              끄는 동안 나는 기체도 보스 쪽으로 휘어 끌려온다
  *   storm      자기 울타리(마그네타) — 가까운 행성끼리 번개 울타리로 이어져 두 턴 동안 그 선을 지나면 다친다
- *   stomp      발구르기(알데바란) — 쿵 쿵 쿵 박자에 맞춰 땅이 울린다. 쿵 하는 순간 행성을 돌고 있으면 다친다(그때 공중에 있어야 한다)
+ *   stomp      발구르기(알데바란) — 쿵 쿵 박자로 땅이 울리다 마지막에 쾅 구른다. 쾅 하는 순간 행성을 돌고 있으면 다친다(그때 공중에 있어야 한다)
  *   heart      심장 박동(안타레스) — 박동마다 행성이 심장 쪽으로 끌려갔다 돌아온다. 부푼 심장에 닿은 행성은 타 버린다
  *   cage       육각 감옥(무한 모드 · 가넷 별의 석류석 감옥) — 기체가 있는 행성을 푸른 육각 벽이 가두고 돌며 조여 든다. 한쪽 틈으로 빠져나가야 한다
  *   ejecta     대분출(에타 카리나) — 용암 덩어리가 양옆으로 쏟아져 아레나 벽과 행성에 튕기며 한동안 돌아다닌다
@@ -50,7 +50,7 @@ const SOOT = { fly: .9 };   // 구름이 날아가는 시간
 const SUCK = { dur: 2.4, more: 1, pull: 400, acc: 330, spit: { n: 7, spread: 1, v: 320 } };   // 끌려오는 시간 · 노린 행성 말고 더 끄는 행성 수 · 나는 기체를 끄는 거리·가속 · 삼킬 때 뱉는 부채꼴 탄(수 · 벌어진 각 · 속도)
 export const TIDE = { dur: 1.5, r: 82, shards: 10 };   // 끌려가는 시간 · 충돌 폭발 반지름 · 튀는 파편 수
 export const FENCE = { arm: .9 };
-export const STOMP = { at: 1, gap: .82, appr: .7, n: [3, 4, 5] };   // 첫 쿵 · 박자 간격 · 다가오는 고리가 보이는 시간 · 단계별 횟수
+export const STOMP = { at: 1, gap: .82, appr: .7, n: [3, 3, 4] };   // 첫 쿵 · 박자 간격 · 다가오는 고리가 보이는 시간 · 단계별 박자 수(마지막 박자만 아프다)
 const HEART = { at: .7, gap: 1.1, in: .34, out: .55, pull: .9, max: 360, swell: 2.5, n: [3, 3, 4] };   // 수축 · 이완 · 끌려가는 비율·최대 거리 · 부푼 심장 반지름(보스의 배수)
 export const CAGE = { arm: .55, dur: 2.7, pad: 74, w: [.7, .9, 1.05], wall: 6 };   // 조이기 시작 · 조이는 시간 · 처음 벽과 궤도 사이 · 단계별 회전 속도
 export const EJECTA = { v: 250, r: 18, life: 5.2, fade: .6, n: [3, 4, 5] };
@@ -329,13 +329,14 @@ export function starUpdate(h, dt, b, s) {
     }
     case 's_stomp': {
       while (h.done < h.n && h.t >= STOMP.at + h.done * STOMP.gap) {
-        h.done++;
+        h.done++; const last = h.done === h.n;   // 앞 박자는 땅만 울리는 예고, 마지막 쾅만 아프다
         for (const p of live(G.planets)) {
-          ringFx(p.x, p.y, h.col, p.R, aroundR(p, fk) + 10 * fk, .35, 4);
-          for (let i = 0; i < 5; i++) sparks(p.x + rnd(-1, 1) * p.R, p.y + p.R * .9, 'rgba(255,190,120,.8)', 1, 140, -PI / 2 + rnd(-.6, .6), 1);
+          ringFx(p.x, p.y, h.col, p.R, aroundR(p, fk) + (last ? 10 : -6) * fk, last ? .35 : .22, last ? 4 : 2);
+          for (let i = 0; i < (last ? 5 : 2); i++) sparks(p.x + rnd(-1, 1) * p.R, p.y + p.R * .9, 'rgba(255,190,120,.8)', 1, 140, -PI / 2 + rnd(-.6, .6), 1);
         }
-        if (s.mode === 'orb' && s.p && !s.p.dead) hurt(s.x, s.y + 40 * fk, h.pow);   // 아래에서 차 올린다
-        thump(52, 22, .4, .5); noise(.35, .3, 900, 80); shakeAdd(12); flashScreen(.07, h.col); punch(.03); vibe(30);
+        if (last && s.mode === 'orb' && s.p && !s.p.dead) hurt(s.x, s.y + 40 * fk, h.pow);   // 아래에서 차 올린다
+        if (last) { thump(52, 22, .4, .5); noise(.35, .3, 900, 80); shakeAdd(12); flashScreen(.07, h.col); punch(.03); vibe(30); }
+        else { thump(60, 30, .25, .32); shakeAdd(4); }
       }
       if (h.done >= h.n && h.t > STOMP.at + (h.n - 1) * STOMP.gap + .5) h.dead = true;
       break;

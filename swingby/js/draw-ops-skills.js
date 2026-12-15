@@ -82,7 +82,7 @@ export function skillDraw(h) {
       h.pts.slice(1, -1).forEach(q => { g.fillStyle = hexA('#fff', .6 + .4 * pul); disc(q[0], q[1], 7 * fk); }); break;
     }
     case 'o_quake': { // 삼중 충격: 각 행성 둘레의 충격 범위. 다음 충격이 가까울수록 진해지고, 남은 횟수를 점으로 보인다
-      const nxt = h.n < QUAKE.at.length ? QUAKE.at[h.n] - h.t : 99, f = h.n < QUAKE.at.length ? 1 - clamp(nxt / .5, 0, 1) : 0, since = h.last != null ? h.t - h.last : 99;
+      const nxt = h.n < h.at.length ? h.at[h.n] - h.t : 99, f = h.n < h.at.length ? 1 - clamp(nxt / .5, 0, 1) : 0, since = h.last != null ? h.t - h.last : 99;
       g.save();
       for (const p of h.ps) {
         if (p.dead || !G.planets.includes(p)) continue;
@@ -90,7 +90,7 @@ export function skillDraw(h) {
         g.fillStyle = hexA(h.col, .05 + .16 * f); disc(p.x, p.y, R);
         g.strokeStyle = hexA(h.col, .4 + .5 * f); g.lineWidth = 2 + 2 * f; dashed(8, 7, -T * 30); ring(p.x, p.y, R); solid();
         if (since < QUAKE.flash) { const q = since / QUAKE.flash; g.strokeStyle = hexA('#fff', .9 * (1 - q)); g.lineWidth = 5 * (1 - q) + 1; ring(p.x, p.y, p.R + (R - p.R) * q); }
-        for (let i = 0; i < QUAKE.at.length; i++) { g.fillStyle = hexA(i >= h.n ? '#fff' : h.col, i >= h.n ? .85 : .3); disc(p.x + (i - 1) * 9 * fk, p.y - p.R - 14 * fk, 3 * fk); }
+        for (let i = 0; i < h.at.length; i++) { g.fillStyle = hexA(i >= h.n ? '#fff' : h.col, i >= h.n ? .85 : .3); disc(p.x + (i - (h.at.length - 1) / 2) * 9 * fk, p.y - p.R - 14 * fk, 3 * fk); }
       }
       g.restore(); break;
     }

@@ -132,8 +132,9 @@ export function starDraw(h) {
     }
     case 's_stomp': { // 다음 쿵까지 행성마다 고리가 조여 든다(리듬 게임의 다가오는 고리). 기체가 도는 행성은 붉게
       if (h.done >= h.n) break;
-      const u = (STOMP.at + h.done * STOMP.gap - h.t) / STOMP.appr, s = G.ship;
+      const u = (STOMP.at + h.done * STOMP.gap - h.t) / STOMP.appr, s = G.ship, last = h.done === h.n - 1;   // 앞 박자는 예고: 고리를 옅게, 마지막 쾅만 진하고 붉게
       if (u <= 1 && u > 0) for (const p of live(G.planets)) {
+        if (!last) { g.strokeStyle = hexA(h.col, .12 + .25 * (1 - u)); g.lineWidth = 1.5; ring(p.x, p.y, aroundR(p, fk) + u * 60 * fk); continue; }
         const on = s.mode === 'orb' && s.p === p, col = on ? '#ff5040' : h.col, r = aroundR(p, fk);
         g.strokeStyle = hexA(col, .2 + .7 * (1 - u)); g.lineWidth = 2 + 3 * (1 - u); ring(p.x, p.y, r + u * 90 * fk);
         g.strokeStyle = hexA(col, .35); g.lineWidth = 1.5; dashed(5, 6); ring(p.x, p.y, r); solid();
@@ -201,9 +202,9 @@ function beatDots(b, n, done) {
 function hoofBeats(b, n, done, col) {
   const fk = fs(), y = b.y + b.hr + 30 * fk;
   for (let j = 0; j < n; j++) {
-    const x = b.x + (j - (n - 1) / 2) * 22 * fk, used = j < done;
-    g.strokeStyle = used ? 'rgba(255,255,255,.25)' : hexA(col, .95); g.lineWidth = 3.5 * fk; g.lineCap = 'round';
-    g.beginPath(); g.arc(x, y, 7 * fk, PI * .15, PI * .85, true); g.stroke();
+    const x = b.x + (j - (n - 1) / 2) * 22 * fk, used = j < done, big = j === n - 1;   // 마지막 발굽(쾅)만 크고 붉다
+    g.strokeStyle = used ? 'rgba(255,255,255,.25)' : big ? '#ff5a3a' : hexA(col, .6); g.lineWidth = (big ? 4.5 : 3) * fk; g.lineCap = 'round';
+    g.beginPath(); g.arc(x, y, (big ? 9 : 6) * fk, PI * .15, PI * .85, true); g.stroke();
   }
 }
 /** 기체 둘레(r0 까지 다 보이고 r1 부터 a 만큼 어둡다)만 보이게 화면을 덮는다(식·급감광) */
