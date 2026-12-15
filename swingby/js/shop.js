@@ -3,7 +3,7 @@
 import { G } from './state.js';
 import { load, save } from './util.js';
 import { shardMul } from './stats.js';
-import { ITEMS, COS_POOL, COS_TOP, COS_MERGE, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES, PAINT_PRICE, PAINT_DROP, isPaint } from './shop-data.js';
+import { ITEMS, COS_POOL, COS_TOP, COS_MERGE, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES, PAINT_PRICE, isPaint } from './shop-data.js';
 
 /** 장비 칸 표 · 무작위 하나 (장비를 불러오는 restore() 보다 먼저 있어야 한다) */
 const GS = Object.fromEntries(GEAR_SLOTS.map(q => [q.k, q]));
@@ -171,22 +171,21 @@ export function openBox(box, n, free) {
 }
 
 /* ---------- 장식 상자 · 합성 (희귀도는 shop-data.js 의 COS_*) ---------- */
-/** 희귀도 gi 의 장식 하나를 얻는다. 아직 없는 것(그리고 avoid 에 없는 것)을 먼저 고른다. 이미 있으면 여분이 하나 는다(페인트는 PAINT_DROP 통) */
+/** 희귀도 gi 의 장식 하나를 얻는다. 아직 없는 것(그리고 avoid 에 없는 것)을 먼저 고른다. 이미 있으면 여분이 하나 는다 */
 function grantCos(gi, avoid) {
   const pool = COS_POOL[gi], fresh = pool.filter(it => !SHOP.own[it.id] && !(avoid && avoid.has(it.id))), other = pool.filter(it => !(avoid && avoid.has(it.id)));
   const it = pick(fresh.length ? fresh : other.length ? other : pool), dup = !!SHOP.own[it.id];
-  SHOP.own[it.id] = (SHOP.own[it.id] || 0) + (isPaint(it) ? PAINT_DROP : 1);
-  return { g: gi, cos: it.id, dup: dup && !isPaint(it), n: isPaint(it) ? PAINT_DROP : 1 };
+  SHOP.own[it.id] = (SHOP.own[it.id] || 0) + 1;
+  return { g: gi, cos: it.id, dup };
 }
-/** 희귀도 gi 의 여분 수 (가진 개수에서 하나씩 뺀 것의 합). 페인트는 소모품이라(싸게 사서 합성하는 길을 막는다) 재료가 아니다 */
-const keep = it => isPaint(it) ? Infinity : 1;
-export const cosSpares = gi => COS_POOL[gi].reduce((n, it) => n + Math.max(0, (SHOP.own[it.id] || 0) - keep(it)), 0);
+/** 희귀도 gi 의 여분 수 (가진 개수에서 하나씩 뺀 것의 합) */
+export const cosSpares = gi => COS_POOL[gi].reduce((n, it) => n + Math.max(0, (SHOP.own[it.id] || 0) - 1), 0);
 /** 희귀도 gi 의 여분 COS_MERGE 개를 합쳐 한 단계 위 희귀도의 다른 장식 하나로. 여분이 많은 것부터 쓴다. 못 하면 null */
 export function cosMerge(gi) {
   if (gi >= COS_TOP || cosSpares(gi) < COS_MERGE) return null;
-  const src = COS_POOL[gi].filter(it => SHOP.own[it.id] > keep(it)).sort((a, b) => SHOP.own[b.id] - SHOP.own[a.id]);
+  const src = COS_POOL[gi].filter(it => SHOP.own[it.id] > 1).sort((a, b) => SHOP.own[b.id] - SHOP.own[a.id]);
   let need = COS_MERGE;
-  for (const it of src) while (need && SHOP.own[it.id] > keep(it)) { useOne(it); need--; }
+  for (const it of src) while (need && SHOP.own[it.id] > 1) { useOne(it); need--; }
   const r = grantCos(gi + 1, new Set(src.map(it => it.id)));
   persist(); return r;
 }

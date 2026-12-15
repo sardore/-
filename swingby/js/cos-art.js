@@ -3,13 +3,10 @@
 import { G, g } from './state.js';
 import { TAU } from './util.js';
 import { poly } from './gfx.js';
-import { SHIPS } from './ships.js';
-import { drawShip } from './ship-art.js';
 import { GLOW_LEVELS } from './shop-data.js';
 import { SHOP } from './shop.js';
 import { colorAt, hslOf } from './cos.js';
 import { drawShapeIcon } from './land-fx.js';
-import { DECOR } from './decor.js';
 import { drawCharge } from './charge-fx.js';
 import { faces } from './gear-art.js';
 
@@ -20,7 +17,6 @@ export function drawCosIcon(it, x, y, k = 1) {
   if (it.up === 'glow') { g.shadowColor = '#9fd8ff'; g.shadowBlur = GLOW_LEVELS[Math.max(1, SHOP.up.glow.use)].blur[1] * .8; g.fillStyle = '#e6f6ff'; poly(0, 0, 6, 4); g.fill(); }
   else if (it.slot === 'charge') { g.scale(.36, .36); drawCharge(0, 0, { charge: v, chargecol: null }, 200, .75, G.T); }
   else if (it.slot === 'landshape') drawShapeIcon(g, 0, 0, v.style, 200);
-  else if (it.ship) { g.rotate(-.6); drawShip(g, SHIPS[it.ship], .8, G.T, .5, { art: DECOR[it.ship].art }); }
   else if (v.style) { g.strokeStyle = '#d8ecff'; g.lineWidth = 1.2; for (const [dx, dy] of v.style === 'dust' ? [[-7, 4], [1, -5], [8, 3]] : [[-8, 0], [-2, 0], [4, 0]]) { g.globalAlpha = v.style === 'ghost' ? .4 + (dx + 8) / 24 : 1; g.beginPath(); g.moveTo(dx - 3, dy); g.lineTo(dx + 3, dy); g.moveTo(dx, dy - 3); g.lineTo(dx, dy + 3); g.stroke(); } }
   else if (it.slot === 'pt' && v.duo) { // 다색: 두 색이 함께 있고 경계가 오간다
     const gr = g.createLinearGradient(-11, 0, 11, 0); for (let i = 0; i <= 6; i++) { const c = colorAt(v, 0, G.T, i / 6); gr.addColorStop(i / 6, 'hsl(' + c.h + ',' + c.s + '%,60%)'); }

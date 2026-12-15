@@ -5,7 +5,8 @@ import { TAU, rnd, clamp } from './util.js';
 import { SHIPS } from './ships.js';
 import { drawShip, SHIP_SC } from './ship-art.js';
 import { cut, poly, txt, shardIcon, reducedMotion, telemetry } from './gfx.js';
-import { UI, panel, goldFill, button, price, badge, sectionHead, socket, gemTrack, halo, textW } from './ui-kit.js';
+import { UI, panel, goldFill, button, price, badge, sectionHead, socket, gemTrack, halo, textW, SEG_H, drawSeg, segHit, bagCellRect, bagHeight, bagIndex } from './ui-kit.js';
+import { drawCrate } from './gear-art.js';
 import { TABS, SLOTS, LIST, ITEMS, UPGRADES, PAINT_TARGETS, PAINT_GROUPS, TARGET_NAMES, GEAR_GRADES, COS_BOX, COS_TOP, COS_MERGE, DEVICES, cosShort, isPaint } from './shop-data.js';
 import { SHOP, owned, equipped, paintedOn, buy, equip, unequip, cosSpares } from './shop.js';
 import { gearReset, drawGearPreview, gearPreviewTap, drawGearList, gearListTap, gearListHeight, drawGearBar, gearView, gradeCell, drawBoxCard, boxCardTap, BOX_CARD, drawCosCell } from './shop-gear-ui.js';
@@ -53,12 +54,12 @@ function rows() {
   const out = []; let y = 0;
   const push = (r, h) => { r.y = y; r.h = h; y += h; out.push(r); };
   push({ seg: 1 }, SEG_H);
-  if (P.view === 'bag') { // 가방: (이펙트) 글로우 강화 카드 · 가진 장식 칸 · 합성 줄
+  if (P.view === 'bag') { // 가방: (이펙트) 글로우 강화 카드 · 가진 장식 칸 · (이펙트) 합성 줄
     LIST.filter(it => it.up && it.tab === P.tab).forEach(it => push({ it }, UP_H));
-    const n = bagItems().length; push({ bag: 1 }, HEAD + (n ? Math.ceil(n / BAG_COLS) * (bagCell() + 8) + 4 : 40));
-    push({ merge: 1 }, MERGE_H);
-  } else { // 상점: 장식 상자 · 칸별 상품
-    push({ box: COS_BOX }, BOX_CARD + 8);
+    push({ bag: 1 }, bagHeight(PW, bagItems().length));
+    if (P.tab === 'fx') push({ merge: 1 }, MERGE_H);
+  } else { // 상점: (이펙트) 이펙트 상자 · 칸별 상품
+    if (P.tab === 'fx') push({ box: COS_BOX }, BOX_CARD + 8);
     if (P.tab === 'paint') for (const gr of PAINT_GROUPS) { push({ head: gr.n, note: gr.note }, HEAD); LIST.filter(it => isPaint(it) && it.grp === gr.k).forEach(it => push({ it }, ROW)); }
     else for (const sl of SLOTS) {
       if (sl.tab !== P.tab || !LIST.some(it => it.slot === sl.k && !it.up)) continue;
@@ -68,23 +69,19 @@ function rows() {
   }
   return { out, total: y + 8 };
 }
-/** 가방 | 상점 고르기 (장비 탭의 가방 | 보급과 같은 모양) */
-const SEG_H = 46, segBtn = i => ({ x: i * (PW / 2) + (i ? 3 : 0), y: 2, w: PW / 2 - 3, h: SEG_H - 10 });
-function drawSeg(r) {
+/** 가방 | 상점 고르기: 장비 탭과 같은 줄(ui-kit drawSeg) */
+function drawSegRow(r) {
   const n = bagItems().length;
-  ['bag', 'shop'].forEach((v, i) => { const b0 = segBtn(i), b = { x: b0.x, y: r.y + b0.y, w: b0.w, h: b0.h }, on = P.view === v;
-    pushed(b, 9, () => { if (on) goldFill(b.x, b.y, b.w, b.h, 9, false); else panel(b.x, b.y, b.w, b.h, 9);
-      txt(v === 'bag' ? (P.tab === 'paint' ? '페인트 가방  ' : '가방  ') + n + '종' : '상점', b.x + b.w / 2, b.y + 23, 13, on ? UI.ink : 'rgba(255,255,255,.72)', 'center', 900); }); });
+  drawSeg(PW, [(P.tab === 'paint' ? '페인트 가방  ' : '가방  ') + n + '종', '상점'], P.view === 'shop' ? 1 : 0, P.tab === 'fx' ? (i, b) => { if (i) drawCrate(b.x + b.w / 2 - 22, b.y + b.h / 2 + 1, 8, COS_BOX, 0, .4); } : null, r.y);
 }
 /** 가방: 이 탭에서 가진 장식(페인트는 통이 있는 것)을 희귀도 높은 순으로. 칸 크기와 자리 */
-const BAG_COLS = 6, bagCell = () => (PW - (BAG_COLS - 1) * 8) / BAG_COLS;
 const bagItems = () => LIST.filter(it => it.tab === P.tab && !it.up && SHOP.own[it.id] > 0).sort((a, b) => b.g - a.g);
-const bagRect = (r, i) => { const w = bagCell(); return { x: (i % BAG_COLS) * (w + 8), y: r.y + HEAD + Math.floor(i / BAG_COLS) * (w + 8), w, h: w }; };
+const bagRect = (r, i) => bagCellRect(PW, i, r.y);
 /** 가방에 든 장식이 쓰이는 중인지: 페인트는 칠한 부위가 있는지, 나머지는 장착했는지 */
 const inUse = it => isPaint(it) ? paintedOn(it).length > 0 : equipped(it);
 function drawBag(r) {
   const its = bagItems(), paint = P.tab === 'paint', tot = its.reduce((n, it) => n + SHOP.own[it.id], 0);
-  sectionHead(2, r.y + 22, PW - 4, paint ? '페인트 가방' : '장식 가방',
+  sectionHead(2, r.y + 22, PW - 4, paint ? '페인트 가방' : '이펙트 가방',
     !its.length ? '비어 있다 · 상점에서 사거나 장식 상자에서 얻는다' : paint ? '통 ' + tot + '개 · 골라서 아래 단추로 칠한다 (한 부위에 한 통)' : '골라서 장착 · 겹친 장식(×n)은 합성 재료');
   its.forEach((it, i) => { const b = bagRect(r, i), n = SHOP.own[it.id];
     pushed(b, b.w * .18, () => { drawCosCell(b.x, b.y, b.w, it);
@@ -92,7 +89,7 @@ function drawBag(r) {
       if (inUse(it)) { g.fillStyle = UI.ok; poly(b.x + b.w - 9, b.y + 9, 6, 6); g.fill(); g.strokeStyle = '#0d2a18'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(b.x + b.w - 12, b.y + 9); g.lineTo(b.x + b.w - 9.5, b.y + 11.5); g.lineTo(b.x + b.w - 5.5, b.y + 6.5); g.stroke(); }   // 쓰는 중: 초록 체크
       if (P.sel === it.id) { cut(b.x - 2, b.y - 2, b.w + 4, b.w + 4, b.w * .2); g.strokeStyle = GOLD; g.lineWidth = 2; g.stroke(); } }); });
 }
-const maxScroll = () => Math.max(0, (P.tab === 'gear' ? gearListHeight() : rows().total) - layout().list.h);
+const maxScroll = () => Math.max(0, (P.tab === 'gear' ? gearListHeight(PW) : rows().total) - layout().list.h);
 
 /* ---------- 입력 ---------- */
 export const shopDown = (x, y) => scrollDown(P.sc, x, y);
@@ -117,9 +114,9 @@ export function shopUp(x, y) {
   if (inRect(L.list, x, y)) {
     const lx = x - L.list.x, ly = y - L.list.y + P.sc.pos, r = rows().out.find(q => ly >= q.y && ly < q.y + q.h);
     if (!r) return;
-    if (r.seg) { const v = ['bag', 'shop'][[0, 1].find(i => inRect(segBtn(i), lx, ly - r.y))]; if (v && v !== P.view) { P.view = v; P.sc = newScroll(); beep(480, .05); } return; }
+    if (r.seg) { const v = ['bag', 'shop'][segHit(PW, lx, ly, r.y)]; if (v && v !== P.view) { P.view = v; P.sc = newScroll(); beep(480, .05); } return; }
     if (r.box) boxCardTap(boxCard(r), r.box, lx, ly);
-    else if (r.bag) { const its = bagItems(), i = its.findIndex((it, k) => inRect(bagRect(r, k), lx, ly)); if (i >= 0) { P.sel = its[i].id; beep(640, .04); } }
+    else if (r.bag) { const its = bagItems(), i = bagIndex(PW, its.length, lx, ly, r.y); if (i >= 0) { P.sel = its[i].id; beep(640, .04); } }
     else if (r.merge) { const gi = mergeBtns().findIndex(b => inRect(b, lx, ly - r.y)); if (gi >= 0 && cosSpares(gi) >= COS_MERGE) openCosMerge(gi); }
     else if (r.it) { P.sel = r.it.id; beep(640, .04); if (r.it.up) openUpgrade(r.it.up); }   // 강화 행은 누르면 바로 강화 창
   }
@@ -180,7 +177,7 @@ function drawTabs(L) {
 }
 
 function drawList(L) {
-  const R = L.list, pos = P.sc.pos, gear = P.tab === 'gear', { out, total } = gear ? { out: [], total: gearListHeight() } : rows();
+  const R = L.list, pos = P.sc.pos, gear = P.tab === 'gear', { out, total } = gear ? { out: [], total: gearListHeight(PW) } : rows();
   g.save(); g.beginPath(); g.rect(R.x - 4, R.y, R.w + 8, R.h); g.clip(); g.translate(R.x, R.y - pos);
   if (gear) drawGearList(PW);
   for (const r of out) {
@@ -188,7 +185,7 @@ function drawList(L) {
     if (r.box) { drawBoxCard(boxCard(r), r.box); continue; }
     if (r.merge) { drawMergeRow(r); continue; }
     if (r.bag) { drawBag(r); continue; }
-    if (r.seg) { drawSeg(r); continue; }
+    if (r.seg) { drawSegRow(r); continue; }
     if (r.head) { sectionHead(2, r.y + 22, PW - 4, r.head, r.note); continue; }
     pushed({ x: 0, y: r.y, w: PW, h: r.h - 4 }, 11, () => drawRow(r));
   }
@@ -243,7 +240,7 @@ function drawUpRow(it, r, h, on) {
 
 /** 합성 줄: 같은 희귀도 여분 COS_MERGE 개 → 한 단계 위 희귀도의 다른 장식 하나. 희귀도마다 단추(여분 수 / 필요 수) */
 function drawMergeRow(r) {
-  sectionHead(2, r.y + 18, PW - 4, '장식 합성', '같은 희귀도 여분 ' + COS_MERGE + '개 → 한 단계 위 다른 장식 1개 (여분은 상자에서 겹쳐 나온 것)');
+  sectionHead(2, r.y + 18, PW - 4, '이펙트 합성', '같은 희귀도 여분 ' + COS_MERGE + '개 → 한 단계 위 다른 이펙트 1개 (여분은 상자에서 겹쳐 나온 것)');
   mergeBtns().forEach((b0, gi) => {
     const b = { x: b0.x, y: r.y + b0.y, w: b0.w, h: b0.h }, n = cosSpares(gi), ok = n >= COS_MERGE, a = GEAR_GRADES[gi], up = GEAR_GRADES[gi + 1];
     pushed(b, 9, () => {
@@ -275,7 +272,7 @@ function drawPreview(R) {
   const sel = ITEMS[P.sel];
   if (P.tab === 'gear') { drawGearPreview(R); return; }
   const eq = Object.assign({}, SHOP.eq); if (sel) eq[sel.slot === 'pt' ? P.target : sel.slot] = sel.id;   // 페인트는 고른 부위에 칠한 모습
-  const id = sel && sel.ship ? sel.ship : 'gal', c = cfgFor(eq, id), def = paintDef(SHIPS[id], c), T = G.T, pt = sel && sel.slot === 'pt' ? P.target : null;
+  const id = 'gal', c = cfgFor(eq, id), def = paintDef(SHIPS[id], c), T = G.T, pt = sel && sel.slot === 'pt' ? P.target : null;
   if (pt === 'glowcol') c.glow = Math.max(c.glow, 5);   // 글로우 색을 보려면 글로우가 보여야 한다
   const dt = clamp(T - P.last, 0, .05); P.last = T;
   const cx = R.x + R.w / 2, cy = R.y + R.h / 2 + 2, rad = 38, a = T * 2.4, x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad, vx = -Math.sin(a) * 100, vy = Math.cos(a) * 100, ps = 1.9 / SHIP_SC[def.t];   // ps: 어느 기체든 길이가 비슷하게 보이는 크기

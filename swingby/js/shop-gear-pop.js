@@ -184,7 +184,7 @@ function drawOne(d, cx, cy, t) {
   const ph = 70 + (d.it ? d.it.sub.length * 20 : 0); cut(cx - 150, y + w / 2 + 16, 300, ph, 12); g.fillStyle = 'rgba(10,12,28,.92)'; g.fill(); g.strokeStyle = gr.c + '88'; g.lineWidth = 1.2; g.stroke();   // 글자 받침
   cut(cx - 30, y + w / 2 + 8, 60, 18, 5); g.fillStyle = gr.c; g.fill(); txt(gr.n, cx, y + w / 2 + 21.5, 11.5, '#10121f', 'center', 900);
   txt(d.cos ? cosShort(ITEMS[d.cos]) : d.it ? gearName(d.it) : '가방이 가득 차 별 조각으로', cx, y + w / 2 + 48, 20, '#fff', 'center', 900);
-  if (d.cos) txt(d.n > 1 ? '페인트 ' + d.n + '통 → 가방' : d.dup ? '이미 가진 장식 · 여분 +1 (합성 재료)' : '새 장식!', cx, y + w / 2 + 70, 13, d.dup ? 'rgba(255,255,255,.7)' : '#7dffc0', 'center', 800);
+  if (d.cos) txt(d.dup ? '이미 가진 장식 · 여분 +1 (합성 재료)' : '새 장식!', cx, y + w / 2 + 70, 13, d.dup ? 'rgba(255,255,255,.7)' : '#7dffc0', 'center', 800);
   if (d.it) {
     const f = gearFx(d.it); txt(STAT_INFO[f.stat].n + ' +' + f.v + '%p' + (f.shield ? ' · 비상 추진기 +' + f.shield : ''), cx, y + w / 2 + 70, 13, 'rgba(255,255,255,.8)', 'center', 700);
     d.it.sub.forEach((s, i) => { g.fillStyle = gr.c; poly(cx - 70, y + w / 2 + 89 + i * 20, 3.5, 4); g.fill(); txt(subText(s), cx - 60, y + w / 2 + 93 + i * 20, 12, gr.c, 'left', 800); });
@@ -207,7 +207,7 @@ function drawMany(t) {
     drawGot(x, y, cw, d);
     g.restore();
     if (k >= 1) txt(d.cos ? cosShort(ITEMS[d.cos]) : d.it ? gearName(d.it) : '별 조각', x + cw / 2, y + cw + 14, 9, GEAR_GRADES[d.g].c, 'center', 800);
-    if (k >= 1 && d.cos && !d.dup) txt(d.n > 1 ? '×' + d.n : 'NEW', x + cw - 2, y + 9, 8.5, '#7dffc0', 'right', 900);
+    if (k >= 1 && d.cos && !d.dup) txt('NEW', x + cw - 2, y + 9, 8.5, '#7dffc0', 'right', 900);
     if (k > 0 && k < .25 && !d.beeped) { d.beeped = 1; beep(520 + d.g * 160, .07, d.g >= 3 ? 'triangle' : 'sine'); }
   });
 }

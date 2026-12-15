@@ -10,7 +10,7 @@ import { drawShip, SHIP_SC } from './ship-art.js';
 /** 장착 맵(eq)과 기체로 꾸밈 설정을 만든다. 상점 미리보기는 장착 맵에 고른 상품을 얹어 부른다. glowLv: 글로우 강화 단계(없으면 지금 적용 중인 단계) */
 export function cfgFor(eq, shipId, glowLv = SHOP.up.glow.use) {
   const v = slot => { const it = ITEMS[eq[slot]]; return it ? it.v : null; };
-  const dc = DECOR[shipId] && eq['decor_' + shipId] ? DECOR[shipId] : null;   // 장착한 전용 장식이 있을 때만
+  const dc = DECOR[shipId] || null;   // 전용 장식은 그 기체의 기본 모습
   const tStyle = v('trail') || (dc && dc.trail) || null, tCol = v('flame');   // 꼬리: 모양(별가루·분신)과 색(불꽃 부위의 페인트, 엔진 불꽃과 공유)을 한 값으로 합친다
   return {
     paint: v('hull'), glow: glowLv, glowcol: v('glowcol') || (dc && dc.glowcol) || null,
