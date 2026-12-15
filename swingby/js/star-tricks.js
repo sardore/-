@@ -6,16 +6,16 @@
  *   startrail 일주 운동(폴라리스) — 보스를 중심으로 한 별 궤적 동심원 셋이 서로 다른 방향으로 돌며 안쪽으로 조여 든다.
  *             원마다 틈이 하나, 원을 건너거나 원이 궤도를 지나갈 때는 그 틈이어야 한다
  *   guide     길잡이(폴라리스) — 별빛이 행성 하나를 가리키고, 시간이 다 되면 그 행성 둘레를 뺀 아레나 전체가 별빛에 휩쓸린다
- *   fade      급감광(북쪽왕관자리 R) — 별이 갑자기 어두워져 몇 턴 동안 모든 행성의 포획 범위가 표면 가까이로 줄어든다(s_fade 의 f 를 stats.js capOf 가 곱한다)
+ *   fade      급감광(북쪽왕관자리 R) — 별빛이 꺼져 네 턴 동안 기체 바로 둘레 말고는 보이지 않는다(star-skills.js darkView)
  * 변형(data.js ATK 의 of·opt): throb n·gap·v · warden n·rel · startrail k·w·gap · guide fuse 를 바꿔 쓴다.
  * 수치와 난이도 계산은 DESIGN.md '패턴 난이도 계산'. */
 import { G, g } from './state.js';
 import { PI, TAU, rnd, clamp, hexA, pickOf } from './util.js';
-import { fs, shipR, orbSpd, capOf } from './stats.js';
+import { fs, shipR, orbSpd } from './stats.js';
 import { hurt } from './boss-attacks.js';
 import { burst, ringFx, shakeAdd, flashScreen } from './fx.js';
 import { beep, thump, noise } from './audio.js';
-import { dist, live, shipPlanet, disc, ring, line, dashed, solid, aroundR, byPh } from './star-skills.js';
+import { dist, live, shipPlanet, disc, ring, line, dashed, solid, aroundR, byPh, darkView } from './star-skills.js';
 
 export const TRICKS = new Set(['throb', 'warden', 'startrail', 'guide', 'fade']);
 
@@ -23,7 +23,7 @@ const THROB = { n: [2, 2, 3], at: .5, gap: 1.05, v: 240, band: 20, open: .75, re
 const WARDEN = { n: [2, 2, 3], rel: 3.4, arm: .8, r: 13, move: .6 };   // 단계별 위성 수 · 기체보다 빠른 각속도(rad/s) · 첫 무해 시간 · 반지름 · 옮겨 가는 시간
 const STRAIL = { arm: 1, dur: 3.6, band: 10, gap: 1.8, w: [.5, -.65, .8], k: [.35, .75], drift: 6 };   // 예고선 · 지속 · 두께 · 틈 각 · 원마다 각속도 · 원 반지름(보스~아레나 바닥 비율) · 안쪽으로 조여 드는 속도
 const GUIDE = { fuse: [4.2, 3.8, 3.4], safe: 24, near: [120, 320] };   // 단계별 남은 시간 · 안전 원 여유 · 가리킬 행성까지 거리
-const FADE = { k: .3, rate: 2.2 };   // 줄어든 포획 폭(원래의 배율, 최소 궤도 폭은 남는다) · 어두워지는 빠르기
+const FADE = { a: .95, r0: 55, r1: 140, rate: 1.4 };   // 어둠의 짙기 · 다 보이는 반지름 · 다 어두워지는 반지름 · 어두워지는 빠르기
 
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const bearing = (b, p) => Math.atan2(p.y - b.y, p.x - b.x);
@@ -47,7 +47,7 @@ export function trickExec(a, k, b, c, pow, keep) {
   const fk = fs(), s = G.ship;
   switch (k) {
     case 'throb': G.haz.push({ k: 's_throb', n: a.n, gap: a.gap, v: a.v, rings: [], made: 0, prev: null, col: c, pow, t: 0 }); break;
-    case 'fade': G.haz.push({ k: 's_fade', turns: keep, f: 1, col: c, t: 0 }); thump(40, 18, 1.2, .4); noise(1, .12, 500, 80); break;
+    case 'fade': G.haz.push({ k: 's_fade', turns: keep, dark: 0, col: c, t: 0 }); thump(40, 18, 1.2, .4); noise(1, .12, 500, 80); break;
     case 'warden': {
       const p = shipPlanet() || live(G.planets).filter(inArena).sort((u, v) => dist(u, s) - dist(v, s))[0]; if (!p) break;
       const h = { k: 's_warden', n: a.n, rel: a.rel, turns: keep, moons: [], col: c, pow, t: 0 };
@@ -133,7 +133,7 @@ export function trickUpdate(h, dt, b, s) {
       if (h.t > STRAIL.arm + STRAIL.dur + .5) h.dead = true;
       break;
     }
-    case 's_fade': h.f += (FADE.k - h.f) * Math.min(1, dt * FADE.rate); break;   // 턴이 끝나면 지워져 곧바로 평소 폭으로 돌아온다
+    case 's_fade': h.dark = Math.min(1, h.dark + dt * FADE.rate); break;   // 턴이 끝나면 지워져 곧바로 밝아진다
     case 's_guide': {
       if (h.boom < 0) {
         if (h.p.dead) { const alt = live(G.planets).filter(inArena).sort((u, v) => dist(u, h.p) - dist(v, h.p))[0]; if (!alt) { h.dead = true; break; } h.p = alt; }
@@ -152,12 +152,7 @@ export function trickUpdate(h, dt, b, s) {
 export function trickDraw(h) {
   const fk = fs(), T = G.T, b = G.boss;
   switch (h.k) {
-    case 's_fade': { // 아레나가 어두워지고, 행성마다 줄어든 포획 범위를 점선으로
-      const a = clamp((1 - h.f) / (1 - FADE.k), 0, 1); if (a < .01) break;
-      g.fillStyle = 'rgba(10,8,4,' + .45 * a + ')'; g.fillRect(-G.w, G.arenaTop, G.w * 3, G.arenaBot - G.arenaTop);
-      for (const p of live(G.planets)) { g.strokeStyle = hexA(h.col, .6 * a); g.lineWidth = 2; dashed(3, 5, T * 20); ring(p.x, p.y, capOf(p)); solid(); }
-      break;
-    }
+    case 's_fade': darkView(FADE.a * h.dark, FADE.r0, FADE.r1, '8,6,3'); break;   // 기체 바로 둘레만 보인다
     case 's_throb': {
       if (!b) break;
       g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';

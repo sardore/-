@@ -249,7 +249,7 @@ export const ATK = Object.assign({
   warden:   { n: '수호 위성', c: '#ffc23a', cast: '곰 지킴이 위성', pow: 1, keep: 3 },   // 아크투루스: 기체 궤도를 뒤에서 따라잡는 위성, 행성을 옮기면 따라온다
   startrail: { n: '일주 운동', c: '#fff2a0', cast: '별의 일주',     pow: 1.1 },   // 폴라리스: 틈 하나씩 난 별 궤적 동심원이 돌며 조여 든다
   guide:    { n: '길잡이',   c: '#fff6c0', cast: '길잡이 별',      pow: 1.3 },   // 폴라리스: 가리킨 행성 둘레만 남기고 아레나 전체가 휩쓸린다
-  fade:     { n: '급감광',   c: '#c8b060', cast: '급감광',         pow: 0, keep: 2 },     // 북쪽왕관자리 R: 별빛이 꺼지며 모든 행성의 포획 폭이 줄어든다 (star-tricks.js)
+  fade:     { n: '급감광',   c: '#c8b060', cast: '급감광',         pow: 0, keep: 4 },     // 북쪽왕관자리 R: 별빛이 꺼져 기체 바로 둘레만 보인다 (star-tricks.js)
   ejecta:   { n: '대분출',   c: '#ff7a3a', cast: '대분출',         pow: 1 },     // 에타 카리나: 튕겨 다니는 용암 덩어리
   roll:     { n: '쌍성 굴리기', c: '#ffb8a0', cast: '접촉 쌍성 굴리기', pow: 1.1 },   // 아로코스: 도는 눈사람 얼음덩이가 기체 높이로 구른다 (star-deep.js)
   shell:    { n: '껍질 방출', c: '#6affe0', cast: '행성상 껍질',    pow: 1.1 },   // 고리 성운: 퍼지는 껍질이 행성을 밀어내고, 날고 있으면 다친다

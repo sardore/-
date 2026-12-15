@@ -32,7 +32,6 @@ export const orbSpd = () => baseSpd();                // 궤도 회전 속도: �
 const RING_KNEE = 1.5, RING_SLOPE = .4, ORBIT_MAX = 1.45;
 const ringMul = () => { const g = pct('grav'); return g <= RING_KNEE ? g : RING_KNEE + (g - RING_KNEE) * RING_SLOPE; };
 /** 급감광(star-tricks.js s_fade)으로 줄어든 포획 폭 배율, 평소 1 */
-const capDim = () => { const h = G.haz.find(q => q.k === 's_fade'); return h ? h.f : 1; };
 /** 행성의 포획 범위. TON 618 을 잡은 뒤(무한 모드)에는 진행도에 비례해 인력이 줄고, 급감광(star-tricks.js)이 걸리면 잠깐 줄지만, 궤도로 돌 최소한의 폭(minOrbit 근처)은 남는다 */
 /** 행성 p 가 지대 효과 k(data.js FIELD) 를 받는가: 그 지대 행성이고 보스전이 아닐 때 */
 const fieldOn = (p, k) => !G.boss && BIOMES[p.z] && BIOMES[p.z].field === k;
@@ -45,7 +44,7 @@ export const timeMul = p => {
   return a + (b - a) * (h - Math.floor(h));
 };
 export const capOf = p => {
-  const full = (p.cap - p.R) * ringMul() * (fieldOn(p, 'pulse') ? 1 + FIELD.pulse.cap * pulseK() : 1), gv = endlessGrav() * capDim();
+  const full = (p.cap - p.R) * ringMul() * (fieldOn(p, 'pulse') ? 1 + FIELD.pulse.cap * pulseK() : 1), gv = endlessGrav();
   return p.R + (gv >= 1 ? full : Math.max(full * gv, Math.min(full, 24 * fs())));
 };
 /** 궤도 반지름의 상한. 포획 범위가 아무리 넓어도 이보다 먼 궤도는 금방 안쪽으로 끌려 들어온다(큰 궤도는 회전이 느려 답답하다) */
