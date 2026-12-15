@@ -15,6 +15,7 @@ import { makeSunBoss } from './sun.js';
 import { OPS_BOSSES, OPS } from './ops-data.js';
 import { opsPrepare } from './ops.js';
 import { bossTag, curNode } from './progress.js';
+import { twinInit } from './boss-twin.js';
 
 const ARENA_RING = .78;               // 보스전에서 서 있던 행성의 포획 링 폭 비율 (아레나 행성은 처음부터 좁게 만든다)
 export const SWAY_FROM = 1, SWAY_Y = 26;   // 보스가 움직이기 시작하는 스테이지(0부터)와 위아래 흔들림 폭
@@ -65,6 +66,7 @@ export function startBoss() {
     enc                // 같은 보스를 몇 번째 만나는가(0부터)
   };
   placeBoss(G.boss, by, sway);
+  if (d.twin) twinInit(G.boss);   // 카펠라: 표적이 둘(boss-twin.js)
   G.bo2max = G.bo2 = endless ? bossO2(STAGE_N - 1, 0) : bossO2(stage, loop) + (tuto ? 8 : 0);   // 보스 순서에 따른 산소 보정은 기존 8보스(마지막 보스까지)에서 끝난다: 무한 모드는 보스를 깨도 더 늘지 않는다
   if (tuto) G.stats.shield = 1;   // 튜토리얼 앞부분에서는 몇 번을 떨어져도 되살려 줬지만 보스전에는 한 번만
   G.bcombo = 0; s.hitF = false; s.charging = false; G.haz = [];

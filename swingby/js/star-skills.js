@@ -31,8 +31,9 @@ import { burst, sparks, ringFx, shakeAdd, flashScreen, punch } from './fx.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { TRICKS, trickTele, trickExec, trickUpdate } from './star-tricks.js';
 import { DEEP, deepTele, deepExec, deepUpdate } from './star-deep.js';
+import { DANCE_SET, danceTele, danceExec, danceUpdate } from './star-dance.js';
 
-export const STAR_SKILLS = new Set(['duet', 'tail', 'wings', 'eclipse', 'soot', 'pinwheel', 'facet', 'seven', 'tide', 'lighthouse', 'stream', 'storm', 'stomp', 'heart', 'cage', 'ejecta', ...TRICKS, ...DEEP]);   // TRICKS: star-tricks.js 의 2부 패턴 · DEEP: star-deep.js 의 3부 패턴
+export const STAR_SKILLS = new Set(['duet', 'tail', 'wings', 'eclipse', 'soot', 'pinwheel', 'facet', 'seven', 'tide', 'lighthouse', 'stream', 'storm', 'stomp', 'heart', 'cage', 'ejecta', ...TRICKS, ...DEEP, ...DANCE_SET]);   // TRICKS: star-tricks.js 의 2부 패턴 · DEEP: star-deep.js 의 3부 패턴 · DANCE_SET: star-dance.js 의 4부 패턴(쌍성의 춤)
 /** 장치를 고르는 원래 패턴 키와 변형 수치 */
 export const base = k => (ATK[k] && ATK[k].of) || k;
 const opt = k => (ATK[k] && ATK[k].opt) || {};
@@ -65,7 +66,7 @@ const inWedge = (s, x, y, a, half, len) => {
 };
 const keepIn = (p, fk) => { p.x = clamp(p.x, p.R + 12 * fk, G.w - p.R - 12 * fk); };
 /** 행성을 없앤다: 돌던 기체는 튕겨 나고, 옮겨졌던 행성은 다시 자랄 자리(제자리)로 돌려놓는다 */
-function kill(p, home) {
+export function kill(p, home) {
   if (p.dead) return;
   ejectFrom(p); burst(p.x, p.y, 'hsl(' + p.hue + ',90%,70%)', 26, 280);
   if (home) { p.x = home.x; p.y = home.y; }
@@ -115,7 +116,7 @@ export function starTele(k, b, al) {
     case 'heart': return { n: byPh(HEART.n, ph) };
     case 'cage': return { ps: [tg], gap: Math.floor(rnd(0, 6)), dir: Math.random() < .5 ? 1 : -1 };
     case 'ejecta': return { n: byPh(o.n || EJECTA.n, ph) };
-    default: return DEEP.has(base(k)) ? deepTele(base(k), b, ph, o, tg) : trickTele(base(k), b, ph, o);
+    default: return DANCE_SET.has(base(k)) ? danceTele(base(k), b, ph, o, tg, pl) : DEEP.has(base(k)) ? deepTele(base(k), b, ph, o, tg) : trickTele(base(k), b, ph, o);
   }
   return {};
 }
@@ -153,7 +154,7 @@ export function starExec(a, b, c, pow) {
       const sd = i % 2 ? 1 : -1, an = PI / 2 + sd * rnd(.45, 1.25), v = EJECTA.v * rnd(.85, 1.15) * fk;
       G.haz.push({ k: 's_rock', x: b.x + Math.cos(an) * b.hr, y: b.y + Math.sin(an) * b.hr, vx: Math.cos(an) * v, vy: Math.sin(an) * v, r: EJECTA.r * rnd(.85, 1.2) * fk, ang: rnd(0, TAU), spin: rnd(-3, 3), seed: rnd(0, 99), col: c, pow, t: 0 });
     } burst(b.x, b.y + b.hr * .5, c, 40, 360); thump(60, 24, .7, .45); noise(.9, .3, 2200, 150); shakeAdd(11); flashScreen(.15, c); break;
-    default: if (DEEP.has(base(a.k))) deepExec(a, base(a.k), b, c, pow); else trickExec(a, base(a.k), b, c, pow, keep);
+    default: if (DANCE_SET.has(base(a.k))) danceExec(a, base(a.k), b, c, pow); else if (DEEP.has(base(a.k))) deepExec(a, base(a.k), b, c, pow); else trickExec(a, base(a.k), b, c, pow, keep);
   }
 }
 
@@ -393,7 +394,7 @@ export function starUpdate(h, dt, b, s) {
       if (h.t > EJECTA.life) h.dead = true;
       break;
     }
-    default: trickUpdate(h, dt, b, s); deepUpdate(h, dt, b, s);   // 두 모듈은 저마다 자기 h.k 만 다룬다
+    default: trickUpdate(h, dt, b, s); deepUpdate(h, dt, b, s); danceUpdate(h, dt, b, s);   // 세 모듈은 저마다 자기 h.k 만 다룬다(분노 s_rage 는 rage 키로 나눈다)
   }
 }
 

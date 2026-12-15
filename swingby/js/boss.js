@@ -18,6 +18,7 @@ import { moveOpsBoss } from './ops-boss-move.js';
 import { startEscape, stepEscape } from './escape.js';
 import { startRage } from './star-deep.js';
 import { startFlee, stepFlee, poleAfterFlee } from './polar.js';
+import { twinStep, twinDamage, twinAlive } from './boss-twin.js';
 
 /* ---------- 프레임 갱신 ---------- */
 export function updateBoss(dt) {
@@ -46,6 +47,7 @@ export function updateBoss(dt) {
   if (b.esc && stepEscape(b, dt)) { updateHaz(dt, b); return; }   // 외피 탈출 중에는 스크롤·이동·시전을 탈출이 맡는다
   scrollArena(b, dt);
   moveBoss(dt, b);
+  if (b.tw) twinStep(b, dt);   // 카펠라: 두 별이 보스 자리를 가운데 두고 돈다(boss-twin.js)
   if (b.cast > 0) {
     b.cast = Math.max(0, b.cast - dt);
     if (Math.random() < dt * 70) { const an = rnd(0, TAU), r = b.R * rnd(2, 3); G.parts.push({ x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r, vx: -Math.cos(an) * r * 2.6, vy: -Math.sin(an) * r * 2.6, t: 0, l: .4, c: G.castO ? G.castO.c : '#fff', s: 3 }); }
@@ -66,27 +68,28 @@ function moveBoss(dt, b) {
   for (const a of b.q) if (a.k === 'beam') a.a = beamAngle(a, b);
 }
 
-/** 기체가 보스에 부딪혔다: 반사 + 피해. 돌격 중이면 더 아프다 */
-export function ram() {
-  const b = G.boss, s = G.ship;
-  const nx0 = s.x - b.x, ny0 = s.y - b.y, L = Math.hypot(nx0, ny0) || 1, nx = nx0 / L, ny = ny0 / L;
+/** 기체가 보스에 부딪혔다: 반사 + 피해. 돌격 중이면 더 아프다. tw: 카펠라의 두 별 중 부딪힌 별(boss-twin.js) */
+export function ram(tw) {
+  const b = G.boss, s = G.ship, o = tw || { x: b.x, y: b.y, r: b.hr };
+  const nx0 = s.x - o.x, ny0 = s.y - o.y, L = Math.hypot(nx0, ny0) || 1, nx = nx0 / L, ny = ny0 / L;
   const dashing = isDashing(), dmg = impactDamage((1 + .12 * Math.min(G.bcombo, 6)) * heatRam());
-  b.hp -= dmg; b.flash = .18; b.sq = 1; b.hitT = .5; s.ramT = .35; s.hitF = true;
-  bounceShip(b.x, b.y, nx, ny, standoff(b.hr, 5), bounceSpeed(heatMul()));
+  if (tw) { if (twinDamage(b, tw, dmg) && !twinAlive(b).length) { b.x = tw.x; b.y = tw.y; } } else b.hp -= dmg;
+  b.flash = tw ? 0 : .18; b.sq = tw ? 0 : 1; b.hitT = .5; s.ramT = .35; s.hitF = true;
+  bounceShip(o.x, o.y, nx, ny, standoff(o.r, 5), bounceSpeed(heatMul()));
   const col = 'hsl(' + b.d.hue + ',100%,70%)', ang = Math.atan2(ny, nx);
   hitstop(.09 + Math.min(dmg, 40) / 700 + (dashing ? .04 : 0)); shakeAdd(11 + dmg * .12 + (dashing ? 5 : 0)); punch(.05 + (dashing ? .03 : 0)); flashScreen(.28, '#fff'); vibe(35);
   if (s.heat) sparks(s.x, s.y, flameColor(66), 8 + s.heat * 4, 420, ang, 1.3);
-  sparks(s.x, s.y, '#fff', 16, 480, ang, .9); sparks(s.x, s.y, col, 14, 380, ang, 1.2); burst(b.x + nx * b.hr, b.y + ny * b.hr, col, 18, 240);
-  ringFx(b.x + nx * b.hr, b.y + ny * b.hr, '#fff', 4, 70, .35, 4); ringFx(b.x, b.y, col, b.hr, b.hr + 60, .5, 3);
+  sparks(s.x, s.y, '#fff', 16, 480, ang, .9); sparks(s.x, s.y, col, 14, 380, ang, 1.2); burst(o.x + nx * o.r, o.y + ny * o.r, col, 18, 240);
+  ringFx(o.x + nx * o.r, o.y + ny * o.r, '#fff', 4, 70, .35, 4); ringFx(o.x, o.y, col, o.r, o.r + 60, .5, 3);
   thump(190, 38, .3, .42); noise(.22, .3, 6000, 300); beep(820 + Math.min(G.bcombo, 6) * 60, .05, 'square', .07);
-  G.texts.push({ x: b.x + nx * (b.hr + 22), y: b.y + ny * (b.hr + 22), t: 0, s: '-' + dmg, c: '#ffe27a', sz: clamp(18 + dmg * .45, 20, 40) });
+  G.texts.push({ x: o.x + nx * (o.r + 22), y: o.y + ny * (o.r + 22), t: 0, s: '-' + dmg, c: '#ffe27a', sz: clamp(18 + dmg * .45, 20, 40) });
   addScore(dmg * 3, s.x, s.y - 14, '#ffe27a', dashing ? '돌격!' : '충돌', 16);
   afterHit(b);
 }
 /** 피해를 받은 뒤: 분노 단계 진입 · 체력 0 이면 격파(블랙쉽의 기함은 핵 응축선으로 한 번 더) */
 function afterHit(b) {
   if (b.d.flee && b.hp <= b.max / 2) { b.hp = Math.max(1, Math.ceil(b.max / 2)); startFlee(b); return; }   // 북극성 1·2번째: 절반에서 달아난다
-  const phases = b.d.kind === 'quasar' ? [.66, .33] : [.5];
+  const phases = b.tw ? [] : b.d.kind === 'quasar' ? [.66, .33] : [.5];   // 카펠라는 체력 절반 분노 대신 한 별이 쓰러질 때 남은 별이 분노한다(boss-twin.js)
   if (b.phase < phases.length && b.hp <= b.max * phases[b.phase] && b.hp > 0) {
     b.phase++;
     G.banner = { t: 0, dur: 2, a: b.d.kind === 'quasar' && b.phase === 2 ? '최종 형태' : '분노!', b: b.d.n, c: '#ff6a6a' };

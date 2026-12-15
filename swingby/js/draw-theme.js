@@ -5,6 +5,7 @@ import { G, g } from './state.js';
 import { TAU, h01 } from './util.js';
 import { spires, FAR_SPIRES, NEAR } from './draw-theme-near.js';
 import { harborSky, pier } from './draw-polar.js';
+import { binarySky, abyss } from './draw-theme-deep.js';
 
 
 /** 먼 천체가 가라앉는 양 */
@@ -12,6 +13,7 @@ const sink = VH => Math.min(VH * .1, Math.max(0, -G.camY) * .002);
 
 
 const FX = {
+  binary: binarySky, abyss,   // 쌍성의 춤 · 무한 모드의 심연(draw-theme-deep.js)
   harbor: harborSky, pier,   // 북극성 항구: 천구의 북극을 도는 별 궤적 · 항구 신호 돛대(draw-polar.js)
   /** 새벽: 지평선 왼쪽에서 번지는 따뜻한 빛과 느리게 도는 빛줄기 */
   dawn(VW, VH, T) {

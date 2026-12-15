@@ -116,6 +116,27 @@ const RING = Array.from({ length: 800 }, (_, i) => ({ r: .78 + bell(i + 7000) * 
 const KNOTS = Array.from({ length: 46 }, (_, i) => ({ r: .58 + rnd(i + 7300) * .14, a: rnd(i + 7400) * TAU, s: .8 + rnd(i + 7500) * .9 }));
 
 const LOOKS = {
+  /** 쌍성의 춤: 기울어진 궤도를 마주 도는 금빛 별과 푸른 별. 지나온 궤도에 빛 꼬리를 남기고, 둘 사이로 조석 다리가 늘어진다 */
+  binary(x, y, R, T) {
+    const tilt = -.35, sq = .42, a = T * .9, rx = R * 1.05, c = Math.cos(tilt), s = Math.sin(tilt);
+    const at = (an, k) => { const ex = Math.cos(an) * rx * k, ey = Math.sin(an) * rx * sq * k; return [x + ex * c - ey * s, y + ex * s + ey * c]; };
+    ovalStops(x, y, R * 1.7, R * 1.1, tilt, [[0, 'rgba(255,230,190,.16)'], [.5, 'rgba(150,170,255,.08)'], [1, 'rgba(120,140,255,0)']]);
+    g.strokeStyle = 'rgba(255,230,180,.18)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i <= 48; i++) { const [px, py] = at(i / 48 * TAU, 1); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    for (const [col, off, kr] of [['255,200,110', 0, 1], ['140,190,255', PI, 1.08]]) {   // 빛 꼬리: 별 뒤로 1/3 바퀴
+      for (let i = 0; i < 18; i++) {
+        const u = i / 18, [x0, y0] = at(a + off - u * 2.1, kr), [x1, y1] = at(a + off - (u + 1 / 18) * 2.1, kr);
+        g.strokeStyle = 'rgba(' + col + ',' + (.55 * (1 - u) * (1 - u)) + ')'; g.lineWidth = R * .26 * (1 - u * .8);
+        g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      }
+    }
+    const [ax, ay] = at(a, 1), [bx, by] = at(a + PI, 1.08), gr = g.createLinearGradient(ax, ay, bx, by);   // 조석 다리
+    gr.addColorStop(0, 'rgba(255,210,130,.35)'); gr.addColorStop(.5, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(150,190,255,.35)');
+    g.strokeStyle = gr; g.lineWidth = R * .1; g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(x - Math.sin(a) * R * .3, y + Math.cos(a) * R * .2, bx, by); g.stroke();
+    g.globalCompositeOperation = 'source-over';
+    const st = [[ax, ay, R * .44, 0, [[36, 100, 60], [44, 100, 72], [50, 100, 86]], 40], [bx, by, R * .34, 1, [[214, 90, 62], [208, 95, 76], [200, 80, 92]], 212]].sort((u, v) => u[1] - v[1]);
+    for (const [px, py, r, , tones, h] of st) { glow(px, py, r * 2.4, h, 100, 70, .45); starBall(px, py, r, T, .5, tones); }
+  },
   /** 고리 성운 M57: 청록 속 → 노랑 → 주황 → 붉은 겉으로 짙어지는 두꺼운 가스 고리, 안쪽 가장자리의 검은 혜성 매듭,
    *  바깥의 희미한 꽃잎 껍질, 가운데 백색왜성 */
   ringneb(x, y, R, T) {

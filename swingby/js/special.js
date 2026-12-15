@@ -8,11 +8,16 @@
  *   mirage 신기루:   일정한 박자로 흐려졌다 돌아온다. 흐린 동안은 붙잡을 수 없고, 돌던 기체는 접선 방향으로 미끄러져 떨어진다
  *   sling  새총:     떠날 때 sling 배로 빠르게 쏘아진다. 다음 행성은 그만큼 멀리 둔다
  *   spin   고속 자전: 도는 속도가 spin 배라 겨눌 틈이 짧다. 대신 궤도 붕괴가 느리다
+ *   binary 쌍성:     두 행성이 큰 원을 그리며 마주 돌다가, 화면에 다 들어오면 점점 가까워지며 빨라져(빛 꼬리가 길어진다) 끝내 부딪혀 터진다(binary.js).
+ *                    그때 둘 중 하나를 돌고 있으면 바깥으로 날려 가고, 한가운데에 둘이 합쳐진 별 하나가 남는다
+ * 어떤 종류가 더 자주 나오는지는 SPECIAL.w(기본 1)와 노드의 spw 가중치가 정하고, 노드의 spFrom·spRate 로 그 스테이지만 더 일찍·자주 나오게 한다.
  * 가로 시야가 잘리지 않도록 모든 종류가 가장 멀리 퍼졌을 때의 범위가 벽 안에 들어오게 x 를 고른다. */
 import { G } from './state.js';
 import { rnd, clamp, TAU } from './util.js';
 import { fs, spd } from './stats.js';
 import { MAP } from './data.js';
+import { viewTop } from './camera.js';
+import { mkPair, stepPair, placePair, pairBlast } from './binary.js';
 import { shatter } from './planets.js';
 import { flingShip } from './impact.js';
 import { burst, sparks, ringFx, shakeAdd, flashScreen, punch } from './fx.js';
@@ -28,18 +33,29 @@ export const SPECIAL = {
   mirage: { per: 3.4, off: 1.2, fade: .3 },      // 한 박자 · 그중 흐린 시간 · 흐려지고 돌아오는 시간
   sling: 1.6, slingGap: 70,                      // 떠나는 속도 배 · 다음 행성까지 더 벌리는 간격
   spin: 1.85, spinDec: .7,                       // 도는 속도 배 · 궤도 붕괴 배율
-  tier: { lift: 1, pulse: 1, sling: 2, moon: 3, bomb: 4, spin: 5, mirage: 7 }   // 종류마다 처음 나오는 성도 단계(MAP 의 tier)
+  binary: { D: 100, tc: 8 },                     // 중심에서 각 행성까지(처음) · 화면에 다 들어온 뒤 합쳐질 때까지(초)
+  tier: { lift: 1, pulse: 1, sling: 2, moon: 3, bomb: 4, spin: 5, binary: 6, mirage: 7 },   // 종류마다 처음 나오는 성도 단계(MAP 의 tier)
+  w: { binary: .3 }   // 뽑힐 가중치(없으면 1). 쌍성은 쌍성의 춤(노드 spw) 말고는 드물게
 };
-const ALL = ['lift', 'moon', 'pulse', 'bomb', 'mirage', 'sling', 'spin'], OPS = ['lift', 'moon', 'pulse'];
+const ALL = ['lift', 'moon', 'pulse', 'bomb', 'mirage', 'sling', 'spin', 'binary'], OPS = ['lift', 'moon', 'pulse'];
 
 /** 이번에 만들 행성이 특수 행성이면 그 종류, 아니면 null */
 export function pickSpecial(prev) {
-  const k = G.kills;
-  if (G.tuto || G.boss || k < SPECIAL.from || prev.sp || prev.drift) return null;
+  const k = G.kills, n = G.ops ? null : MAP[G.node], from = n && n.spFrom != null ? n.spFrom : SPECIAL.from;
+  if (G.tuto || G.boss || k < from || prev.sp || prev.drift) return null;
   if (G.nextBoss - G.hops <= SPECIAL.leadOff) return null;
-  if (Math.random() >= Math.min(SPECIAL.base + SPECIAL.step * (k - SPECIAL.from), SPECIAL.max)) return null;
-  const n = MAP[G.node], pool = G.ops ? OPS : ((n && n.sp) || ALL).filter(k => SPECIAL.tier[k] <= (n ? n.tier : 99));   // 블랙쉽은 처음 세 종류, 안개(무한)는 전부. 단계가 모자라는 종류는 빠진다
-  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  if (Math.random() >= Math.min((SPECIAL.base + SPECIAL.step * Math.max(0, k - SPECIAL.from)) * ((n && n.spRate) || 1), SPECIAL.max)) return null;
+  const pool = G.ops ? OPS : ((n && n.sp) || ALL).filter(k => SPECIAL.tier[k] <= (n ? n.tier : 99));   // 블랙쉽은 처음 세 종류, 안개(무한)는 전부. 단계가 모자라는 종류는 빠진다
+  return pickW(pool, n);
+}
+
+/** 가중치대로 하나 고른다: 노드의 spw 가 있으면 그것, 없으면 SPECIAL.w, 둘 다 없으면 1 */
+function pickW(pool, n) {
+  if (!pool.length) return null;
+  const w = pool.map(k => (n && n.spw && n.spw[k] != null) ? n.spw[k] : (SPECIAL.w[k] ?? 1)), sum = w.reduce((a, b) => a + b, 0);
+  let r = Math.random() * sum;
+  for (let i = 0; i < pool.length; i++) if ((r -= w[i]) <= 0) return pool[i];
+  return pool[pool.length - 1];
 }
 
 const reach = (R, ring) => R + ring * SPECIAL.ringFac;   // 포획 링이 가장 넓게 퍼졌을 때 중심에서의 거리
@@ -71,6 +87,15 @@ export function applySpecial(kind, p, mk) {
     case 'mirage': p.sp = { k: 'mirage', t: rnd(0, SPECIAL.mirage.per - SPECIAL.mirage.off), w: 1, a: 1, dec: 1 }; p.hue = 190; break;
     case 'sling': p.sp = { k: 'sling', t: 0, w: 1, dec: 1 }; p.hue = 140; post = SPECIAL.slingGap * k; break;
     case 'spin': p.sp = { k: 'spin', t: rnd(0, TAU), w: 1, dec: SPECIAL.spinDec }; p.hue = 48; break;
+    case 'binary': {   // 짝 행성을 하나 더 만든다(위성처럼 world.js 가 같이 넣는다). 금빛·푸른빛 두 별
+      const r0 = reach(p.R, ring);
+      moon = mk(p.i, p.x, p.y, p.z, 'n'); moon.R = p.R * rnd(.82, .94); moon.cap = moon.R + ring; moon.hue = 212; p.hue = 42;
+      const D = Math.max(60 * k, Math.min(SPECIAL.binary.D * k, G.w / 2 - r0 - 6));
+      ext = D + r0; pre = D * .75; post = D * .8; p.y -= pre;
+      const q = mkPair(p, moon, p.x, p.y, D, { tc: SPECIAL.binary.tc });
+      p.sp = { k: 'binary', q, i: 0, dec: 1 }; moon.sp = { k: 'binary', q, i: 1, dec: 1 };
+      break;
+    }
     default: {   // pulse
       const o = !!G.ops, R0 = p.R, hi = o ? 1.7 : 1.55;
       p.sp = { k: 'pulse', v: o ? 'o' : 'n', R0, ring0: ring, cap0: p.cap, lo: o ? .5 : .62, hi, w: o ? 2.1 : 1.35, t: rnd(0, TAU), dec: 1 };
@@ -80,7 +105,8 @@ export function applySpecial(kind, p, mk) {
     }
   }
   p.x = G.w < 2 * ext + 12 ? G.w / 2 : clamp(p.x, ext + 6, G.w - ext - 6);   // 가장 퍼졌을 때도 좌우 벽 안에 들어오게
-  if (moon) animateSpecial(moon, 0);
+  if (kind === 'binary') { const q = p.sp.q; q.cx = p.x; q.cy = p.y; placePair(q); }
+  else if (moon) animateSpecial(moon, 0);
   return { post, moon };
 }
 
@@ -106,6 +132,14 @@ export function animateSpecial(p, dt) {
       if (q.f >= c.fuse) bombBlast(p);
       break;
     }
+    case 'binary': {
+      const pq = q.q; if (q.i) break;   // 짝 둘 중 첫째만 쌍을 움직인다
+      const s = G.ship, on = s.mode === 'orb' && pq.a.includes(s.p);
+      if (pq.t < 0 && (on || pq.cy - pq.D > viewTop() + 20 * fs())) pq.t = 0;   // 둘 다 화면에 들어오면(또는 기체가 붙잡으면) 조여 들기 시작
+      if (stepPair(pq, dt)) binaryMerge(pq);
+      break;
+    }
+    case 'nova': if (q.t > 3) p.sp = null; break;   // 합쳐진 별: 둘레 성운이 옅어지면 평범한 행성
     case 'mirage': {
       const c = SPECIAL.mirage, k = q.t % c.per, on = c.per - c.off, s = G.ship;
       q.a = k < on ? Math.min(1, k / c.fade) : Math.max(0, 1 - (k - on) / c.fade);   // 1 = 단단함, 0 = 흐림
@@ -130,6 +164,16 @@ function bombBlast(p) {
   thump(55, 24, .6, .5); noise(.7, .35, 2600, 160); shakeAdd(14); flashScreen(.18, '#ff9a50'); punch(.04); vibe(60);
 }
 
+/** 쌍성이 합쳐진다: 둘 중 하나를 돌던 기체는 바깥으로 날려 가고, 근처를 날던 기체는 밀려난다. 짝은 부서지고 첫째가 한가운데에 합쳐진 별로 남는다 */
+function binaryMerge(q) {
+  const s = G.ship, [a, b] = q.a, { x, y, R } = pairBlast(q), v = spd() * SPECIAL.bomb.fling, dx = s.x - x, dy = s.y - y, d = Math.hypot(dx, dy) || 1;
+  if (s.mode === 'orb' && q.a.includes(s.p)) flingShip(dx / d * v, dy / d * v);
+  else if (s.mode === 'free' && d < R) { s.vx += dx / d * v * .6 * (1 - d / R); s.vy += dy / d * v * .6 * (1 - d / R); }
+  shatter(b); b.sp = null;
+  const ring = a.cap - a.R; a.x = x; a.y = y; a.R = Math.max(a.R, b.R) * 1.18; a.cap = a.R + ring; a.pulse = 1; a.sq = 1;
+  a.sp = { k: 'nova', t: 0, w: 1, dec: 1 };
+}
+
 /** 보스전이 시작될 때: 움직임을 멈추고 평범한 행성으로 굳힌다 */
 export function freezeSpecial(p) {
   const q = p.sp; if (!q) return;
@@ -138,5 +182,6 @@ export function freezeSpecial(p) {
     const s = G.ship; if (s && s.mode === 'orb' && s.p === p) s.r = Math.max(s.r, p.R + 16 * fs());
   }
   if (q.k === 'mirage') { p.ghost = false; p.fa = 1; }
+  if (q.k === 'binary') for (const o of q.q.a) if (o !== p && o.sp && o.sp.k === 'binary') o.sp = null;   // 짝도 같이 멈춘다
   p.sp = null;
 }

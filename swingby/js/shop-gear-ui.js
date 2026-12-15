@@ -72,9 +72,9 @@ export function drawGearPreview(R) {
   poly(0, 0, 46, 6, -T * .2); g.strokeStyle = 'rgba(160,200,255,.18)'; g.lineWidth = 2; g.stroke(); g.restore();
   const beam = g.createLinearGradient(0, cy + 34, 0, cy - 40); beam.addColorStop(0, 'rgba(140,190,255,.16)'); beam.addColorStop(1, 'rgba(140,190,255,0)');
   g.fillStyle = beam; g.beginPath(); g.moveTo(cx - 54, cy + 34); g.lineTo(cx + 54, cy + 34); g.lineTo(cx + 26, cy - 44); g.lineTo(cx - 26, cy - 44); g.closePath(); g.fill();
-  GEAR_SLOTS.forEach((q, i) => { // 칸 → 기체 연결 눈금(각진 꺾은선)
+  GEAR_SLOTS.forEach((q, i) => { // 칸 → 기체 연결선: 꺾지 않고 곧게 한 번에 잇는다(칸 순서와 끝점 순서가 같아 서로 엇갈리지 않는다)
     const sd = i < 3 ? -1 : 1, r = slotRect(R, i), it = gearById(SHOP.gear.on[q.k]), x0 = sd < 0 ? r.x + r.w + 78 : r.x - 78, y0 = r.y + r.h - 3, x1 = cx + sd * 44, y1 = cy - 6 + (i % 3 - 1) * 14;
-    g.strokeStyle = it ? GEAR_GRADES[it.g].c + '50' : 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - sd * 10, y0); g.lineTo(x1, y1); g.stroke();
+    g.strokeStyle = it ? GEAR_GRADES[it.g].c + '50' : 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
     g.fillStyle = it ? GEAR_GRADES[it.g].c : 'rgba(255,255,255,.15)'; poly(x1, y1, 2.2, 4); g.fill();
   });
   const base = SHIPS.gal, c = cfgFor(SHOP.eq, 'gal'), sc = 2.3 / SHIP_SC[base.t];
