@@ -3,7 +3,7 @@ import { G } from './state.js';
 import { PI, TAU, rnd } from './util.js';
 import { spd, orbSpd, capOf, decRate, o2max, magRange, shipR, curDef, minOrbit, maxOrbit, fs, timeMul } from './stats.js';
 import { sooted } from './star-skills.js';
-import { SPECIAL } from './special.js';
+import { SPECIAL, wormGo, megaPull } from './special.js';
 import { viewBot } from './camera.js';
 import { beep, thump, sweep, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, toast, addScore } from './fx.js';
@@ -83,7 +83,7 @@ function latch(p, dx, dy, d) {
   const was = s.p && s.p.z;
   s.mode = 'orb'; s.p = p; s.r = Math.max(d, minOrbit(p)); s.a = Math.atan2(dy, dx); s.dir = (dx * s.vy - dy * s.vx) >= 0 ? 1 : -1;
   const quick = s.swept < TAU * 1.05;
-  s.swept = 0; s.air = 0; s.last = null; s.boost = 1; s.charging = false; s.charge = 0; s.gd = 0; s.net = false; s.bumped = false; heatReset();
+  s.swept = 0; s.air = 0; s.last = null; s.boost = 1; s.worm = false; s.wormTo = null; s.charging = false; s.charge = 0; s.gd = 0; s.net = false; s.bumped = false; heatReset();
   p.pulse = 1; p.sq = .55;
   spawnLand(G.fxr, G.parts, p.x, p.y, p.R, capOf(p), shipHue(), cfg().landshape);   // 착지 링: 색은 늘 기체 색, 모양은 상점 상품
   if (cfg().landshape) burst(s.x, s.y, 'hsl(' + shipHue() + ',90%,70%)', 10, 160);
@@ -118,15 +118,16 @@ export function stepShip(dt) {
     const p = s.p;
     if (!boss && !(s.grace > 0)) s.r -= decRate(p) * dt;
     const mo = maxOrbit(p); if (s.r > mo) s.r += (mo - s.r) * Math.min(1, dt * 5);   // 너무 먼 궤도로 붙었으면 부드럽게 끌려 들어온다
-    const da = (boss ? orbSpd() * .58 : orbSpd()) * (p.sp && p.sp.k === 'spin' ? SPECIAL.spin : 1) * timeMul(p) / Math.max(s.r, 8) * dt;   // 고속 자전 행성(special.js) · 중력 시간 지연(timeMul)
+    const da = (boss ? orbSpd() * .58 : orbSpd()) * ((p.sp && p.sp.orb) || 1) * timeMul(p) / Math.max(s.r, 8) * dt;   // 특수 행성의 도는 속도 배(고속 자전·웜홀 함정, special.js) · 중력 시간 지연(timeMul)
     s.a += s.dir * da; s.swept += da;
     s.x = p.x + Math.cos(s.a) * s.r; s.y = p.y + Math.sin(s.a) * s.r;
     if (s.charging) chargeFx(dt);
     else if (G.held && canAct()) pressStart();   // 누르고 있는데 충전 중이 아니면(비행 중 선입력·보스 연출·피격으로 풀림) 행동 가능해진 순간부터 충전
-    if (s.r <= p.R + 3) { die('궤도가 붕괴해 행성에 추락'); if (G.st !== 'play') return false; }
+    if (s.r <= p.R + 3 && !wormGo(p)) { die('궤도가 붕괴해 행성에 추락'); if (G.st !== 'play') return false; }   // 웜홀은 추락 대신 화살표 방향으로 쏘아진다
     if (bf && s.y > G.arenaBot + 40) { die('행성과 함께 뒤로 밀려나 표류'); if (G.st !== 'play') return false; }   // 행성이 화면 아래로 사라졌다
   } else {
     regulateSpeed(dt, v);
+    if (!boss) megaPull(s, dt);   // 메가 블랙홀(웜홀로 쏘아진 동안은 받지 않는다)
     if (s.net && bf) netAssist(dt);
     else if (!boss && s.net) rescueAssist(dt);
     if (!boss && s.bumped) netAssist(dt);   // 독 행성·소형함·넉백에 튕겼으면 보스를 때렸을 때처럼 바닥이 가까워질수록 행성 쪽으로 서서히 끌려간다   // 격파 직후
@@ -134,7 +135,7 @@ export function stepShip(dt) {
     if (s.gd > 0) s.gd -= Math.hypot(s.vx, s.vy) * dt;
     if (Math.random() < dt * 60 * .7) G.parts.push({ x: s.x, y: s.y, vx: rnd(-12, 12), vy: rnd(-12, 12), t: 0, l: .28, c: 'rgba(160,220,255,.9)', s: 2 });
     const cf = cfg();
-    if (s.boost > 1.2 || (cf.trail && cf.trail.style === 'ghost')) dashTrail(dt);
+    if (s.boost > 1.2 || s.worm || (cf.trail && cf.trail.style === 'ghost')) dashTrail(dt);
     emitDecor(cf, s.x, s.y, s.vx, s.vy, dt, fs(), G.parts);
     if (bf) emitFlames(dt);
     if (s.x < 6 && s.vx < 0) { s.x = 6; s.vx *= -1; wallHit(6, s.y, 0, bf); }
@@ -146,7 +147,7 @@ export function stepShip(dt) {
     if (!boss) hitMonsters();
     if (G.ops) hitOps();
     for (const p of G.planets) {
-      if (p === s.last || p.dead || p.ghost || sooted(p)) continue;   // 그을음이 앉은 행성은 붙잡을 수 없다(star-skills.js)
+      if (p === s.last || p.dead || p.ghost || sooted(p) || (s.worm && p !== s.wormTo)) continue;   // 그을음이 앉은 행성은 붙잡을 수 없다(star-skills.js) · 웜홀로 나는 동안은 출구 행성만
       const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy);
       if (d >= capOf(p)) continue;
       if (d < p.R * .4) { burst(s.x, s.y, '#ffb070', 16, 200); die('행성에 정면충돌'); break; }
@@ -190,7 +191,7 @@ function regulateSpeed(dt, base) {
 }
 function dashTrail(dt) {
   const s = G.ship; s.gt = (s.gt || 0) - dt;
-  if (s.gt <= 0) { s.gt = s.boost > 1.2 ? .025 : .05; s.ghosts.push({ x: s.x, y: s.y, a: Math.atan2(s.vy, s.vx), t: 0 }); }
+  if (s.gt <= 0) { s.gt = s.boost > 1.2 || s.worm ? .025 : .05; s.ghosts.push({ x: s.x, y: s.y, a: Math.atan2(s.vy, s.vx), t: 0 }); }
 }
 function chargeFx(dt) {
   const s = G.ship;
