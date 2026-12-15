@@ -10,6 +10,7 @@ import { drawTitleMenu, drawDeadShopBtn } from './shop-ui.js';
 import { drawGearIcon } from './gear-art.js';
 import { GEAR_GRADES, gearFull } from './shop-data.js';
 import { drawTitle2 } from './draw-title2.js';
+import { drawDaily } from './draw-daily.js';
 import { OPSREC, fmtTime, MODE } from './ops.js';
 import { drawOpsHud, drawOpsEnd } from './ops-draw.js';
 import { OPS_BOSSES } from './ops-data.js';
@@ -181,6 +182,7 @@ export function drawScreens() {
     if (G.debug && BOSSES[G.nextBi]) txt('DEBUG · ' + BOSSES[G.nextBi].n, VW / 2, VH - 138, 12, '#ffd24a', 'center', 800);
     const n = OPS_BOSSES.length, extra = OPSREC.time > 0 ? '  ·  최단 ' + fmtTime(OPSREC.time) : '';   // 블랙쉽 모드의 기록
     if (OPSREC.best > 0 && MODE.ops) txt('최고 기록 ' + OPSREC.best + (OPSREC.boss > 0 ? '  ·  보스 ' + Math.min(OPSREC.boss, n) + '/' + n + (OPSREC.boss >= n ? ' 클리어' : '') : '') + extra, VW / 2, VH - 52, 14, 'rgba(255,255,255,.6)', 'center', 500);
+    drawDaily();   // 출석 창은 시작화면 맨 위에
   }
   if (G.st === 'clear' && G.tuto) { // 튜토리얼 클리어: 태양 격파와 보상
     const a = clamp(G.clearT * 1.5, 0, 1); g.fillStyle = 'rgba(5,6,15,' + (.7 * a) + ')'; g.fillRect(0, 0, VW, VH); g.globalAlpha = a;

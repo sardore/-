@@ -7,6 +7,7 @@ import { choose, startRun, curNode, hasUnlock } from './progress.js';
 import { startTutorial, tutoPress } from './tutorial.js';
 import { startOps, MODE, toggleMode } from './ops.js';
 import { pickLayout } from './draw-pick.js';
+import { dailyShown, dailyTap, openDaily, closeDaily } from './draw-daily.js';
 import { MUTE_HIT, rewardShown } from './draw-ui.js';
 import { openMap, mapDown, mapMove, mapUp, mapWheel, mapKey, closeMap } from './map-ui.js';
 import { pressDown, pressMove, pressUp } from './press.js';
@@ -24,8 +25,10 @@ export function pointerDown(px, py, key) {
   if (muteHit) { toggleMute(); return; }
   switch (G.st) {
     case 'title': {
+      if (dailyShown()) { if (!key) dailyTap(x, y); break; }   // 출석 창이 떠 있으면 탭은 창으로
       const mk = key ? null : titleMenuHit(x, y);
       if (mk === 'shop') openShop();
+      else if (mk === 'daily') openDaily();
       else if (mk === 'ops') { if (hasUnlock('ops') || MODE.ops) toggleMode(); else beep(160, .12, 'square', .05); }   // 블랙쉽은 2-1 을 깨야 열린다
       else if (MODE.ops) startOps(); else { openMap(); beep(520, .08); }   // 일반 모드: 성도에서 스테이지를 고른다
       break;
@@ -73,6 +76,7 @@ export function bindInput() {
     if (e.repeat) return;
     if (e.key === 'm' || e.key === 'M') { toggleMute(); return; }
     if (G.st === 'shop') { if (e.key === 'Escape') closeShop(); return; }
+    if (G.st === 'title' && dailyShown() && e.key === 'Escape') { closeDaily(); return; }
     if (G.st === 'map' && e.key === 'Escape') { closeMap(); return; }
     if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); pointerDown(0, 0, true); }
     else if (G.st === 'pick' && G.pickT > .45 && '123'.includes(e.key)) choose(+e.key - 1);
