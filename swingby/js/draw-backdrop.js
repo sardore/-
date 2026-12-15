@@ -70,6 +70,8 @@ for (let i = 0; i < 18; i++) {
   for (let j = 0; j < n; j++) { const v = u.map(c => c / l + rnd(-.07, .07)), m = Math.hypot(...v); PUFFS.push({ v: v.map(c => c / m), r: rnd(.025, .055) }); }
 }
 /** 발밑 행성의 표면·대기·그늘을 ctx 에 그린다. 지평선이 y0, 화면 아래가 VH 인 좌표. 표면은 돌지 않는다(움직임은 구름이 맡는다) */
+/** 대기·테두리 빛을 겹쳐 칠하는 횟수: 예전에는 판을 덜 지운 채 여러 번 다시 그려 대기가 겹겹이 쌓인 밝은 모습이었다. 그 모습을 고정값으로 남긴다 */
+const ATM_STACK = 8;
 function paintGround(ctx, VW, VH, y0, gd, haze) {
   const R = Math.max(VW, VH) * GROUND.size, cx = VW / 2, cy = y0 + R;
   const [h, s] = haze, hs = (dh, ks, l) => [...hslRgb(h + dh, s * ks, l), 0, 1];
@@ -78,7 +80,7 @@ function paintGround(ctx, VW, VH, y0, gd, haze) {
   const F = field(gd ? gd.style : 'land');
   const atm = ctx.createRadialGradient(cx, cy, R * .96, cx, cy, R * 1.13);   // 대기: 테두리에서 밝게 번진다
   atm.addColorStop(0, 'hsla(' + h + ',' + s + '%,70%,0)'); atm.addColorStop(.3, 'hsla(' + h + ',' + s + '%,70%,.42)'); atm.addColorStop(1, 'hsla(' + h + ',' + s + '%,55%,0)');
-  ctx.fillStyle = atm; ctx.fillRect(0, y0 - R * .14, VW, VH - y0 + R * .14);
+  ctx.fillStyle = atm; for (let i = 0; i < ATM_STACK; i++) ctx.fillRect(0, y0 - R * .14, VW, VH - y0 + R * .14);
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip();   // 테두리는 매끈한 원, 안쪽 면만 각진다
   drawMesh(GROUND.mesh, GROUND.M, cx, cy, R * 1.03, (i, n) => {
     const sx = cx + n[0] * R, sy = cy + n[1] * R; if (sy > VH + 60 || sx < -60 || sx > VW + 60) return null;   // 화면 밖 면은 건너뛴다
@@ -92,7 +94,7 @@ function paintGround(ctx, VW, VH, y0, gd, haze) {
   ctx.restore();
   const lm = ctx.createLinearGradient(cx - VW / 2, 0, cx + VW / 2, 0);   // 빛을 받는 테두리: 왼쪽(해 쪽)이 더 밝다
   lm.addColorStop(0, 'hsla(' + h + ',' + s + '%,86%,.9)'); lm.addColorStop(.55, 'hsla(' + h + ',' + s + '%,80%,.45)'); lm.addColorStop(1, 'hsla(' + h + ',' + s + '%,74%,.18)');
-  ctx.strokeStyle = lm; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI * .95, -Math.PI * .05); ctx.stroke();
+  ctx.strokeStyle = lm; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI * .95, -Math.PI * .05); for (let i = 0; i < ATM_STACK; i++) ctx.stroke();
 }
 /** 구름 한 덩이 그림(부드러운 원). 색은 안개 색에서, 구름마다 세기는 globalAlpha 로 */
 function paintPuff(ctx, h) {
@@ -124,7 +126,7 @@ function drawGround(VW, VH, T, th, to, k) {
   const size = VW + ',' + VH + ',' + dk, keyOf = ([h, s, l]) => (th ? th.id : '-') + ',' + Math.round(h / 3) + ',' + Math.round(s / 3) + ',' + Math.round(l / 3), key = keyOf(to.haze);
   const w = Math.ceil(VW * dk), hh = Math.ceil(H * dk);
   const paint = (P, haze) => {
-    if (P.c.width !== w || P.c.height !== hh) { P.c.width = w; P.c.height = hh; } else P.ctx.clearRect(0, 0, w, hh);
+    if (P.c.width !== w || P.c.height !== hh) { P.c.width = w; P.c.height = hh; } else { P.ctx.setTransform(1, 0, 0, 1, 0, 0); P.ctx.clearRect(0, 0, w, hh); }   // 변환을 풀고 지운다(예전엔 변환이 걸린 채 지워 대기가 겹겹이 쌓였다)
     P.ctx.setTransform(dk, 0, 0, dk, 0, pad * dk - base * dk);
     paintGround(P.ctx, VW, VH + VH * GROUND.sink, base, th && th.ground, haze);
   };
