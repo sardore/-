@@ -191,6 +191,19 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
     for (const i of [0, 2]) { const [qx, qy] = fp(i, .5, .5, Y0, Y1); poly(qx * r, qy * r, r * .08, 4); g.fill(); }
     g.restore();
   }
+  if (box.k === 'deco') {   // 장식 상자: 옆면을 비스듬히 가로지르는 무지갯빛 띠와, 앞면의 빛나는 붓 자국 문양
+    for (let i = 0; i < 3; i++) {
+      g.save(); path([fp(i, 0, 0, Y0, Y1), fp(i, 1, 0, Y0, Y1), fp(i, 1, 1, Y0, Y1), fp(i, 0, 1, Y0, Y1)], r); g.clip();
+      for (let k = 0; k < 5; k++) {
+        const u = k / 4, h = (T * 40 + k * 64 + i * 30) % 360, q = [fp(i, u - .25, .3, Y0, Y1), fp(i, u - .1, .3, Y0, Y1), fp(i, u + .05, .62, Y0, Y1), fp(i, u - .1, .62, Y0, Y1)];
+        path(q, r); g.fillStyle = 'hsla(' + h + ',90%,' + (62 + SIDE_T[i] * 18) + '%,.72)'; g.fill();
+      }
+      g.restore();
+    }
+    g.save(); g.globalAlpha = .6 + .4 * pulse; g.shadowColor = B; g.shadowBlur = r * .35; g.strokeStyle = '#fff'; g.lineWidth = r * .07; g.lineCap = 'round';
+    const [ex, ey] = fp(1, .5, .82, Y0, Y1); g.beginPath(); g.moveTo((ex - .24) * r, (ey + .03) * r); g.quadraticCurveTo(ex * r, (ey - .1) * r, (ex + .24) * r, (ey - .02) * r); g.stroke();
+    g.restore();
+  }
   // 이음선: 뚜껑 밑에서 상자 빛이 샌다
   if (open < 1) { g.save(); g.globalAlpha = 1 - open; g.globalCompositeOperation = 'lighter'; path([hp(0, Y0 - .02), hp(1, Y0 - .02), hp(2, Y0 - .02), hp(3, Y0 - .02), hp(3, Y0 + .05), hp(2, Y0 + .05), hp(1, Y0 + .05), hp(0, Y0 + .05)], r); g.fillStyle = hx(.45 + .5 * pulse); g.fill(); g.restore(); }
   // 뚜껑

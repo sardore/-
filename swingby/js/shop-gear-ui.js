@@ -14,6 +14,7 @@ import { drawAura } from './draw-world.js';
 import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate } from './gear-art.js';
+import { drawCosIcon } from './cos-art.js';
 import { openDetail, openReveal } from './shop-gear-pop.js';
 import { freeBoxReady, claimFreeBox } from './daily.js';
 import { drawDailyBadge } from './draw-daily.js';
@@ -35,6 +36,28 @@ export const subText = q => GEAR_SUBS[q.k].n + ' +' + q.v + (GEAR_SUBS[q.k].pct 
 export function drawCell(x, y, w, it, o = {}) {
   const gr = GEAR_GRADES[it.g], T = G.T, ch = w * .18, band = o.small ? 0 : Math.round(w * .26), fl = Q.flash === it.id ? Math.max(0, 1 - (T - Q.flashT) / .8) : 0;
   g.save();
+  gradeCell(x, y, w, it.g, it.id, band);
+  drawGearIcon(x + w / 2, y + (w - band) / 2 + (o.small ? 0 : 1), w * (o.small ? .3 : .27), it.s, it.g, it.k);
+  if (band) telemetry('LV ' + it.lv, x + w / 2, y + w - band * .28, Math.max(9.5, band * .62), '#fff', 'center');
+  else telemetry(String(it.lv), x + w - 5, y + w - 4, 9, '#fff', 'right');
+  for (let i = 0; i < SUB_N[it.g]; i++) { g.fillStyle = gr.c; poly(x + w - 6, y + w * .34 + i * 7 + (band ? 0 : -2), 2.4, 4); g.fill(); }   // 부가능력 수만큼 마름모 점
+  if (o.on) { g.fillStyle = '#7dffaa'; poly(x + w - 8, y + 8, 5.5, 4); g.fill(); g.strokeStyle = '#0b1a10'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + w - 10.5, y + 8); g.lineTo(x + w - 8.5, y + 10); g.lineTo(x + w - 5.5, y + 6); g.stroke(); }   // 장착 표시: 초록 마름모에 체크
+  if (o.merge) mergeMark(x + 5, y + w - band - 4 - Math.abs(Math.sin(T * 3)) * 2);
+  if (fl) { cut(x, y, w, w, ch); g.fillStyle = 'rgba(255,255,255,' + fl * .65 + ')'; g.fill(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + T, rr2 = w * (.4 + (1 - fl) * .45); g.fillStyle = gr.c; poly(x + w / 2 + Math.cos(a) * rr2, y + w / 2 + Math.sin(a) * rr2, 2.5 * fl + .5, 4); g.fill(); } }
+  g.restore();
+}
+/** 장식 칸(개봉 연출·디자인 탭 기기 칸): 같은 등급 판 위에 장식 아이콘, 오른쪽 아래 가진 개수 */
+export function drawCosCell(x, y, w, it, o = {}) {
+  g.save();
+  gradeCell(x, y, w, it.g, it.n.length * 7);
+  drawCosIcon(it, x + w / 2, y + w / 2, w / 34);
+  const n = SHOP.own[it.id] || 0;
+  if (o.count && n > 1) telemetry('×' + n, x + w - 5, y + w - 5, Math.max(9, w * .17), '#fff', 'right');
+  g.restore();
+}
+/** 등급 판: 각진 판 · 등급 빛 · 아래 기울어진 면 · (영웅 이상) 지나가는 빛줄기 · 아래 띠(band px) · 등급 색 테두리 · 전설 숨쉬는 테 · 신화 무지갯빛 (장비·장식 칸 공용). seed: 칸마다 빛줄기 시차 */
+export function gradeCell(x, y, w, gi, seed, band = 0) {
+  const gr = GEAR_GRADES[gi], T = G.T, ch = w * .18, it = { g: gi, id: seed };
   cut(x, y, w, w, ch); g.fillStyle = 'rgba(14,17,38,.97)'; g.fill();
   g.save(); g.clip();
   const gl = g.createRadialGradient(x + w / 2, y + w * .42, 1, x + w / 2, y + w * .42, w * .62); gl.addColorStop(0, gr.c + (it.g >= 3 ? '70' : '48')); gl.addColorStop(1, gr.c + '00');
@@ -59,14 +82,6 @@ export function drawCell(x, y, w, it, o = {}) {
     for (let i = 0; i < 5; i++) { const u = ((T * .35 + i / 5 + it.id * .13) % 1), px = x + w * (.15 + .7 * ((i * .37 + it.id * .21) % 1)), py = y + w * (1 - u); g.fillStyle = 'rgba(255,220,240,' + .7 * Math.sin(u * Math.PI) + ')'; poly(px, py, 1.6, 4); g.fill(); }
     g.restore();
   }
-  drawGearIcon(x + w / 2, y + (w - band) / 2 + (o.small ? 0 : 1), w * (o.small ? .3 : .27), it.s, it.g, it.k);
-  if (band) telemetry('LV ' + it.lv, x + w / 2, y + w - band * .28, Math.max(9.5, band * .62), '#fff', 'center');
-  else telemetry(String(it.lv), x + w - 5, y + w - 4, 9, '#fff', 'right');
-  for (let i = 0; i < SUB_N[it.g]; i++) { g.fillStyle = gr.c; poly(x + w - 6, y + w * .34 + i * 7 + (band ? 0 : -2), 2.4, 4); g.fill(); }   // 부가능력 수만큼 마름모 점
-  if (o.on) { g.fillStyle = '#7dffaa'; poly(x + w - 8, y + 8, 5.5, 4); g.fill(); g.strokeStyle = '#0b1a10'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + w - 10.5, y + 8); g.lineTo(x + w - 8.5, y + 10); g.lineTo(x + w - 5.5, y + 6); g.stroke(); }   // 장착 표시: 초록 마름모에 체크
-  if (o.merge) mergeMark(x + 5, y + w - band - 4 - Math.abs(Math.sin(T * 3)) * 2);
-  if (fl) { cut(x, y, w, w, ch); g.fillStyle = 'rgba(255,255,255,' + fl * .65 + ')'; g.fill(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + T, rr2 = w * (.4 + (1 - fl) * .45); g.fillStyle = gr.c; poly(x + w / 2 + Math.cos(a) * rr2, y + w / 2 + Math.sin(a) * rr2, 2.5 * fl + .5, 4); g.fill(); } }
-  g.restore();
 }
 /** 합성 가능 표시: 금빛 겹화살 */
 export function mergeMark(x, y) { g.strokeStyle = GOLD; g.lineWidth = 1.8; g.lineJoin = 'miter'; for (const d of [0, 4]) { g.beginPath(); g.moveTo(x, y - d); g.lineTo(x + 4, y - 4 - d); g.lineTo(x + 8, y - d); g.stroke(); } }
@@ -154,10 +169,12 @@ export function drawGearList(W) {
     pushed({ x, y, w: CELL, h: CELL }, 9, () => drawCell(x, y, CELL, it, { on: gearOn(it), merge: !!mergeMates(it) }));
   });
 }
-/** 보급 화면: 상자 카드 셋 — 상자 그림 · 이름 · 설명 · 등급 확률 막대 · 1개/10개 버튼 */
-function drawBoxes(W) {
-  GEAR_BOXES.forEach((bx, i) => {
-    const c = cardRect(W, i), w = bx.w, sum = w.reduce((a, b) => a + b, 0);
+/** 보급 화면: 상자 카드 셋 */
+function drawBoxes(W) { GEAR_BOXES.forEach((bx, i) => drawBoxCard(cardRect(W, i), bx)); }
+/** 상자 카드(장비 보급 화면 · 디자인 탭의 장식 상자 공용): 상자 그림 · 이름 · 설명 · 등급 확률 막대 · 1개/10개 버튼 */
+export function drawBoxCard(c, bx) {
+  {
+    const w = bx.w, sum = w.reduce((a, b) => a + b, 0);
     cut(c.x, c.y, c.w, c.h, 14);
     const bg = g.createLinearGradient(c.x, c.y, c.x + c.w, c.y + c.h); bg.addColorStop(0, bx.band + '26'); bg.addColorStop(.5, 'rgba(16,19,42,.97)'); bg.addColorStop(1, 'rgba(12,14,32,.97)'); g.fillStyle = bg; g.fill();
     g.strokeStyle = bx.band + '88'; g.lineWidth = 1.3; g.stroke();
@@ -182,20 +199,24 @@ function drawBoxes(W) {
       if (n === 10) { cut(b.x + b.w - 40, b.y - 8, 44, 14, 4); g.fillStyle = '#ff5a6a'; g.fill(); txt('10% 할인', b.x + b.w - 18, b.y + 2.5, 8.5, '#fff', 'center', 900); }
       if (free) { cut(b.x + b.w - 40, b.y - 8, 44, 14, 4); g.fillStyle = '#20b870'; g.fill(); txt('1회 무료', b.x + b.w - 18, b.y + 2.5, 8.5, '#fff', 'center', 900); }
     }
-  });
+  }
 }
+/** 상자 카드 c 안의 탭(lx, ly): 버튼이면 열고 true */
+export function boxCardTap(c, bx, lx, ly) {
+  for (const n of [1, 10]) {
+    const b = cardBtn(c, n); if (lx < b.x || lx > b.x + b.w || ly < b.y || ly > b.y + b.h) continue;
+    if (n === 1 && bx.free && claimFreeBox()) openReveal(bx, 1, true); else openReveal(bx, n);
+    return true;
+  }
+  return false;
+}
+export const BOX_CARD = CARD;
 /** 목록 안 좌표(lx, ly)의 탭 */
 export function gearListTap(W, lx, ly) {
   const seg = [0, 1].find(i => { const r = segRect(W, i); return lx >= r.x && lx <= r.x + r.w && ly >= r.y && ly <= r.y + r.h; });
   if (seg != null) { const v = seg ? 'box' : 'bag'; if (v !== Q.view) { Q.view = v; beep(480, .05); } return; }
   if (Q.view === 'box') {
-    GEAR_BOXES.forEach((bx, i) => {
-      const c = cardRect(W, i);
-      for (const n of [1, 10]) {
-        const b = cardBtn(c, n); if (lx < b.x || lx > b.x + b.w || ly < b.y || ly > b.y + b.h) continue;
-        if (n === 1 && bx.free && claimFreeBox()) openReveal(bx, 1, true); else openReveal(bx, n);
-      }
-    });
+    GEAR_BOXES.forEach((bx, i) => boxCardTap(cardRect(W, i), bx, lx, ly));
     return;
   }
   const col = Math.floor(lx / (CELL + GAP)), row = Math.floor((ly - gridY()) / (CELL + GAP));

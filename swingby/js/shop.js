@@ -3,7 +3,7 @@
 import { G } from './state.js';
 import { load, save } from './util.js';
 import { shardMul } from './stats.js';
-import { ITEMS, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES } from './shop-data.js';
+import { ITEMS, COS_POOL, COS_TOP, COS_MERGE, LIST, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES } from './shop-data.js';
 
 /** 장비 칸 표 · 무작위 하나 (장비를 불러오는 restore() 보다 먼저 있어야 한다) */
 const GS = Object.fromEntries(GEAR_SLOTS.map(q => [q.k, q]));
@@ -11,7 +11,7 @@ const pick = (a, r = Math.random()) => a[Math.min(a.length - 1, Math.floor(r * a
 const ALL = /[?&]allshop\b/.test(location.search);   // 테스트용: 주소에 ?allshop 이 있으면 전부 구매된 상태(저장 안 함)
 const KEY = 'swingby_shop', KEY_SHARDS = 'swingby_shards';
 
-/** 저장되는 상태. own 보유 상품 · eq 칸별 장착 상품 · up 강화 트랙별 {max 도달한 최고 단계, use 적용 중인 단계}
+/** 저장되는 상태. own 보유 상품(값은 가진 개수: 장식 상자로 같은 장식을 또 얻으면 늘어나고, 1 을 넘는 만큼이 합성 재료인 여분) · eq 칸별 장착 상품 · up 강화 트랙별 {max 도달한 최고 단계, use 적용 중인 단계}
  * · gear 장비 {bag 가진 장비 [{id, s 칸, g 등급, lv 단계}], on 칸별 장착 장비 id, n 다음 id}.
  * ver 는 바뀔 때마다 오른다(캐시 무효화) */
 export const SHOP = { shards: 0, own: {}, eq: {}, up: {}, gear: { bag: [], on: {}, n: 1 }, ver: 0 };
@@ -29,9 +29,11 @@ const upTop = k => UPGRADES[k].levels.length - 1;
     else if (LEGACY_REFUND[id]) refund += LEGACY_REFUND[id];                       // 없어진 부품별 색 상품 → 별 조각으로
   }
   if (refund) SHOP.shards += refund;
+  for (const id in o.cnt || {}) if (SHOP.own[id]) SHOP.own[id] = Math.max(1, o.cnt[id] | 0);   // 여분
   for (const k in o.up || {}) if (SHOP.up[k]) { const u = o.up[k], mx = clampLv(u.max, upTop(k)); SHOP.up[k] = { max: Math.max(SHOP.up[k].max, mx), use: clampLv(u.use, mx) }; }
   if (o.eq && LEGACY_GLOW[o.eq.glow]) SHOP.up.glow.use = Math.min(SHOP.up.glow.max, LEGACY_GLOW[o.eq.glow]);   // 장착하던 예전 글로우는 그 단계로 적용
   if (o.eq && o.eq.trailcol) { if (!o.eq.flame) o.eq.flame = o.eq.trailcol; delete o.eq.trailcol; dirty = true; }   // 꼬리 색 부위는 불꽃과 합쳐졌다
+  if (o.eq && o.eq.heat) { if (!o.eq.flame) o.eq.flame = o.eq.heat; delete o.eq.heat; dirty = true; }   // 열기 색 부위도 불꽃과 합쳐졌다
   for (const slot in o.eq || {}) {
     const sl = slot === 'paint' ? 'hull' : slot, id = slot === 'paint' ? LEGACY_PAINT[o.eq[slot]] || o.eq[slot] : o.eq[slot], it = ITEMS[id];
     if (it && SHOP.own[it.id] && (it.slot === sl || (it.slot === 'pt' && PAINT_TARGETS.some(t => t.k === sl)))) SHOP.eq[sl] = it.id;
@@ -52,7 +54,8 @@ const upTop = k => UPGRADES[k].levels.length - 1;
 function persist() {
   SHOP.ver++;
   if (ALL) return;
-  save(KEY, JSON.stringify({ own: Object.keys(SHOP.own), eq: SHOP.eq, up: SHOP.up, gear: SHOP.gear }));
+  const cnt = {}; for (const id in SHOP.own) if (SHOP.own[id] > 1) cnt[id] = SHOP.own[id];
+  save(KEY, JSON.stringify({ own: Object.keys(SHOP.own), cnt, eq: SHOP.eq, up: SHOP.up, gear: SHOP.gear }));
   save(KEY_SHARDS, SHOP.shards);
 }
 
@@ -131,25 +134,51 @@ function addGear(s, g, k) {
   if (SHOP.gear.bag.length >= GEAR_BAG) return null;
   const it = fillSubs({ id: SHOP.gear.n++, s, k: k == null ? Math.floor(Math.random() * 3) : k, g, lv: 1, sub: [] }); SHOP.gear.bag.push(it); return it;
 }
-/** 등급 가중치 w 대로 장비 하나를 뽑아 가방에 넣는다. 가방이 차 있으면 등급 값만큼 별 조각으로 바꾼다. {s, g, it(넣었으면), shards(바꿨으면)} */
-function rollGear(w) {
+/** 등급 가중치 w 대로 등급 하나를 뽑는다 (장비·장식 상자 공용) */
+function rollGrade(w) {
   const sum = w.reduce((a, b) => a + b, 0);
   let g = 0, x = Math.random() * sum; while (g < w.length - 1 && x >= w[g]) x -= w[g++];
   while (!w[g]) g--;   // 가중치 0 등급에 걸리지 않게(부동소수 끝자락)
-  const s = pick(GEAR_SLOTS).k, it = addGear(s, g);
+  return g;
+}
+/** 등급 가중치 w 대로 장비 하나를 뽑아 가방에 넣는다. 가방이 차 있으면 등급 값만큼 별 조각으로 바꾼다. {s, g, it(넣었으면), shards(바꿨으면)} */
+function rollGear(w) {
+  const g = rollGrade(w), s = pick(GEAR_SLOTS).k, it = addGear(s, g);
   if (!it) SHOP.shards += GEAR_SALVAGE[g];
   return { s, g, k: it ? it.k : 0, it, shards: it ? 0 : GEAR_SALVAGE[g] };
 }
 /** 보스를 잡았다: 확률(또는 반드시)로 장비를 얻는다 */
 export function dropGear(sure) { if (!sure && Math.random() >= GEAR_DROP) return null; const r = rollGear(GEAR_DROP_W); persist(); return r; }
-/** 보급 상자 n 개(1 또는 10)를 연다. free 면 값을 받지 않는다(출석 보상). 'poor' 또는 얻은 장비 목록 */
-export function openGearBox(box, n, free) {
+/** 상자 n 개(1 또는 10)를 연다. free 면 값을 받지 않는다(출석 보상). 'poor' 또는 얻은 것 목록:
+ *  장비 상자는 장비 {s, g, it | shards}, 장식 상자(box.cos)는 장식 {g, cos 상품 id, dup 이미 있던 것} */
+export function openBox(box, n, free) {
   const cost = free ? 0 : n === 10 ? box.ten : box.price;
   if (SHOP.shards < cost) return 'poor';
   SHOP.shards -= cost;
-  const out = []; for (let i = 0; i < n; i++) out.push(rollGear(box.w));
+  const out = []; for (let i = 0; i < n; i++) out.push(box.cos ? grantCos(rollGrade(box.w)) : rollGear(box.w));
   persist(); return out;
 }
+
+/* ---------- 장식 상자 · 합성 (희귀도는 shop-data.js 의 COS_*) ---------- */
+/** 희귀도 gi 의 장식 하나를 얻는다. 아직 없는 것(그리고 avoid 에 없는 것)을 먼저 고른다. 이미 있으면 여분이 하나 는다 */
+function grantCos(gi, avoid) {
+  const pool = COS_POOL[gi], fresh = pool.filter(it => !SHOP.own[it.id] && !(avoid && avoid.has(it.id))), other = pool.filter(it => !(avoid && avoid.has(it.id)));
+  const it = pick(fresh.length ? fresh : other.length ? other : pool), dup = !!SHOP.own[it.id];
+  SHOP.own[it.id] = (SHOP.own[it.id] || 0) + 1;
+  return { g: gi, cos: it.id, dup };
+}
+/** 희귀도 gi 의 여분 수 (가진 개수에서 하나씩 뺀 것의 합) */
+export const cosSpares = gi => COS_POOL[gi].reduce((n, it) => n + Math.max(0, (SHOP.own[it.id] || 0) - 1), 0);
+/** 희귀도 gi 의 여분 COS_MERGE 개를 합쳐 한 단계 위 희귀도의 다른 장식 하나로. 여분이 많은 것부터 쓴다. 못 하면 null */
+export function cosMerge(gi) {
+  if (gi >= COS_TOP || cosSpares(gi) < COS_MERGE) return null;
+  const src = COS_POOL[gi].filter(it => SHOP.own[it.id] > 1).sort((a, b) => SHOP.own[b.id] - SHOP.own[a.id]);
+  let need = COS_MERGE;
+  for (const it of src) while (need && SHOP.own[it.id] > 1) { SHOP.own[it.id]--; need--; }
+  const r = grantCos(gi + 1, new Set(src.map(it => it.id)));
+  persist(); return r;
+}
+/** 디자인 탭에서 합성할 수 있는 희귀도가 있는지 (목록의 합성 줄 표시용) */
 export function gearEquip(it) { SHOP.gear.on[it.s] = it.id; persist(); }
 export function gearUnequip(it) { if (gearOn(it)) { delete SHOP.gear.on[it.s]; persist(); } }
 /** 다음 단계 비용. 최대 단계면 null */

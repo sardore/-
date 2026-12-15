@@ -5,13 +5,13 @@
 import { G, V, g } from './state.js';
 import { TAU, FONT, easeOut } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon, chip, chipWidth } from './gfx.js';
-import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName } from './shop-data.js';
-import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openGearBox } from './shop.js';
+import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort } from './shop-data.js';
+import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openBox, cosMerge } from './shop.js';
 import { STAT_INFO } from './data.js';
 import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate, gradeGlow } from './gear-art.js';
-import { drawCell, gearShine, subText } from './shop-gear-ui.js';
+import { drawCell, drawCosCell, gearShine, subText } from './shop-gear-ui.js';
 
 const GOLD = '#ffe27a', CW = 340;
 /** 떠 있는 창: null · {k:'item', it} · {k:'box', box, n, out, t0} */
@@ -19,9 +19,12 @@ let W = null, openT = 0;
 export const popShown = () => !!W;
 export function openDetail(it) { W = { k: 'item', it }; openT = G.T; beep(640, .05); }
 export function openReveal(box, n, free) {
-  const out = openGearBox(box, n, free); if (out === 'poor') return;   // 조각이 모자라면 눌리지 않는다(문구·소리 없음)
-  W = { k: 'box', box, n, out, t0: G.T, best: Math.max(...out.map(d => d.g)) }; openT = G.T; beep(300, .12, 'triangle');
+  const out = openBox(box, n, free); if (out === 'poor') return;   // 조각이 모자라면 눌리지 않는다(문구·소리 없음)
+  reveal(box, out);
 }
+/** 장식 합성: 희귀도 gi 의 여분 셋을 합친 결과를 장식 상자 개봉 연출로 보여 준다 */
+export function openCosMerge(gi) { const r = cosMerge(gi); if (r) reveal(COS_BOX, [r]); }
+function reveal(box, out) { W = { k: 'box', box, n: out.length, out, t0: G.T, best: Math.max(...out.map(d => d.g)) }; openT = G.T; beep(300, .12, 'triangle'); }
 const close = () => { W = null; beep(380, .05); };
 export function closePop() { W = null; }
 const inR = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
@@ -139,11 +142,12 @@ function drawOne(d, cx, cy, t) {
   for (let i = 0; i < 12; i++) { const an = i * TAU / 12 + T * .4, L = (150 + 30 * Math.sin(T * 3 + i)) * a, w = i % 2 ? .05 : .09; g.fillStyle = rg; g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + Math.cos(an - w) * L, y + Math.sin(an - w) * L); g.lineTo(cx + Math.cos(an + w) * L, y + Math.sin(an + w) * L); g.closePath(); g.fill(); }
   g.restore();
   const w = 96 * (.6 + .4 * a);
-  if (d.it) drawCell(cx - w / 2, y - w / 2, w, d.it, {}); else salvageCell(cx - w / 2, y - w / 2, w, d);
+  drawGot(cx - w / 2, y - w / 2, w, d);
   g.globalAlpha = a;
   const ph = 70 + (d.it ? d.it.sub.length * 20 : 0); cut(cx - 150, y + w / 2 + 16, 300, ph, 12); g.fillStyle = 'rgba(10,12,28,.92)'; g.fill(); g.strokeStyle = gr.c + '88'; g.lineWidth = 1.2; g.stroke();   // 글자 받침
   cut(cx - 30, y + w / 2 + 8, 60, 18, 5); g.fillStyle = gr.c; g.fill(); txt(gr.n, cx, y + w / 2 + 21.5, 11.5, '#10121f', 'center', 900);
-  txt(d.it ? gearName(d.it) : '가방이 가득 차 별 조각으로', cx, y + w / 2 + 48, 20, '#fff', 'center', 900);
+  txt(d.cos ? cosShort(ITEMS[d.cos]) : d.it ? gearName(d.it) : '가방이 가득 차 별 조각으로', cx, y + w / 2 + 48, 20, '#fff', 'center', 900);
+  if (d.cos) txt(d.dup ? '이미 가진 장식 · 여분 +1 (합성 재료)' : '새 장식!', cx, y + w / 2 + 70, 13, d.dup ? 'rgba(255,255,255,.7)' : '#7dffc0', 'center', 800);
   if (d.it) {
     const f = gearFx(d.it); txt(STAT_INFO[f.stat].n + ' +' + f.v + '%p' + (f.shield ? ' · 비상 추진기 +' + f.shield : ''), cx, y + w / 2 + 70, 13, 'rgba(255,255,255,.8)', 'center', 700);
     d.it.sub.forEach((s, i) => { g.fillStyle = gr.c; poly(cx - 70, y + w / 2 + 89 + i * 20, 3.5, 4); g.fill(); txt(subText(s), cx - 60, y + w / 2 + 93 + i * 20, 12, gr.c, 'left', 800); });
@@ -163,12 +167,15 @@ function drawMany(t) {
     const x = x0 + (i % 5) * (cw + gap), y = y0 + Math.floor(i / 5) * (cw + 40), s = k < 1 ? .4 + .6 * easeOut(k) + Math.sin(k * Math.PI) * .12 : 1;
     if (d.g === W.best && d.g >= 2) gradeGlow(x + cw / 2, y + cw / 2, 56, d.g, .9);
     g.save(); g.translate(x + cw / 2, y + cw / 2); g.scale(s, s); g.translate(-(x + cw / 2), -(y + cw / 2));
-    if (d.it) drawCell(x, y, cw, d.it, {}); else salvageCell(x, y, cw, d);
+    drawGot(x, y, cw, d);
     g.restore();
-    if (k >= 1) txt(d.it ? gearName(d.it) : '별 조각', x + cw / 2, y + cw + 14, 9, GEAR_GRADES[d.g].c, 'center', 800);
+    if (k >= 1) txt(d.cos ? cosShort(ITEMS[d.cos]) : d.it ? gearName(d.it) : '별 조각', x + cw / 2, y + cw + 14, 9, GEAR_GRADES[d.g].c, 'center', 800);
+    if (k >= 1 && d.cos && !d.dup) txt('NEW', x + cw - 2, y + 9, 8.5, '#7dffc0', 'right', 900);
     if (k > 0 && k < .25 && !d.beeped) { d.beeped = 1; beep(520 + d.g * 160, .07, d.g >= 3 ? 'triangle' : 'sine'); }
   });
 }
+/** 얻은 것 한 칸: 장식 · 장비 · (가방이 가득 차) 별 조각 */
+const drawGot = (x, y, w, d) => d.cos ? drawCosCell(x, y, w, ITEMS[d.cos]) : d.it ? drawCell(x, y, w, d.it, {}) : salvageCell(x, y, w, d);
 /** 가방이 가득 차 별 조각으로 바뀐 장비 */
 function salvageCell(x, y, w, d) {
   cut(x, y, w, w, w * .18); g.fillStyle = 'rgba(14,17,38,.97)'; g.fill(); g.strokeStyle = GEAR_GRADES[d.g].c; g.lineWidth = 1.4; g.stroke();
