@@ -137,7 +137,7 @@ export function scrollArena(b, dt) {
   b.sv += (scrollSpeed(b) - b.sv) * Math.min(1, dt * SCROLL.accel);
   const dy = b.sv * dt;
   G.arenaTop -= dy; G.arenaBot -= dy; b.hy = G.arenaTop + b.off;
-  for (const h of G.haz) if (h.anchor) h.y -= dy;            // 보스에 붙은 광선·제트·플레어는 보스와 함께 올라간다
+  for (const h of G.haz) if (h.anchor && h.y != null) h.y -= dy;            // 보스에 붙은 광선·제트·플레어는 보스와 함께 올라간다
   feedPlanets(b);
   const act = G.arenaTop + b.spawnOff + ACT.ghost * arenaK(), ramp = ACT.ramp * arenaK();
   for (const p of G.planets) { p.ghost = p.y < act; p.fa = p.ghost ? ACT.alpha : ACT.alpha + (1 - ACT.alpha) * clamp((p.y - act) / ramp, 0, 1); }
