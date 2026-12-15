@@ -104,6 +104,31 @@ const STYLES = {
       g.stroke(); g.restore();
     }
   },
+  /** 꽃잎: 가는 꼬리를 따라 꽃잎(끝이 뾰족한 타원)이 팔랑이며 옆으로 떨어진다 */
+  petal(tr, n, col, wm) {
+    g.strokeStyle = hsl(col(1), 85, .45); g.lineWidth = 1.4; g.beginPath();
+    for (let i = 0; i < n; i += 2) i ? g.lineTo(tr[i], tr[i + 1]) : g.moveTo(tr[i], tr[i + 1]);
+    g.stroke();
+    for (let i = 4; i < n; i += 3 * 2) {
+      const k = i / n, [nx, ny] = normal(tr, i), side = rnd(i, 1) < .5 ? -1 : 1, d = (1 - k) * (8 + 14 * rnd(i, 2)) * side, s = (3.2 + 2.6 * rnd(i, 3)) * (.7 + k) * (1 + wm * .06);
+      const x = tr[i] + nx * d, y = tr[i + 1] + ny * d + (1 - k) * 6, a = G.T * (1.5 + rnd(i, 4) * 2) + i, fl = Math.abs(Math.cos(G.T * 4 + i));   // fl: 뒤집히며 납작해진다
+      g.save(); g.translate(x, y); g.rotate(a); g.scale(1, .35 + .65 * fl);
+      g.fillStyle = 'hsla(' + (335 + rnd(i, 5) * 30) % 360 + ',90%,' + (74 + 14 * fl) + '%,' + Math.min(1, .35 + k) + ')';
+      g.beginPath(); g.moveTo(-s * 1.6, 0); g.quadraticCurveTo(0, -s, s * 1.6, 0); g.quadraticCurveTo(0, s, -s * 1.6, 0); g.fill(); g.restore();
+    }
+  },
+  /** 오로라: 꼬리 위로 세로 빛 커튼이 일렁이고, 색이 초록 → 하늘 → 보라로 흐른다 */
+  aurora(tr, n, col, wm) {
+    g.lineCap = 'butt';
+    for (let i = 2; i < n; i += 2) {
+      const k = i / n, h = 18 + (14 + wm * 4) * (.5 + .5 * Math.sin(G.T * 3 + i * .35)) * (.4 + k), hue = 140 + 120 * (.5 + .5 * Math.sin(G.T * .8 + i * .08)), x = tr[i], y = tr[i + 1];
+      const gr = g.createLinearGradient(x, y, x, y - h); gr.addColorStop(0, 'hsla(' + hue + ',95%,68%,' + (.15 + k * .6) + ')'); gr.addColorStop(1, 'hsla(' + (hue + 40) + ',90%,60%,0)');
+      g.strokeStyle = gr; g.lineWidth = 6; g.beginPath(); g.moveTo(x, y + 2); g.lineTo(x + Math.sin(G.T * 2 + i * .2) * 3, y - h); g.stroke();
+    }
+    g.lineCap = 'round'; g.strokeStyle = 'hsla(150,90%,80%,.8)'; g.lineWidth = 1.6; g.beginPath();
+    for (let i = 0; i < n; i += 2) i ? g.lineTo(tr[i], tr[i + 1]) : g.moveTo(tr[i], tr[i + 1]);
+    g.stroke();
+  },
   /** 글리치: 빨강·하늘 두 겹으로 어긋난 꼬리와, 꼬리를 따라 튀는 네모 화소. 1/10초마다 어긋남이 바뀐다 */
   glitch(tr, n, col, wm) {
     const seed = Math.floor(G.T * 10);

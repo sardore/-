@@ -10,7 +10,11 @@ const SHAPES = {
   star:    { t: 'star', n: 5, k: .45 },
   cross:   { t: 'star', n: 4, k: .3 },
   gear:    { t: 'star', n: 12, k: .78 },
-  flower:  { t: 'lobe', n: 8, k: .17 }
+  flower:  { t: 'lobe', n: 8, k: .17 },
+  oct:     { t: 'poly', n: 8 },
+  clover:  { t: 'lobe', n: 4, k: .32 },
+  burst:   { t: 'star', n: 8, k: .38 },
+  sun:     { t: 'star', n: 16, k: .8 }
 };
 
 /** 링 f 를 반지름 r 로 그리는 경로를 만든다 (선을 긋는 일은 부르는 쪽) */
@@ -38,10 +42,14 @@ const LAYERS = {
   cross:   { sp: 4,  L: [['cross', 1.35, .7, 3.4, .9, 0, 'f'], ['cross', .95, .5, 2.2, -1.6, .05, 'w'], ['cross', 1.8, .9, 1.2, .4, .1, '']] },
   star:    { sp: 5,  L: [['star', 1.3, .8, 3.4, 1.2, 0, 'f'], ['hex', .6, .6, 2, -2, .05, 'w'], ['star', 1.7, 1, 1.3, -.7, .12, '']] },
   gear:    { sp: 6,  L: [['gear', 1.2, .8, 3.6, 1.8, 0, 'f'], ['gear', .85, .6, 2.4, -2.8, .06, 'w'], ['gear', 1.5, .95, 1.4, 1, .12, '']] },
-  flower:  { sp: 8,  L: [['flower', 1.25, .85, 3.4, 1.0, 0, 'f'], ['flower', 1.0, .7, 2.4, -1.4, .05, 'w'], ['flower', 1.65, 1, 1.3, .6, .12, '']] }
+  flower:  { sp: 8,  L: [['flower', 1.25, .85, 3.4, 1.0, 0, 'f'], ['flower', 1.0, .7, 2.4, -1.4, .05, 'w'], ['flower', 1.65, 1, 1.3, .6, .12, '']] },
+  oct:     { sp: 8,  L: [['oct', 1.2, .75, 3.8, .9, 0, 'f'], ['oct', .85, .55, 2.4, -1.6, .05, 'w'], ['oct', 1.55, .95, 1.4, .5, .12, '']] },
+  clover:  { sp: 4,  L: [['clover', 1.3, .8, 3.6, .8, 0, 'f'], ['clover', .9, .6, 2.2, -1.2, .05, 'w'], ['clover', 1.7, 1, 1.3, .4, .12, '']] },
+  burst:   { sp: 8,  L: [['burst', 1.4, .7, 3.2, 1.4, 0, 'f'], ['diamond', .7, .5, 2.2, -2, .04, 'w'], ['burst', 1.85, .9, 1.2, -.6, .1, '']] },
+  sun:     { sp: 16, L: [['sun', 1.25, .85, 3.2, .6, 0, 'f'], ['hex', .62, .6, 2, -1.6, .05, 'w'], ['sun', 1.6, 1, 1.4, -.9, .1, ''], ['sun', 2, 1.15, 1, .4, .2, '']] }
 };
 const TEMPO = .62;   // 연출 속도 배율(작을수록 빠르다)
-const PEAKS = { hex: 6, diamond: 4, tri: 3, star: 5, cross: 4, gear: 12, flower: 8 };
+const PEAKS = { hex: 6, diamond: 4, tri: 3, star: 5, cross: 4, gear: 12, flower: 8, oct: 8, clover: 4, burst: 8, sun: 16 };
 
 /** 착지 링을 list 에(입자는 parts 에) 더한다. R 은 행성 반지름, cap 은 포획 범위, hue 는 기체 색상, shape 는 상품 값({style}) 또는 null(기본 원) */
 export function spawnLand(list, parts, x, y, R, cap, hue, shape) {
