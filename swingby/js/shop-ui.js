@@ -15,6 +15,7 @@ import { drawCosIcon, drawDevice, paintHex, drawTicket } from './cos-art.js';
 import { cfgFor, paintDef, shipOpts, glowOf, hslOf, emitDecor, drawShipCos } from './cos.js';
 import { spawnLand } from './land-fx.js';
 import { MODE } from './ops.js';
+import { TRAIL_PTS } from './stats.js';
 import { drawTrail2, drawFxLayers2 } from './draw-fx2.js';
 import { drawAura } from './draw-world.js';
 import { drawCharge } from './charge-fx.js';
@@ -25,7 +26,7 @@ import { drawLock } from './map-ui.js';
 import { beep } from './audio.js';
 import { pushed } from './press.js';
 import { drawDailyIcon, drawDailyBadge } from './draw-daily.js';
-import { freeBoxReady } from './daily.js';
+import { freeBoxes } from './daily.js';
 
 const PW = 372, ROW = 52, TK_H = 70, UP_H = 108, HEAD = 40, DEV = 34, GOLD = '#ffe27a';
 
@@ -91,11 +92,11 @@ function drawRunRow(r) {
 }
 /** 가방 | 상점 고르기: 장비 탭과 같은 줄(ui-kit drawSeg) */
 function drawSegRow(r) {
-  const n = bagItems().length;
-  drawSeg(PW, [(P.tab === 'paint' ? '페인트 가방  ' : '가방  ') + n + '종', '상점'], P.view === 'shop' ? 1 : 0, P.tab === 'fx' ? (i, b) => { if (i) drawCrate(b.x + b.w / 2 - 22, b.y + b.h / 2 + 1, 8, COS_BOX, 0, .4); } : null, r.y);
+  drawSeg(PW, ['가방  ' + bagItems().length + '/' + bagKinds().length, '상점'], P.view === 'shop' ? 1 : 0, P.tab === 'fx' ? (i, b) => { if (i) drawCrate(b.x + b.w / 2 - 22, b.y + b.h / 2 + 1, 8, COS_BOX, 0, .4); } : null, r.y);
 }
 /** 가방: 이 탭에서 가진 장식(페인트는 통이 있는 것)을 희귀도 높은 순으로. 칸 크기와 자리 */
-const bagItems = () => LIST.filter(it => it.tab === P.tab && !it.up && SHOP.own[it.id] > 0).sort((a, b) => b.g - a.g);
+const bagKinds = () => LIST.filter(it => it.tab === P.tab && !it.up);   // 이 탭 장식 전 종류 (가방 칸 수 = 장비 가방의 n/최대 와 같은 꼴)
+const bagItems = () => bagKinds().filter(it => SHOP.own[it.id] > 0).sort((a, b) => b.g - a.g);
 const bagRect = (r, i) => bagCellRect(PW, i, r.y);
 /** 가방에 든 장식이 쓰이는 중인지: 페인트는 칠한 부위가 있는지, 나머지는 장착했는지 */
 const inUse = it => isPaint(it) ? paintedOn(it).length > 0 : equipped(it);
@@ -148,15 +149,15 @@ const boxCard = r => ({ x: 0, y: r.y, w: PW, h: BOX_CARD });
 function barBtns(L) {
   const it = ITEMS[P.sel]; if (!it) return [];
   const say = s => { P.msg = s; P.msgT = 1.6; }, right = w => ({ x: L.bar.x + L.bar.w - 8 - w, y: L.bar.y + 6, w, h: 34 }), poor = SHOP.shards < it.price;
-  const buyBtn = r => ({ r, kind: poor ? 'off' : 'main', label: isPaint(it) ? '1통 구매' : '구매', price: it.price, go: () => { if (buy(it) === 'ok') { say(isPaint(it) ? it.n + ' 1통 → 가방' : '구매 완료'); beep(880, .1); beep(1180, .12); } } });
+  const buyBtn = r => ({ r, kind: poor ? 'off' : 'main', label: isPaint(it) ? '1통 구매' : '구매', price: it.price, go: () => { if (buy(it) === 'ok') { say(isPaint(it) ? it.n + ' 1통 구매' : '구매 완료'); beep(880, .1); beep(1180, .12); } } });
   if (it.up) return [{ r: right(110), kind: 'main', label: '강화', go: () => openUpgrade(it.up) }];
   if (isPaint(it)) {
     const n = SHOP.own[it.id] || 0, on = equipped(it, P.target), tn = TARGET_NAMES[P.target], r2 = right(112), r1 = { x: r2.x - 104, y: r2.y, w: 96, h: 34 };
-    return [buyBtn(r1), on ? { r: r2, kind: 'sub', label: tn + ' 지우기', go: () => { unequip(it, P.target); say(tn + ' 색을 지웠어'); beep(600, .06); } }
-      : { r: r2, kind: n ? 'main' : 'off', label: tn + '에 칠하기', sub: n ? '1통 사용 · 남은 ' + n : '가방에 없음', go: () => { if (!n) return; equip(it, P.target); say(tn + '에 칠했어 · 남은 ' + (SHOP.own[it.id] || 0) + '통'); beep(700, .06); } }];
+    return [buyBtn(r1), on ? { r: r2, kind: 'sub', label: tn + ' 지우기', go: () => { unequip(it, P.target); say(tn + ' 색 지움'); beep(600, .06); } }
+      : { r: r2, kind: n ? 'main' : 'off', label: tn + '에 칠하기', sub: n ? '1통 사용 · 남은 ' + n : '가방에 없음', go: () => { if (!n) return; equip(it, P.target); say(tn + '에 칠함 · 남은 ' + (SHOP.own[it.id] || 0) + '통'); beep(700, .06); } }];
   }
   if (!owned(it)) return [buyBtn(right(110))];
-  return [equipped(it) ? { r: right(110), kind: 'sub', label: '해제', go: () => { unequip(it); say('해제했어'); beep(700, .06); } } : { r: right(110), kind: 'main', label: '장착', go: () => { equip(it); say('장착됨'); beep(700, .06); } }];
+  return [equipped(it) ? { r: right(110), kind: 'sub', label: '해제', go: () => { unequip(it); say('해제함'); beep(700, .06); } } : { r: right(110), kind: 'main', label: '장착', go: () => { equip(it); say('장착함'); beep(700, .06); } }];
 }
 
 /* ---------- 그리기 ---------- */
@@ -297,7 +298,7 @@ function drawPreview(R) {
   }
   if (T > P.starOff) { g.fillStyle = GOLD; g.beginPath(); g.arc(sx, sy, 4 + Math.sin(T * 5), 0, TAU); g.fill(); }
   // 꼬리
-  const tr = []; for (let i = 16; i >= 0; i--) { const aa = a - i * .07; tr.push(cx + Math.cos(aa) * rad, cy + Math.sin(aa) * rad); }
+  const tr = []; for (let i = TRAIL_PTS - 1; i >= 0; i--) { const aa = a - i * .065; tr.push(cx + Math.cos(aa) * rad, cy + Math.sin(aa) * rad); }
   drawTrail2({ trail: tr, mode: 'free', boost: 1, heat: 0 }, def, c.trail);
   const heading = a + Math.PI / 2, o = shipOpts(c, def, T), gl = glowOf(c, def, true, T);   // 잔상 분신은 첫 번째 칠로
   if (c.trail && c.trail.style === 'ghost') for (let i = 4; i >= 1; i--) { const aa = a - i * .2; g.save(); g.translate(cx + Math.cos(aa) * rad, cy + Math.sin(aa) * rad); g.rotate(aa + Math.PI / 2); g.globalAlpha = .45 - i * .09; g.shadowColor = gl.col; g.shadowBlur = 8; drawShip(g, def, 1, T, ps, o); g.restore(); }
@@ -381,7 +382,7 @@ export function drawTitleMenu() {
     if (m.k === 'shop') shard(r.x + r.w / 2, r.y + r.h / 2 - 1, 11); else if (m.k === 'daily') drawDailyIcon(r.x + r.w / 2, r.y + r.h / 2 + 1); else drawOpsIcon(r.x + r.w / 2, r.y + r.h / 2);
     g.globalAlpha = 1;
     if (locked) drawLock(r.x + r.w - 6, r.y + 6, '#c9d4e7');
-    if (m.k === 'daily') drawDailyBadge(r.x + r.w - 2, r.y + 2); else if (m.k === 'shop') drawDailyBadge(r.x + r.w - 2, r.y + 2, freeBoxReady()); });   // 상점: 보급 상자 무료 1회가 남았다
+    if (m.k === 'daily') drawDailyBadge(r.x + r.w - 2, r.y + 2); else if (m.k === 'shop') drawDailyBadge(r.x + r.w - 2, r.y + 2, freeBoxes() > 0); });   // 상점: 보급 상자 무료 열기가 남았다(오늘 1회·화물 캡슐)
     txt(m.n, r.x + r.w / 2, r.y + r.h + 13, 11, on || hover ? '#ffe8b0' : '#c9d4e7', 'center', 700);
     if (on) { cut(r.x + r.w - 20, r.y - 6, 26, 14, 7); g.fillStyle = '#e6dcc0'; g.fill(); txt('ON', r.x + r.w - 7, r.y + 5, 10, '#14110a', 'center', 900); }
   });

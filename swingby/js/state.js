@@ -23,7 +23,8 @@ function freshRun() {
     ops: null,                         // 블랙쉽 모드 중이면 그 상태(ops.js): 작전 시간·선단·벽·소형함 …
     st: 'title',                       // title · shop · play · pause · pick · clear · dead
     // 월드
-    planets: [], stars: [], holes: [], mons: [], gim: [], genY: 0, genI: 0, biome: 'normal', guest: null, guestAt: 0, pat: { k: '', left: 0, side: 1, gap: false },
+    planets: [], stars: [], holes: [], mons: [], gim: [], cargo: [], cargoN: 0, cargoHeld: 0, cargoGain: 0,   // cargo: 떠도는 화물 캡슐(cargo.js) · 나온 수 · 들고 있는 수 · 스테이지를 깨고 상점에 들여온 수
+    genY: 0, genI: 0, biome: 'normal', guest: null, guestAt: 0, pat: { k: '', left: 0, side: 1, gap: false },
     w: W0, camY: 0, camTop: null, safeGen: 0, vz: 1,             // w: 지금 필드 폭(진행할수록 넓어짐) · vz: 카메라 줌(필드가 넓어지면 줌아웃)
     viewW: 0, camX: W0 / 2,                                     // viewW: 화면에 담는 폭(0 이면 필드 전체, 외피 탈출처럼 필드보다 좁게 볼 때만) · camX: 화면 가운데의 월드 x
     // 진행

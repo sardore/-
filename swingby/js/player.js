@@ -1,7 +1,7 @@
 /* 플레이어 기체: 입력 동작(발사·차지), 포획, 사망, 매 프레임의 이동·충돌 */
 import { G } from './state.js';
 import { PI, TAU, rnd } from './util.js';
-import { spd, orbSpd, capOf, decRate, o2max, magRange, shipR, curDef, minOrbit, maxOrbit, fs, timeMul } from './stats.js';
+import { spd, orbSpd, capOf, decRate, o2max, magRange, shipR, curDef, minOrbit, maxOrbit, fs, timeMul, TRAIL_PTS } from './stats.js';
 import { sooted } from './star-skills.js';
 import { SPECIAL, wormGo, megaPull } from './special.js';
 import { viewBot } from './camera.js';
@@ -24,6 +24,7 @@ import { BIOMES } from './data.js';
 import { spawnLand } from './land-fx.js';
 import { escaping } from './escape.js';
 import { twinHit } from './boss-twin.js';
+import { collectCargo } from './cargo.js';
 
 const CHARGE_T = .8;      // 돌진 세기 1.0 인 기체의 차지가 가득 차는 시간(초). 세기에 반비례한다(강한 돌진일수록 빨리 찬다)
 const chargeTime = () => CHARGE_T / curDef().dash;
@@ -167,8 +168,8 @@ export function stepShip(dt) {
   }
   // 보스 격파 직후(grace)·피격 직후(inv)에는 블랙홀에 흡수되지 않는다
   if (!boss && !(s.grace > 0) && !(s.inv > 0)) for (const h of G.holes) { if (Math.hypot(s.x - h.x, s.y - h.y) < h.r + 6) { die('블랙홀에 흡수'); if (G.st !== 'play') return false; break; } }
-  collectStars();
-  s.trail.push(s.x, s.y); if (s.trail.length > 48) s.trail.splice(0, 2);
+  collectStars(); collectCargo();
+  pushTrail(s);
   return true;
 }
 
@@ -205,6 +206,8 @@ function chargeFx(dt) {
     s.chFull = true; beep(1100, .09, 'square', .09); ringFx(s.x, s.y, '#fff', 8, 44, .3, 3); shakeAdd(2); vibe(15);
   }
 }
+/** 지금 자리를 꼬리에 더하고, 길이를 넘친 꼬리 끝을 버린다 */
+export function pushTrail(s) { s.trail.push(s.x, s.y); if (s.trail.length > TRAIL_PTS * 2) s.trail.splice(0, 2); }
 function collectStars() {
   const s = G.ship, mr = magRange();
   for (const t of G.stars) {

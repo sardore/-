@@ -10,6 +10,7 @@ import { startBoss } from './boss-arena.js';
 import { save, load } from './util.js';
 import { applyDebugRun } from './debug-run.js';
 import { applyGear, settleRun, grantShards, dropGear } from './shop.js';
+import { bankCargo } from './cargo.js';
 import { opsCheck, closeRescue } from './ops.js';
 import { tutoClears } from './sun.js';
 
@@ -188,7 +189,7 @@ function clearNode() {
     if (r.unlock && !MS.un.includes(r.unlock)) MS.un.push(r.unlock);
     if (r.shards) grantShards(r.shards);
   }
-  recordNode(); settleRun();
+  bankCargo(); recordNode(); settleRun();
   const opened = MAP.filter(m => reached(m) && !before.includes(m));
   if (opened.length) selectNode(opened[0].id);
   G.reward = { node: n.id, next: opened.length ? opened[0].id : undefined, first, bonus: r.shards || 0, key, unlock: r.unlock || null, opened: opened.map(m => m.id) };

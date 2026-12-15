@@ -52,7 +52,7 @@ export function startBoss() {
   P.x = clamp(P.x, 70 * fk, G.w - 70 * fk); G.vz = W0 / G.w;
   const enc = d0.enc ? Math.min(d0.enc.length - 1, Math.max(0, G.kills - curNode().stage)) : 0, e = d0.enc ? d0.enc[enc] : null;   // 북극성: 같은 보스를 세 번 만난다(BOSSES 의 enc)
   const ks = clamp(V.VH / 860, .78, 1), d = Object.assign({}, d0, e, { R: d0.R * ks * fk, hp: d0.hp * (e && e.hp || 1) });
-  G.stars = []; G.holes = []; G.mons = [];
+  G.stars = []; G.holes = []; G.mons = []; G.cargo = [];
   P.cap = P.R + (P.cap - P.R) * ARENA_RING; s.r = Math.min(s.r, Math.max(P.R + 14, capOf(P) - 6));   // 서 있던 행성의 포획 범위도 같이 줄인다
   const { by, sway } = layArena(P, d.R, stage, grow);
   const gt = gearTier();   // 장비를 감안한 강화 단계

@@ -1,7 +1,7 @@
 /* 게임 루프의 논리 부분: 한 프레임의 갱신(update)과 상태별 진행(step) */
 import { G } from './state.js';
 import { viewBot, updateCamera } from './camera.js';
-import { stepShip, cancelCharge } from './player.js';
+import { stepShip, cancelCharge, pushTrail } from './player.js';
 import { updateBoss } from './boss.js';
 import { gen, growField } from './world.js';
 import { animatePlanets } from './planets.js';
@@ -34,6 +34,7 @@ function cull() {
   if (G.planets.length > 14) G.planets = G.planets.filter(p => p.y < lim || p === s.p);
   if (G.stars.length > 40) G.stars = G.stars.filter(t => t.y < lim && !t.got);
   if (G.mons.length > 4) G.mons = G.mons.filter(m => m.y < lim);
+  if (G.cargo.length) G.cargo = G.cargo.filter(c => c.y < lim && !c.got);
   if (G.holes.length > 12) G.holes = G.holes.filter(h => h.y < lim);
   if (G.gim.length > 8) G.gim = G.gim.filter(o => o.y < lim);
   if (G.ops) cullOps(lim);
@@ -67,7 +68,7 @@ export function step(dt) {
   switch (G.st) {
     case 'title': { // 타이틀: 첫 행성을 천천히 돈다
       const s = G.ship; s.a += sd * orbSpd() / s.r; s.x = s.p.x + Math.cos(s.a) * s.r; s.y = s.p.y + Math.sin(s.a) * s.r;
-      s.trail.push(s.x, s.y); if (s.trail.length > 48) s.trail.splice(0, 2); break;
+      pushTrail(s); break;
     }
     case 'play': update(sd / 2); if (G.st === 'play') update(sd / 2); break;
     case 'pick': G.pickT += dt; break;

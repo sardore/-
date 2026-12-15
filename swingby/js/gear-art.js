@@ -130,6 +130,7 @@ const hexTop = (y, R) => [0, 1, 2, 3, 4, 5].map(i => hp(i, y, R));
 const sides = (y0, y1, t = SIDE_T) => [0, 1, 2].map(i => [[hp(i, y0), hp(i + 1, y0), hp(i + 1, y1), hp(i, y1)], t[i]]);
 /** 작은 결정 (전설 상자 둘레를 돈다) */
 const shard = (c, r, x, y, s) => faces(c, [[[[x, y - s], [x + s * .55, y], [x, y]], .6], [[[x, y - s], [x, y], [x - s * .55, y]], .1], [[[x - s * .55, y], [x, y], [x, y + s * .8]], -.2], [[[x, y], [x + s * .55, y], [x, y + s * .8]], -.6]], r, .9);
+const HI_GOLD = '#e9c97a';   // 고급 이펙트 상자의 금 장식
 export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
   const T = G.T, C = box.c, B = box.band, lift = open * r * .9, Y0 = -.2, Y1 = .6, pulse = .55 + .45 * Math.sin(T * 4);
   const hx = a => B + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
@@ -137,8 +138,9 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
   const glow = g.createRadialGradient(0, -.1 * r, 1, 0, -.1 * r, 1.6 * r); glow.addColorStop(0, hx((.22 + .1 * pulse + open * .5) * glowK)); glow.addColorStop(1, B + '00');
   g.fillStyle = glow; g.fillRect(-1.8 * r, -1.9 * r, 3.6 * r, 3.4 * r);
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, (Y1 + .08) * r, r * 1.02, r * .52, 0, 0, TAU); g.fill();   // 바닥 그림자
-  const orbit = box.k === 'myth' ? [0, 1, 2].map(j => { const a = T * 1.1 + j * TAU / 3; return [Math.cos(a) * 1.32, -.15 + Math.sin(a) * .5 + Math.sin(T * 2 + j) * .06, Math.sin(a)]; }) : [];
-  orbit.filter(o => o[2] < 0).forEach(o => shard(B, r, o[0], o[1], .2));
+  const hi = box.k === 'deco_hi', nOrb = box.k === 'myth' ? 3 : hi ? 4 : 0;
+  const orbit = [...Array(nOrb)].map((_, j) => { const a = T * (hi ? .8 : 1.1) + j * TAU / nOrb; return [Math.cos(a) * (hi ? 1.38 : 1.32), -.15 + Math.sin(a) * .5 + Math.sin(T * 2 + j) * .06, Math.sin(a), hi && j === 0 ? HI_GOLD : B]; });
+  orbit.filter(o => o[2] < 0).forEach(o => shard(o[3], r, o[0], o[1], .2));
   // 몸통 (윗면 = 열린 속)
   faces(C, [[hexTop(Y0, .95), -.7], ...sides(Y0, Y1)], r, .7);
   if (open > 0) {   // 열린 속: 안쪽 뒷벽과 바닥이 보이고, 바닥에서 빛이 솟아 앞 테두리 뒤로 나온다
@@ -204,22 +206,46 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
     const [ex, ey] = fp(1, .5, .82, Y0, Y1); g.beginPath(); g.moveTo((ex - .24) * r, (ey + .03) * r); g.quadraticCurveTo(ex * r, (ey - .1) * r, (ex + .24) * r, (ey - .02) * r); g.stroke();
     g.restore();
   }
-  if (box.k === 'deco_hi') {   // 고급 이펙트 상자: 흑요석 몸통 · 은빛 모서리 · 옆면을 흐르는 가는 빛 회로 · 앞면 비스듬한 광택
-    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (box.k === 'deco_hi') {   // 고급 이펙트 상자: 입체를 살린 흑요석 상자. 면마다 위→아래 음영 · 움푹 들어간 판 · 금속 금 모서리와 모서리 보호대 · 앞판의 금 룬 눈
+    const Q = (i, u0, u1, v0, v1) => [fp(i, u0, v0, Y0, Y1), fp(i, u1, v0, Y0, Y1), fp(i, u1, v1, Y0, Y1), fp(i, u0, v1, Y0, Y1)];
+    const line = (a, b) => { g.beginPath(); g.moveTo(a[0] * r, a[1] * r); g.lineTo(b[0] * r, b[1] * r); g.stroke(); };
     for (let i = 0; i < 3; i++) {
-      const q = [[.18, .2], [.18, .5], [.5, .5], [.5, .78], [.82, .78]].map(([u, v]) => fp(i, u, v, Y0, Y1));
+      const [ax, ay] = fp(i, .5, 0, Y0, Y1), [bx, by] = fp(i, .5, 1, Y0, Y1), sh = g.createLinearGradient(ax * r, ay * r, bx * r, by * r);   // 면 음영: 위는 빛, 아래는 그늘
+      sh.addColorStop(0, 'rgba(255,255,255,' + (.1 + SIDE_T[i] * .06) + ')'); sh.addColorStop(.45, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.45)');
+      path(Q(i, 0, 1, 0, 1), r); g.fillStyle = sh; g.fill();
+      const P = Q(i, .13, .87, .15, .85);   // 움푹 들어간 판: 더 어둡고, 윗변은 그림자·아랫변은 빛을 받는다
+      path(P, r); g.fillStyle = 'rgba(6,5,12,.55)'; g.fill();
+      g.lineWidth = r * .022; g.strokeStyle = 'rgba(0,0,0,.7)'; line(P[3], P[0]); line(P[0], P[1]);
+      g.strokeStyle = 'rgba(200,190,255,' + (.16 + (SIDE_T[i] + .6) * .12) + ')'; line(P[1], P[2]); line(P[2], P[3]);
+    }
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const i of [0, 2]) {   // 옆판 속 보랏빛 회로(앞판은 문장 자리)
+      const q = [[.24, .28], [.24, .5], [.5, .5], [.5, .74], [.76, .74]].map(([u, v]) => fp(i, u, v, Y0, Y1));
       g.beginPath(); q.forEach(([px, py], k) => k ? g.lineTo(px * r, py * r) : g.moveTo(px * r, py * r));
-      g.strokeStyle = hx(.25 + .2 * pulse); g.lineWidth = r * .06; g.stroke();
-      g.setLineDash([r * .18, r * .5]); g.lineDashOffset = -T * r * .9 - i * r * .3; g.strokeStyle = '#ffffff'; g.lineWidth = r * .025; g.stroke(); g.setLineDash([]);
-      for (const [px, py] of [q[0], q[4]]) { g.fillStyle = hx(.6 + .4 * pulse); poly(px * r, py * r, r * .045, 4); g.fill(); }
+      g.strokeStyle = hx(.2 + .14 * pulse); g.lineWidth = r * .045; g.stroke();
+      g.setLineDash([r * .12, r * .42]); g.lineDashOffset = -T * r * .9 - i * r * .3; g.strokeStyle = '#efe6ff'; g.lineWidth = r * .02; g.stroke(); g.setLineDash([]);
     }
     g.restore();
-    g.strokeStyle = '#cfd4e2'; g.lineWidth = r * .04; g.beginPath();   // 은빛 모서리
-    [1, 2].forEach(i => { const a = hp(i, Y0), b = hp(i, Y1); g.moveTo(a[0] * r, a[1] * r); g.lineTo(b[0] * r, b[1] * r); });
-    for (let i = 0; i <= 3; i++) { const p = hp(i, Y1); i ? g.lineTo(p[0] * r, p[1] * r) : g.moveTo(p[0] * r, p[1] * r); }
-    g.stroke();
-    g.save(); path([fp(1, 0, 0, Y0, Y1), fp(1, 1, 0, Y0, Y1), fp(1, 1, 1, Y0, Y1), fp(1, 0, 1, Y0, Y1)], r); g.clip();   // 광택
-    const k = ((T * .35) % 1.6) - .3, [gx, gy] = fp(1, k, .5, Y0, Y1); g.fillStyle = 'rgba(255,255,255,.13)';
+    // 금속 금 모서리: 어두운 금 바탕 위에 밝은 금 심(위가 밝고 아래로 어두워진다) → 두께가 보인다
+    const gold = (a, b, w) => { const gr = g.createLinearGradient(a[0] * r, a[1] * r, b[0] * r, b[1] * r); gr.addColorStop(0, '#fff2c4'); gr.addColorStop(.5, HI_GOLD); gr.addColorStop(1, '#8a6526');
+      g.lineCap = 'butt'; g.strokeStyle = '#5a3f12'; g.lineWidth = r * w * 1.7; line(a, b); g.strokeStyle = gr; g.lineWidth = r * w; line(a, b); };
+    for (let i = 0; i < 3; i++) gold(hp(i, Y1), hp(i + 1, Y1), .035);
+    for (const i of [0, 1, 2, 3]) gold(hp(i, Y0), hp(i, Y1), .035);
+    for (const [i, u0, u1, v0, v1] of [[1, 0, .14, 0, .16], [1, .86, 1, 0, .16], [1, 0, .14, .84, 1], [1, .86, 1, .84, 1], [0, .86, 1, .84, 1], [2, 0, .14, .84, 1], [0, .86, 1, 0, .16], [2, 0, .14, 0, .16]]) {   // 모서리 보호대
+      const P = Q(i, u0, u1, v0, v1), gr = g.createLinearGradient(P[0][0] * r, P[0][1] * r, P[2][0] * r, P[2][1] * r);
+      gr.addColorStop(0, '#fff0bd'); gr.addColorStop(1, '#9a7230'); path(P, r); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(60,40,10,.8)'; g.lineWidth = r * .012; g.stroke();
+    }
+    const [ex, ey] = fp(1, .5, .5, Y0, Y1);   // 앞판 룬 눈: 금 마름모 테(빛·그늘 두 겹) 안에서 보랏빛 눈동자가 숨 쉰다
+    g.save(); g.translate(ex * r, ey * r); g.lineJoin = 'miter';
+    const dia = s => { g.beginPath(); g.moveTo(0, -.26 * r * s); g.lineTo(.19 * r * s, 0); g.lineTo(0, .26 * r * s); g.lineTo(-.19 * r * s, 0); g.closePath(); };
+    dia(1); g.strokeStyle = '#5a3f12'; g.lineWidth = r * .06; g.stroke();
+    const eg = g.createLinearGradient(0, -.26 * r, 0, .26 * r); eg.addColorStop(0, '#fff2c4'); eg.addColorStop(1, '#a37a30'); g.strokeStyle = eg; g.lineWidth = r * .032; g.stroke();
+    dia(.7); g.fillStyle = '#0b0912'; g.fill();
+    g.shadowColor = B; g.shadowBlur = r * .25 * glowK; g.fillStyle = B; g.globalAlpha = .75 + .25 * pulse; poly(0, 0, r * (.075 + .015 * pulse), 4); g.fill();
+    g.shadowBlur = 0; g.globalAlpha = 1; g.fillStyle = '#fff'; poly(-r * .015, -r * .02, r * .022, 4); g.fill();
+    g.restore();
+    g.save(); path(Q(1, 0, 1, 0, 1), r); g.clip();   // 지나가는 광택
+    const k = ((T * .35) % 1.6) - .3, [gx, gy] = fp(1, k, .5, Y0, Y1); g.fillStyle = 'rgba(255,255,255,.08)';
     g.beginPath(); g.moveTo((gx - .12) * r, (gy - .6) * r); g.lineTo((gx + .02) * r, (gy - .6) * r); g.lineTo((gx - .1) * r, (gy + .6) * r); g.lineTo((gx - .24) * r, (gy + .6) * r); g.closePath(); g.fill();
     g.restore();
   }
@@ -230,7 +256,19 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
   const L0 = -.42, L1 = Y0 - .03;
   faces(C, [...sides(L0, L1, SIDE_T.map(t => t + .15)), [hexTop(L0, .95), .5], [hexTop(L0, .62), .3]], r, .8);
   if (box.k === 'myth') { g.strokeStyle = B; g.lineWidth = r * .05; path(hexTop(L0, .95), r); g.stroke(); }
-  if (box.k === 'deco_hi') { g.strokeStyle = '#cfd4e2'; g.lineWidth = r * .04; path(hexTop(L0, .95), r); g.stroke(); }
+  if (box.k === 'deco_hi') {   // 뚜껑: 흑요석 윗면(왼쪽 위가 밝다) · 금속 금 테 · 움푹한 가운데 판(윗변 그늘·아랫변 빛)
+    for (const [q, t] of sides(L0, L1, SIDE_T)) {   // 뚜껑 옆면도 흑요석: 면 방향만큼 밝기 차이, 아래로 어두워진다
+      const sg = g.createLinearGradient(0, L0 * r, 0, L1 * r * 1.6); sg.addColorStop(0, tone('#2a2733', t * .9)); sg.addColorStop(1, '#0c0b11'); path(q, r); g.fillStyle = sg; g.fill();
+    }
+    const top = hexTop(L0, .95), tg = g.createLinearGradient(-r, (L0 - .5) * r, r, (L0 + .5) * r); tg.addColorStop(0, '#3a3646'); tg.addColorStop(1, '#16141d');
+    path(top, r); g.fillStyle = tg; g.fill();
+    const gg = g.createLinearGradient(0, (L0 - .5) * r, 0, (L0 + .5) * r); gg.addColorStop(0, '#fff2c4'); gg.addColorStop(.5, HI_GOLD); gg.addColorStop(1, '#8a6526');
+    path(top, r); g.strokeStyle = '#5a3f12'; g.lineWidth = r * .06; g.stroke(); g.strokeStyle = gg; g.lineWidth = r * .035; g.stroke();
+    const inn = hexTop(L0, .6); path(inn, r); g.fillStyle = '#0e0c15'; g.fill();
+    g.lineWidth = r * .025; g.strokeStyle = 'rgba(0,0,0,.8)'; g.beginPath(); [3, 4, 5, 0].forEach((q, j) => { const [px, py] = inn[q]; j ? g.lineTo(px * r, py * r) : g.moveTo(px * r, py * r); }); g.stroke();
+    g.strokeStyle = hx(.4 + .25 * pulse); g.beginPath(); [0, 1, 2, 3].forEach((q, j) => { const [px, py] = inn[q]; j ? g.lineTo(px * r, py * r) : g.moveTo(px * r, py * r); }); g.stroke();
+  }
+
   if (box.k === 'basic') { g.fillStyle = tone(B, .1); for (const i of [0, 3]) { const [px, py] = hp(i, L0, .78); poly(px * r, py * r, r * .07, 4); g.fill(); } }   // 손잡이 자리
   // 가운데 문장: 별 조각 같은 결정
   g.save(); g.translate(0, L0 * r); g.scale(1, HY * 1.3);
@@ -238,7 +276,7 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
   g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(0, -.3 * r); g.lineTo(-.3 * r, 0); g.lineTo(0, 0); g.closePath(); g.fill();
   g.restore();
   g.restore();
-  orbit.filter(o => o[2] >= 0).forEach(o => shard(B, r, o[0], o[1], .2));
+  orbit.filter(o => o[2] >= 0).forEach(o => shard(o[3], r, o[0], o[1], .2));
   g.restore();
 }
 /** 등급 색 빛 바탕(카드·칸 뒤) */

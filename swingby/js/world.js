@@ -6,6 +6,7 @@ import { fs } from './stats.js';
 import { mkPlanet } from './planets.js';
 import { pickSpecial, applySpecial, wormLink } from './special.js';
 import { addStars, maybeHole } from './scatter.js';
+import { maybeCargo } from './cargo.js';
 import { maybeMonster } from './monsters.js';
 import { placeGim } from './zone-gim.js';
 import { opsGen, opsSqueeze } from './ops.js';
@@ -26,7 +27,7 @@ export function growField(dt) {
 /** 확대된 보스 아레나(boss-arena.js 의 arenaGrow)가 끝나고 필드가 원래 폭으로 돌아올 때, 남은 오브젝트가 벽 밖에 남지 않도록 가로로 같이 줄인다 */
 function squeeze(r) {
   for (const p of G.planets) { p.x *= r; if (p.drift) p.drift.x0 *= r; if (p.wob) p.wob.x0 *= r; }
-  for (const L of [G.stars, G.holes]) for (const o of L) o.x *= r;
+  for (const L of [G.stars, G.holes, G.cargo]) for (const o of L) o.x *= r;
   for (const m of G.mons) { m.x *= r; if (m.x0 != null) m.x0 *= r; }
   if (G.ops) opsSqueeze(r);
   if (G.ship && G.ship.mode === 'free') G.ship.x *= r;
@@ -104,6 +105,7 @@ export function gen() {
     addStars(prev, p);
     placeGim(prev, p);   // 지대 전용 기믹(zone-gim.js)
     maybeHole(prev, p, dy);
+    maybeCargo(prev, p, dy);   // 표류 화물 캡슐(드묾)
     if (BIOMES[p.z].mons) maybeMonster(prev, p, dy);
     if (G.ops) opsGen.extras(prev, p, dy);   // 벽·소형함
   }
