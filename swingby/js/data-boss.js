@@ -9,6 +9,9 @@ export const RETURN_ATK = 1.3;
  *  → 평균만큼 장비를 모으면 1단계와 같은 체감, 덜 모았으면 보스 공격에 막힌다 */
 export const BOSS_GEAR = { hp: [1, 1.03, 1.05, 1.08, 1.1, 1.12, 1.14, 1.16, 1.18, 1.2, 1.22, 1.24], atk: [1, 1.05, 1.1, 1.15, 1.21, 1.26, 1.31, 1.37, 1.43, 1.49, 1.55, 1.62] };
 export const bossGear = (k, tier) => BOSS_GEAR[k][Math.max(0, Math.min(BOSS_GEAR[k].length, tier || 1) - 1)];
+/** 스테이지 견제: 성도 노드 단계가 오를 때마다 장비로 높아진 능력치를 조금씩 깎는다(단계 1 은 그대로, 한 단계마다 이만큼씩. 보스전 밖에서만).
+ *  grav 포획 범위 · orb 궤도 회전 속도 · spd 비행 속도 · decay 궤도 붕괴 속도 · o2 비행 시간. 공격은 BOSS_GEAR 의 보스 체력이 맡는다 */
+export const STAGE_PRESS = { grav: -.012, orb: .01, spd: -.006, decay: .02, o2: -.01 };
 
 /* ---------- 보스 ----------
  * kind: 그리는 방식, pat: 쓰는 패턴, q: 동시에 예고해 두는 공격 수, atk: 한 번 맞을 때 깎이는 산소(초) */

@@ -5,7 +5,7 @@ import { poleBossStart } from './polar.js';
 import { G, V } from './state.js';
 import { W0, TAU, rnd, clamp, pickOf } from './util.js';
 import { BOSSES, STAGE_N, RETURN_ATK, bossGear, bossSlot } from './data.js';
-import { capOf, bossO2, fs, arenaK } from './stats.js';
+import { capOf, bossO2, fs, arenaK, gearTier } from './stats.js';
 import { arenaH } from './camera.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, ringFx, flashScreen } from './fx.js';
@@ -54,7 +54,7 @@ export function startBoss() {
   G.stars = []; G.holes = []; G.mons = [];
   P.cap = P.R + (P.cap - P.R) * ARENA_RING; s.r = Math.min(s.r, Math.max(P.R + 14, capOf(P) - 6));   // 서 있던 행성의 포획 범위도 같이 줄인다
   const { by, sway } = layArena(P, d.R, stage, grow);
-  const gt = tuto || ops ? 1 : curNode().tier;   // 장비를 감안한 강화: 성도 노드 단계(튜토리얼·블랙쉽은 장비를 쓰지 않으니 1단계 값 = 그대로)
+  const gt = gearTier();   // 장비를 감안한 강화 단계
   const am = (bi >= 0 && bossSlot(bi).node !== G.node ? RETURN_ATK : 1) * bossGear('atk', gt);   // 앞 스테이지에서 나왔던 보스가 뒤 스테이지에 다시 나왔으면 ×RETURN_ATK
   if (am !== 1) d.atk = Math.round(d.atk * am);
   const hp = Math.max(10, Math.round(d.hp * (1 + .6 * loop) * bossGear('hp', gt) / 10) * 10);   // 체력은 십의 자리로 맞춘다
