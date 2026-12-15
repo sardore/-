@@ -250,21 +250,91 @@ export function harborSky(VW, VH, T) {
   g.restore();
 }
 /** 화면 양옆의 항구 신호 돛대: 올라간 만큼 시차로 내려오고, 꼭대기 등이 차례로 깜빡인다 */
+/* ---------- 항구 신호 돛대: 화면 양옆에서 올라가는 만큼 시차로 내려오는 격자 탑 ----------
+ *  돛대마다 길이가 정해져 있어 위에서 들어와 아래로 빠져나간다(갑자기 생기거나 사라지지 않는다). 개수 제한도 없다.
+ *  두 다리 · X 가새 · 층마다 발판과 창 불빛 · 가운데(북극성) 쪽 다리에 받는 푸른 빛 · 꼭대기 등명기와 도는 빛줄기 · 계류 팔과 처진 줄의 표지등 */
+const PIER = { z: .3, gap: .62, H: [1.1, 1.6], w: [9, 14], fade: .28 };   // 시차 · 돛대 사이 높이(VH 배) · 길이(VH 배) · 꼭대기 반폭 · 아래로 흐려지는 길이(길이 배)
 export function pier(VW, VH, T) {
-  const up = Math.max(0, -G.camY) * .3;
+  const up = Math.max(0, -G.camY) * PIER.z, step = PIER.gap * VH;
+  const j0 = Math.max(0, Math.floor((up - VH * (PIER.H[1] + .6)) / step)), j1 = Math.ceil((up + VH) / step) + 1;
   g.save();
-  for (let j = 0; j < 46; j++) {
-    const r = k => h01(j * 7 + 130 + k), top = VH * (.15 + .4 * r(0)) - j * .55 * VH + up;
-    if (top > VH || top < -VH * .2) continue;
-    const x = j % 2 ? VW * (.02 + .1 * r(1)) : VW * (.98 - .1 * r(1)), w = 5 + 5 * r(2), sd = j % 2 ? -1 : 1, bot = VH + 20;
-    g.fillStyle = 'rgba(6,10,24,.82)'; g.beginPath(); g.moveTo(x - w * .5, top); g.lineTo(x + w * .5, top); g.lineTo(x + w * 1.2, bot); g.lineTo(x - w * 1.2, bot); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(120,140,190,.25)'; g.lineWidth = 1; g.beginPath();
-    for (let y = top + 30; y < bot; y += 34) { const ww = w * (.6 + (y - top) / VH * .7); g.moveTo(x - ww, y); g.lineTo(x + ww, y + 17); g.moveTo(x + ww, y); g.lineTo(x - ww, y + 17); }
-    g.stroke();
-    g.strokeStyle = 'rgba(10,14,30,.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, top + 14); g.lineTo(x - sd * w * 4, top + 22); g.stroke();   // 계류 팔
-    const bl = Math.max(0, Math.sin(T * 2.2 - j * .9)), gl = g.createRadialGradient(x, top, 0, x, top, w * 3.2);
-    gl.addColorStop(0, 'rgba(255,240,190,' + (.3 + .7 * bl) + ')'); gl.addColorStop(.3, 'rgba(255,200,90,' + .3 * bl + ')'); gl.addColorStop(1, 'rgba(255,200,90,0)');
-    g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; disc(x, top, w * 3.2); g.globalCompositeOperation = 'source-over';
+  for (let j = j0; j <= j1; j++) {
+    const r = k => h01(j * 7 + 130 + k), top = VH * (.1 + .4 * r(0)) - j * step + up, H = VH * (PIER.H[0] + (PIER.H[1] - PIER.H[0]) * r(3));
+    if (top > VH + 40 || top + H < -40) continue;
+    const left = j % 2 === 1, x = left ? VW * (.04 + .08 * r(1)) : VW * (.96 - .08 * r(1)), w = PIER.w[0] + (PIER.w[1] - PIER.w[0]) * r(2);
+    mast(x, top, H, w, left ? 1 : -1, T, j, r);
   }
   g.restore();
+}
+/** 돛대 하나. inw: 화면 가운데 쪽(+1 오른쪽) */
+function mast(x, top, H, w, inw, T, j, r) {
+  const bot = top + H, wb = w * 2.4, fadeY = bot - H * PIER.fade;
+  const legX = (s, y) => x + s * (w * .45 + (wb - w * .45) * (y - top) / H);   // 다리 위치(s -1 왼쪽 · +1 오른쪽)
+  const al = y => y < fadeY ? 1 : Math.max(0, 1 - (y - fadeY) / (bot - fadeY));   // 아래 끝은 항구 안개에 묻힌다
+  const dark = a => 'rgba(7,11,26,' + a + ')';
+  // 몸통 실루엣(두 다리 사이를 옅게 채워 덩어리감을 준다)
+  const body = g.createLinearGradient(0, top, 0, bot); body.addColorStop(0, dark(.55)); body.addColorStop(1 - PIER.fade, dark(.55)); body.addColorStop(1, dark(0));
+  g.fillStyle = body; g.beginPath(); g.moveTo(legX(-1, top), top); g.lineTo(legX(1, top), top); g.lineTo(legX(1, bot), bot); g.lineTo(legX(-1, bot), bot); g.closePath(); g.fill();
+  // X 가새: 아래로 갈수록 칸이 커진다
+  g.lineWidth = 1; g.lineCap = 'round';
+  for (let y = top + w * 1.2, i = 0; y < bot && i < 80; i++) {
+    const sp = w * (1.8 + 2.2 * (y - top) / H), y2 = Math.min(bot, y + sp), a = al(y) * .9;
+    if (a <= 0) break;
+    g.strokeStyle = dark(a); g.beginPath();
+    g.moveTo(legX(-1, y), y); g.lineTo(legX(1, y2), y2); g.moveTo(legX(1, y), y); g.lineTo(legX(-1, y2), y2);
+    g.moveTo(legX(-1, y), y); g.lineTo(legX(1, y), y); g.stroke();
+    y = y2;
+  }
+  // 다리: 바깥은 어둡고, 가운데(북극성) 쪽 다리는 위에서 받는 푸른 빛이 모서리에 남는다
+  for (const s of [-1, 1]) {
+    const lit = s === inw, lg = g.createLinearGradient(0, top, 0, bot);
+    lg.addColorStop(0, lit ? 'rgba(170,200,255,.75)' : dark(1)); lg.addColorStop(.55, lit ? 'rgba(110,140,210,.3)' : dark(.95)); lg.addColorStop(1, lit ? 'rgba(110,140,210,0)' : dark(0));
+    g.strokeStyle = lg; g.lineWidth = lit ? 1.4 : 2.4; g.beginPath(); g.moveTo(legX(s, top), top); g.lineTo(legX(s, bot), bot); g.stroke();
+  }
+  // 층마다 발판과 창 불빛
+  for (let k = 1; k <= 3; k++) {
+    const y = top + H * (.16 + .19 * k + .05 * r(10 + k)), a = al(y); if (a <= .05) continue;
+    const xl = legX(-1, y) - 4, xr = legX(1, y) + 4;
+    g.fillStyle = dark(.95 * a); g.fillRect(xl, y - 2, xr - xl, 3);
+    g.strokeStyle = dark(.8 * a); g.lineWidth = 1; g.beginPath(); g.moveTo(xl, y - 7); g.lineTo(xr, y - 7); for (let u = 0; u <= 4; u++) { const ux = xl + (xr - xl) * u / 4; g.moveTo(ux, y - 7); g.lineTo(ux, y - 2); } g.stroke();
+    g.globalCompositeOperation = 'lighter';
+    for (let u = 0; u < 3; u++) {
+      const on = h01(j * 31 + k * 5 + u) > .35, fl = .75 + .25 * Math.sin(T * (1.3 + u) + j + k);
+      if (!on) continue;
+      const wx = xl + (xr - xl) * (u + 1) / 4;
+      g.fillStyle = 'rgba(255,205,120,' + .55 * a * fl + ')'; g.fillRect(wx - 1.2, y + 3, 2.4, 3);
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  // 계류 팔과 처진 줄: 가운데 쪽으로 뻗어 줄에 붉은 표지등이 매달린다
+  const ay = top + w * 3.2, ax0 = legX(inw, ay), L = w * (6 + 3 * r(20)), ax1 = ax0 + inw * L;
+  g.strokeStyle = dark(1); g.lineWidth = 2.2; g.beginPath(); g.moveTo(ax0, ay); g.lineTo(ax1, ay); g.moveTo(ax0, ay + w * 1.6); g.lineTo(ax0 + inw * L * .45, ay); g.stroke();
+  const sag = w * 2.4, cx = (ax0 + ax1) / 2, cy = ay + sag;
+  g.strokeStyle = 'rgba(60,72,110,.7)'; g.lineWidth = .8; g.beginPath(); g.moveTo(ax1, ay); g.quadraticCurveTo(cx, cy + sag, legX(inw, ay + w * 5), ay + w * 5); g.stroke();
+  g.globalCompositeOperation = 'lighter';
+  for (let u = 1; u <= 3; u++) {
+    const t = u / 4, px = (1 - t) * (1 - t) * ax1 + 2 * t * (1 - t) * cx + t * t * legX(inw, ay + w * 5), py = (1 - t) * (1 - t) * ay + 2 * t * (1 - t) * (cy + sag) + t * t * (ay + w * 5);
+    const bl = .5 + .5 * Math.sin(T * 2 - u * 1.1 + j), gl = g.createRadialGradient(px, py, 0, px, py, 4.5);
+    gl.addColorStop(0, 'rgba(255,120,90,' + (.35 + .55 * bl) + ')'); gl.addColorStop(1, 'rgba(255,70,50,0)');
+    g.fillStyle = gl; disc(px, py, 4.5);
+  }
+  g.globalCompositeOperation = 'source-over';
+  // 꼭대기 등명기: 안테나 · 지붕 · 등롱
+  const ly = top - w * .9;
+  g.fillStyle = dark(1); g.fillRect(x - w * .6, top - w * .5, w * 1.2, w * .5);
+  g.beginPath(); g.moveTo(x - w * .7, ly - w * .5); g.lineTo(x + w * .7, ly - w * .5); g.lineTo(x, ly - w * 1.3); g.closePath(); g.fill();
+  g.strokeStyle = dark(1); g.lineWidth = 1; g.beginPath(); g.moveTo(x, ly - w * 1.3); g.lineTo(x, ly - w * 3.2); g.stroke();
+  const bl = Math.pow(.5 + .5 * Math.sin(T * 2.2 - j * .9), 2);
+  g.globalCompositeOperation = 'lighter';
+  // 도는 빛줄기: 등롱에서 가운데 쪽으로 쓸고 지나간다
+  const ba = (inw > 0 ? 0 : PI) + Math.sin(T * .7 + j * 1.3) * .5, BL = w * 26, bw = .09;
+  const bg = g.createRadialGradient(x, ly, 0, x, ly, BL); bg.addColorStop(0, 'rgba(255,235,180,.28)'); bg.addColorStop(.4, 'rgba(255,215,140,.08)'); bg.addColorStop(1, 'rgba(255,215,140,0)');
+  g.fillStyle = bg; g.beginPath(); g.moveTo(x, ly); g.arc(x, ly, BL, ba - bw, ba + bw); g.closePath(); g.fill();
+  const gl = g.createRadialGradient(x, ly, 0, x, ly, w * 4.5);
+  gl.addColorStop(0, 'rgba(255,248,220,' + (.55 + .45 * bl) + ')'); gl.addColorStop(.25, 'rgba(255,210,120,' + (.25 + .3 * bl) + ')'); gl.addColorStop(1, 'rgba(255,190,90,0)');
+  g.fillStyle = gl; disc(x, ly, w * 4.5);
+  g.fillStyle = 'rgba(255,230,170,' + (.12 + .18 * bl) + ')'; g.fillRect(x - w * 4.5, ly - .6, w * 9, 1.2);   // 가로 빛 번짐
+  const tip = .5 + .5 * Math.sin(T * 4 + j * 2.3);   // 안테나 끝 붉은 항공등
+  g.fillStyle = 'rgba(255,90,70,' + (.3 + .7 * tip) + ')'; disc(x, ly - w * 3.2, 1.6);
+  g.globalCompositeOperation = 'source-over';
 }
