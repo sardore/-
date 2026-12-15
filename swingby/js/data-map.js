@@ -34,7 +34,7 @@ export const MAP = [
   { id: '9', n: '북극성 항구', r: 12.2, x: .5, tier: 9, sp: ['pulse', 'lift'], stage: 5, boss: [30, 30, 30], zone: 'harbor', links: ['10'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 550 } },
   { id: '10', n: '대마젤란 은하', r: 13.6, x: .5, tier: 10, sp: ['mirage', 'moon', 'lift', 'bomb', 'binary'], stage: 6, boss: [18, 20, 28], zone: 'magellan', guest: ['nebula', 'belt'], links: ['11'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 600 } },
   { id: '11', n: '은하 중심', r: 15, x: .5, tier: 11, sp: ['spin', 'mirage', 'sling', 'bomb', 'binary'], stage: 6, boss: [10, 3, 29], zone: 'galcenter', guest: ['void', 'redzone'], links: ['hole'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 700 } },
-  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 16.4, x: .5, tier: 12, sp: ['mirage', 'bomb', 'spin', 'sling', 'moon', 'binary'], stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 1000 } },
+  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 16.4, x: .5, tier: 12, sp: ['mirage', 'bomb', 'spin', 'sling', 'moon', 'binary', 'worm'], spw: { worm: 2.5 }, stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 1000 } },
   { id: 'fog', kind: 'fog', n: '미지의 안개', r: 17.8, x: .5, tier: 13, stage: STAGE_N, links: [], evo: { at: [8] } }
 ];
 export const nodeById = id => MAP.find(n => n.id === id);

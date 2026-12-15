@@ -4,7 +4,7 @@ import { W0, rnd, clamp, TAU } from './util.js';
 import { viewTop } from './camera.js';
 import { fs } from './stats.js';
 import { mkPlanet } from './planets.js';
-import { pickSpecial, applySpecial } from './special.js';
+import { pickSpecial, applySpecial, wormLink } from './special.js';
 import { addStars, maybeHole } from './scatter.js';
 import { maybeMonster } from './monsters.js';
 import { placeGim } from './zone-gim.js';
@@ -92,8 +92,13 @@ export function gen() {
     if (mod === 'giant' && p.t === 'g') { const ring = p.cap - p.R; p.R *= 1.5; p.cap = p.R + ring * 1.35; p.giant = true; }
     if (mod === 'drift' && p.t !== 'm') p.drift = { x0: x, amp: Math.min(70 * fs(), x - 40, G.w - 40 - x), sp: rnd(.5, .8), t: rnd(0, TAU) };
     poleClamp(p);   // 북극성의 항로 개입: 행성은 북극광이 닿지 않는 가운데로(polar.js)
-    if (kind) { const { post, moon } = applySpecial(kind, p, mkPlanet); if (moon) G.planets.push(moon); G.genY = p.y - post; }
+    let next = null;   // 웜홀이 정한 다음 행성(화살표 끝, 함정이면 옆의 안전한 자리)
+    if (kind) {
+      const r = applySpecial(kind, p, mkPlanet); if (r.moon) G.planets.push(r.moon); G.genY = p.y - r.post;
+      if (r.next) { next = mkPlanet(G.genI++, r.next.x, r.next.y, genZone()); G.genY = Math.min(G.genY, next.y, wormLink(p, next) ?? Infinity); }
+    }
     G.planets.push(p);
+    if (next) G.planets.push(next);
     if (G.safeGen > 0) { G.safeGen--; addStars(prev, p); continue; }   // 보스 격파 직후 구간: 블랙홀·독 행성·벽·소형함 없음
     if (kind || prev.sp) continue;   // 특수 행성 앞뒤로는 별·블랙홀·독 행성·벽·소형함을 두지 않는다(움직이는 행성과 겹치지 않게)
     addStars(prev, p);

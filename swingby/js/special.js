@@ -10,10 +10,14 @@
  *   spin   고속 자전: 도는 속도가 spin 배라 겨눌 틈이 짧다. 대신 궤도 붕괴가 느리다
  *   binary 쌍성:     두 행성이 큰 원을 그리며 마주 돌다가, 화면에 다 들어오면 점점 가까워지며 빨라져(빛 꼬리가 길어진다) 끝내 부딪혀 터진다(binary.js).
  *                    그때 둘 중 하나를 돌고 있으면 바깥으로 날려 가고, 한가운데에 둘이 합쳐진 별 하나가 남는다
+ *   worm   웜홀:     궤도가 아주 빠르게 줄어들고, 바닥에 닿으면 추락하는 대신 행성 속 화살표 방향으로 아주 빠르게 쏘아진다(그동안은
+ *                    메가 블랙홀의 인력을 받지 않는다). 화살표 끝에는 늘 다음 행성이 있고, 옆으로 메가 블랙홀이 지나간다.
+ *                    가끔은 함정이라 화살표가 메가 블랙홀 한가운데(hole)나 뒤(back)를 가리킨다. 함정은 몰래 조금 느리게 돌고
+ *                    덜 빨리 줄어들어, 그 틈에 접선으로 떠나 옆의 안전한 행성으로 가야 한다(wormLink 가 그 자리를 정한다)
  * 어떤 종류가 더 자주 나오는지는 SPECIAL.w(기본 1)와 노드의 spw 가중치가 정하고, 노드의 spFrom·spRate 로 그 스테이지만 더 일찍·자주 나오게 한다.
  * 가로 시야가 잘리지 않도록 모든 종류가 가장 멀리 퍼졌을 때의 범위가 벽 안에 들어오게 x 를 고른다. */
 import { G } from './state.js';
-import { rnd, clamp, TAU } from './util.js';
+import { rnd, clamp, TAU, PI } from './util.js';
 import { fs, spd } from './stats.js';
 import { MAP } from './data.js';
 import { viewTop } from './camera.js';
@@ -34,7 +38,9 @@ export const SPECIAL = {
   sling: 1.6, slingGap: 70,                      // 떠나는 속도 배 · 다음 행성까지 더 벌리는 간격
   spin: 1.85, spinDec: .7,                       // 도는 속도 배 · 궤도 붕괴 배율
   binary: { D: 100, tc: 8 },                     // 중심에서 각 행성까지(처음) · 화면에 다 들어온 뒤 합쳐질 때까지(초)
-  tier: { lift: 1, pulse: 1, sling: 2, moon: 3, bomb: 4, spin: 5, binary: 6, mirage: 7 },   // 종류마다 처음 나오는 성도 단계(MAP 의 tier)
+  worm: { dec: 15, v: 2.4, D: [430, 520], trap: .2, trapDec: 10, trapOrb: .72 },   // 궤도 붕괴 배율 · 쏘아지는 속도(기본 속도 배) · 다음 행성까지 · 함정 확률 · 함정의 붕괴 배율·도는 속도 배
+  mega: { r: 30, pull: 210, acc: 520, pass: 64 },   // 메가 블랙홀: 몸 반지름 · 인력 범위 · 가장 센 인력 가속 · 웜홀 길이 몸 가장자리에서 떨어져 지나가는 거리
+  tier: { lift: 1, pulse: 1, sling: 2, moon: 3, bomb: 4, spin: 5, binary: 6, mirage: 7, worm: 12 },   // 종류마다 처음 나오는 성도 단계(MAP 의 tier)
   w: { binary: .3 }   // 뽑힐 가중치(없으면 1). 쌍성은 쌍성의 춤(노드 spw) 말고는 드물게
 };
 const ALL = ['lift', 'moon', 'pulse', 'bomb', 'mirage', 'sling', 'spin', 'binary'], OPS = ['lift', 'moon', 'pulse'];
@@ -86,7 +92,12 @@ export function applySpecial(kind, p, mk) {
     case 'bomb': p.sp = { k: 'bomb', f: -1, dec: 1 }; p.hue = 14; break;
     case 'mirage': p.sp = { k: 'mirage', t: rnd(0, SPECIAL.mirage.per - SPECIAL.mirage.off), w: 1, a: 1, dec: 1 }; p.hue = 190; break;
     case 'sling': p.sp = { k: 'sling', t: 0, w: 1, dec: 1 }; p.hue = 140; post = SPECIAL.slingGap * k; break;
-    case 'spin': p.sp = { k: 'spin', t: rnd(0, TAU), w: 1, dec: SPECIAL.spinDec }; p.hue = 48; break;
+    case 'spin': p.sp = { k: 'spin', t: rnd(0, TAU), w: 1, dec: SPECIAL.spinDec, orb: SPECIAL.spin }; p.hue = 48; break;
+    case 'worm': {   // 다음 행성 자리만 정해 둔다. 화살표·메가 블랙홀은 그 행성이 생긴 뒤 wormLink 가 정한다
+      const c = SPECIAL.worm, trap = Math.random() < c.trap ? (Math.random() < .6 ? 'hole' : 'back') : null;
+      p.hue = 286; p.sp = { k: 'worm', trap, a: -PI / 2, t: 0, w: 1, dec: trap ? c.trapDec : c.dec, orb: trap ? c.trapOrb : 1 };
+      ext = reach(p.R, ring); break;
+    }
     case 'binary': {   // 짝 행성을 하나 더 만든다(위성처럼 world.js 가 같이 넣는다). 금빛·푸른빛 두 별
       const r0 = reach(p.R, ring);
       moon = mk(p.i, p.x, p.y, p.z, 'n'); moon.R = p.R * rnd(.82, .94); moon.cap = moon.R + ring; moon.hue = 212; p.hue = 42;
@@ -107,7 +118,60 @@ export function applySpecial(kind, p, mk) {
   p.x = G.w < 2 * ext + 12 ? G.w / 2 : clamp(p.x, ext + 6, G.w - ext - 6);   // 가장 퍼졌을 때도 좌우 벽 안에 들어오게
   if (kind === 'binary') { const q = p.sp.q; q.cx = p.x; q.cy = p.y; placePair(q); }
   else if (moon) animateSpecial(moon, 0);
-  return { post, moon };
+  let next = null;
+  if (kind === 'worm') {   // 보통은 화살표 끝 멀리, 함정이면 옆의 가까운 곳(접선으로 떠나 닿는 거리)
+    const q = p.sp;
+    if (q.trap) { q.side = Math.random() < .5 ? -1 : 1; next = { x: clamp(p.x - q.side * rnd(110, 150) * k, 60 * k, G.w - 60 * k), y: p.y - rnd(170, 200) * k }; }
+    else { const D = rnd(SPECIAL.worm.D[0], SPECIAL.worm.D[1]) * k, a = -PI / 2 + rnd(-.6, .6); next = { x: clamp(p.x + Math.cos(a) * D, 70 * k, G.w - 70 * k), y: p.y + Math.sin(a) * D }; }
+  }
+  return { post, moon, next };
+}
+
+/** 웜홀 행성 p 와 그 다음 행성 q 를 잇는다: 화살표 방향과 메가 블랙홀 자리. 반환: 블랙홀을 놓았으면 다음 행성들이 시작할 높이 상한.
+ *  보통: q 의 포획 범위 안쪽(몸에서 조금 떨어진 자리)을 겨눠 정면충돌 없이 붙잡히게 하고, 길 옆으로 메가 블랙홀이 지나간다.
+ *  함정 hole: 화살표가 메가 블랙홀 한가운데를 가리킨다(블랙홀은 q 반대쪽 앞). 함정 back: 화살표가 아래(지나온 쪽)를 가리킨다 */
+export function wormLink(p, q) {
+  const k = fs(), w = p.sp, M = SPECIAL.mega, r = M.r * k, wall = r + 24 * k, inX = x => clamp(x, wall, G.w - wall);
+  let hole = null;
+  if (!w.trap) {
+    const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), nx = -dy / d, ny = dx / d, side = Math.random() < .5 ? -1 : 1;
+    const off = q.R + (q.cap - q.R) * .55;   // 겨누는 곳: q 중심에서 옆으로 이만큼
+    const ax = q.x + nx * side * off, ay = q.y + ny * side * off; w.a = Math.atan2(ay - p.y, ax - p.x); w.to = q; w.ax = ax; w.ay = ay;
+    // 메가 블랙홀: 길 가운데쯤, 겨눈 쪽 반대 옆으로 몸 가장자리에서 pass 만큼 떨어져(인력 범위 안이라 웜홀 없이는 끌려간다)
+    const ux = Math.cos(w.a), uy = Math.sin(w.a), m = d * rnd(.42, .55), sd = -side, gap = r + M.pass * k;
+    let hx = p.x + ux * m - uy * sd * gap, hy = p.y + uy * m + ux * sd * gap;
+    if (hx !== inX(hx)) { hx = p.x + ux * m + uy * sd * gap; hy = p.y + uy * m - ux * sd * gap; }   // 벽 밖이면 반대 옆
+    if (hx === inX(hx)) hole = { x: hx, y: hy };
+  } else if (w.trap === 'hole') {
+    w.a = -PI / 2 + w.side * rnd(.35, .55);
+    const D = rnd(250, 290) * k; hole = { x: inX(p.x + Math.cos(w.a) * D), y: p.y + Math.sin(w.a) * D }; w.a = Math.atan2(hole.y - p.y, hole.x - p.x); w.ax = hole.x; w.ay = hole.y;
+  } else w.a = PI / 2 + rnd(-.45, .45);   // 지나온 쪽으로: 그대로 두면 심우주로 떨어진다
+  if (!hole) return null;
+  G.holes.push({ z: null, mega: true, x: hole.x, y: hole.y, r, pull: M.pull * k, acc: M.acc * k, ph: rnd(0, TAU) });
+  return hole.y - r - 40 * k;   // 다음 행성들은 이보다 위에서 이어 만든다(궤도가 블랙홀 몸에 걸리지 않게)
+}
+
+/** 궤도가 바닥에 닿았을 때: 웜홀이면 화살표 방향으로 쏘아 보내고 true(추락하지 않는다).
+ *  겨눈 자리(ax, ay)가 있으면 기체가 지금 있는 궤도 바닥에서 그 자리로 곧게 간다(행성 중심에서 쏘는 게 아니라서). 나는 동안은 출구(to)만 붙잡는다(player.js) */
+export function wormGo(p) {
+  if (!p.sp || p.sp.k !== 'worm') return false;
+  const s = G.ship, w = p.sp, a = w.ax != null ? Math.atan2(w.ay - s.y, w.ax - s.x) : w.a, v = spd() * SPECIAL.worm.v;
+  s.mode = 'free'; s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.last = p; s.air = 0; s.fallT = .4; s.boost = 1; s.worm = true; s.wormTo = w.to || null;
+  s.charging = false; s.charge = 0; s.gd = 0; s.gSkip = null; s.net = false; s.bumped = false;
+  burst(p.x, p.y, '#e0b0ff', 30, 360); sparks(s.x, s.y, '#fff', 16, 520, a, .3); ringFx(p.x, p.y, '#d8a0ff', p.R, p.R * 2.4, .4, 4);
+  sweepUp(); shakeAdd(6); punch(.03); flashScreen(.12, '#c890ff'); vibe(30); p.pulse = 1;
+  return true;
+}
+const sweepUp = () => { thump(120, 60, .3, .3); noise(.4, .25, 6000, 600); beep(1200, .12, 'sine', .08); };
+
+/** 비행 중 메가 블랙홀의 인력. 웜홀로 쏘아진 동안은 받지 않는다 */
+export function megaPull(s, dt) {
+  if (s.worm) return;
+  for (const h of G.holes) {
+    if (!h.mega) continue;
+    const dx = h.x - s.x, dy = h.y - s.y, d = Math.hypot(dx, dy) || 1;
+    if (d < h.pull) { const a = h.acc * (1 - d / h.pull); s.vx += dx / d * a * dt; s.vy += dy / d * a * dt; }
+  }
 }
 
 /** 매 프레임: 특수 행성을 움직인다 */
