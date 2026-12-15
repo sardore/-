@@ -7,8 +7,8 @@ import { viewTop, viewBot, viewL, viewR, viewW, arenaH } from './camera.js';
 import { ESC } from './escape.js';
 import { roughMesh } from './draw-planet2.js';
 import { rotMat, drawMesh, noise3, lit } from './geo3d.js';
+import { disc } from './gfx.js';
 
-const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
 
 /** 부풀어 오른 붉은 외피: 일렁이는 가장자리, 안쪽에서 끓는 대류 세포, 밝은 테두리 */
 export function drawEnvelope(x, y, r0, r) {

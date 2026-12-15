@@ -2,14 +2,13 @@
  * 하늘·대기·발밑 행성·하늘 연출은 스테이지 테마(data.js THEMES, 연출은 draw-theme.js), 먼지·가장자리 색은 바이옴이 정한다.
  * 블랙쉽(테마 없음)은 바이옴의 하늘을 쓴다. 바뀌면 색이 부드럽게 넘어간다. */
 import { G, V, g, hereZone } from './state.js';
-import { TAU, rnd } from './util.js';
+import { TAU, rnd, lerp } from './util.js';
 import { icosphere, rotMat, drawMesh, noise3, hslRgb, rot, LIGHT } from './geo3d.js';
 import { BIOMES } from './data.js';
 import { stageTheme } from './progress.js';
 import { drawSkyFx } from './draw-theme.js';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const lerp = (a, b, k) => a + (b - a) * k;
 const hueLerp = (a, b, k) => a + ((((b - a) % 360) + 540) % 360 - 180) * k;
 
 /** 바이옴의 look 을 숫자 배열로 풀어 둔다 (색 보간용) */

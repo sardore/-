@@ -1,13 +1,12 @@
 /* 지대 전용 기믹 그리기(zone-gim.js). 행성 뒤: 항성풍 줄기·모래 돌풍 띠·중력 렌즈·충격파·분화 예고와 용암 줄기. 행성 앞: 떠 있는 결정.
  * 얼음 조각 행성의 본체는 행성 그림(draw-planet2.js)이 그린다 */
 import { G, g } from './state.js';
-import { TAU, PI, clamp } from './util.js';
+import { TAU, PI, clamp, frac } from './util.js';
 import { GIM, FIELD } from './data.js';
 import { gimOf, ventPhase, fieldHere, rippleNow, veilAt } from './zone-gim.js';
 import { fs, timeMul } from './stats.js';
 import { SOLIDS, rotMat, drawMesh, hslRgb } from './geo3d.js';
 
-const frac = v => v - Math.floor(v);
 const h1 = (i, k) => frac(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453);
 const lighter = fn => { g.globalCompositeOperation = 'lighter'; fn(); g.globalCompositeOperation = 'source-over'; };
 

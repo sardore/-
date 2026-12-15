@@ -2,8 +2,8 @@
  * 연출 이름은 data.js THEMES 의 fx. 모두 무대(행성·보스)보다 어둡고 옅게, 화면 좌표로 그린다.
  * 멀리 있는 천체(거성·성단·초거성·강착원반)는 위로 올라갈수록 아주 조금 가라앉는다(sink). */
 import { G, g } from './state.js';
-import { TAU } from './util.js';
-import { h01, spires, FAR_SPIRES, NEAR } from './draw-theme-near.js';
+import { TAU, h01 } from './util.js';
+import { spires, FAR_SPIRES, NEAR } from './draw-theme-near.js';
 import { harborSky, pier } from './draw-polar.js';
 
 

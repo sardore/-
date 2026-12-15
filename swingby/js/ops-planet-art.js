@@ -6,16 +6,15 @@ import { G, g } from './state.js';
 import { PI, TAU } from './util.js';
 import { hash } from './draw-planet.js';
 import { ART } from './ops-ship-art.js';
+import { hsl, circlePath } from './gfx.js';
 
 const LX = -.42, LY = -.5;
-const hsl = (h, s, l, a) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + (a == null ? 1 : a) + ')';
-const circle = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
 
 /** 철제 구체: 왼쪽 위가 밝고 오른쪽 아래가 어둡다 */
 function steel(x, y, R, h, s, l) {
   const bd = g.createRadialGradient(x + LX * R * .7, y + LY * R * .7, R * .06, x + LX * R * .2, y + LY * R * .2, R * 1.15);
   bd.addColorStop(0, hsl(h, s, l + 24)); bd.addColorStop(.45, hsl(h, s, l)); bd.addColorStop(.85, hsl(h + 10, s, l * .5)); bd.addColorStop(1, hsl(h + 14, s, l * .28));
-  g.fillStyle = bd; circle(x, y, R); g.fill();
+  g.fillStyle = bd; circlePath(x, y, R); g.fill();
 }
 /** 어두운 면 + 빛 쪽 테두리(마무리) */
 function finish(x, y, R, h) {
@@ -24,7 +23,7 @@ function finish(x, y, R, h) {
   g.fillStyle = sh; g.fillRect(x - R * 1.3, y - R * 1.3, R * 2.6, R * 2.6);
 }
 const rim = (x, y, R, h) => { g.strokeStyle = hsl(h, 40, 86, .45); g.lineWidth = Math.max(1, R * .05); g.beginPath(); g.arc(x, y, R - g.lineWidth * .5, PI * .92, PI * 1.58); g.stroke(); };
-const lamp = (x, y, r, col, a) => { const p = g.globalAlpha; g.globalAlpha = p * (a == null ? 1 : a); g.fillStyle = col; circle(x, y, r); g.fill(); g.globalAlpha = p; };
+const lamp = (x, y, r, col, a) => { const p = g.globalAlpha; g.globalAlpha = p * (a == null ? 1 : a); g.fillStyle = col; circlePath(x, y, r); g.fill(); g.globalAlpha = p; };
 
 export function drawOpsPlanet(p, R) {
   const T = G.T, x = p.x, y = p.y, h = p.hue;
@@ -41,7 +40,7 @@ export function drawOpsPlanet(p, R) {
 /** 중계기지: 회색 구체 위의 안테나 탑, 적도의 신호등, 탑 끝에서 퍼져 나가는 호 */
 function relay(p, x, y, R, h, T) {
   steel(x, y, R, h, 14, 40);
-  g.save(); circle(x, y, R); g.clip();
+  g.save(); circlePath(x, y, R); g.clip();
   g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 1; for (let i = -2; i <= 2; i++) { g.beginPath(); g.ellipse(x, y, R, R * (.18 + Math.abs(i) * .2), 0, 0, TAU); g.stroke(); }
   g.fillStyle = hsl(h, 20, 20, .8); g.fillRect(x - R, y - R * .12, R * 2, R * .24);   // 적도 띠
   for (let i = 0; i < 8; i++) { const a = (i / 8 + T * .05) * TAU, k = Math.cos(a); if (k > -.1) lamp(x + Math.sin(a) * R * .94, y, 1.1, i % 3 ? '#ffd9a0' : '#ff6a4a', .35 + .5 * Math.max(0, k) * (.5 + .5 * Math.sin(T * 3 + i))); }
@@ -58,7 +57,7 @@ function relay(p, x, y, R, h, T) {
 /** 보관고: 육각 장갑판 무늬와 한가운데 둥근 금고문(살이 천천히 돈다) */
 function vault(p, x, y, R, h, T) {
   steel(x, y, R, h, 12, 36);
-  g.save(); circle(x, y, R); g.clip();
+  g.save(); circlePath(x, y, R); g.clip();
   const hr = R * .34; g.lineWidth = 1;
   for (let row = -4; row <= 4; row++) for (let col = -4; col <= 4; col++) {
     const cx = x + (col + (row & 1 ? .5 : 0)) * hr * 1.74, cy = y + row * hr * 1.5; if (Math.hypot(cx - x, cy - y) > R * 1.1) continue;
@@ -66,7 +65,7 @@ function vault(p, x, y, R, h, T) {
     g.strokeStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.moveTo(cx - hr * .8, cy - hr * .4); g.lineTo(cx, cy - hr * .9); g.stroke();
   }
   // 금고문
-  const dr = R * .42; steel(x - R * .06, y + R * .02, dr, h, 10, 30); g.strokeStyle = hsl(h, 20, 70, .8); g.lineWidth = 1.6; circle(x - R * .06, y + R * .02, dr); g.stroke();
+  const dr = R * .42; steel(x - R * .06, y + R * .02, dr, h, 10, 30); g.strokeStyle = hsl(h, 20, 70, .8); g.lineWidth = 1.6; circlePath(x - R * .06, y + R * .02, dr); g.stroke();
   g.save(); g.translate(x - R * .06, y + R * .02); g.rotate(T * .12); g.strokeStyle = hsl(h, 16, 68, .9); g.lineWidth = Math.max(1.4, R * .06);
   for (let i = 0; i < 4; i++) { g.rotate(PI / 4); g.beginPath(); g.moveTo(-dr * .78, 0); g.lineTo(dr * .78, 0); g.stroke(); } g.restore();
   lamp(x - R * .06, y + R * .02, R * .08, '#1a1208'); lamp(x - R * .06, y + R * .02, R * .05, '#ffd070', .6 + .4 * Math.sin(T * 2 + p.ph));
@@ -76,7 +75,7 @@ function vault(p, x, y, R, h, T) {
 /** 홀로그램 위성: 속이 비치는 격자 구와 위에 떠서 도는 문양(삼각 눈) */
 function holo(p, x, y, R, h, T) {
   const hh = h; g.globalCompositeOperation = 'lighter';
-  const bd = g.createRadialGradient(x, y, R * .2, x, y, R); bd.addColorStop(0, hsl(hh, 70, 50, .05)); bd.addColorStop(1, hsl(hh, 80, 60, .3)); g.fillStyle = bd; circle(x, y, R); g.fill();
+  const bd = g.createRadialGradient(x, y, R * .2, x, y, R); bd.addColorStop(0, hsl(hh, 70, 50, .05)); bd.addColorStop(1, hsl(hh, 80, 60, .3)); g.fillStyle = bd; circlePath(x, y, R); g.fill();
   g.strokeStyle = hsl(hh, 80, 72, .55); g.lineWidth = 1;
   for (let i = -2; i <= 2; i++) { g.beginPath(); g.ellipse(x, y + i * R * .32, Math.sqrt(Math.max(0, 1 - Math.pow(i * .32, 2))) * R, R * .14, 0, 0, TAU); g.stroke(); }
   for (let i = 0; i < 4; i++) { const k = Math.cos((i / 4 + T * .04) * PI); g.beginPath(); g.ellipse(x, y, Math.abs(k) * R, R, 0, 0, TAU); g.stroke(); }
@@ -96,8 +95,8 @@ function holo(p, x, y, R, h, T) {
 /** 탐조등 위성: 크레이터 달 위의 탑에서 빛이 천천히 훑는다 */
 function moon(p, x, y, R, h, T) {
   steel(x, y, R, h, 10, 46);
-  g.save(); circle(x, y, R); g.clip();
-  for (let i = 0; i < 6; i++) { const a = hash(p, i) * TAU, d = Math.sqrt(hash(p, i + 20)) * R * .75, r = R * (.1 + .12 * hash(p, i + 40)), cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d; g.fillStyle = 'rgba(10,10,16,.4)'; circle(cx, cy, r); g.fill(); g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1; g.beginPath(); g.arc(cx - r * .1, cy - r * .1, r, PI * .9, PI * 1.9); g.stroke(); }
+  g.save(); circlePath(x, y, R); g.clip();
+  for (let i = 0; i < 6; i++) { const a = hash(p, i) * TAU, d = Math.sqrt(hash(p, i + 20)) * R * .75, r = R * (.1 + .12 * hash(p, i + 40)), cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d; g.fillStyle = 'rgba(10,10,16,.4)'; circlePath(cx, cy, r); g.fill(); g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1; g.beginPath(); g.arc(cx - r * .1, cy - r * .1, r, PI * .9, PI * 1.9); g.stroke(); }
   finish(x, y, R, h); g.restore(); rim(x, y, R, h);
   // 탑과 탐조등
   const a0 = -PI / 2 + Math.sin(T * .5 + p.ph) * 1.1, bx = x + Math.cos(-PI / 2 + .35) * R * .8, by = y + Math.sin(-PI / 2 + .35) * R * .8;
@@ -112,7 +111,7 @@ function moon(p, x, y, R, h, T) {
 function hangar(p, x, y, R, h, T) {
   const gm = p.gim || { ang: [0, PI], open: 0, warn: 0, hatch: 0 };
   steel(x, y, R, h, 8, 24);
-  g.save(); circle(x, y, R); g.clip();
+  g.save(); circlePath(x, y, R); g.clip();
   g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1.2; for (let i = -3; i <= 3; i++) { g.beginPath(); g.ellipse(x, y, Math.abs(Math.cos(i / 7 * PI)) * R, R, 0, 0, TAU); g.stroke(); }
   g.strokeStyle = 'rgba(255,255,255,.07)'; for (let i = -3; i <= 3; i++) { g.beginPath(); g.ellipse(x + 1, y, Math.abs(Math.cos(i / 7 * PI)) * R, R, 0, 0, TAU); g.stroke(); }
   g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x - R, y - R * .1, R * 2, R * .2);
@@ -138,7 +137,7 @@ function hangar(p, x, y, R, h, T) {
 function depot(p, x, y, R, h, T) {
   const gm = p.gim || { reward: 'card', used: false, leave: 0, a: -.6 };
   steel(x, y, R, h, 12, 44);
-  g.save(); circle(x, y, R); g.clip();
+  g.save(); circlePath(x, y, R); g.clip();
   g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 1; for (let i = -3; i <= 3; i++) { g.beginPath(); g.ellipse(x, y + i * R * .26, R, R * .08, 0, 0, TAU); g.stroke(); }
   for (let i = 0; i < 6; i++) { const a = hash(p, i) * TAU, d = hash(p, i + 10) * R * .7; g.fillStyle = 'rgba(255,230,170,.7)'; g.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 2.2, 1.4); }   // 창문 불빛
   finish(x, y, R, h); g.restore(); rim(x, y, R, h);
@@ -162,7 +161,7 @@ function depot(p, x, y, R, h, T) {
   if (!gm.used) {
     const bob = Math.sin(T * 2.4 + p.ph) * 3, ix = sx, iy = sy - R * .62 + bob, r = R * .26;
     g.save(); g.translate(ix, iy);
-    const bg = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.7); bg.addColorStop(0, gm.reward === 'card' ? 'rgba(160,220,255,.5)' : gm.reward === 'stars' ? 'rgba(255,226,120,.5)' : 'rgba(255,150,90,.5)'); bg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = bg; circle(0, 0, r * 1.7); g.fill();
+    const bg = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.7); bg.addColorStop(0, gm.reward === 'card' ? 'rgba(160,220,255,.5)' : gm.reward === 'stars' ? 'rgba(255,226,120,.5)' : 'rgba(255,150,90,.5)'); bg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = bg; circlePath(0, 0, r * 1.7); g.fill();
     if (gm.reward === 'stars') {
       g.fillStyle = '#ffe27a'; g.shadowColor = '#ffe27a'; g.shadowBlur = 6;
       for (const [sx2, sy2, sc] of [[0, -.45, 1], [-.7, .35, .75], [.7, .35, .75]]) {

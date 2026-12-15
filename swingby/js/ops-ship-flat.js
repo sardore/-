@@ -7,13 +7,12 @@ const HULL = {
   needle: { pts: [[14, 0], [8, 1.2], [1, 2.2], [-6, 2.6], [-9, 2], [-9, 0]], w: 2.6 },
   box:    { pts: [[8.5, 0], [8.5, 2.2], [6.5, 4.2], [-7.5, 4.8], [-9, 3.6], [-9, 0]], w: 4.8 }
 };
-const accOf = (L, l) => L.acc != null ? 'hsl(' + L.acc + ',95%,' + (l || 62) + '%)' : '#dfe7ee';
 const path = (c, pts) => pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
 const outline = H => H.pts.concat(H.pts.slice(1, -1).reverse().map(q => [q[0], -q[1]]));
 
 export function drawOpsFlat(c, d, flame, tm, sc, o) {
   const L = d.L, H = HULL[L.hull] || HULL.needle, [lite, mid, dark] = PAL[L.main] || PAL.black, trim = PAL[L.trim] || PAL.white;
-  const fh = o && o.fh != null ? o.fh : L.h + 10, fsa = o && o.fs != null ? o.fs : 70, acc = accOf(L);
+  const fh = o && o.fh != null ? o.fh : L.h + 10, fsa = o && o.fs != null ? o.fs : 70;
   c.save(); c.scale(sc, sc); c.lineJoin = 'round';
   const fl = (x, y, len, w) => { const gr = c.createLinearGradient(x, 0, x - len, 0); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.35, 'hsla(' + fh + ',' + fsa + '%,70%,.8)'); gr.addColorStop(1, 'hsla(' + fh + ',' + fsa + '%,60%,0)'); c.fillStyle = gr; c.beginPath(); c.moveTo(x, y - w); c.lineTo(x - len, y); c.lineTo(x, y + w); c.closePath(); c.fill(); };
   const fk = .25 + .75 * (flame || 0), E = L.engines || 1, ex = -H.pts[H.pts.length - 1][0] > 8.9 ? -9.4 : -9;

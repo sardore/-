@@ -6,8 +6,8 @@ import { drawGen } from './boss-gen.js';
 import { drawOpsBoss } from './ops-boss-art.js';
 import { icosphere, rotMat, drawMesh, noise3, hslRgb } from './geo3d.js';
 import { drawPolestar } from './draw-polar.js';
+import { hsl } from './gfx.js';
 
-const hsl = (h, s, l, a = 1) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + a + ')';
 
 /** 몸통 그라데이션을 채운다. path() 가 현재 경로를 만든다 */
 function fillBody(R, col, path) {

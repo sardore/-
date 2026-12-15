@@ -2,11 +2,11 @@
  *   art(c, tm, L, h): 기체 좌표계(코가 +x, 길이 약 20)에 그린다 · emit(o): 입자를 o.out 에 넣는다 (x,y 기체 위치, bx,by 뒤쪽 단위 벡터, dt, k 크기 배율)
  *   flame / glowcol / trail: 상점에서 따로 장착하지 않았을 때 쓰는 기본 색 */
 import { TAU, rnd } from './util.js';
+import { hsl } from './gfx.js';
 
 const count = (dt, rate) => { const m = dt * rate; return Math.floor(m) + (Math.random() < m % 1 ? 1 : 0); };
 const put = (o, vx, vy, l, c, s, ex) => o.out.push(Object.assign({ x: o.x + o.bx * 7 * o.k + rnd(-2, 2), y: o.y + o.by * 7 * o.k + rnd(-2, 2), vx, vy, t: 0, l, c, s }, ex));
 const back = (o, sp) => [o.bx * rnd(sp * .6, sp) + rnd(-25, 25), o.by * rnd(sp * .6, sp) + rnd(-25, 25)];
-const hsl = (h, s, l, a) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + a + ')';
 const poly = (c, pts) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); };
 
 export const DECOR = {

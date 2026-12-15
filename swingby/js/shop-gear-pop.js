@@ -3,7 +3,7 @@
  *  - 개봉 연출: 상자가 흔들리다(가장 좋은 등급 색으로 새어 나오는 빛) 열리고, 1개면 카드 한 장, 10개면 칸이 차례로 튀어나온다
  * 상점 화면(shop-ui.js)이 창이 떠 있으면 그리기·탭을 전부 넘겨준다. 규칙은 shop.js, 그림은 gear-art.js */
 import { G, V, g } from './state.js';
-import { TAU, FONT } from './util.js';
+import { TAU, FONT, easeOut } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon } from './gfx.js';
 import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName } from './shop-data.js';
 import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openGearBox } from './shop.js';
@@ -25,7 +25,6 @@ export function openReveal(box, n) {
 const close = () => { W = null; beep(380, .05); };
 export function closePop() { W = null; }
 const inR = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
 /* ---------- 장비 창 ---------- */
 function itemLayout() {
@@ -41,7 +40,7 @@ function itemBtns(it) {
   ];
 }
 function drawItem() {
-  const it = W.it, L = itemLayout(), gr = GEAR_GRADES[it.g], T = G.T, f = gearFx(it), q = gearSlot(it.s), a = ease((T - openT) / .22);
+  const it = W.it, L = itemLayout(), gr = GEAR_GRADES[it.g], T = G.T, f = gearFx(it), q = gearSlot(it.s), a = easeOut((T - openT) / .22);
   g.save(); g.translate(V.VW / 2, L.y + L.h / 2); g.scale(.92 + .08 * a, .92 + .08 * a); g.translate(-V.VW / 2, -(L.y + L.h / 2)); g.globalAlpha = a;
   cut(L.x, L.y, L.w, L.h, 18); g.fillStyle = 'rgba(12,14,32,.98)'; g.fill();
   g.save(); g.clip();
@@ -116,11 +115,11 @@ function itemTap(x, y) {
 const SHAKE = .75, OPEN = .35, STEP = .13;
 const revealDone = () => G.T - W.t0 > SHAKE + OPEN + (W.n > 1 ? W.n * STEP + .3 : .4);
 function drawBox() {
-  const T = G.T, t = T - W.t0, cx = V.VW / 2, best = GEAR_GRADES[W.best], one = W.n === 1;
-  const cy = one ? V.VH * .3 : V.VH * .24, open = ease((t - SHAKE) / OPEN);
+  const T = G.T, t = T - W.t0, cx = V.VW / 2, one = W.n === 1;
+  const cy = one ? V.VH * .3 : V.VH * .24, open = easeOut((t - SHAKE) / OPEN);
   // 상자: 흔들림 → 열림 (흔들릴 때 가장 좋은 등급 색이 틈으로 샌다)
   const shk = t < SHAKE ? Math.sin(t * 60) * 4 * (t / SHAKE) : 0;
-  g.save(); g.translate(shk, 0); g.globalAlpha = one ? 1 : 1 - ease((t - SHAKE - OPEN) / .4) * .8;   // 10개는 칸이 나오면 상자가 물러난다
+  g.save(); g.translate(shk, 0); g.globalAlpha = one ? 1 : 1 - easeOut((t - SHAKE - OPEN) / .4) * .8;   // 10개는 칸이 나오면 상자가 물러난다
   if (t > SHAKE * .4) gradeGlow(cx, cy, 120 * Math.min(1, (t - SHAKE * .4) / SHAKE + open), W.best, .9);
   drawCrate(cx, cy + 10 + open * (one ? 40 : -10), 52 * (1 - open * .35), W.box, open, 1.5);
   g.restore();
@@ -132,7 +131,7 @@ function drawBox() {
 }
 /** 1개: 빛줄기 위로 카드가 떠오른다 */
 function drawOne(d, cx, cy, t) {
-  const a = ease(t / .4), gr = GEAR_GRADES[d.g], T = G.T, y = cy - 20 * a;
+  const a = easeOut(t / .4), gr = GEAR_GRADES[d.g], T = G.T, y = cy - 20 * a;
   g.save(); g.globalCompositeOperation = 'lighter';
   const rg = g.createRadialGradient(cx, y, 20, cx, y, 20 + 120 * a); rg.addColorStop(0, gr.c + '80'); rg.addColorStop(.35, gr.c + '40'); rg.addColorStop(1, gr.c + '00');   // 빛살: 가운데서 멀어질수록 흐려져 끝이 사라진다
   for (let i = 0; i < 12; i++) { const an = i * TAU / 12 + T * .4, L = (150 + 30 * Math.sin(T * 3 + i)) * a, w = i % 2 ? .05 : .09; g.fillStyle = rg; g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + Math.cos(an - w) * L, y + Math.sin(an - w) * L); g.lineTo(cx + Math.cos(an + w) * L, y + Math.sin(an + w) * L); g.closePath(); g.fill(); }
@@ -154,7 +153,7 @@ function drawMany(t) {
   const cw = 60, gap = 10, x0 = V.VW / 2 - (5 * cw + 4 * gap) / 2, y0 = V.VH * .44;
   W.out.forEach((d, i) => {
     const k = (t - i * STEP) / .25; if (k <= 0) return;
-    const x = x0 + (i % 5) * (cw + gap), y = y0 + Math.floor(i / 5) * (cw + 40), s = k < 1 ? .4 + .6 * ease(k) + Math.sin(k * Math.PI) * .12 : 1;
+    const x = x0 + (i % 5) * (cw + gap), y = y0 + Math.floor(i / 5) * (cw + 40), s = k < 1 ? .4 + .6 * easeOut(k) + Math.sin(k * Math.PI) * .12 : 1;
     if (d.g === W.best && d.g >= 2) gradeGlow(x + cw / 2, y + cw / 2, 56, d.g, .9);
     g.save(); g.translate(x + cw / 2, y + cw / 2); g.scale(s, s); g.translate(-(x + cw / 2), -(y + cw / 2));
     if (d.it) drawCell(x, y, cw, d.it, {}); else salvageCell(x, y, cw, d);
@@ -173,7 +172,7 @@ function boxTap() { if (revealDone()) close(); else W.t0 = G.T - 99; }   // 연�
 /* ---------- 공용 ---------- */
 export function drawPop() {
   if (!W) return;
-  const a = ease((G.T - openT) / .2);
+  const a = easeOut((G.T - openT) / .2);
   g.fillStyle = 'rgba(3,4,12,' + (W.k === 'box' ? .93 : .74) * a + ')'; g.fillRect(0, 0, V.VW, V.VH);
   if (W.k === 'item') drawItem(); else drawBox();
 }

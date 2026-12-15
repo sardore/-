@@ -8,6 +8,16 @@ export const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const pickOf = a => a[Math.floor(Math.random() * a.length)];
 export const easeOut = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+/** 부드러운 계단(0→1, 양끝에서 느리다). 0~1 밖은 그대로 넣지 않는다 */
+export const smooth = f => f * f * (3 - 2 * f);
+export const lerp = (a, b, f) => a + (b - a) * f;
+export const frac = v => v - Math.floor(v);
+/** 음수도 0~m 으로 접는 나머지 */
+export const mod = (v, m) => ((v % m) + m) % m;
+/** 고정 난수: 같은 i 면 늘 같은 0~1 */
+export const h01 = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+/** 두 점({x, y}) 사이 거리 */
+export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /** '#rrggbb' → 'rgba(r,g,b,a)' */

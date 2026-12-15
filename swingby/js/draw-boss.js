@@ -5,16 +5,15 @@ import { PI, TAU, rnd, clamp, hexA, easeOut } from './util.js';
 import { fs, arenaK } from './stats.js';
 import { ATK } from './data.js';
 import { drawBossBody } from './boss-art.js';
-import { txt } from './gfx.js';
+import { txt, disc, ring, line } from './gfx.js';
 import { place } from './boss-zones.js';
 import { drawBossGhosts } from './ops-boss-move.js';
-import { isSkill, skillDrawTele, skillDraw } from './ops-skills.js';
-import { isStar, starDrawTele, starDraw } from './star-skills.js';
+import { isSkill } from './ops-skills.js';
+import { skillDrawTele, skillDraw } from './draw-ops-skills.js';
+import { isStar } from './star-skills.js';
+import { starDrawTele, starDraw } from './draw-star-skills.js';
 
 /* ---------- 작은 도형 도우미: 현재 fillStyle / strokeStyle 로 원을 채우거나 두른다 ---------- */
-const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
-const ring = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
-const line = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
 const dashed = (on, off, offset) => { g.setLineDash([on, off]); if (offset != null) g.lineDashOffset = offset; };
 const solid = () => g.setLineDash([]);
 

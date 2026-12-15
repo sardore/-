@@ -6,17 +6,13 @@
  *   polarNight    흑백 극야: 화면 전체를 흑백으로 바꾸고 대비를 끌어올린 뒤, 등불·밝은 행성·등대 빛만 남기고 어둠으로 덮는다
  *   harborSky · pier  하늘 연출(THEMES '9'): 천구의 북극을 도는 별 궤적 · 화면 양옆의 항구 신호 돛대 */
 import { G, g } from './state.js';
-import { PI, TAU, clamp } from './util.js';
+import { PI, TAU, clamp, h01 } from './util.js';
 import { fs, capOf } from './stats.js';
 import { viewTop, viewBot } from './camera.js';
 import { POLE, beamW, isPole, flipLeft } from './polar.js';
 import { surface, face } from './boss-art.js';
+import { hsl, disc, ring } from './gfx.js';
 
-const hsl = (h, s, l, a = 1) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + a + ')';
-const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
-const ring = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
-const h01 = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const ease = f => f * f * (3 - 2 * f);
 
 /* ---------- 북극성 본체 ---------- */
 /** 원점이 별 중심. b 는 보스(항로 개입 때 화면 위에 걸린 북극성은 흉내 낸 객체) */

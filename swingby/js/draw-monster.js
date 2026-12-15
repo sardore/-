@@ -4,8 +4,8 @@
 import { G, g } from './state.js';
 import { TAU, PI } from './util.js';
 import { reachOf } from './monsters.js';
+import { hsl } from './gfx.js';
 
-const hsl = (h, s, l, a = 1) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + a + ')';
 /** 개체마다 고정된 의사난수(0~1) */
 const rn = (m, i) => { const x = Math.sin(m.ph * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
 const dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
