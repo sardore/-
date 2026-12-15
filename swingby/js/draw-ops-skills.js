@@ -2,8 +2,8 @@
 import { G, g } from './state.js';
 import { PI, TAU, clamp, hexA } from './util.js';
 import { fs, arenaK } from './stats.js';
-import { txt, disc, ring, line } from './gfx.js';
-import { QUAKE, dashed, quakeR, ricoPts, scanAng, solid } from './ops-skills.js';
+import { txt, disc, ring, line, dashed, solid } from './gfx.js';
+import { QUAKE, quakeR, ricoPts, scanAng } from './ops-skills.js';
 
 /* ---------- 그리기: 발동 후 ---------- */
 const jag = (x1, y1, x2, y2, amp, seed) => {   // 번개처럼 꺾인 선분 점들
