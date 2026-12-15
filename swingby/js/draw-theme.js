@@ -114,20 +114,34 @@ const FX = {
     }
     g.restore();
   },
-  /** 초거성: 하늘 위쪽 멀리 눈부신 별 하나가 껍질을 천천히 밀어낸다(퍼져 나가는 고리) */
+  /** 초거성: 하늘 위쪽 멀리 부풀어 오른 붉은 별. 일렁이는 대기층 둘레로 홍염이 솟고, 밀어낸 가스 껍질이 옅은 구름 띠가 되어 퍼진다 */
   flare(VW, VH, T) {
-    const x = VW * .5, y = VH * .12 + sink(VH), M = Math.max(VW, VH) * .55;
-    const gl = g.createRadialGradient(x, y, 0, x, y, M * .45); gl.addColorStop(0, 'rgba(255,200,230,.3)'); gl.addColorStop(1, 'rgba(255,120,200,0)');
-    g.fillStyle = gl; g.fillRect(0, 0, VW, y + M * .45);
+    const x = VW * .5, y = VH * .12 + sink(VH), M = Math.max(VW, VH) * .55, R = Math.min(VW, VH) * .09;
+    const gl = g.createRadialGradient(x, y, R, x, y, M * .6); gl.addColorStop(0, 'rgba(255,150,200,.26)'); gl.addColorStop(.4, 'rgba(220,90,170,.08)'); gl.addColorStop(1, 'rgba(255,120,200,0)');
+    g.fillStyle = gl; g.fillRect(0, 0, VW, y + M * .6);
     g.save(); g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 4; i++) {
-      const k = ((T * .07 + i / 4) % 1), r = 14 + M * k;
-      g.strokeStyle = 'hsla(' + (330 - 30 * k) + ',85%,70%,' + .22 * (1 - k) + ')'; g.lineWidth = 2 + 6 * (1 - k);
-      g.beginPath(); g.ellipse(x, y, r, r * .92, .2, 0, TAU); g.stroke();
+    for (let i = 0; i < 4; i++) {   // 밀려난 껍질: 선이 아니라 안팎이 흐린 가스 띠
+      const k = ((T * .05 + i / 4) % 1), r = R * 1.4 + M * k, w = R * (.5 + 1.6 * k), a = .14 * Math.sin(k * Math.PI);
+      const sh = g.createRadialGradient(x, y, Math.max(0, r - w), x, y, r + w);
+      sh.addColorStop(0, 'rgba(255,120,190,0)'); sh.addColorStop(.55, 'hsla(' + (335 - 35 * k) + ',80%,62%,' + a + ')'); sh.addColorStop(1, 'rgba(255,120,190,0)');
+      g.fillStyle = sh; g.beginPath(); g.arc(x, y, r + w, 0, TAU); g.fill();
     }
-    g.fillStyle = 'rgba(255,240,250,.9)'; g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.fill();
-    g.strokeStyle = 'rgba(255,220,240,.5)'; g.lineWidth = 1; const L = 22 + 4 * Math.sin(T * 2);
-    g.beginPath(); g.moveTo(x - L, y); g.lineTo(x + L, y); g.moveTo(x, y - L); g.lineTo(x, y + L); g.stroke();
+    for (let i = 0; i < 7; i++) {   // 홍염: 표면에서 솟았다 가라앉는 빛 혀
+      const an = h01(i + 20) * TAU + .15 * Math.sin(T * .3 + i), h = R * (.35 + .55 * h01(i + 21)) * (.6 + .4 * Math.sin(T * (.4 + .3 * h01(i + 22)) + i * 2)), bw = R * (.12 + .1 * h01(i + 23));
+      const cx = Math.cos(an), sy = Math.sin(an), px = -sy, py = cx, bx = x + cx * R * .92, by = y + sy * R * .92, tx = x + cx * (R + h), ty = y + sy * (R + h);
+      const pg = g.createLinearGradient(bx, by, tx, ty); pg.addColorStop(0, 'rgba(255,190,150,.55)'); pg.addColorStop(1, 'rgba(255,90,160,0)');
+      g.fillStyle = pg; g.beginPath(); g.moveTo(bx + px * bw, by + py * bw);
+      g.quadraticCurveTo(tx + px * bw * 1.6, ty + py * bw * 1.6, tx, ty); g.quadraticCurveTo(tx - px * bw * .4, ty - py * bw * .4, bx - px * bw, by - py * bw); g.closePath(); g.fill();
+    }
+    g.restore();
+    const body = g.createRadialGradient(x - R * .3, y - R * .3, R * .1, x, y, R);   // 별 몸통: 가장자리로 갈수록 어둡고 붉다(주연 감광)
+    body.addColorStop(0, 'rgba(255,236,220,.95)'); body.addColorStop(.55, 'rgba(255,150,120,.9)'); body.addColorStop(.9, 'rgba(200,60,90,.85)'); body.addColorStop(1, 'rgba(150,30,80,0)');
+    g.save(); g.globalAlpha = .55; g.fillStyle = body; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill(); g.restore();   // 멀리 있는 별: 무대 행성과 헷갈리지 않게 반쯤 비친다
+    g.save(); g.beginPath(); g.arc(x, y, R * .95, 0, TAU); g.clip(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 9; i++) {   // 대류 세포: 몇 개의 거대한 얼룩이 느리게 밝아졌다 어두워진다
+      const an = h01(i + 40) * TAU + T * .02, d = R * .6 * Math.sqrt(h01(i + 41)), cx = x + Math.cos(an) * d, cy = y + Math.sin(an) * d, rr = R * (.25 + .2 * h01(i + 42)), a = .1 + .1 * Math.sin(T * (.3 + .2 * h01(i + 43)) + i);
+      const cg = g.createRadialGradient(cx, cy, 0, cx, cy, rr); cg.addColorStop(0, 'rgba(255,230,190,' + a + ')'); cg.addColorStop(1, 'rgba(255,200,160,0)'); g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.fill();
+    }
     g.restore();
   },
   /** 강착원반: 오른쪽 위의 블랙홀. 기울어진 원반의 뒤쪽은 구멍 위로 휘어 보이고(중력 렌즈), 앞쪽은 구멍을 가린다. 다가오는 왼쪽이 더 밝다 */
@@ -224,18 +238,34 @@ const FX = {
     spires(VW, VH, T, hz, FAR_SPIRES);   // 멀리 구름 바다에서 솟은 첨탑들
     g.fillStyle = 'rgba(2,6,20,.25)'; g.fillRect(0, 0, VW, VH);   // 무대가 묻히지 않게 한 겹 낮춘다
   },
-  /** 중성자별 쌍성: 오른쪽 위에서 두 점이 서로를 돌고, 그 둘레로 나선 무늬의 중력파 물결이 퍼져 별빛을 살짝 일렁이게 한다 */
+  /** 중성자별 쌍성: 오른쪽 위에서 두 점이 서로를 돌고, 그 둘레로 두 팔 나선의 중력파 물결(가장자리가 흐린 빛 띠)이 퍼지며, 앞서 튕겨 나간 킬로노바 먼지구름이 붉게 남아 있다 */
   merger(VW, VH, T) {
-    const x = VW * .72, y = VH * .16 + sink(VH), a = T * 1.6, d = 9;
+    const x = VW * .72, y = VH * .16 + sink(VH), a = T * 1.6, d = 9, M = Math.max(VW, VH);
     g.save(); g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 5; i++) {   // 두 팔 나선 물결
-      const k = ((T * .08 + i / 5) % 1), r = 20 + k * Math.max(VW, VH) * .7;
-      g.strokeStyle = 'rgba(200,170,255,' + .14 * (1 - k) + ')'; g.lineWidth = 2 + 4 * (1 - k);
-      for (const sg of [0, Math.PI]) { g.beginPath(); for (let j = 0; j <= 24; j++) { const an = a - k * 6 + sg + j / 24 * Math.PI * .9, rr = r + j * 3; j ? g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr * .8) : g.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr * .8); } g.stroke(); }
+    for (let i = 0; i < 6; i++) {   // 킬로노바 잔해 구름
+      const an = h01(i + 60) * TAU + T * .01, dd = M * (.08 + .14 * h01(i + 61)), cx = x + Math.cos(an) * dd, cy = y + Math.sin(an) * dd * .8, r = M * (.06 + .07 * h01(i + 62));
+      const cg = g.createRadialGradient(cx, cy, 0, cx, cy, r); cg.addColorStop(0, 'hsla(' + (i % 2 ? 15 : 285) + ',75%,55%,.07)'); cg.addColorStop(1, 'hsla(300,70%,50%,0)');
+      g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
     }
+    for (let i = 0; i < 4; i++) {   // 두 팔 나선 물결: 끝으로 갈수록 가늘고 흐린 띠를 면으로 채운다
+      const k = ((T * .07 + i / 4) % 1), r0 = 18 + k * M * .55, al = .2 * Math.sin(Math.min(1, k * 1.4) * Math.PI) + .02, W = 4 + 14 * k, N = 20;
+      for (const sg of [0, Math.PI]) {
+        const pt = (j, o) => { const u = j / N, an = a - k * 5 + sg + u * Math.PI * 1.1, rr = r0 + u * M * .09 + o * W * Math.sin(u * Math.PI); return [x + Math.cos(an) * rr, y + Math.sin(an) * rr * .8]; };
+        const [ax, ay] = pt(0, 0), [ex, ey] = pt(N, 0), lg = g.createLinearGradient(ax, ay, ex, ey);
+        lg.addColorStop(0, 'rgba(225,200,255,' + al + ')'); lg.addColorStop(.6, 'rgba(170,150,255,' + al * .6 + ')'); lg.addColorStop(1, 'rgba(140,120,255,0)');
+        g.fillStyle = lg; g.beginPath();
+        for (let j = 0; j <= N; j++) { const [px, py] = pt(j, 1); j ? g.lineTo(px, py) : g.moveTo(px, py); }
+        for (let j = N; j >= 0; j--) { const [px, py] = pt(j, -1); g.lineTo(px, py); }
+        g.closePath(); g.fill();
+      }
+    }
+    const hal = g.createRadialGradient(x, y, 0, x, y, 60); hal.addColorStop(0, 'rgba(200,180,255,.3)'); hal.addColorStop(1, 'rgba(160,140,255,0)');
+    g.fillStyle = hal; g.beginPath(); g.arc(x, y, 60, 0, TAU); g.fill();
     for (const sg of [1, -1]) {
       const sx = x + Math.cos(a) * d * sg, sy = y + Math.sin(a) * d * sg * .8, gl = g.createRadialGradient(sx, sy, 0, sx, sy, 22);
-      gl.addColorStop(0, 'rgba(255,255,255,.9)'); gl.addColorStop(.25, 'rgba(210,190,255,.35)'); gl.addColorStop(1, 'rgba(180,150,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(sx, sy, 22, 0, TAU); g.fill();
+      gl.addColorStop(0, 'rgba(255,255,255,.95)'); gl.addColorStop(.2, 'rgba(210,190,255,.4)'); gl.addColorStop(1, 'rgba(180,150,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(sx, sy, 22, 0, TAU); g.fill();
+      const bm = g.createLinearGradient(sx, sy - 40, sx, sy + 40); bm.addColorStop(0, 'rgba(190,220,255,0)'); bm.addColorStop(.5, 'rgba(210,230,255,.35)'); bm.addColorStop(1, 'rgba(190,220,255,0)');   // 자기극 빛줄기
+      g.save(); g.translate(sx, sy); g.rotate(a * 2 * sg); g.fillStyle = bm; g.beginPath(); g.moveTo(0, 0); g.lineTo(-3, -40); g.lineTo(3, -40); g.closePath(); g.moveTo(0, 0); g.lineTo(-3, 40); g.lineTo(3, 40); g.closePath(); g.fill(); g.restore();
     }
     g.restore();
   },

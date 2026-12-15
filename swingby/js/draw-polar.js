@@ -229,11 +229,16 @@ export function polarNight() {
 export function harborSky(VW, VH, T) {
   const px = VW * .5, py = VH * .1 - Math.min(VH * .08, Math.max(0, -G.camY) * .0015), rot = T * .02;
   g.save(); g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 70; i++) {
-    const r = 16 + i * Math.max(VW, VH) * .016 + 8 * h01(i + 3), a0 = h01(i) * TAU + rot * (1 + .3 * h01(i + 7)), len = .25 + .55 * h01(i + 50);
-    const c = h01(i + 90), hue = c < .2 ? 32 : c < .55 ? 215 : 0, sat = c < .55 ? 80 : 0, al = .1 + .2 * h01(i + 70);
-    g.strokeStyle = hsl(hue, sat, 82, al * .5); g.lineWidth = .8 + h01(i + 30); g.beginPath(); g.arc(px, py, r, a0, a0 + len * .6); g.stroke();
-    g.strokeStyle = hsl(hue, sat, 86, al); g.beginPath(); g.arc(px, py, r, a0 + len * .6, a0 + len); g.stroke();
+  const hz = g.createRadialGradient(px, py, 0, px, py, Math.max(VW, VH) * .7);   // 북극 둘레의 옅은 하늘빛
+  hz.addColorStop(0, 'rgba(120,150,220,.12)'); hz.addColorStop(.5, 'rgba(80,100,180,.05)'); hz.addColorStop(1, 'rgba(60,80,160,0)');
+  g.fillStyle = hz; g.fillRect(0, 0, VW, VH);
+  g.lineCap = 'round';
+  for (let i = 0; i < 46; i++) {   // 별 궤적: 꼬리는 가늘고 흐리게, 머리로 갈수록 굵고 밝아지며 끝에 별이 빛난다
+    const r = 22 + i * Math.max(VW, VH) * .024 + 10 * h01(i + 3), a0 = h01(i) * TAU + rot * (1 + .3 * h01(i + 7)), len = .3 + .5 * h01(i + 50);
+    const c = h01(i + 90), hue = c < .2 ? 32 : c < .55 ? 215 : 0, sat = c < .55 ? 80 : 0, al = .12 + .22 * h01(i + 70), w = .8 + 1.4 * h01(i + 30);
+    for (let s = 0; s < 6; s++) { const u = (s + 1) / 6; g.strokeStyle = hsl(hue, sat, 84, al * u * u); g.lineWidth = w * (.4 + .6 * u); g.beginPath(); g.arc(px, py, r, a0 + len * s / 6, a0 + len * (s + 1) / 6 + .004); g.stroke(); }
+    const hx = px + Math.cos(a0 + len) * r, hy = py + Math.sin(a0 + len) * r, hr = 3 + 4 * w * h01(i + 31), sg = g.createRadialGradient(hx, hy, 0, hx, hy, hr);
+    sg.addColorStop(0, hsl(hue, sat * .5, 96, Math.min(1, al * 2.6))); sg.addColorStop(1, hsl(hue, sat, 80, 0)); g.fillStyle = sg; disc(hx, hy, hr);
   }
   const P = G.pole, gone = G.boss ? 1 : P && (P.bw || P.mid) ? 1 : 0;
   if (!gone) {
