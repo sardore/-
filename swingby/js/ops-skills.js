@@ -5,7 +5,7 @@
  *   arc 연쇄 방전(스태틱) — 보스에서 행성들을 차례로 잇는 번개가 내리친다(사슬에 든 행성이 위험)
  *   homing 추격탄(하운드) — 기체를 따라오는 탄. 행성에 부딪히게 유도해 피한다
  *   ricochet 반사 레일(랜서) — 광선이 벽에 튕겨 꺾여 나간다
- *   quake 삼중 충격(파놉티콘) — 모든 행성을 지정하고 0.5·1.0·1.5초 뒤 세 번, 행성 근처에 충격파가 터진다(그 사이엔 행성에서 멀리 떠나 있어야 한다)
+ *   quake 지축 균열(알데바란·파놉티콘 공용) — 모든 행성을 지정하고 0.8초 뒤 행성 근처에 충격파가 터진다(그때는 행성에서 멀리 떠나 있어야 한다)
  * 흐름: boss-attacks.js 의 mkTele/execAttack/updateHaz/bossTurn 이 여기 skillTele/skillExec/skillUpdate/skillTurn 을 부르고,
  * draw-boss.js 가 draw-ops-skills.js 의 skillDrawTele/skillDraw 로 그린다. 위험 요소는 G.haz 에 k 가 'o_' 로 시작하는 항목으로 들어간다. */
 import { G } from './state.js';
@@ -22,8 +22,8 @@ export function scanAng(dir) { return { a0: PI / 2 - dir * SCAN.from, a1: PI / 2
 export const SKILLS = new Set(['scan', 'turret', 'crate', 'arc', 'homing', 'ricochet', 'quake']);
 export const isSkill = k => SKILLS.has(k);
 
-/** 삼중 충격: 지정한 시점으로부터 세 번(at, 초) 각 행성 둘레 R + r 안에 충격파. 맞으면 1.3초 무적이라 한 번에 한 대만 맞는다 */
-export const QUAKE = { at: [.5, 1.0, 1.5], star: [.8], r: 26, flash: .35 };   // 충격 시각: at 파놉티콘(세 번) · star 알데바란 지축 균열(한 번)
+/** 지축 균열: 지정한 시점으로부터 at(초)마다 각 행성 둘레 R + r 안에 충격파 */
+export const QUAKE = { at: [.8], r: 26, flash: .35 };   // 충격 시각(알데바란·파놉티콘이 같이 쓴다) · 충격 반경 여유 · 번쩍임
 export const quakeR = (p, fk) => p.R + QUAKE.r * fk;
 
 const spread = (list, n) => list.slice().sort(() => Math.random() - .5).slice(0, n);
@@ -80,7 +80,7 @@ export function skillExec(a, b, c, pow) {
     case 'arc': G.haz.push({ k: 'o_arc', pts: [[b.x, b.y + b.hr * .6], ...a.ps.map(p => [p.x, p.y])], fuse: .9, step: .3, w: 15 * fk, col: c, pow, t: 0 }); break;
     case 'homing': for (let i = 0; i < a.n; i++) { const an = PI / 2 + (i - (a.n - 1) / 2) * .95 + rnd(-.1, .1); G.haz.push({ k: 'o_missile', x: b.x, y: b.y + b.hr * .5, vx: Math.cos(an) * 120 * fk, vy: Math.sin(an) * 120 * fk, ang: an, life: 5.0, col: c, pow, t: 0 }); } break;
     case 'ricochet': G.haz.push({ k: 'o_rico', anchor: true, delay: 0, fuse: 1.15, blast: .55, wall: a.wall, ty: a.ty, nb: a.nb, pts: ricoPts(b, a.wall, a.ty, a.nb), w: 20 * fk, col: c, pow, t: 0 }); break;   // pts 는 만들자마자 있어야 한다: 발동한 틱에 그려지면 갱신 전이라 비어 있었고, 그 한 프레임의 예외가 메인 루프를 통째로 멈췄다
-    case 'quake': G.haz.push({ k: 'o_quake', ps: a.ps.filter(p => !p.dead), n: 0, at: G.ops ? QUAKE.at : QUAKE.star, col: c, pow, t: 0 }); thump(70, 30, .5, .3, 'sawtooth'); break;
+    case 'quake': G.haz.push({ k: 'o_quake', ps: a.ps.filter(p => !p.dead), n: 0, at: QUAKE.at, col: c, pow, t: 0 }); thump(70, 30, .5, .3, 'sawtooth'); break;
   }
 }
 
