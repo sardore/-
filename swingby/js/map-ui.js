@@ -225,37 +225,74 @@ function drawFog(n, x, y, T) {
 /* ---------- 내 기체: 고른 노드 둘레를 돌고, 고른 노드가 바뀌면 그쪽으로 날아간다 ----------
  * 좌표는 스크롤과 무관한 월드 y(wy = ny - pos)로 들고 있어서 스크롤해도 궤도가 흔들리지 않는다.
  * 이동은 3차 베지어: 시작 접선은 지금 나는 방향, 끝 접선은 도착 순간의 궤도 접선이라 끊김 없이 궤도로 이어진다. */
-const ORB = { r: 36, sq: .55, w: 1.1, sc: .6, fly: 380 };
+const ORB = { r: 36, sq: .55, w: 1.9, sc: .6, fly: 380 };
+/** 꼬리: 지나온 자리를 이만큼(초) 남기고, 굵기는 머리에서 w 로 시작해 가늘어진다(제목 로고 혜성과 같은 빛) */
+const TRAIL = { life: .55, w: 5.5, col: '142,198,255' };
 const orbitAt = (n, T) => { const a = T * ORB.w; return { x: nx(n) + Math.cos(a) * ORB.r, y: ny(n) - M.sc.pos + Math.sin(a) * ORB.r * ORB.sq, tx: -Math.sin(a) * ORB.r * ORB.w, ty: Math.cos(a) * ORB.r * ORB.sq * ORB.w, z: Math.sin(a) }; };
 const bez = (p, t) => { const u = 1 - t; return { x: u * u * u * p[0].x + 3 * u * u * t * p[1].x + 3 * u * t * t * p[2].x + t * t * t * p[3].x, y: u * u * u * p[0].y + 3 * u * u * t * p[1].y + 3 * u * t * t * p[2].y + t * t * t * p[3].y }; };
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 function shipStep(T, dt, at) {
   const S = M.ship, n = at || (M.glide && M.glide.t < 0 && S && nodeById(S.id)) || nodeById(MS.sel);   // 카메라가 출발하기 전까진 떠난 노드에 머문다
   if (!n || n.kind === 'fog') { M.ship = null; return; }
-  if (!S) { const o = orbitAt(n, T); M.ship = { id: n.id, x: o.x, y: o.y, ang: Math.atan2(o.ty, o.tx), vx: o.tx, vy: o.ty, z: o.z, fly: null }; return; }
+  if (!S) { const o = orbitAt(n, T); M.ship = { id: n.id, x: o.x, y: o.y, ang: Math.atan2(o.ty, o.tx), vx: o.tx, vy: o.ty, z: o.z, front: o.z >= 0, fly: null, tr: [] }; return; }
   if (S.id !== n.id) {   // 새 노드로 출발: 도착 시각의 궤도점·접선을 끝점으로 잡는다
     const o0 = orbitAt(n, T), d = Math.hypot(o0.x - S.x, o0.y - S.y), dur = clamp(.55 + d / ORB.fly, .6, 1.8), o = orbitAt(n, T + dur);
     const sp = Math.hypot(S.vx, S.vy) || 1, k = Math.min(d * .4, 140);
-    S.fly = { t0: T, dur, p: [{ x: S.x, y: S.y }, { x: S.x + S.vx / sp * k, y: S.y + S.vy / sp * k }, { x: o.x - o.tx / (Math.hypot(o.tx, o.ty) || 1) * k, y: o.y - o.ty / (Math.hypot(o.tx, o.ty) || 1) * k }, { x: o.x, y: o.y }] };
+    S.fly = { t0: T, dur, z1: o.z, p: [{ x: S.x, y: S.y }, { x: S.x + S.vx / sp * k, y: S.y + S.vy / sp * k }, { x: o.x - o.tx / (Math.hypot(o.tx, o.ty) || 1) * k, y: o.y - o.ty / (Math.hypot(o.tx, o.ty) || 1) * k }, { x: o.x, y: o.y }] };
     S.id = n.id;
   }
   let x, y, z;
   if (S.fly) {
-    const t = clamp((T - S.fly.t0) / S.fly.dur, 0, 1), q = bez(S.fly.p, ease(t)); x = q.x; y = q.y; z = 1;
+    const t = clamp((T - S.fly.t0) / S.fly.dur, 0, 1), q = bez(S.fly.p, ease(t)); x = q.x; y = q.y;
+    z = t < .5 ? 1 : S.fly.z1;   // 앞뒤는 반쯤 날았을 때(두 노드에서 멀 때) 도착 궤도의 깊이로 미리 맞춘다
     if (t >= 1) S.fly = null;
   } else { const o = orbitAt(n, T); x = o.x; y = o.y; z = o.z; }
   const vx = (x - S.x) / dt, vy = (y - S.y) / dt;
   if (Math.hypot(vx, vy) > 1) { S.vx = vx; S.vy = vy; }
   const want = Math.atan2(S.vy, S.vx); let da = want - S.ang; da = Math.atan2(Math.sin(da), Math.cos(da));
   S.ang += da * Math.min(1, dt * 14);   // 기수는 진행 방향을 부드럽게 따라간다
-  S.x = x; S.y = y; S.z += (z - S.z) * Math.min(1, dt * 8);
+  S.x = x; S.y = y; S.z += (z - S.z) * Math.min(1, dt * 8);   // 크기·밝기용 깊이는 부드럽게
+  // 노드 앞뒤 순서는 기체가 어느 노드 원판 위에도 있지 않을 때만 바꾼다(원판 위에서 바뀌면 순간 튀어나오거나 사라져 보인다).
+  // 궤도는 양 끝(노드 중심에서 ORB.r > PR)에서 앞뒤가 바뀌므로 도는 동안엔 늘 바뀔 수 있다
+  if ((z >= 0) !== S.front && !MAP.some(m => m.kind !== 'fog' && Math.hypot(nx(m) - x, ny(m) - M.sc.pos - y) < PR)) S.front = z >= 0;
+  S.tr.push({ x, y, t: T, front: S.front }); while (S.tr.length && T - S.tr[0].t > TRAIL.life) S.tr.shift();
 }
 /** front=false: 노드 뒤(궤도 윗반원)를 지날 때 노드보다 먼저 그린다 */
 function drawCursor(T, front) {
-  const S = M.ship; if (!S || (S.z >= 0) !== front) return;
+  const S = M.ship; if (!S) return;
+  drawTrail(S, T, front); if (S.front !== front) return;
   const sc = ORB.sc * (1 + .14 * S.z), fast = S.fly ? 1 : .8;
   g.save(); g.translate(S.x, S.y + M.sc.pos); g.rotate(S.ang); g.globalAlpha = .72 + .28 * (S.z + 1) / 2;
   drawShip(g, SHIPS.base, fast, T, sc); g.restore();
+}
+
+/** 지나온 자리를 잇는 빛 꼬리: 머리에서 굵고 끝으로 가늘어지는 띠 하나(마디를 따로 그으면 겹친 자리가 점처럼 밝아진다).
+ * 앞뒤 순서가 같은 마디끼리 묶어 노드 앞·뒤 패스에 나눠 그린다 */
+function drawTrail(S, T, front) {
+  const tr = S.tr; let run = [];
+  const flush = () => { if (run.length > 1) ribbon(run, T); run = []; };
+  for (const q of tr) { if (q.front === front) run.push(q); else { if (run.length) run.push(q); flush(); } }
+  flush();
+}
+function ribbon(pts, T) {
+  const L = [], R = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+    const f = clamp(1 - (T - pts[i].t) / TRAIL.life, 0, 1), w = (.5 + f * TRAIL.w) / 2, ox = -dy / d * w, oy = dx / d * w;
+    L.push([pts[i].x + ox, pts[i].y + oy, f]); R.push([pts[i].x - ox, pts[i].y - oy]);
+  }
+  const head = pts[n - 1], tail = pts[0], fh = L[n - 1][2], ft = L[0][2];
+  g.save(); g.translate(0, M.sc.pos); g.globalCompositeOperation = 'lighter';
+  for (const [grow, al] of [[2.6, .28], [1, .8]]) {
+    g.beginPath();
+    L.forEach((p, i) => { const c = pts[i], x = c.x + (p[0] - c.x) * grow, y = c.y + (p[1] - c.y) * grow; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    for (let i = n - 1; i >= 0; i--) { const c = pts[i], p = R[i]; g.lineTo(c.x + (p[0] - c.x) * grow, c.y + (p[1] - c.y) * grow); }
+    g.closePath();
+    const gr = g.createLinearGradient(head.x, head.y, tail.x, tail.y);
+    gr.addColorStop(0, 'rgba(' + TRAIL.col + ',' + fh * fh * al + ')'); gr.addColorStop(1, 'rgba(' + TRAIL.col + ',' + ft * ft * al + ')');
+    g.fillStyle = gr; g.fill();
+  }
+  g.restore();
 }
 
 function drawTopBar() {
