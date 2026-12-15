@@ -46,7 +46,7 @@ export function pauseGame() { if (G.st === 'play') { G.st = 'pause'; G.held = fa
  *  베텔게우스 탈출 중엔 탈출곡. 사망·격파·일시정지 중엔 끈다 */
 const OFF = { mode: 'off' };
 function musicWant() {
-  if (G.st === 'dead' || G.st === 'pause') return OFF;
+  if (G.st === 'dead') return OFF;   // 일시정지 중에는 하던 곡을 그대로 튼다
   if (G.st === 'title' || G.st === 'map' || G.st === 'shop') return { mode: 'calm', song: 'title' };
   const b = G.boss, song = G.ops ? 'ops' : G.tuto ? 'sun' : curNode().id;
   if (!b) return { mode: 'calm', song };
