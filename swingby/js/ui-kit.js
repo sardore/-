@@ -7,6 +7,19 @@ import { pushed } from './press.js';
 
 export const UI = { gold: '#ffe27a', ink: '#1d1606', ok: '#7dffaa', bad: '#ff9a8a', dim: 'rgba(255,255,255,.45)' };
 export const textW = (s, size, wt = 800) => { g.font = wt + ' ' + size + 'px ' + FONT; return g.measureText(s).width; };
+/** 폭 maxW 를 넘는 글을 줄로 나눈다: 띄어쓰기에서 끊고, 한 낱말이 폭보다 길면 글자 단위로 끊는다 */
+export function wrapText(s, maxW, size, wt = 800) {
+  const out = []; let cur = '';
+  for (const w of String(s).split(' ')) {
+    const t = cur ? cur + ' ' + w : w;
+    if (textW(t, size, wt) <= maxW) { cur = t; continue; }
+    if (cur) out.push(cur);
+    cur = '';
+    for (const ch of w) { if (cur && textW(cur + ch, size, wt) > maxW) { out.push(cur); cur = ''; } cur += ch; }
+  }
+  if (cur || !out.length) out.push(cur);
+  return out;
+}
 
 /** 판: 위→아래 남색 그라데이션 · 윗부분 은은한 빛 · (tone) 왼쪽 위에서 번지는 색 · 테 · 안쪽 실선 · 윗변 가운데 빛줄 */
 export function panel(x, y, w, h, c, o = {}) {

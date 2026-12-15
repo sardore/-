@@ -14,7 +14,7 @@ import { beep } from './audio.js';
 import { drawGearIcon, drawCrate, gradeGlow } from './gear-art.js';
 import { drawCell, drawCosCell, gearShine, subText } from './shop-gear-ui.js';
 import { drawTicket, drawCosIcon } from './cos-art.js';
-import { panel, button, badge, halo } from './ui-kit.js';
+import { panel, button, badge, halo, wrapText } from './ui-kit.js';
 import { SHIPS } from './ships.js';
 import { SHIP_SC } from './ship-art.js';
 import { cfgFor, drawShipCos } from './cos.js';
@@ -39,13 +39,19 @@ const inR = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.
 /* ---------- 상세 창: 장비와 강화 트랙(글로우)이 같은 틀을 쓴다 ----------
  * 틀(drawWin)은 명세 S 만 그린다: c 테마 색 · tag 머리 띠 · kind 머리 글 · on 머리 딱지 {t, c} · glow(ix,iy) 큰 그림 뒤 빛 · icon(ix,iy) 큰 그림 · spark 반짝이
  *  · name 이름 · lv/cap 단계 막대(mark: 막대에 옅게 보일 도달 단계) · mainL/mainV 주 능력치 · rowsT 줄 제목 · rows [{n, v, vc, tag, lock, lc}] · btns [{top, price, sub, ok, act}] · flash 결과 띠 */
-function winLayout(n) {
-  const h = Math.min(V.VH - 60, 468 + (n - 3) * 30), x = V.VW / 2 - CW / 2, y = Math.max(24, (V.VH - h) / 2), bw = (CW - 40 - 16) / 3, by = y + h - 58;
+/** 줄마다 안내 글(lock)을 창 폭에 맞춰 나눈 줄들과 그 줄 칸 높이. 넘치는 글은 개행하고 칸이 그만큼 커진다 */
+const ROW_H = 26, ROW_GAP = 4, LINE_H = 14, LOCK_W = CW - 72;
+function rowLines(S) {
+  return Array.from({ length: ROWS }, (_, i) => { const r = S.rows[i] || { lock: '' }, ls = r.lock ? wrapText(r.lock, LOCK_W, 11.5, 700) : [r.lock || '']; return { ls, h: ROW_H + (ls.length - 1) * LINE_H }; });
+}
+const rowsExtra = rl => rl.reduce((a, r) => a + r.h - ROW_H, 0);
+function winLayout(n, extra = 0) {
+  const h = Math.min(V.VH - 60, 468 + (n - 3) * 30 + extra), x = V.VW / 2 - CW / 2, y = Math.max(24, (V.VH - h) / 2), bw = (CW - 40 - 16) / 3, by = y + h - 58;
   return { x, y, w: CW, h, close: { x: x + CW - 44, y: y + 8, w: 36, h: 36 }, btn: (i, n = 3) => { const w = n === 3 ? bw : (CW - 40 - 8 * (n - 1)) / n; return { x: x + 20 + i * (w + 8), y: by, w, h: 42 }; } };
 }
 const ROWS = SUB_N[SUB_N.length - 1];
 function drawWin(S) {
-  const L = winLayout(ROWS), T = G.T, a = easeOut((T - openT) / .22), c = S.c, shake = W.res && !W.res.ok ? Math.max(0, .4 - (T - W.res.t)) * 18 * Math.sin(T * 70) : 0;
+  const RL = rowLines(S), L = winLayout(ROWS, rowsExtra(RL)), T = G.T, a = easeOut((T - openT) / .22), c = S.c, shake = W.res && !W.res.ok ? Math.max(0, .4 - (T - W.res.t)) * 18 * Math.sin(T * 70) : 0;
   g.save(); g.translate(V.VW / 2 + shake, L.y + L.h / 2); g.scale(.92 + .08 * a, .92 + .08 * a); g.translate(-V.VW / 2, -(L.y + L.h / 2)); g.globalAlpha = a;
   panel(L.x, L.y, L.w, L.h, 18, { tone: c, glow: '40', edge: c, lw: 1.6 });
   g.save(); cut(L.x, L.y, L.w, L.h, 18); g.clip();
@@ -77,9 +83,9 @@ function drawWin(S) {
   txt(S.mainV, L.x + L.w - 28, my + 22, 14, '#fff', 'right', 800);
   // 줄: 열린 줄과 잠긴 줄(안내 글)
   const sy = my + 46; txt(S.rowsT, L.x + 22, sy + 2, 11, 'rgba(255,255,255,.55)', 'left', 700);
-  for (let i = 0; i < ROWS; i++) {
-    const y = sy + 10 + i * 30, r = S.rows[i] || { lock: '' };
-    cut(L.x + 16, y, L.w - 32, 26, 7); g.fillStyle = r.lock == null ? c + '18' : 'rgba(255,255,255,.025)'; g.fill(); g.strokeStyle = r.lock == null ? c + '55' : 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.stroke();
+  for (let i = 0, y = sy + 10; i < ROWS; y += RL[i].h + ROW_GAP, i++) {
+    const r = S.rows[i] || { lock: '' }, rh = RL[i].h;
+    cut(L.x + 16, y, L.w - 32, rh, 7); g.fillStyle = r.lock == null ? c + '18' : 'rgba(255,255,255,.025)'; g.fill(); g.strokeStyle = r.lock == null ? c + '55' : 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.stroke();
     if (r.lock == null) {
       g.fillStyle = c; poly(L.x + 30, y + 13, 4.5, 4); g.fill();
       txt(r.n, L.x + 42, y + 18, 12.5, '#fff', 'left', 800);
@@ -87,7 +93,7 @@ function drawWin(S) {
       txt(r.v, L.x + L.w - 28, y + 18, 13, r.vc || c, 'right', 900);
     } else if (r.lock) {
       poly(L.x + 30, y + 13, 4.5, 4); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1; g.stroke();
-      txt(r.lock, L.x + 42, y + 18, 11.5, r.lc || 'rgba(255,255,255,.45)', 'left', 700);
+      RL[i].ls.forEach((ln, j) => txt(ln, L.x + 42, y + 18 + j * LINE_H, 11.5, r.lc || 'rgba(255,255,255,.45)', 'left', 700));
     }
   }
   S.btns.forEach((b, i) => button(L.btn(i, S.btns.length), !b.ok ? 'off' : b.main ? 'main' : 'sub', b.top, { price: b.price, sub: b.sub, poor: b.price != null && SHOP.shards < b.price, size: 15 }));
@@ -100,7 +106,7 @@ function drawWin(S) {
   g.restore();
 }
 function winTap(S, x, y) {
-  const L = winLayout(ROWS);
+  const L = winLayout(ROWS, rowsExtra(rowLines(S)));
   if (inR(L.close, x, y) || !inR(L, x, y)) { close(); return; }
   S.btns.forEach((b, i) => { if (inR(L.btn(i, S.btns.length), x, y) && b.ok) b.act(); });
 }
@@ -183,7 +189,7 @@ function cosSpec(it) {
       { lock: it.d || '', lc: 'rgba(255,255,255,.8)' },
       { n: '같은 희귀도 여분', v: sp + ' / ' + COS_MERGE, vc: sp >= COS_MERGE && !top ? '#7dffaa' : gr.c },
       top ? { lock: '최고 희귀도 · 합성할 수 없다', lc: gr.c } : { lock: '합성: 여분 ' + COS_MERGE + '개 → ' + nx.n + ' 다른 이펙트 1개', lc: nx.c },
-      { lock: '여분은 상자 · 티켓에서 겹쳐 나온 것' }
+      { lock: top ? '여분은 합성에서 겹쳐 나온 것' : '여분은 상자 · 티켓에서 겹쳐 나온 것' }
     ],
     btns: [
       { top: on ? '해제' : '장착', ok: true, main: !on, act: () => { if (on) unequip(it); else equip(it); beep(700, .06); } },
