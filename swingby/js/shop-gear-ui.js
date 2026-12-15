@@ -15,14 +15,14 @@ import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate } from './gear-art.js';
 import { drawCosIcon } from './cos-art.js';
-import { UI, panel, button, goldFill } from './ui-kit.js';
+import { panel, button, sectionHead, SEG_H, drawSeg, segHit, bagCellRect, bagHeight, bagIndex } from './ui-kit.js';
 import { openDetail, openReveal } from './shop-gear-pop.js';
 import { freeBoxReady, claimFreeBox } from './daily.js';
 import { drawDailyBadge } from './draw-daily.js';
 
-const GOLD = '#ffe27a', COLS = 6, CELL = 58, GAP = 4.8, SEG = 38, SUM = 46, CARD = 132, SLOT = 38;
+const GOLD = '#ffe27a', CARD = 132, SLOT = 38;
 
-/** 탭 상태: 목록 화면(bag 가방 · box 보급) · 반짝일 장비 */
+/** 탭 상태: 목록 화면(bag 가방 · box 상점) · 반짝일 장비 */
 const Q = { view: 'bag', flash: null, flashT: 0 };
 export function gearReset() { Object.assign(Q, { view: 'bag', flash: null, flashT: 0 }); }
 /** 방금 얻거나 바뀐 장비를 반짝이게 (장비 창도 부른다) */
@@ -142,34 +142,23 @@ export function gearPreviewTap(R, x, y) {
   if (it) openDetail(it); else { Q.view = 'bag'; beep(480, .04); }
 }
 
-/* ---------- 목록: [가방 | 보급] ---------- */
-const segRect = (W, i) => ({ x: i * (W / 2) + (i ? 3 : 0), y: 2, w: W / 2 - 3, h: SEG - 8 });
-const gridY = () => SEG + SUM;
-export const gearListHeight = () => Q.view === 'box' ? SEG + 6 + GEAR_BOXES.length * (CARD + 8) + 8 : gridY() + Math.ceil(SHOP.gear.bag.length / COLS) * (CELL + GAP) + 8;
-const cardRect = (W, i) => ({ x: 0, y: SEG + 6 + i * (CARD + 8), w: W, h: CARD });
+/* ---------- 목록: [가방 | 상점] (장식 탭과 같은 고르기 줄·가방 격자, ui-kit) ---------- */
+export const gearListHeight = W => Q.view === 'box' ? SEG_H + GEAR_BOXES.length * (CARD + 8) + 8 : SEG_H + bagHeight(W, SHOP.gear.bag.length) + 8;
+const cardRect = (W, i) => ({ x: 0, y: SEG_H + i * (CARD + 8), w: W, h: CARD });
 const cardBtn = (c, n) => ({ x: c.x + c.w - (n === 10 ? 110 : 218), y: c.y + c.h - 46, w: 100, h: 36 });
 const txtW = (s, size, wt = 700) => { g.font = wt + ' ' + size + 'px ' + FONT; return g.measureText(s).width; };
 
 export function drawGearList(W) {
-  ['bag', 'box'].forEach((v, i) => { // 화면 고르기
-    const r = segRect(W, i), on = Q.view === v;
-    pushed(r, 9, () => { if (on) goldFill(r.x, r.y, r.w, r.h, 9, false); else panel(r.x, r.y, r.w, r.h, 9);
-      const col = on ? UI.ink : 'rgba(255,255,255,.72)';
-      if (v === 'bag') txt('가방  ' + SHOP.gear.bag.length + '/' + GEAR_BAG, r.x + r.w / 2, r.y + 20, 13, col, 'center', 900);
-      else { drawCrate(r.x + r.w / 2 - 30, r.y + r.h / 2 + 1, 8, GEAR_BOXES.find(b => b.k === 'basic'), 0, .4); txt('보급', r.x + r.w / 2 + 8, r.y + 20, 13, col, 'center', 900); drawDailyBadge(r.x + r.w - 6, r.y + 6, freeBoxReady()); } });
-  });
+  drawSeg(W, ['가방  ' + SHOP.gear.bag.length + '/' + GEAR_BAG, '상점'], Q.view === 'box' ? 1 : 0, (i, r) => {
+    if (i) { drawCrate(r.x + r.w / 2 - 22, r.y + r.h / 2 + 1, 8, GEAR_BOXES.find(b => b.k === 'basic'), 0, .4); drawDailyBadge(r.x + r.w - 6, r.y + 6, freeBoxReady()); } });
   if (Q.view === 'box') { drawBoxes(W); return; }
-  // 장착 효과 합계(부가능력 포함)
-  const t = gearTotals(), main = ['spd', 'ram', 'grav', 'decay', 'o2'].filter(k => t[k]).map(k => STAT_INFO[k].n + ' +' + t[k]), extra = [];
-  if (t.shield) extra.push('추진기 +' + t.shield);
-  for (const k of ['guard', 'shard']) if (t[k]) extra.push(GEAR_SUBS[k].n + ' +' + t[k] + '%');
-  txt('장착 효과', 2, SEG + 14, 12, '#fff', 'left', 800);
-  txt(main.length ? main.join(' · ') : '장착한 장비 없음', 64, SEG + 14, 10.5, '#9dffc8', 'left', 700);
-  txt(extra.join(' · '), 64, SEG + 30, 10.5, '#ffd9a0', 'left', 700);
-  sorted().forEach((it, i) => {
-    const x = (i % COLS) * (CELL + GAP), y = gridY() + Math.floor(i / COLS) * (CELL + GAP);
-    pushed({ x, y, w: CELL, h: CELL }, 9, () => drawCell(x, y, CELL, it, { on: gearOn(it), merge: !!mergeMates(it) }));
-  });
+  // 머리글: 장착 효과 합계(부가능력 포함)
+  const t = gearTotals(), fx = ['spd', 'ram', 'grav', 'decay', 'o2'].filter(k => t[k]).map(k => STAT_INFO[k].n + ' +' + t[k]);
+  if (t.shield) fx.push('추진기 +' + t.shield);
+  for (const k of ['guard', 'shard']) if (t[k]) fx.push(GEAR_SUBS[k].n + ' +' + t[k] + '%');
+  sectionHead(2, SEG_H + 22, W - 4, '장비 가방', fx.length ? '장착 효과 · ' + fx.join(' · ') : '장착한 장비 없음 · 칸을 눌러 장착');
+  sorted().forEach((it, i) => { const r = bagCellRect(W, i, SEG_H);
+    pushed(r, 9, () => drawCell(r.x, r.y, r.w, it, { on: gearOn(it), merge: !!mergeMates(it) })); });
 }
 /** 보급 화면: 상자 카드 셋 */
 function drawBoxes(W) { GEAR_BOXES.forEach((bx, i) => drawBoxCard(cardRect(W, i), bx)); }
@@ -209,15 +198,10 @@ export function boxCardTap(c, bx, lx, ly) {
 export const BOX_CARD = CARD;
 /** 목록 안 좌표(lx, ly)의 탭 */
 export function gearListTap(W, lx, ly) {
-  const seg = [0, 1].find(i => { const r = segRect(W, i); return lx >= r.x && lx <= r.x + r.w && ly >= r.y && ly <= r.y + r.h; });
+  const seg = segHit(W, lx, ly);
   if (seg != null) { const v = seg ? 'box' : 'bag'; if (v !== Q.view) { Q.view = v; beep(480, .05); } return; }
-  if (Q.view === 'box') {
-    GEAR_BOXES.forEach((bx, i) => boxCardTap(cardRect(W, i), bx, lx, ly));
-    return;
-  }
-  const col = Math.floor(lx / (CELL + GAP)), row = Math.floor((ly - gridY()) / (CELL + GAP));
-  if (ly < gridY() || col < 0 || col >= COLS || lx - col * (CELL + GAP) > CELL) return;
-  const it = sorted()[row * COLS + col]; if (it) openDetail(it);
+  if (Q.view === 'box') { GEAR_BOXES.forEach((bx, i) => boxCardTap(cardRect(W, i), bx, lx, ly)); return; }
+  const its = sorted(), i = bagIndex(W, its.length, lx, ly, SEG_H); if (i >= 0) openDetail(its[i]);
 }
 /** 목록 화면이 바뀌면 스크롤을 처음으로 돌리도록 지금 화면을 알려 준다 */
 export const gearView = () => Q.view;

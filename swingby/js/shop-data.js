@@ -2,9 +2,8 @@
  * 상품 {id, tab, slot, n, d, price, v}: tab 은 화면 탭(fx 이펙트 · ship 기체, 장비 탭은 상품이 아니라 아래 GEAR_*), slot 은 같은 칸에는 하나만 장착, v 는 효과 값.
  * 색은 전부 '페인트' 탭의 색 상품(slot 'pt')이다: 한 번 사면 기체·글로우·불꽃·꼬리(엔진 불꽃과 꼬리 잔상은 한 부위)·충전 링·열기·별빛 어디에든 칠할 수 있다(칠한 곳은 SHOP.eq 의 PAINT_TARGETS 칸).
  * 색 값 v = {h 색상, s 채도(%)} · {rb:1}(무지갯빛) · {duo:[[h,s],[h,s]]}(두 색이 비중을 바꾸며 함께 있는 그라데이션). */
-import { SHIPS } from './ships.js';
 
-export const TABS = [{ k: 'paint', n: '페인트' }, { k: 'ship', n: '기체 장식' }, { k: 'fx', n: '이펙트' }, { k: 'gear', n: '장비' }];
+export const TABS = [{ k: 'paint', n: '페인트' }, { k: 'fx', n: '이펙트' }, { k: 'gear', n: '장비' }];
 
 /** 페인트를 칠할 수 있는 부위. k 는 SHOP.eq 의 칸 이름. 불꽃 한 칠이 엔진 불꽃·꼬리·열기를 함께 칠한다(예전 열기 부위는 불꽃으로 합쳤다) */
 export const PAINT_TARGETS = [{ k: 'hull', n: '기체' }, { k: 'glowcol', n: '글로우' }, { k: 'flame', n: '불꽃' }, { k: 'chargecol', n: '충전' }, { k: 'starfx', n: '별빛' }];
@@ -96,43 +95,27 @@ add({ id: 'pt_prism', tab: 'paint', slot: 'pt', grp: '무지개', n: '프리즘'
 DUO.forEach(([id, n, d, A, B, val]) => add({ id: 'pt_' + id, tab: 'paint', slot: 'pt', grp: '다색', n, d, val, v: { duo: [A, B] } }));
 export const PAINT_GROUPS = [{ k: '단색', n: '단색 페인트', note: '한 통으로 부위 하나를 칠한다 (소모품)' }, { k: '다색', n: '다색 페인트 (그라데이션)', note: '두 색이 함께 있으면서 비중이 천천히 바뀐다' }, { k: '무지개', n: '무지개 페인트', note: '모든 색으로 계속 변한다' }];
 
-/* 기체별 전용 장식: 그 기체로 날 때만 보인다 (4단 기체). 그림·입자는 decor.js */
-const DECOR_LIST = [
-  ['gol', '황금 동전 추진체', '엔진에서 황금 동전이 쏟아진다', 2500],
-  ['dre', '용암 포신', '포구가 달아오르고 불씨가 흩날린다', 2000],
-  ['jug', '용암 균열 장갑', '갈라진 장갑 틈으로 용암이 비친다', 1800],
-  ['ph',  '유령 분신', '푸른 유령 분신이 따라붙는다', 2200],
-  ['tem', '전기 폭풍', '선체를 따라 번개가 튄다', 2000],
-  ['cit', '육각 방벽', '육각형 방벽이 천천히 돈다', 1800],
-  ['aeg', '이지스 문장', '황금 문장과 이중 방패 고리', 2000],
-  ['ark', '생체 발광', '초록 포자가 빛나며 떠다닌다', 1800],
-  ['lei', '해류', '물결 고리와 물방울이 따라온다', 1800],
-  ['ast', '별자리', '별자리가 기체 둘레를 돈다', 2200],
-  ['wor', '웜홀 소용돌이', '보랏빛 소용돌이가 기체를 감싼다', 2400],
-  ['gha', '은하 나선', '은하수가 소용돌이치며 흩어진다', 2400]
-];
-for (const [ship, n, d, price] of DECOR_LIST) add({ id: 'dc_' + ship, tab: 'ship', slot: 'decor_' + ship, n, d, price, ship, v: {} });
-/** 장식 칸: 기체마다 하나씩 */
-for (const [ship] of DECOR_LIST) SLOTS.push({ k: 'decor_' + ship, tab: 'ship', n: SHIPS[ship].n + ' 전용 장식', note: 'Lv4 ' + SHIPS[ship].n + '으로 날 때만 보인다' });
+/* 기체별 전용 장식(Lv4 기체, 그림·입자는 decor.js)은 상품이 아니라 그 기체의 기본 모습이다. 예전에 산 것은 산 값만큼 별 조각으로 돌려준다 */
+Object.assign(LEGACY_REFUND, { dc_gol: 2500, dc_dre: 2000, dc_jug: 1800, dc_ph: 2200, dc_tem: 2000, dc_cit: 1800, dc_aeg: 2000, dc_ark: 1800, dc_lei: 1800, dc_ast: 2200, dc_wor: 2400, dc_gha: 2400 });
 
 /* ---------- 장식의 희귀도 · 장식 상자 · 합성 ----------
- * 장식(이펙트·페인트·기체 장식)은 단계가 없고 희귀도만 있다. 희귀도는 가격표(페인트는 원래 값 val)에서 정한다(COS_TIER 이하면 그 칸): 일반 ~150 · 우수 ~700 · 희귀 ~900 · 영웅 ~1500 · 전설 그 위.
+ * 장식(이펙트·페인트)은 단계가 없고 희귀도만 있다. 희귀도는 가격표(페인트는 원래 값 val)에서 정한다(COS_TIER 이하면 그 칸): 일반 ~600 · 우수 ~700 · 희귀 ~900 · 영웅 ~1200 · 전설 그 위.
+ * 이펙트 상자(COS_BOX)와 합성은 이펙트만 다룬다(페인트는 상점에서 통으로 산다).
  * 이름·색은 장비 등급(GEAR_GRADES)과 같다(신화는 없다). 장식 상자(COS_BOX)에서 무작위로 나오고, 이미 가진 장식은 여분으로 쌓인다.
  * 같은 희귀도의 여분 COS_MERGE 개를 합치면 한 단계 위 희귀도의 다른 장식 하나가 된다(shop.js cosMerge) */
-export const COS_TIER = [150, 700, 900, 1500];
+export const COS_TIER = [600, 700, 900, 1200];
 export const COS_TOP = COS_TIER.length;   // 전설
 export const COS_MERGE = 3;
 for (const it of LIST) { const v = it.val != null ? it.val : it.price; if (v != null) it.g = COS_TIER.filter(p => v > p).length; }
 /* 페인트는 소모품: 가방에 통으로 쌓이고 부위 하나를 칠할 때마다 한 통을 쓴다(칠한 색은 부위에 남는다). 희귀도는 원래 값(val)으로, 한 통 값은 희귀도로 정한다 */
 export const PAINT_PRICE = [30, 80, 140, 240, 400];
-export const PAINT_DROP = 3;   // 장식 상자에서 페인트가 나오면 이만큼의 통
 export const isPaint = it => it.slot === 'pt';
 for (const it of LIST) if (isPaint(it)) it.price = PAINT_PRICE[it.g];
 /** 희귀도별 장식 목록 (상자·합성이 뽑는 곳) */
-export const COS_POOL = COS_TIER.concat(0).map((_, gi) => LIST.filter(it => it.g === gi));
+export const COS_POOL = COS_TIER.concat(0).map((_, gi) => LIST.filter(it => it.g === gi && it.tab === 'fx'));   // 상자·합성은 이펙트만
 /** 목록에 쓰는 짧은 이름 ('충전 링: 육각 응축' → '육각 응축') */
 export const cosShort = it => it.n.split(': ').pop();
-export const COS_BOX = { k: 'deco', cos: true, n: '장식 상자', d: '페인트 ' + PAINT_DROP + '통 · 이펙트 · 기체 장식 · 겹친 장식은 합성 재료', price: 400, ten: 3600, w: [45, 28, 17, 8, 2, 0], c: '#4a3566', band: '#ff8ad8' };
+export const COS_BOX = { k: 'deco', cos: true, n: '이펙트 상자', d: '꼬리 · 착지 링 · 충전 링 · 겹친 것은 합성 재료', price: 400, ten: 3600, w: [45, 28, 17, 8, 2, 0], c: '#4a3566', band: '#ff8ad8' };
 /** 디자인 요소마다 미리보기 둘레에 놓이는 기기: n 기기 이름 · art 그림(cos-art.js). 이펙트 칸(SLOTS)과 페인트 부위(PAINT_TARGETS)가 같이 쓴다 */
 export const DEVICES = {
   glow: { n: '발광기', art: 'lamp' }, glowcol: { n: '발광기', art: 'lamp' },

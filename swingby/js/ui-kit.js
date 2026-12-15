@@ -114,3 +114,21 @@ export function halo(x, y, r, c, a = .5) {
   const gl = g.createRadialGradient(x, y, 0, x, y, r); gl.addColorStop(0, c + Math.round(a * 255).toString(16).padStart(2, '0')); gl.addColorStop(1, c + '00');
   g.fillStyle = gl; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
 }
+
+/* ---------- 목록 맨 위 [가방 | 상점] 고르기와 가방 격자 (장식 탭 · 장비 탭 공용: 같은 자리 · 같은 크기) ---------- */
+export const SEG_H = 46, BAG_COLS = 6, BAG_GAP = 8, BAG_HEAD = 40;
+/** 고르기 단추 i(0 가방 · 1 상점)의 자리. y0 는 목록 안에서 줄이 시작하는 y */
+export const segRect = (W, i, y0 = 0) => ({ x: i * (W / 2) + (i ? 3 : 0), y: y0 + 2, w: W / 2 - 3, h: SEG_H - 10 });
+export const segHit = (W, lx, ly, y0 = 0) => [0, 1].find(i => { const r = segRect(W, i, y0); return lx >= r.x && lx <= r.x + r.w && ly >= r.y && ly <= r.y + r.h; });
+/** 고르기 줄: labels 두 글자, on 고른 쪽, deco(i, r) 단추 위 덧그림(상자 그림·딱지) */
+export function drawSeg(W, labels, on, deco, y0 = 0) {
+  [0, 1].forEach(i => { const r = segRect(W, i, y0), sel = on === i;
+    pushed(r, 9, () => { if (sel) goldFill(r.x, r.y, r.w, r.h, 9, false); else panel(r.x, r.y, r.w, r.h, 9);
+      txt(labels[i], r.x + r.w / 2 + (deco ? 8 : 0), r.y + 23, 13, sel ? UI.ink : 'rgba(255,255,255,.72)', 'center', 900);
+      if (deco) deco(i, r); }); });
+}
+/** 가방 칸 하나의 크기와 i 번째 칸의 자리(격자는 y0 + BAG_HEAD 부터) */
+export const bagCellW = W => (W - (BAG_COLS - 1) * BAG_GAP) / BAG_COLS;
+export const bagCellRect = (W, i, y0) => { const w = bagCellW(W); return { x: (i % BAG_COLS) * (w + BAG_GAP), y: y0 + BAG_HEAD + Math.floor(i / BAG_COLS) * (w + BAG_GAP), w, h: w }; };
+export const bagHeight = (W, n) => BAG_HEAD + (n ? Math.ceil(n / BAG_COLS) * (bagCellW(W) + BAG_GAP) + 4 : 40);
+export const bagIndex = (W, n, lx, ly, y0) => { for (let i = 0; i < n; i++) { const r = bagCellRect(W, i, y0); if (lx >= r.x && lx <= r.x + r.w && ly >= r.y && ly <= r.y + r.h) return i; } return -1; };

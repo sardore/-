@@ -1,4 +1,4 @@
-/* 기체별 전용 장식(Lv4 기체): 선체 위에 덧그리는 그림(art)과 비행 중 뿜는 입자(emit). 어떤 기체에 무엇이 있는지는 shop-data.js 의 DECOR_LIST.
+/* 기체별 전용 장식(Lv4 기체, 그 기체의 기본 모습): 선체 위에 덧그리는 그림(art)과 비행 중 뿜는 입자(emit). 어떤 기체에 있는지는 이 표의 키.
  *   art(c, tm, L, h): 기체 좌표계(코가 +x, 길이 약 20)에 그린다 · emit(o): 입자를 o.out 에 넣는다 (x,y 기체 위치, bx,by 뒤쪽 단위 벡터, dt, k 크기 배율)
  *   flame / glowcol / trail: 상점에서 따로 장착하지 않았을 때 쓰는 기본 색 */
 import { TAU, rnd } from './util.js';
