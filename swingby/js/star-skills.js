@@ -46,7 +46,7 @@ const TAIL = { life: 2.2, v: 380, amp: 46, dy: 150, per: .9, on: .45 };   // 꼬
 const WING = { at: [.35, 1.35], dx: 80, slide: .55 }; // 날갯짓 시각 · 행성이 밀리는 거리 · 미끄러지는 시간
 const WHEEL = { from: .9, dur: 4.4, w: .36, r0: 30, b: 64, band: 12, clear: 22, step: 11 }; // 돌기 시작 · 도는 시간 · 각속도 · 나선 시작 반지름 · 나선 간격(한 바퀴에 2πb) · 팔 두께 · 행성 둘레 틈 여유 · 점 간격
 const LIGHT = { from: .6, dur: 4, w: .8, on: .42, off: .62, half: .07 };
-const FACET = { n: 12, v: 300 };   // 깨질 때 파편 수(고른 간격) · 속도
+const FACET = { n: 12, v: 300, clear: 56, at: 90 };   // 깨질 때 파편 수(최대) · 속도 · 이웃 파편 판정 사이 최소 빈자리 · 그 빈자리를 재는 거리(깨진 자리 밖)
 const SOOT = { fly: .9, home: .7 };   // 구름이 날아가는 시간 · 첫 구름이 기체를 따라 행성을 바꾸는 구간(비행 비율)
 const SUCK = { dur: 2.4, more: 1, pull: 400, acc: 330, spit: { n: 7, spread: 1, v: 320 } };   // 끌려오는 시간 · 노린 행성 말고 더 끄는 행성 수 · 나는 기체를 끄는 거리·가속 · 삼킬 때 뱉는 부채꼴 탄(수 · 벌어진 각 · 속도)
 const TIDE = { dur: 1.5, r: 82, shards: 10 };   // 끌려가는 시간 · 충돌 폭발 반지름 · 튀는 파편 수
@@ -141,7 +141,7 @@ export function starExec(a, b, c, pow) {
     case 'eclipse': G.haz.push({ k: 's_eclipse', turns: keep, x: b.x, y: b.y + b.hr, dark: 0, col: c, pow, t: 0 }); thump(50, 20, 1.4, .4); break;
     case 'soot': G.haz.push({ k: 's_soot', keep, cl: a.ps.filter(p => !p.dead).map((p, i) => ({ p, x0: b.x, y0: b.y + b.hr * .5, x: b.x, y: b.y, at: i * .18, landed: false })), col: c, pow, t: 0 }); noise(.9, .16, 600, 120); break;
     case 'pinwheel': G.haz.push({ k: 's_wheel', dir: a.dir, w: a.w, cx: G.w / 2, cy: a.cy, rot: 0, arms: wheelArms(G.w / 2, a.cy, a.dir, a.arms), col: c, pow, t: 0 }); break;
-    case 'facet': for (const p of a.ps) if (!p.dead) { G.haz.push({ k: 's_crystal', p, turns: keep, born: 0, col: c, pow, t: 0 }); ringFx(p.x, p.y, c, p.R, p.R + 40 * fk, .5, 3); } beep(880, .2, 'triangle', .08); break;
+    case 'facet': a.ps.forEach((p, i) => { if (p.dead) return; G.haz.push({ k: 's_crystal', p, aim: i === 0, turns: keep, born: 0, col: c, pow, t: 0 }); ringFx(p.x, p.y, c, p.R, p.R + 40 * fk, .5, 3); }); beep(880, .2, 'triangle', .08); break;
     case 'seven': for (let i = 0; i < a.n; i++) {
       const an = PI * (.12 + .76 * i / (a.n - 1)), r = b.hr + 62 * fk;
       G.haz.push({ k: 's_shot', kind: 'sister', x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r * .8, vx: 0, vy: 0, wait: .7 + i * .3, lead: i === 0, v: a.v, go: -1, r: a.r, col: c, pow, t: 0 });
@@ -412,13 +412,17 @@ export function starTurn(h) {
   const p = h.p, fk = fs(); if (p.dead) return;
   const s = G.ship, on = dist(s, p) < aroundR(p, fk);
   kill(p, null); if (on) hurt(p.x, p.y, h.pow);
-  shards(p.x, p.y, p.R, FACET.n, h.col, h.pow * .8);
+  shards(p.x, p.y, p.R, FACET.n, h.col, h.pow * .8, h.aim);
   ringFx(p.x, p.y, '#fff', p.R, p.R + 60 * fk, .4, 5); beep(1400, .15, 'triangle', .1); noise(.5, .25, 5000, 800); shakeAdd(9);
 }
 
-/** (x, y) 에서 반지름 r0 밖으로 n 조각을 고르게 쏜다. 한 조각은 기체가 지금처럼 움직이면 닿을 자리를 앞질러 겨눈다(결정화·조석) */
-function shards(x, y, r0, n, col, pow) {
-  const fk = fs(), s = G.ship, v = FACET.v * fk, at = leadAt(s, Math.hypot(s.x - x, s.y - y) / v), a0 = Math.atan2(at.y - y, at.x - x);
+/** (x, y) 에서 반지름 r0 밖으로 n 조각까지 고르게 쏜다(결정화·조석). 깨진 자리에서 FACET.at 떨어진 곳에서 이웃 파편 판정 사이에 FACET.clear 만큼은 비도록 조각 수를 줄인다.
+ *  aim 이면 한 조각이 기체가 지금처럼 움직이면 닿을 자리를 앞질러 겨누고, 아니면 그 자리가 두 조각 사이 한가운데에 온다(여러 결정이 함께 깨질 때 겨누는 것은 하나뿐) */
+function shards(x, y, r0, n, col, pow, aim = true) {
+  const fk = fs(), s = G.ship, v = FACET.v * fk, at = leadAt(s, Math.hypot(s.x - x, s.y - y) / v);
+  const hit = 9 * fk + shipR() * .6, fit = Math.floor(TAU * (r0 + FACET.at * fk) / (2 * hit + FACET.clear * fk));
+  n = Math.max(4, Math.min(n, fit));
+  const a0 = Math.atan2(at.y - y, at.x - x) + (aim ? 0 : PI / n);
   for (let i = 0; i < n; i++) { const an = a0 + i * TAU / n; G.haz.push({ k: 's_shot', kind: 'shard', x: x + Math.cos(an) * r0, y: y + Math.sin(an) * r0, vx: Math.cos(an) * v, vy: Math.sin(an) * v, ang: an, go: 0, r: 9 * fk, col, pow, t: 0 }); }
 }
 /** 직전 턴에 한 번 더 알리는 링 */
