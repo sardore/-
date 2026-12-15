@@ -13,7 +13,7 @@ import { startRun } from './progress.js';
 /** 새 튜토리얼 판 시작. 상점의 장비 효과는 얹지 않고, 보스 앞까지는 떨어져도 되살려 준다 */
 export function startTutorial() {
   newRun();
-  G.tuto = { step: 'launch', st: 0, t: 0, h0: 0, od: 0, flags: {}, shown: {}, bh: null, cleared: 0 };
+  G.tuto = { step: 'launch', st: 0, t: 0, h0: 0, od: 0, flags: {}, shown: {}, bh: null };
   G.stats.shield = 99; G.nextBoss = 8; G.nextOffer = Infinity; G.st = 'play'; G.ship.grace = 9;
   beep(520, .1);
 }
@@ -75,9 +75,11 @@ export function tutoPress(x, y) {
 
 /** 태양을 쓰러뜨렸다: 깬 횟수를 올리고 별 조각 20개를 준다 */
 export function tutorialClear() {
-  const T = G.tuto, n = addTutoClear();
-  grantShards(TUTO_SHARDS); G.shardGain = TUTO_SHARDS; T.cleared = n;
-  G.st = 'clear'; G.clearT = 0; G.held = false;
+  const n = addTutoClear();
+  grantShards(TUTO_SHARDS); G.shardGain = TUTO_SHARDS;
+  // 스테이지와 같은 보상창(draw-ui.js drawReward)을 쓴다. 다 보면 성도에서 첫 스테이지로 카메라가 간다
+  G.reward = { node: 'sun', next: '1', first: n === 1, bonus: 0, key: 0, unlock: null, opened: [] };
+  G.chClear = true; G.st = 'clear'; G.clearT = 0; G.held = false;
   flashScreen(.5, '#ffe27a'); shakeAdd(8); thump(90, 30, .5, .35); noise(.5, .2, 4000, 200); vibe([40, 30, 90]);
   [0, 1, 2, 3].forEach(i => setTimeout(() => beep(520 * Math.pow(1.26, i), .16, 'triangle', .1), i * 90));
   burst(G.ship.x, G.ship.y, '#ffe27a', 30, 280); ringFx(G.ship.x, G.ship.y, '#ffe27a', 6, 160, .7, 4);
