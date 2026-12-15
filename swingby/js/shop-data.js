@@ -140,7 +140,7 @@ export const DEVICES = {
 };
 
 /* ---------- 장비 (영구, 시작 능력치) ----------
- * 칸 7개에 하나씩 장착한다. 장비 하나 = {id, s 칸, k 종류(칸마다 3종, 위성은 6종), g 등급 0~5, lv 단계, sub 부가능력 [{k, v}]}.
+ * 칸 7개에 하나씩 장착한다. 장비 하나 = {id, s 칸, k 종류(칸마다 3종, 위성은 8종), g 등급 0~5, lv 단계, sub 부가능력 [{k, v}]}.
  * 위성 칸(sat)은 주 능력치 대신 기능이 있다: 기체 둘레를 돌며 종류마다 다른 일을 하고, 세기(gearBonus, top 100)는 등급·단계로 오른다(SAT · sat.js)
  * 주 능력치는 칸이 정하고 등급·단계로 오른다(gearBonus). 일반·우수는 주 능력치만, 희귀 1 · 영웅 2 · 전설 3 · 신화 4 개의 부가능력이 붙는다(첫 번째는 종류의 고유 능력).
  * 보스를 잡으면 떨어지고(GEAR_DROP), 상점의 보급 상자(GEAR_BOXES)로도 얻는다. 같은 칸·같은 등급 셋을 합치면 다음 등급 하나가 된다(신화는 전설 셋을 합쳐야만 나온다). 점수 배율은 없다(별 수입이 곧 점수라 복리가 된다) */
@@ -151,7 +151,7 @@ export const GEAR_SLOTS = [
   { k: 'gyro',   n: '자이로',    stat: 'decay', top: 40, c: '#9dffb0', kinds: [{ n: '기계식 자이로', sig: 'guard' }, { n: '광학 자이로', sig: 'grav' }, { n: '양자 자이로', sig: 'spd' }] },
   { k: 'tank',   n: '산소 탱크', stat: 'o2',    top: 40, c: '#b8a8ff', kinds: [{ n: '압축 탱크', sig: 'spd' }, { n: '재순환기', sig: 'decay' }, { n: '생명 유지 장치', sig: 'guard' }] },
   { k: 'module', n: '비상 모듈', stat: 'o2',    top: 20, c: '#ff9d7a', shield: [0, 0, 1, 1, 2, 3], kinds: [{ n: '비상 추진기', sig: 'spd' }, { n: '보호막 발생기', sig: 'guard' }, { n: '탈출 포드', sig: 'decay' }] },   // 산소 몫은 탱크의 절반, 희귀부터 비상 추진기
-  { k: 'sat',    n: '위성',      stat: 'sat',   top: 100, c: '#ffd08a', sat: true, kinds: [{ n: '수집 드론', sig: 'grav', fn: 'grab' }, { n: '방패 위성', sig: 'guard', fn: 'aegis' }, { n: '포탑 위성', sig: 'ram', fn: 'zap' }, { n: '탐사 위성', sig: 'spd', fn: 'scout' }, { n: '산소 위성', sig: 'o2', fn: 'air' }, { n: '채굴 위성', sig: 'shard', fn: 'mine' }] }   // 동료 위성: 그림 gear-art.js ART.sat · 기능 sat.js
+  { k: 'sat',    n: '위성',      stat: 'sat',   top: 100, c: '#ffd08a', sat: true, kinds: [{ n: '수집 드론', sig: 'grav', fn: 'grab' }, { n: '방패 위성', sig: 'guard', fn: 'aegis' }, { n: '포탑 위성', sig: 'ram', fn: 'zap' }, { n: '탐사 위성', sig: 'spd', fn: 'scout' }, { n: '산소 위성', sig: 'o2', fn: 'air' }, { n: '채굴 위성', sig: 'shard', fn: 'mine' }, { n: '렌즈 위성', sig: 'grav', fn: 'lens' }, { n: '닻 위성', sig: 'decay', fn: 'anchor' }] }   // 동료 위성: 그림 gear-art.js ART.sat · 기능 sat.js
 
 ];
 /** 부가능력: 이름 · 등급별 값(희귀·영웅·전설·신화, %p 또는 %). 단계로는 오르지 않고 합성하면 새 등급 값이 된다 */
@@ -184,7 +184,9 @@ export const SAT = {
   zap: { gap: 2, dmg: v => Math.round(1 + v * .05) }, // 포탑 위성: 보스전에서 몇 초마다 · 레이저 피해
   scout: v => Math.round(v * .8),                    // 탐사 위성: 화물 캡슐 출현 확률 +%
   air: v => Math.round(v * .3) / 100,                // 산소 위성: 보스전 산소 초당 +초
-  mine: v => Math.round(v * .15)                     // 채굴 위성: 별 조각 획득 +%
+  mine: v => Math.round(v * .15),                    // 채굴 위성: 별 조각 획득 +%
+  lens: v => Math.round(v * .3),                     // 렌즈 위성: 별 하나의 점수 +%
+  anchor: v => Math.round(v * .25)                   // 닻 위성: 궤도가 줄어드는 속도 −%
 };
 /** 위성 기능 한 줄. short 면 장비 칸 옆에 들어가는 짧은 글 */
 export const satText = (fn, v, short) => ({
@@ -193,7 +195,9 @@ export const satText = (fn, v, short) => ({
   zap: short ? '레이저 ' + SAT.zap.dmg(v) : '보스에게 레이저 ' + SAT.zap.dmg(v) + ' · ' + SAT.zap.gap + '초마다',
   scout: short ? '화물 +' + SAT.scout(v) + '%' : '화물 캡슐 출현 +' + SAT.scout(v) + '%',
   air: short ? '산소 +' + SAT.air(v) + '/초' : '보스전 산소 초당 +' + SAT.air(v) + '초',
-  mine: short ? '조각 +' + SAT.mine(v) + '%' : '별 조각 획득 +' + SAT.mine(v) + '%'
+  mine: short ? '조각 +' + SAT.mine(v) + '%' : '별 조각 획득 +' + SAT.mine(v) + '%',
+  lens: short ? '별 점수 +' + SAT.lens(v) + '%' : '별 하나의 점수 +' + SAT.lens(v) + '%',
+  anchor: short ? '붕괴 −' + SAT.anchor(v) + '%' : '궤도가 ' + SAT.anchor(v) + '% 느리게 줄어든다'
 })[fn];
 export const gearSlot = s => GEAR_SLOTS.find(q => q.k === s);
 /** 장비 이름: 종류 이름 (희귀 워프 드라이브는 등급 색으로 구분한다) */

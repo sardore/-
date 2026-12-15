@@ -8,12 +8,22 @@ import { GEAR_GRADES } from './shop-data.js';
 /* ---------- 면 음영 도우미 ---------- */
 const rgb = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
 /** 색 c 를 밝기 t(-1 그늘 … 0 … 1 빛)로 */
-export const tone = (c, t) => { const to = t >= 0 ? 255 : 10, k = Math.abs(t) * (t >= 0 ? .75 : .78); return 'rgb(' + rgb(c).map(v => Math.round(v + (to - v) * k)).join(',') + ')'; };
+const toneA = (c, t) => { const to = t >= 0 ? 255 : 10, k = Math.abs(t) * (t >= 0 ? .75 : .78); return rgb(c).map(v => Math.round(v + (to - v) * k)); };
+export const tone = (c, t) => 'rgb(' + toneA(c, t).join(',') + ')';
+/** 신화 장비: 면 색에 무지갯빛이 살짝 섞이고(면 자리마다 다른 빛깔), 천천히 흐른다. drawGearIcon 이 켠다 */
+let RAINBOW = false;
+const RB_MIX = .3;
+const hueRGB = h => [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return 255 * (.65 - .35 * Math.max(-1, Math.min(k - 3, 9 - k, 1))); });
+function faceFill(c, t, pts) {
+  if (!RAINBOW) return tone(c, t);
+  const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length, h = ((cx - cy) * 110 + G.T * 45) % 360, rb = hueRGB((h + 360) % 360), b = toneA(c, t);
+  return 'rgb(' + b.map((v, i) => Math.round(v + (rb[i] - v) * RB_MIX * (1 - Math.abs(t) * .4))).join(',') + ')';
+}
 /** 면 목록 F = [[점들, 밝기], …] 을 반지름 r 로 그린다 */
 export function faces(c, F, r, rim = .5) {
   for (const [pts, t] of F) {
     g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px * r, py * r) : g.moveTo(px * r, py * r)); g.closePath();
-    g.fillStyle = tone(c, t); g.fill(); g.strokeStyle = 'rgba(255,255,255,' + rim * (t > .2 ? .55 : .22) + ')'; g.lineWidth = Math.max(.6, r * .045); g.stroke();
+    g.fillStyle = faceFill(c, t, pts); g.fill(); g.strokeStyle = 'rgba(255,255,255,' + rim * (t > .2 ? .55 : .22) + ')'; g.lineWidth = Math.max(.6, r * .045); g.stroke();
   }
 }
 /** 다각형 고리의 뒤쪽 반(front=false)이나 앞쪽 반 */
@@ -110,23 +120,35 @@ const ART = {
   ],
   /* 동료 위성: 다른 장비와 같은 로우폴리 면 · 등급 색. t: 희귀부터 1, 전설부터 2 — 등급이 오르면 부품이 는다 */
   sat: [
-    (c, r, t) => at(0, .2 * r, .8, () => {   // 수집 드론: 결정 구 위의 말굽 자석, 두 극 사이로 끌림 장 · 희귀부터 양옆 날개, 전설부터 장 한 겹 더(다른 장비 크기에 맞춰 줄인다)
-      if (t >= 1) faces(c, [[[[-.42, .3], [-.86, .12], [-.42, .52]], .35], [[[.42, .3], [.86, .12], [.42, .52]], -.5]], r);
-      at(0, .32 * r, .62, () => faces(c, M.orb, r));
-      faces(c, [
-        [[[-.48, -.86], [-.38, -.86], [-.38, -.24], [-.48, -.3]], .5], [[[-.38, -.86], [-.28, -.86], [-.28, -.2], [-.38, -.24]], .15],
-        [[[.28, -.86], [.38, -.86], [.38, -.24], [.28, -.2]], -.3], [[[.38, -.86], [.48, -.86], [.48, -.3], [.38, -.24]], -.6],
-        [[[-.48, -.3], [-.28, -.2], [-.14, -.06], [-.24, .08]], .25], [[[-.24, .08], [-.14, -.06], [.14, -.06], [.24, .08]], -.25], [[[.14, -.06], [.28, -.2], [.48, -.3], [.24, .08]], -.55],
-        [[[-.48, -1], [-.28, -1], [-.28, -.86], [-.48, -.86]], .85], [[[.28, -1], [.48, -1], [.48, -.86], [.28, -.86]], .6]
+    (c, r, t) => at(0, -.1 * r, .86, () => {   // 수집 드론: 양팔 회전날개로 떠 있는 결정 몸통 아래에 말굽 자석, 자석 아래로 끌림 장이 퍼지고 별 부스러기가 빨려 든다 · 희귀부터 날개 고리, 전설부터 장 한 겹 더
+      g.strokeStyle = tone(c, .25); g.lineWidth = r * .08; g.lineCap = 'round'; g.beginPath(); g.moveTo(-.3 * r, -.32 * r); g.lineTo(-.78 * r, -.5 * r); g.moveTo(.3 * r, -.32 * r); g.lineTo(.78 * r, -.5 * r); g.stroke();
+      for (const x of [-.78, .78]) at(x * r, 0, 1, () => {   // 회전날개: 빠르게 도는 납작한 날 두 장(앞뒤 길이가 바뀐다)
+        const a = G.T * 14 + x * 3, L = .3 * Math.abs(Math.cos(a)) + .06;
+        if (t >= 1) ring(c, r, .32, .09, 0, false, .05, -.56);
+        faces(c, [[[[-L, -.6], [0, -.64], [0, -.56]], .55], [[[0, -.64], [L, -.6], [0, -.56]], -.3]], r);
+        faces(c, [[[[-.07, -.56], [.07, -.56], [.05, -.44], [-.05, -.44]], -.2]], r);
+        if (t >= 1) ring(c, r, .32, .09, 0, true, .05, -.56);
+      });
+      at(0, -.2 * r, .62, () => faces(c, M.orb, r));
+      faces(c, [   // 아래를 향한 말굽 자석(위 굽이 · 두 극 · 흰 극 끝)
+        [[[-.36, .06], [-.2, .06], [-.12, -.04], [-.22, -.14]], .3], [[[-.22, -.14], [-.12, -.04], [.12, -.04], [.22, -.14]], .05], [[[.12, -.04], [.22, -.14], [.36, .06], [.2, .06]], -.45],
+        [[[-.36, .06], [-.28, .06], [-.28, .66], [-.36, .66]], .5], [[[-.28, .06], [-.2, .06], [-.2, .66], [-.28, .66]], .1],
+        [[[.2, .06], [.28, .06], [.28, .66], [.2, .66]], -.3], [[[.28, .06], [.36, .06], [.36, .66], [.28, .66]], -.65],
+        [[[-.36, .66], [-.2, .66], [-.2, .8], [-.36, .8]], .85], [[[.2, .66], [.36, .66], [.36, .8], [.2, .8]], .6]
       ], r);
-      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = r * .05; g.lineCap = 'round';
-      for (const rr of t >= 2 ? [.38, .58] : [.38]) { g.beginPath(); g.arc(0, -1 * r, rr * r, Math.PI * 1.12, Math.PI * 1.88); g.stroke(); }
-      const q = (G.T * .9) % 1; spark(r, 0, -1.55 + q * .55, .07 * (1 - q) + .02);
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = r * .045; g.lineCap = 'round';
+      for (const rr of t >= 2 ? [.3, .48] : [.3]) { g.beginPath(); g.arc(0, .8 * r, rr * r, Math.PI * .12, Math.PI * .88); g.stroke(); }
+      const q = (G.T * .9) % 1; spark(r, 0, 1.45 - q * .6, .07 * (1 - q) + .02);
     }),
-    (c, r, t) => {   // 방패 위성: 육각 판과 둘레를 도는 각진 방패 조각(일반 3 · 희귀 4 · 전설 6)
-      const n = [3, 4, 6][t], a0 = G.T * .5;
-      for (let i = 0; i < n; i++) { const a = a0 + i * TAU / n; faces(c, [[[P(a - .3, .8), P(a, 1.04), P(a, .88)], .45], [[P(a, 1.04), P(a + .3, .8), P(a, .88)], -.35]], r); }
-      at(0, 0, .74, () => faces(c, M.shield, r)); spark(r, -.14, -.2, .08);
+    (c, r, t) => {   // 방패 위성: 방출 결정을 박은 육각 판 · 둘레 고리를 따라 도는 네 면 방패(일반 3 · 희귀 4 · 전설 6)
+      const n = [3, 4, 6][t], a0 = G.T * .5, kite = a => { const T0 = P(a, 1.06), L = P(a - .22, .84), R = P(a + .22, .84), I = P(a, .64), C = P(a, .84); return [[[T0, L, C], .55], [[T0, C, R], .1], [[L, I, C], -.2], [[C, I, R], -.6]]; };
+      const back = [], front = [];
+      for (let i = 0; i < n; i++) { const a = a0 + i * TAU / n; (Math.sin(a) < 0 ? back : front).push(a); }
+      ring(c, r, .84, .84, 0, false, .05); back.forEach(a => faces(c, kite(a), r));
+      at(0, 0, .68, () => faces(c, M.shield, r));
+      at(0, 0, .42, () => faces(c, M.gem, r));
+      ring(c, r, .84, .84, 0, true, .05); front.forEach(a => faces(c, kite(a), r));
+      spark(r, -.08, -.14, .07); if (t >= 2) spark(r, .3, -.3, .05);
     },
     (c, r, t) => {   // 포탑 위성: 결정 선체에 포신(희귀부터 쌍포신, 전설부터 포신 띠) · 양옆 전지판
       g.rotate(-.6);
@@ -151,14 +173,18 @@ const ART = {
       if (t >= 2) { g.beginPath(); g.moveTo(.3 * r, .4 * r); g.lineTo(.56 * r, .78 * r); g.stroke(); spark(r, .56, .78, .06); }
       if ((G.T * 1.4) % 1 < .6) spark(r, 0, -.88, .08);
     },
-    (c, r, t) => {   // 산소 위성: 육각 유리 돔 속을 오르는 방울과 띠 · 희귀부터 양옆 탱크, 전설부터 위 밸브
-      if (t >= 1) for (const x of [-.78, .78]) at(x * r, .12 * r, .36, () => faces(c, M.tank, r));
-      if (t >= 2) faces(c, [[[[-.12, -1], [.12, -1], [.12, -.8], [-.12, -.8]], .5], [[[-.2, -.8], [.2, -.8], [.14, -.7], [-.14, -.7]], -.3]], r);
-      ring(c, r, .92, .26, -.15, false, .1, .12);
-      faces(c, hexShell(.8, .52, [.25, -.25, -.6, -.45, .1, .6], .55), r);
-      g.fillStyle = 'rgba(255,255,255,.85)';
-      for (let i = 0; i < 3 + t; i++) { const q = (G.T * (.35 + i * .07) + i * .31) % 1, x = Math.sin(i * 2.1) * .22, y = .36 - q * .72; poly(x * r, y * r, r * (.05 + (i % 2) * .03) * Math.sin(q * Math.PI), 6); g.fill(); }
-      ring(c, r, .92, .26, -.15, true, .1, .12);
+    (c, r, t) => {   // 산소 위성: 위 덮개 · 양옆 기둥 · 아래 받침에 끼운 육각 유리 돔, 속에서 방울이 오른다 · 희귀부터 양옆 탱크, 전설부터 위 밸브에서 방울이 새어 나간다
+      if (t >= 1) for (const x of [-.94, .94]) at(x * r, .08 * r, .32, () => faces(c, M.tank, r));
+      faces(c, [[[[-.74, -.5], [-.64, -.5], [-.64, .36], [-.74, .36]], .35], [[[.64, -.5], [.74, -.5], [.74, .36], [.64, .36]], -.5]], r);   // 기둥
+      faces(c, hexShell(.6, .4, [.3, -.2, -.55, -.4, .1, .6], .7).map(([q, tt]) => [q.map(([x, y]) => [x, y - .06]), tt]), r);   // 유리 돔(안쪽 판이 밝다)
+      g.fillStyle = 'rgba(255,255,255,.9)';
+      for (let i = 0; i < 3 + t; i++) { const q = (G.T * (.35 + i * .07) + i * .31) % 1, x = Math.sin(i * 2.1) * .2, y = .24 - q * .6; poly(x * r, y * r, r * (.045 + (i % 2) * .03) * Math.sin(q * Math.PI), 6); g.fill(); }
+      faces(c, [
+        [[[-.8, -.6], [.8, -.6], [.74, -.5], [-.74, -.5]], .15], [[[-.32, -.74], [.32, -.74], [.4, -.6], [-.4, -.6]], .55],   // 위 덮개
+        [[[-.8, .34], [.8, .34], [.66, .44], [-.66, .44]], .4], [[[-.66, .44], [.66, .44], [.46, .68], [-.46, .68]], -.5], [[[-.18, .68], [.18, .68], [.1, .8], [-.1, .8]], -.75]   // 아래 받침과 분사구
+      ], r);
+      if (t >= 2) { faces(c, [[[[-.1, -.9], [.1, -.9], [.1, -.74], [-.1, -.74]], .3], [[[-.18, -.96], [.18, -.96], [.1, -.9], [-.1, -.9]], .6]], r); const q = (G.T * .8) % 1; g.fillStyle = 'rgba(255,255,255,' + (1 - q) + ')'; poly(Math.sin(q * 6) * .08 * r, (-1 - q * .5) * r, r * .06, 6); g.fill(); }
+      spark(r, -.2, -.3, .06);
     },
     (c, r, t) => {   // 채굴 위성: 각진 바위 덩이에 박힌 결정(일반 2 · 희귀 3 · 전설 4)과 굴착 송곳
       at(-.56 * r, .56 * r, .42, () => { g.rotate(Math.PI * .75); faces(c, M.drill, r); });
@@ -166,6 +192,29 @@ const ART = {
       faces(c, V.map((v, i) => { const w = V[(i + 1) % V.length], a = Math.atan2((v[1] + w[1]) / 2, (v[0] + w[0]) / 2); return [[v, w, O], Math.max(-.85, Math.min(.35, Math.cos(a + Math.PI * .75) * .6 - .3))]; }), r, .35);   // 바위는 결정보다 한층 어둡게
       for (const [x, y, a, k] of [[.08, -.38, -.3, .5], [.36, .08, .9, .42], [-.28, -.12, -1, .4], [.06, .3, .3, .36]].slice(0, 2 + t)) at(x * r, y * r, k, () => { g.rotate(a); faces(c, M.gem, r); });
       spark(r, .04, -.46, .06);
+    },
+    (c, r, t) => {   // 렌즈 위성: 팔각 틀에 끼운 큰 결정 렌즈 · 왼쪽 위에서 들어온 별빛이 모여 오른쪽 아래로 맺힌다 · 희귀부터 아래 추진기 둘, 전설부터 바깥 고정쇠 넷
+      if (t >= 1) for (const x of [-.34, .34]) at(x * r, .9 * r, .3, () => { faces(c, M.nozzle, r); flame(c, r, -.5, .5, .56, .5); });
+      if (t >= 2) for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; faces(c, [[[P(a - .2, .94), P(a, 1.1), P(a, .9)], .5], [[P(a, 1.1), P(a + .2, .94), P(a, .9)], -.4]], r); }
+      g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = r * .03; for (const d of [-.18, 0, .18]) { g.beginPath(); g.moveTo((-1 + d) * r, (-1 - d) * r); g.lineTo(-.3 * r, -.3 * r); g.stroke(); }   // 들어오는 별빛
+      faces(c, [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a0 = i * TAU / 8 + Math.PI / 8, a1 = a0 + TAU / 8, m = (a0 + a1) / 2; return [[P(a0, .92), P(a1, .92), P(a1, .7), P(a0, .7)], Math.cos(m + Math.PI * .75) * .6]; }), r);
+      at(0, 0, .95, () => faces(c, M.gem, r));
+      const q = (G.T * 1.2) % 1; spark(r, .3 + q * .5, .3 + q * .5, .08 * (1 - q) + .02); spark(r, -.1, -.24, .07);
+    },
+    (c, r, t) => {   // 닻 위성: 궤도에 박아 두는 결정 닻(고리 · 가로대 · 자루 · 두 팔과 갈고리) · 희귀부터 위 사슬 고리, 전설부터 닻을 두른 안정 고리
+      if (t >= 2) ring(c, r, .98, .26, 0, false, .07, .36);
+      if (t >= 1) { g.strokeStyle = tone(c, .2); g.lineWidth = r * .06; for (const [y, rx, ry] of [[-1.02, .08, .12], [-1.2, .12, .08]]) { g.beginPath(); g.ellipse(0, y * r, rx * r, ry * r, 0, 0, TAU); g.stroke(); } }
+      g.strokeStyle = tone(c, .45); g.lineWidth = r * .09; g.beginPath(); g.arc(0, -.78 * r, .15 * r, 0, TAU); g.stroke();   // 위 고리
+      const L = [[0, .7], [-.34, .62], [-.58, .42], [-.7, .16]], I = [[0, .54], [-.3, .48], [-.48, .32], [-.56, .12]], mir = q => q.map(([x, y]) => [-x, y]);
+      const arm = (o, n, tt) => o.slice(0, 3).map((p, k) => [[p, o[k + 1], n[k + 1], n[k]], tt[k]]);
+      faces(c, [
+        ...arm(L, I, [.05, .3, .45]), ...arm(mir(L), mir(I), [-.35, -.5, -.65]),
+        [[[-.7, .16], [-.78, -.12], [-.56, .12]], .65], [[[.7, .16], [.78, -.12], [.56, .12]], -.2],   // 갈고리 끝
+        [[[-.08, -.62], [0, -.62], [0, .64], [-.08, .58]], .35], [[[0, -.62], [.08, -.62], [.08, .58], [0, .64]], -.45],   // 자루
+        [[[-.46, -.5], [.46, -.5], [.46, -.42], [-.46, -.42]], .5], [[[-.46, -.42], [.46, -.42], [.4, -.36], [-.4, -.36]], -.5]   // 가로대
+      ], r);
+      if (t >= 2) ring(c, r, .98, .26, 0, true, .07, .36);
+      spark(r, -.04, -.2, .06); spark(r, -.12, -.84, .05);
     }
   ]
 };
@@ -180,7 +229,9 @@ function panelF(c, r, x0, y0, x1, y1, n) {
 /** 장비 아이콘: 칸 s · 등급 gr · 종류 k */
 export function drawGearIcon(x, y, r, s, gr, k = 0) {
   g.save(); g.translate(x, y); g.lineJoin = 'round';
-  (ART[s] || ART.module)[k | 0](GEAR_GRADES[gr].c, r, gr >= 4 ? 2 : gr >= 2 ? 1 : 0);   // 셋째 값은 위성만 쓴다(등급이 오르면 부품이 는다)
+  RAINBOW = gr >= 5;
+  (ART[s] || ART.module)[k | 0](GEAR_GRADES[gr].c, r, gr >= 4 ? 2 : gr >= 2 ? 1 : 0);
+  RAINBOW = false;   // 셋째 값은 위성만 쓴다(등급이 오르면 부품이 는다)
   g.restore();
 }
 
