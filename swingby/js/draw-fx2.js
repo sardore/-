@@ -40,18 +40,22 @@ const hsl = (c, l, a, dh = 0) => 'hsla(' + ((c.h + dh) % 360 + 360) % 360 + ',' 
 function normal(tr, i) { const dx = tr[i] - tr[i - 2], dy = tr[i + 1] - tr[i - 1], L = Math.hypot(dx, dy) || 1; return [-dy / L, dx / L]; }
 /** 0~1 사이 고정 난수 (같은 i·씨앗이면 같은 값) */
 const rnd = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
-/** 꼬리 끝에서 머리로 폭 hw(k)(반폭)로 굵어지는 한 덩어리 띠를 꼬리 방향 그라디언트(stops [[위치, 색]…])로 채운다 */
+/** 꼬리 끝에서 머리로 폭 hw(k)(반폭)로 굵어지는 한 덩어리 띠를 꼬리 방향 그라디언트(stops [[위치, 색]…])로 채운다.
+ * 머리 끝은 반원으로 둥글게 닫는다(직사각형처럼 뚝 끊기지 않게) */
 function taper(tr, n, hw, stops) {
   const L = [], R = [];
   for (let i = 2; i < n; i += 2) { const w = hw(i / n), [nx, ny] = normal(tr, i); L.push([tr[i] + nx * w, tr[i + 1] + ny * w]); R.push([tr[i] - nx * w, tr[i + 1] - ny * w]); }
   const gr = g.createLinearGradient(tr[0], tr[1], tr[n - 2], tr[n - 1]); for (const [o, c] of stops) gr.addColorStop(o, c);
-  g.fillStyle = gr; g.beginPath(); L.concat(R.reverse()).forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
+  const hx = tr[n - 2], hy = tr[n - 1], ad = Math.atan2(hy - tr[n - 3], hx - tr[n - 4]), hwH = hw((n - 2) / n);
+  g.fillStyle = gr; g.beginPath(); L.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.arc(hx, hy, hwH, ad + Math.PI / 2, ad - Math.PI / 2, true);   // 머리: 진행 방향으로 둥근 끝
+  R.reverse().forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill();
 }
 const STYLES = {
   /** 리본: 폭이 사인으로 뒤집히며 꼬이는 넓은 띠. 앞면(밝음)·뒷면(어두움)이 번갈아 보인다 */
   ribbon(tr, n, col, wm) {
     for (let i = 4; i < n; i += 2) {
-      const k = i / n, k0 = (i - 2) / n, c = col(k), w = t => (4 + t * wm * 3) * Math.sin(G.T * 5 - t * 9);
+      const k = i / n, k0 = (i - 2) / n, c = col(k), w = t => (4 + t * wm * 3) * Math.sin(G.T * 5 - t * 9) * Math.min(1, (1 - t) * n / 20, t * n / 10);   // 머리·꼬리 끝에서 가늘게 모인다(뚝 끊기지 않게)
       const [ax, ay] = normal(tr, i - 2), [bx, by] = normal(tr, i), w0 = w(k0), w1 = w(k);
       g.fillStyle = hsl(c, w1 * w0 < 0 ? 85 : w1 > 0 ? 70 : 48, k * .55);
       g.beginPath(); g.moveTo(tr[i - 2] + ax * w0, tr[i - 1] + ay * w0); g.lineTo(tr[i] + bx * w1, tr[i + 1] + by * w1); g.lineTo(tr[i] - bx * w1, tr[i + 1] - by * w1); g.lineTo(tr[i - 2] - ax * w0, tr[i - 1] - ay * w0); g.closePath(); g.fill();
