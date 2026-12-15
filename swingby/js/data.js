@@ -53,7 +53,7 @@ export const BOSSES = [
 ,
   { n: '아크투루스',       e: 'ARCTURUS',         R: 50, hp: 380,  atk: 8,    hue: 40,  kind: 'swirl', col: ['#fff2c4', '#ffc23a', '#a86a10'], pat: ['spiral', 'warden', 'collapse'], q: 2, line: '목동자리의 주황빛 거성' },
   { n: '폴라리스',         e: 'POLARIS',          R: 46, hp: 380,  atk: 8,  hue: 52,  kind: 'twin',  col: ['#ffffff', '#fff2a0', '#b8a030'], pat: ['hole', 'startrail', 'guide'], q: 2, line: '북극성, 동반성을 거느린 길잡이' },
-  { n: '리겔',             e: 'RIGEL',            R: 58, hp: 560,  atk: 11,  hue: 222, kind: 'hex', col: ['#ffffff', '#a8c8ff', '#3050c8'], pat: ['comet', 'hole', 'jet', 'hex', 'cage'], favor: ['cage'], q: 3, line: '오리온의 발끝, 푸른 초거성' },
+  { n: '리겔',             e: 'RIGEL',            R: 58, hp: 560,  atk: 11,  hue: 222, kind: 'hex', col: ['#ffffff', '#a8c8ff', '#3050c8'], pat: ['comet', 'hole', 'jet', 'hex', 'hexburst'], favor: ['hexburst'], q: 3, line: '오리온의 발끝, 푸른 초거성' },
   { n: '에타 카리나',      e: 'ETA CARINAE',      R: 60, hp: 560,  atk: 12,   hue: 14,  kind: 'eta',   col: ['#ffd8b0', '#ff7a30', '#701808'], pat: ['collapse', 'hole', 'rain', 'lobes', 'ejecta'], favor: ['ejecta'], q: 2, line: '언제 터질지 모르는 극대거성' },
   { n: '포식성 그롬',      e: 'GROM THE DEVOURER', R: 56, hp: 460,  atk: 10,   hue: 125, kind: 'devour', col: ['#d8ffb0', '#4fd84a', '#124a14'], pat: ['devour', 'pool', 'retch'], q: 2, line: '독 행성들의 왕, 닥치는 대로 삼킨다' },
   // 스테이지 2A 목동자리
@@ -244,7 +244,8 @@ export const ATK = Object.assign({
   storm:    { n: '자기 울타리', c: '#f08aff', cast: '자기 울타리',  pow: 1.1, keep: 3 },   // 마그네타: 행성 사이 번개 울타리
   stomp:    { n: '발구르기', c: '#ffa04a', cast: '황소의 발구르기', pow: 1 },     // 알데바란: 쿵 하는 순간 행성 위에 있으면 다친다
   heart:    { n: '심장 박동', c: '#ff3a4a', cast: '붉은 심장 박동', pow: 1.2 },   // 안타레스: 행성이 심장 쪽으로 끌려가고 닿으면 탄다
-  cage:     { n: '육각 감옥', c: '#7fb0ff', cast: '푸른 육각 감옥', pow: 1.2 },   // 리겔: 도는 육각 벽이 조여 든다, 틈으로 탈출
+  cage:     { n: '육각 감옥', c: '#7fb0ff', cast: '푸른 육각 감옥', pow: 1.2 },   // 무한 모드·가넷 별(석류석 감옥): 도는 육각 벽이 조여 든다, 틈으로 탈출
+  hexburst: { n: '육각 폭발', c: '#8fb0ff', cast: '푸른 육각 폭발', pow: 1.2 },   // 리겔: 기체가 있는 행성에서 방사 광선 여섯 줄기가 터지며 행성이 부서진다(boss-zones.js)
   throb:    { n: '맥동 고리', c: '#ff7a9a', cast: '맥동 고리',      pow: 1 },     // 미라: 틈 하나가 행성을 가리키는 고리가 차례로 퍼진다 (star-tricks.js)
   warden:   { n: '수호 위성', c: '#ffc23a', cast: '곰 지킴이 위성', pow: 1, keep: 3 },   // 아크투루스: 기체 궤도를 뒤에서 따라잡는 위성, 행성을 옮기면 따라온다
   startrail: { n: '일주 운동', c: '#fff2a0', cast: '별의 일주',     pow: 1.1 },   // 폴라리스: 틈 하나씩 난 별 궤적 동심원이 돌며 조여 든다

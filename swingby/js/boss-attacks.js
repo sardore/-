@@ -159,17 +159,17 @@ function zoneBlast(h) {
     ringFx(h.x, h.y, '#fff', 6, h.r * 1.05, .4, 5); ringFx(h.x, h.y, col, 4, h.r * 1.35, .65, 3);
     thump(big ? 90 : 130, 38, .4, big ? .42 : .3); noise(.55, big ? .34 : .22, 3500, 200);
     shakeAdd(h.kind === 'comet' ? 3.5 : big ? 13 : 8); if (big) { flashScreen(.22, col); punch(.04); }
-    if (h.kind === 'collapse') {
-      const p = h.p;
-      if (!p.dead) { p.dead = true; p.re = 4; burst(p.x, p.y, 'hsl(' + p.hue + ',90%,70%)', 32, 320); hitstop(.06); }
-      ejectFrom(p);
-    }
   } else if (h.shape !== 'w') { // 띠·도넛
     thump(85, 35, .6, .36, 'sawtooth'); noise(.8, .24, 3500, 250); shakeAdd(8); flashScreen(.12, col); punch(.025);
     for (let i = 0; i < 24; i++) { const p = randIn(h); sparks(p.x, p.y, i % 3 ? col : '#fff', 1, 220, -PI / 2, 1.3); }
   } else {
     thump(80, 35, .8, .4, 'sawtooth'); noise(1, .27, 3500, 250); shakeAdd(9); flashScreen(.16, col); punch(.03);
     for (let i = 0; i < 26; i++) { const an = h.a + rnd(-h.half, h.half), r = rnd(80, h.len * .85); sparks(h.x + Math.cos(an) * r, h.y + Math.sin(an) * r, i % 3 ? col : '#fff', 1, 220, an, .7); }
+  }
+  if (h.p) { // 붕괴·육각 폭발: 대상 행성이 부서진다
+    const p = h.p;
+    if (!p.dead) { p.dead = true; p.re = 4; burst(p.x, p.y, 'hsl(' + p.hue + ',90%,70%)', 32, 320); hitstop(.06); }
+    ejectFrom(p);
   }
 }
 function hurtZone(h, s) {
@@ -212,7 +212,8 @@ function updateZone(h, dt, b, s) {
       if (Math.random() < dt * 50) { const p = randIn(h); G.parts.push({ x: p.x, y: p.y, vx: 0, vy: -140, t: 0, l: .5, c: h.col, s: 2.5 }); }
     } else if (f > .35 && Math.random() < dt * 90) {
       const an = h.a + rnd(-h.half, h.half), sp = rnd(300, 700);
-      G.parts.push({ x: h.x + Math.cos(an) * b.hr, y: h.y + Math.sin(an) * b.hr, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t: 0, l: .5, c: h.col, s: 3, line: true });
+      const r0 = h.r0 != null ? h.r0 : b.hr;   // 광선이 나오는 곳: 보스 표면, 육각 폭발은 행성 표면
+      G.parts.push({ x: h.x + Math.cos(an) * r0, y: h.y + Math.sin(an) * r0, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t: 0, l: .5, c: h.col, s: 3, line: true });
     }
     if (h.kind === 'meteor' && !h.whoosh && f > .4) { h.whoosh = true; noise(.55, .1, 1800, 300); }
   } else if (h.t < t2) {
