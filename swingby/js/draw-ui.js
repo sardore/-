@@ -186,14 +186,7 @@ export function drawScreens() {
     if (OPSREC.best > 0 && MODE.ops) txt('최고 기록 ' + OPSREC.best + (OPSREC.boss > 0 ? '  ·  보스 ' + Math.min(OPSREC.boss, n) + '/' + n + (OPSREC.boss >= n ? ' 클리어' : '') : '') + extra, VW / 2, VH - 52, 14, 'rgba(255,255,255,.6)', 'center', 500);
     drawDaily();   // 출석 창은 시작화면 맨 위에
   }
-  if (G.st === 'clear' && G.tuto) { // 튜토리얼 클리어: 태양 격파와 보상
-    const a = clamp(G.clearT * 1.5, 0, 1); g.fillStyle = 'rgba(5,6,15,' + (.7 * a) + ')'; g.fillRect(0, 0, VW, VH); g.globalAlpha = a;
-    txt('튜토리얼 완료', VW / 2, VH * .3, 40, '#ffe27a', 'center', 900);
-    txt('별 조각 +' + G.shardGain, VW / 2, VH * .3 + 76, 34, '#ffe27a', 'center', 900);
-    txt(G.tuto.cleared + '번째 클리어', VW / 2, VH * .3 + 106, 14, 'rgba(255,255,255,.6)', 'center', 600);
-    if (G.clearT > 1) { g.globalAlpha = .6 + .4 * Math.sin(T * 4); txt('터치해서 성도로', VW / 2, VH - 80, 16, '#fff'); }
-    g.globalAlpha = 1;
-  } else if (G.st === 'clear' && G.chClear) drawReward();
+  if (G.st === 'clear' && G.chClear) drawReward();   // 튜토리얼도 같은 보상창
   if (G.st === 'pause') { // 일시정지: 화면을 어둡게 덮고 가운데 판에 이어 가기 안내
     const w = 220, h = 92, x = (VW - w) / 2, y = VH * .42 - h / 2;
     g.fillStyle = 'rgba(5,6,15,.62)'; g.fillRect(0, 0, VW, VH);
@@ -227,7 +220,7 @@ export const rewardRows = () => { const r = G.reward; return 2 + (G.gearGain.len
 /** 모든 줄이 다 나왔는가 (그 뒤에 누르면 성도로) */
 export const rewardShown = () => G.clearT > .5 + rewardRows() * ROW_GAP;
 function drawReward() {
-  const { VW, VH } = V, T = G.T, t = G.clearT, n = curNode(), r = G.reward, a = clamp(t * 1.5, 0, 1), GOLD = '#ffe27a';
+  const { VW, VH } = V, T = G.T, t = G.clearT, r = G.reward, n = nodeById(r.node), a = clamp(t * 1.5, 0, 1), GOLD = '#ffe27a';
   g.fillStyle = 'rgba(5,6,15,' + (.84 * a) + ')'; g.fillRect(0, 0, VW, VH); g.globalAlpha = a;
   const rows = [];
   rows.push(['shard', '별 조각', '+' + G.shardGain, GOLD, G.shardGain]);
@@ -235,10 +228,10 @@ function drawReward() {
   if (G.gearGain.length) { const top = G.gearGain.reduce((a, d) => d.g > a.g ? d : a); rows.push(['gear', '장비 ' + G.gearGain.length + '개', G.gearGain.slice(0, 3).map(d => d.it ? gearFull(d) : '별 조각 +' + d.shards).join(' · ') + (G.gearGain.length > 3 ? ' 외 ' + (G.gearGain.length - 3) : ''), GEAR_GRADES[top.g].c, null, top]); }
   if (r.key) rows.push(['key', '열쇠', '+' + r.key, GOLD]);
   if (r.unlock) rows.push(['unlock', '새 기능 · ' + UNLOCKS[r.unlock].n, UNLOCKS[r.unlock].sub, '#d8c8ff']);
-  const sh = SHIPS[G.shipId]; if (curNode().ch && sh) rows.push(['ship', '기체 Lv' + sh.t + ' · ' + sh.n, '챕터의 다음 스테이지로 이어진다', '#cfe0ff']);
+  const sh = SHIPS[G.shipId]; if (n.ch && sh) rows.push(['ship', '기체 Lv' + sh.t + ' · ' + sh.n, '챕터의 다음 스테이지로 이어진다', '#cfe0ff']);
   if (r.opened.length) rows.push(['path', '새 길', r.opened.map(id => { const m = nodeById(id); return m.kind === 'fog' ? m.n : m.kind === 'hole' ? m.n : m.id + ' ' + m.n; }).join(' · '), '#9fe8ff']);
   const step = 56, y0 = Math.max(30, Math.min(VH * .2, VH - 96 - 166 - rows.length * step)), rh = Math.min(48, (VH - 96 - 166 - y0) / rows.length - 6);   // 낮은 화면(PC)에서는 위로 올리고 줄을 줄인다
-  telemetry((n.kind === 'hole' ? 'FINAL' : 'STAGE ' + n.id) + '  CLEAR', VW / 2, y0, 14, '#9fe8ff');
+  telemetry((n.kind === 'hole' ? 'FINAL' : n.kind === 'tuto' ? 'TUTORIAL' : 'STAGE ' + n.id) + '  CLEAR', VW / 2, y0, 14, '#9fe8ff');
   txt(n.n, VW / 2, y0 + 36, n.n.length > 8 ? 30 : 38, '#fff', 'center', 900);
   telemetry(String(G.score), VW / 2, y0 + 104, 56, '#f1f1e9', 'center', 340);
   txt(G.newBest ? '★ 신기록 ★' : '최고 ' + (MS.best[n.id] || G.best), VW / 2, y0 + 130, 15, G.newBest ? GOLD : 'rgba(255,255,255,.6)', 'center', 700);

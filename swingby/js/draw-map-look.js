@@ -138,9 +138,19 @@ const LOOKS = {
     for (const [px, py, r, , tones, h] of st) { glow(px, py, r * 2.4, h, 100, 70, .45); starBall(px, py, r, T, .5, tones); }
   },
   /** 고리 성운 M57: 청록 속 → 노랑 → 주황 → 붉은 겉으로 짙어지는 두꺼운 가스 고리, 안쪽 가장자리의 검은 혜성 매듭,
-   *  바깥의 희미한 꽃잎 껍질, 가운데 백색왜성 */
+   *  바깥의 희미한 꽃잎 껍질, 가운데 백색왜성.
+   *  움직임: 고리 가스가 천천히 돌고(안쪽이 더 빠르다) 숨 쉬듯 부풀며, 백색왜성이 뿜은 껍질이 고리 밖으로 퍼져 사라진다 */
   ringneb(x, y, R, T) {
-    const tilt = -.42, sq = .8, sh = .5 + .5 * Math.sin(T * 1.1);
+    const tilt = -.42, sq = .8, sh = .5 + .5 * Math.sin(T * 1.1), br = 1 + .04 * Math.sin(T * .9);
+    // 퍼져 나가는 껍질: 고리 가장자리에서 태어나 바깥으로 번지며 흐려진다
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) {
+      const k = (T * .16 + i / 3) % 1, rr = R * (1.05 + .95 * k), al = Math.sin(k * PI) * .22;
+      g.save(); g.translate(x, y); g.rotate(tilt); g.scale(1, sq);
+      for (const [lw, a2] of [[R * .16, .35], [R * .05, 1]]) { g.strokeStyle = 'rgba(255,' + Math.round(120 - 50 * k) + ',' + Math.round(130 - 40 * k) + ',' + al * a2 + ')'; g.lineWidth = lw; g.beginPath(); g.arc(0, 0, rr, 0, TAU); g.stroke(); }
+      g.restore();
+    }
+    g.globalCompositeOperation = 'source-over';
     // 겉장식: 희미한 바깥 껍질과 꽃잎 고리
     ovalStops(x, y, R * 1.85, R * 1.6, tilt, [[0, 'rgba(255,70,80,0)'], [.62, 'rgba(255,70,80,.06)'], [.82, 'rgba(255,90,90,.14)'], [1, 'rgba(255,90,90,0)']]);
     g.globalCompositeOperation = 'lighter';
@@ -150,23 +160,27 @@ const LOOKS = {
     }
     g.globalCompositeOperation = 'source-over';
     // 본체: 겹겹의 색 띠(크기는 노드 행성과 같다)
-    ovalStops(x, y, R * 1.3, R * 1.3 * sq, tilt, [[0, 'rgba(70,150,255,.35)'], [.32, 'rgba(60,220,210,.5)'], [.5, 'rgba(150,255,170,.55)'], [.62, 'rgba(255,240,120,.6)'],
+    ovalStops(x, y, R * 1.3 * br, R * 1.3 * sq * br, tilt, [[0, 'rgba(70,150,255,.35)'], [.32, 'rgba(60,220,210,.5)'], [.5, 'rgba(150,255,170,.55)'], [.62, 'rgba(255,240,120,.6)'],
       [.76, 'rgba(255,150,60,.62)'], [.88, 'rgba(240,60,60,.5)'], [1, 'rgba(200,30,50,0)']]);
     // 가스 덩어리: 고리를 따라 빽빽하게, 반지름에 따라 색이 바뀐다
-    const c = Math.cos(tilt), s = Math.sin(tilt), at = (r, a) => { const ex = Math.cos(a) * r * R * 1.15, ey = Math.sin(a) * r * R * 1.15 * sq; return [x + ex * c - ey * s, y + ex * s + ey * c]; };
+    const c = Math.cos(tilt), s = Math.sin(tilt), at = (r, a) => { const ex = Math.cos(a) * r * R * 1.15 * br, ey = Math.sin(a) * r * R * 1.15 * sq * br; return [x + ex * c - ey * s, y + ex * s + ey * c]; };
+    const spin = r => T * (.28 - .16 * r);   // 고리 가스가 도는 각: 안쪽이 빠르다
     const band = [[], [], [], []];
-    RING.forEach((p, i) => { const [px, py] = at(p.r, p.a + .015 * Math.sin(T * .7 + i)); band[p.r < .68 ? 0 : p.r < .8 ? 1 : p.r < .92 ? 2 : 3].push([px, py, p.s * (.8 + .2 * Math.sin(T * 2 + i))]); });
+    RING.forEach((p, i) => { const [px, py] = at(p.r, p.a + spin(p.r) + .015 * Math.sin(T * .7 + i)); band[p.r < .68 ? 0 : p.r < .8 ? 1 : p.r < .92 ? 2 : 3].push([px, py, p.s * (.8 + .2 * Math.sin(T * 2 + i))]); });
     g.globalCompositeOperation = 'lighter';
     dots(band[0], 'rgba(90,240,220,.16)'); dots(band[1], 'rgba(220,255,140,.16)'); dots(band[2], 'rgba(255,170,70,.17)'); dots(band[3], 'rgba(255,70,70,.16)');
     g.globalCompositeOperation = 'source-over';
     // 혜성 매듭: 안쪽 가장자리의 검은 알갱이와 바깥으로 끌리는 꼬리
     g.strokeStyle = 'rgba(60,20,30,.16)'; g.lineWidth = .6; g.beginPath();
-    for (const k of KNOTS) { const [ax, ay] = at(k.r, k.a), [bx, by] = at(k.r + .12, k.a); g.moveTo(ax, ay); g.lineTo(bx, by); }
+    for (const k of KNOTS) { const a = k.a + spin(k.r), [ax, ay] = at(k.r, a), [bx, by] = at(k.r + .12, a - .05); g.moveTo(ax, ay); g.lineTo(bx, by); }
     g.stroke();
-    dots(KNOTS.map(k => [...at(k.r, k.a), k.s]), 'rgba(60,18,30,.3)');
+    dots(KNOTS.map(k => [...at(k.r, k.a + spin(k.r)), k.s]), 'rgba(60,18,30,.3)');
     // 가운데: 푸른 공동과 백색왜성
     ovalStops(x, y, R * .55, R * .55 * sq, tilt, [[0, 'rgba(150,210,255,' + (.35 + .15 * sh) + ')'], [1, 'rgba(120,190,255,0)']]);
     glow(x, y, R * .3, 210, 80, 92, .7);
+    g.globalCompositeOperation = 'lighter';   // 백색왜성의 반짝임: 네 갈래 빛이 천천히 돌며 깜빡인다
+    for (let i = 0; i < 4; i++) { const a = T * .25 + i * PI / 2, l = R * (.32 + .1 * Math.sin(T * 2.3 + i)); spike(x, y, a, l, R * .035, 'rgba(200,230,255,' + (.35 + .25 * sh) + ')'); }
+    g.globalCompositeOperation = 'source-over';
     starBall(x, y, R * .1, T, .8, [[205, 30, 96]]);
   },
 

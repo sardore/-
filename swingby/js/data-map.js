@@ -21,10 +21,10 @@ export const MAP = [
   { id: '2B', n: '북극성 항로', r: 2.4, x: .73, lock: true, tier: 2, sp: ['pulse', 'sling'], stage: 2, boss: [14, 15, 8], zone: 'ice', guest: ['void', 'belt'], links: ['3'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 150 } },
   { id: '3', n: '독 행성 지대', r: 3.8, x: .5, tier: 3, sp: ['moon', 'pulse', 'sling'], stage: 3, boss: [16, 17, 11], zone: 'bog', guest: ['nebula', 'redzone'], links: ['4'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, unlock: 'ops', shards: 200 } },
   { id: '4', n: '카이퍼 띠', r: 5.2, x: .5, tier: 4, sp: ['bomb', 'moon', 'sling'], stage: 3, boss: [15, 32, 24], zone: 'kuiper', guest: ['belt', 'void'], links: ['5A', '5B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 220 } },
-  { id: '5A', n: '붉은 거성들', r: 6.6, x: .27, lock: true, tier: 5, sp: ['bomb', 'spin', 'lift'], stage: 4, boss: [18, 3, 4], zone: 'lava', guest: ['redzone', 'monster'], links: ['6'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 250 } },
+  { id: '5A', n: '붉은 거성들', r: 6.6, x: .27, lock: true, tier: 5, sp: ['bomb', 'spin', 'lift'], stage: 4, boss: [18, 3, 4], zone: 'lava', guest: ['redzone', 'monster'], links: ['6A'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 250 } },
   { id: '5B', n: '푸른 성단', r: 6.6, x: .73, lock: true, tier: 5, sp: ['spin', 'moon', 'pulse'], stage: 4, boss: [19, 20, 9], zone: 'crystal', guest: ['void', 'nebula'], links: ['6B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 250 } },
   // 6단계: 붉은 거성들(5A) 다음은 고리 성운, 푸른 성단(5B) 다음은 쌍성의 춤. 열쇠는 쓰지 않는다(앞 갈림길이 길을 정한다)
-  { id: '6', n: '고리 성운', r: 8, x: .27, tier: 6, sp: ['spin', 'pulse', 'bomb'], stage: 4, boss: [17, 12, 25], zone: 'ringneb', guest: ['nebula', 'redzone'], links: ['7'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 300 } },
+  { id: '6A', n: '고리 성운', r: 8, x: .27, tier: 6, sp: ['spin', 'pulse', 'bomb'], stage: 4, boss: [17, 12, 25], zone: 'ringneb', guest: ['nebula', 'redzone'], links: ['7'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 300 } },
   // 쌍성의 춤: 쌍성 행성(special.js binary)이 처음부터 자주 나오고, 보스 셋이 모두 쌍성이다(star-dance.js · boss-twin.js)
   { id: '6B', n: '쌍성의 춤', r: 8, x: .73, tier: 6, sp: ['binary', 'pulse', 'moon'], spw: { binary: 3.5 }, spFrom: 0, spRate: 1.7, stage: 4, boss: [31, 32, 33], zone: 'binary', guest: ['nebula', 'void'], links: ['7'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 300 } },
   { id: '7', n: '초거성의 끝', r: 9.4, x: .5, tier: 7, sp: ['bomb', 'mirage', 'lift', 'binary'], stage: 5, boss: [21, 10, 5], zone: 'flare', guest: ['redzone', 'nebula'], links: ['8A', '8B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 400 } },
@@ -64,7 +64,7 @@ export const THEMES = {
     ground: { style: 'gas', pal: [[270, 40, 20], [300, 45, 30], [330, 55, 40], [15, 65, 46], [32, 70, 56], [45, 50, 70]] } },
   '4':  { sky: ['#030206', '#140a10'], haze: [16, 45, 55], cl: .05, fx: 'kuiper',
     ground: { style: 'ice', pal: [[350, 30, 18], [5, 35, 30], [14, 40, 46], [20, 38, 62], [24, 30, 76], [200, 30, 90]] } },
-  '6':  { sky: ['#01080a', '#0a2026'], haze: [172, 70, 46], cl: .2, fx: 'ringneb',
+  '6A': { sky: ['#01080a', '#0a2026'], haze: [172, 70, 46], cl: .2, fx: 'ringneb',
     ground: { style: 'gas', pal: [[195, 50, 16], [180, 55, 26], [170, 60, 36], [160, 55, 46], [6, 60, 48], [355, 70, 60]], glow: [5] } },
   '6B': { sky: ['#04030f', '#16112e'], haze: [236, 45, 42], cl: .08, fx: 'binary',
     ground: { style: 'gas', pal: [[234, 42, 10], [230, 45, 15], [226, 46, 21], [222, 44, 28], [40, 50, 30], [44, 62, 42]], glow: [5] } },

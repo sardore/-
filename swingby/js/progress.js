@@ -52,8 +52,8 @@ export function evolveTo(d) {
 export const MS = { v: 2, done: [], used: [], keys: 0, best: {}, sel: '1', un: [] };
 const saveMap = () => save('swingby_map', JSON.stringify(MS));
 /** 예전 성도의 노드 → 지금 노드. 깬 노드·연 자물쇠·최고 점수를 옮긴다(뒤 노드를 깼으면 앞 노드도 깬 것이라 빠진 것은 없다).
- *  스테이지당 보스 하나이던 성도(1-1 …)와, 12단계로 늘리기 전의 4A·4B·5(지금 5A·5B·7) */
-const RENAME = { '1-1': '1', '1-2': '1', '1-3A': '2A', '1-3B': '2B', '2-1': '3', '2-2A': '5A', '2-2B': '5A', '2-2C': '5B', '5-1': '7', '5-2': '7', '4A': '5A', '4B': '5B', '5': '7' };
+ *  스테이지당 보스 하나이던 성도(1-1 …)와, 12단계로 늘리기 전의 4A·4B·5(지금 5A·5B·7), 6B 와 짝인데 이름만 6 이던 고리 성운(지금 6A) */
+const RENAME = { '1-1': '1', '1-2': '1', '1-3A': '2A', '1-3B': '2B', '2-1': '3', '2-2A': '5A', '2-2B': '5A', '2-2C': '5B', '5-1': '7', '5-2': '7', '4A': '5A', '4B': '5B', '5': '7', '6': '6A' };
 /** 성도 판 2(v 2): 8 청색 거성 · 9 중성자별 쌍성이 같은 단계의 이지선다 8A · 8B 가 되고, 빈 9 에 북극성 항구가 들어왔다. 판 1 저장에만 적용한다 */
 const RENAME2 = { '8': '8A', '9': '8B' };
 const renamed = id => RENAME[id] || id;
@@ -191,5 +191,5 @@ function clearNode() {
   recordNode(); settleRun();
   const opened = MAP.filter(m => reached(m) && !before.includes(m));
   if (opened.length) selectNode(opened[0].id);
-  G.reward = { first, bonus: r.shards || 0, key, unlock: r.unlock || null, opened: opened.map(m => m.id) };
+  G.reward = { node: n.id, next: opened.length ? opened[0].id : undefined, first, bonus: r.shards || 0, key, unlock: r.unlock || null, opened: opened.map(m => m.id) };
 }

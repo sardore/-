@@ -28,7 +28,7 @@ function freshRun() {
     viewW: 0, camX: W0 / 2,                                     // viewW: 화면에 담는 폭(0 이면 필드 전체, 외피 탈출처럼 필드보다 좁게 볼 때만) · camX: 화면 가운데의 월드 x
     // 진행
     score: 0, combo: 0, maxCombo: 0, hops: 0, kills: 0, cleared: false, newBest: false,
-    node: 1, chClear: false, reward: null,   // 이번 판의 성도 노드(MAP 인덱스) · 스테이지를 깼는가 · 보상창 내용(progress.js clearNode)
+    node: 1, chClear: false, reward: null,   // 이번 판의 성도 노드(MAP 인덱스) · 스테이지(튜토리얼 포함)를 깼는가 · 보상창 내용(progress.js clearNode, tutorial.js tutorialClear: 깬 노드 · 성도에서 카메라가 갈 노드 · 줄들)
     path: [], ckills: 0,   // 진화 경로 · 이번 판에 잡은 보스 수
     nextOffer: Infinity, nextBoss: 10, nextBi: 0, starChain: 0,
     starScore: 0, starPaid: 0, shardGain: 0, gearGain: [], endHop: null,   // 별에서 얻은 점수 · 이미 별 조각으로 정산한 몫 · 이번 판에 얻은 별 조각 · 이번 판에 얻은 장비(shop.js dropGear 결과) · TON 618 격파(무한 모드 시작) 때의 행성 수

@@ -35,7 +35,7 @@ export const SONGS = {
   '4':   { vol: .8, key: 57, sc: 'aeo', prog: [0, 5, 3, 4], bars: 4, bpm: 62, pad: 'glass', bass: ['x...............', 'sub'], arp: ['x.......x...x...', [0, 2, 3], 2, 'bell'], lead: ['soft', 1], bell: .45, wind: .07 },
   '5A':  { key: 60, sc: 'hmin', prog: [0, 5, 3, 4], bars: 2, bpm: 92, pad: 'dark', bass: ['x.x.x..xx.x.x...', 'sawBass'], arp: [A8, [0, 1, 2, 1], 0, 'pluck'], lead: ['horn', 1], drum: 'pulse' },
   '5B':  { key: 64, sc: 'lyd', prog: [0, 1, 5, 4], bars: 2, bpm: 96, pad: 'glass', bass: ['x.......x.x.....', 'sub'], arp: [A16, [0, 1, 2, 3, 2, 1, 2, 3], 1, 'mallet'], lead: ['soft', 2], bell: .4 },
-  '6':   { vol: 1.3, key: 55, sc: 'dor', prog: [0, 3, 6, 4], bars: 2, bpm: 82, pad: 'choir', bass: ['x.....x.....x...', 'sub'], arp: ['x..x..x..x..x.x.', [0, 2, 1, 3], 1, 'mallet'], lead: ['soft', 1], bell: .25, swing: .1 },
+  '6A':  { vol: 1.3, key: 55, sc: 'dor', prog: [0, 3, 6, 4], bars: 2, bpm: 82, pad: 'choir', bass: ['x.....x.....x...', 'sub'], arp: ['x..x..x..x..x.x.', [0, 2, 1, 3], 1, 'mallet'], lead: ['soft', 1], bell: .25, swing: .1 },
   // 쌍성의 춤: 리디아 음계로 몽환적이게. 펼침은 화음음 셋을 16분 네 박에 돌려 3 대 4로 엇갈리게 해 두 별이 마주 도는 느낌을, 점음표 베이스가 큰 궤도를 그린다
   '6B':  { key: 61, sc: 'lyd', prog: [0, 4, 1, 5], bars: 2, bpm: 94, pad: 'choir', bass: ['x.....x.....x...', 'sub'], arp: [A16, [0, 2, 1], 1, 'mallet'], lead: ['bell', 2], bell: .3, drum: 'soft', swing: .06,
            fight: { arp: [A16, [0, 2, 1], 1, 'pluck'] } },
