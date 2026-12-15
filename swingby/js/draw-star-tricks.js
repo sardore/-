@@ -5,6 +5,7 @@ import { fs } from './stats.js';
 import { shipPlanet, aroundR } from './star-skills.js';
 import { darkView } from './draw-star-skills.js';
 import { disc, ring, line, dashed, solid } from './gfx.js';
+import { goalMark } from './draw-goal.js';
 import { FADE, GUIDE, STAR4, STRAIL, THROB, WARDEN } from './star-tricks.js';
 
 /* ---------- 그리기: 발동 후 ---------- */
@@ -77,7 +78,7 @@ export function trickDraw(h) {
         g.restore();
         g.strokeStyle = hexA('#ffffff', .5 + .5 * f); g.lineWidth = 2 + 3 * f; ring(p.x, p.y, safe + (1 - f) * 160 * fk);   // 조여 드는 고리 = 남은 시간
         g.strokeStyle = hexA(h.col, .8); g.lineWidth = 2; dashed(6, 5, -T * 30); ring(p.x, p.y, safe); solid();
-        g.fillStyle = '#fff'; STAR4(p.x, p.y - p.R - 26 * fk, 11 * fk, T * 2);
+        goalMark(p, '#ffc83a', '#ffffff');   // 가야 할 행성: 베텔게우스 탈출의 목적지 표시와 같은 것(화살표는 별빛 기둥 위에서도 보이게 짙은 금빛)
       } else {
         const k = (h.t - h.boom) / .7, R = (1 - Math.pow(1 - k, 3)) * 1400 * fk;
         g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,248,220,' + (1 - k) + ')'; g.lineWidth = 30 * fk * (1 - k) + 2; ring(b ? b.x : p.x, b ? b.y : p.y, R); g.restore();
