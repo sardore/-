@@ -3,9 +3,9 @@
  *   o2 비행 시간·보스전 산소 ×  · mult 점수 ×  · shield 개수
  *   장비 부가능력(%, 기본 0): guard 보스 공격 피해 − · shard 별 조각 획득 + */
 import { G, hereZone } from './state.js';
-import { W0 } from './util.js';
+import { W0, TAU } from './util.js';
 import { SHIPS } from './ships.js';
-import { PLANET_DEC, BIOMES, BOSS_MUL, GUARD_CAP } from './data.js';
+import { PLANET_DEC, BIOMES, BOSS_MUL, GUARD_CAP, FIELD } from './data.js';
 import { endlessGrav } from './endless.js';
 import { fleetBonus } from './ops-data.js';
 
@@ -34,8 +34,18 @@ const ringMul = () => { const g = pct('grav'); return g <= RING_KNEE ? g : RING_
 /** 급감광(star-tricks.js s_fade)으로 줄어든 포획 폭 배율, 평소 1 */
 const capDim = () => { const h = G.haz.find(q => q.k === 's_fade'); return h ? h.f : 1; };
 /** 행성의 포획 범위. TON 618 을 잡은 뒤(무한 모드)에는 진행도에 비례해 인력이 줄고, 급감광(star-tricks.js)이 걸리면 잠깐 줄지만, 궤도로 돌 최소한의 폭(minOrbit 근처)은 남는다 */
+/** 행성 p 가 지대 효과 k(data.js FIELD) 를 받는가: 그 지대 행성이고 보스전이 아닐 때 */
+const fieldOn = (p, k) => !G.boss && BIOMES[p.z] && BIOMES[p.z].field === k;
+/** 초거성의 맥동 세기: + 부푸는 중 · − 오그라드는 중 */
+export const pulseK = () => Math.sin(G.T / FIELD.pulse.per * TAU);
+/** 중력 시간 지연: 행성마다 정해진 궤도 회전 배율(지대 밖이면 1) */
+export const timeMul = p => {
+  if (!fieldOn(p, 'dilate')) return 1;
+  const [a, b] = FIELD.dilate.tf, h = Math.sin(p.i * 12.9898 + 4.1) * 43758.5453;
+  return a + (b - a) * (h - Math.floor(h));
+};
 export const capOf = p => {
-  const full = (p.cap - p.R) * ringMul(), gv = endlessGrav() * capDim();
+  const full = (p.cap - p.R) * ringMul() * (fieldOn(p, 'pulse') ? 1 + FIELD.pulse.cap * pulseK() : 1), gv = endlessGrav() * capDim();
   return p.R + (gv >= 1 ? full : Math.max(full * gv, Math.min(full, 24 * fs())));
 };
 /** 궤도 반지름의 상한. 포획 범위가 아무리 넓어도 이보다 먼 궤도는 금방 안쪽으로 끌려 들어온다(큰 궤도는 회전이 느려 답답하다) */
