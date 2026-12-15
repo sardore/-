@@ -161,11 +161,11 @@ export const gearLvCost = lv => 10 * lv;
 /** 보스를 잡으면 이 확률로 장비가 떨어진다. 스테이지의 마지막 보스는 반드시. 등급은 보급 상자와 같은 가중치(GEAR_DROP_W) */
 export const GEAR_DROP = .6;
 export const GEAR_DROP_W = [55, 30, 12, 3, 0, 0];
-/** 보급 상자. w: 등급 가중치(일반·우수·희귀·영웅·전설·신화). 높은 등급은 상자 등급으로 얻는다. ten: 10개 한 번에 열 때 가격(1개 값 ×9) · key: 남는 열쇠로 1개 열 때 드는 열쇠 수 */
+/** 보급 상자. w: 등급 가중치(일반·우수·희귀·영웅·전설·신화). 높은 등급은 상자 등급으로 얻는다. ten: 10개 한 번에 열 때 가격(1개 값 ×9) */
 export const GEAR_BOXES = [
   { k: 'basic', n: '보급 상자', d: '일반~영웅',                  price: 300,  ten: 2700,  w: GEAR_DROP_W,          c: '#8e99ab', band: '#ffd23a' },
-  { k: 'adv',   n: '고급 상자', d: '희귀 이상 확정',              price: 1200, ten: 10800, key: 1, w: [0, 0, 72, 24, 4, 0],    c: '#4f7fc8', band: '#9fd8ff' },
-  { k: 'myth',  n: '전설 상자', d: '영웅 이상 확정 · 전설 25%',     price: 4000, ten: 36000, key: 3, w: [0, 0, 0, 75, 25, 0],    c: '#55348c', band: '#ffaa4a' }
+  { k: 'adv',   n: '고급 상자', d: '희귀 이상 확정',              price: 1200, ten: 10800, w: [0, 0, 72, 24, 4, 0],    c: '#4f7fc8', band: '#9fd8ff' },
+  { k: 'myth',  n: '전설 상자', d: '영웅 이상 확정 · 전설 25%',     price: 4000, ten: 36000, w: [0, 0, 0, 75, 25, 0],    c: '#55348c', band: '#ffaa4a' }
 ];
 /** 출석 보상(daily.js): 하루 한 번, 칸 차례대로. 7칸을 다 받으면 1일째로 돌아간다. shards 별 조각 · box 보급 상자(GEAR_BOXES 의 k) 하나를 연다 */
 export const DAILY = [{ shards: 100 }, { shards: 150 }, { box: 'basic' }, { shards: 200 }, { shards: 250 }, { shards: 300 }, { box: 'adv' }];
