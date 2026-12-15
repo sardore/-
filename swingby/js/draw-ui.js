@@ -215,7 +215,7 @@ export function drawScreens() {
     const b = G.boss; if (b && b.state === 'fight') txt(b.d.n + ' 남은 체력 ' + Math.max(1, Math.round(b.hp / b.max * 100)) + '%', VW / 2, VH * .3 + 52, 13, 'rgba(255,200,170,.85)', 'center', 600);
     telemetry(String(G.score), VW / 2, VH * .3 + 110, 64, '#f1f1e9', 'center', 360); txt(G.newBest ? '★ 신기록 ★' : '최고 ' + G.best, VW / 2, VH * .3 + 140, 16, G.newBest ? '#ffe27a' : 'rgba(255,255,255,.6)', 'center', 700);
     txt('행성 ' + G.hops + '개  ·  최대 콤보 x' + G.maxCombo + '  ·  보스 ' + G.ckills + '회 격파', VW / 2, VH * .3 + 172, 14, 'rgba(255,255,255,.75)', 'center', 500);
-    txt(G.debug ? '(디버그판: 별 조각 저장 안 함)' : '별 조각 +' + G.shardGain + (G.gearGain.length ? '  ·  장비 ' + G.gearGain.length + '개' : ''), VW / 2, VH * .3 + 198, 14, '#ffe27a', 'center', 800);
+    txt(G.debug ? '(디버그판: 별 조각 저장 안 함)' : '별 조각 +' + G.shardGain + (G.gearGain.length ? '  ·  장비 ' + G.gearGain.length + '개' : '') + (G.keyGain ? '  ·  열쇠 ' + G.keyGain + '개' : ''), VW / 2, VH * .3 + 198, 14, '#ffe27a', 'center', 800);
     if (G.deadT > .7) { drawDeadShopBtn(); g.globalAlpha = .6 + .4 * Math.sin(T * 4); txt('터치해서 다시 도전', VW / 2, VH - 80, 19, '#fff'); }
     g.globalAlpha = 1;
   }

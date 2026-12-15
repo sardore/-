@@ -15,6 +15,8 @@ import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate } from './gear-art.js';
 import { openDetail, openReveal } from './shop-gear-pop.js';
+import { spareKeys, spendKeys } from './progress.js';
+import { drawKey } from './map-ui.js';
 
 const GOLD = '#ffe27a', COLS = 6, CELL = 58, GAP = 4.8, SEG = 38, SUM = 46, CARD = 132, SLOT = 38;
 
@@ -127,9 +129,11 @@ export function gearPreviewTap(R, x, y) {
 /* ---------- 목록: [가방 | 보급] ---------- */
 const segRect = (W, i) => ({ x: i * (W / 2) + (i ? 3 : 0), y: 2, w: W / 2 - 3, h: SEG - 8 });
 const gridY = () => SEG + SUM;
-export const gearListHeight = () => Q.view === 'box' ? SEG + 6 + GEAR_BOXES.length * (CARD + 8) + 8 : gridY() + Math.ceil(SHOP.gear.bag.length / COLS) * (CELL + GAP) + 8;
+export const gearListHeight = () => Q.view === 'box' ? SEG + 6 + GEAR_BOXES.length * (CARD + 8) + 22 : gridY() + Math.ceil(SHOP.gear.bag.length / COLS) * (CELL + GAP) + 8;
 const cardRect = (W, i) => ({ x: 0, y: SEG + 6 + i * (CARD + 8), w: W, h: CARD });
 const cardBtn = (c, n) => ({ x: c.x + c.w - (n === 10 ? 110 : 218), y: c.y + c.h - 46, w: 100, h: 36 });
+/** 열쇠로 1개 열기 버튼: 상자 그림 아래 */
+const keyBtn = c => ({ x: c.x + 12, y: c.y + c.h - 40, w: 84, h: 30 });
 const txtW = (s, size, wt = 700) => { g.font = wt + ' ' + size + 'px ' + FONT; return g.measureText(s).width; };
 
 export function drawGearList(W) {
@@ -178,14 +182,24 @@ function drawBoxes(W) {
         shardIcon(b.x + b.w / 2 - pw / 2 - 4, b.y + 26, 4.5, ok ? GOLD : 'rgba(255,255,255,.35)'); txt(String(price), b.x + b.w / 2 + 5, b.y + 30, 11, ok ? GOLD : '#ff9a8a', 'center', 800); });
       if (n === 10) { cut(b.x + b.w - 40, b.y - 8, 44, 14, 4); g.fillStyle = '#ff5a6a'; g.fill(); txt('10% 할인', b.x + b.w - 18, b.y + 2.5, 8.5, '#fff', 'center', 900); }
     }
+    if (bx.key) { // 남는 열쇠로 1개: 자물쇠에 쓸 몫은 남겨 둔다(spareKeys)
+      const b = keyBtn(c), ok = spareKeys() >= bx.key;
+      pushed(b, 8, () => { cut(b.x, b.y, b.w, b.h, 8); g.fillStyle = ok ? 'rgba(255,226,122,.16)' : 'rgba(255,255,255,.04)'; g.fill(); g.strokeStyle = ok ? GOLD : 'rgba(255,255,255,.18)'; g.lineWidth = 1.3; g.stroke();
+        drawKey(b.x + 20, b.y + b.h / 2, 6, ok ? GOLD : 'rgba(255,255,255,.35)'); txt('× ' + bx.key + ' 열기', b.x + 52, b.y + 19.5, 11, ok ? '#fff' : 'rgba(255,255,255,.4)', 'center', 800); });
+    }
   });
+  const sk = spareKeys(); txt('쓸 수 있는 열쇠 ' + sk + '개 (자물쇠 몫은 따로 남겨 둔다)', W / 2, SEG + 6 + GEAR_BOXES.length * (CARD + 8) + 10, 10, sk ? GOLD : 'rgba(255,255,255,.4)', 'center', 700);
 }
 /** 목록 안 좌표(lx, ly)의 탭 */
 export function gearListTap(W, lx, ly) {
   const seg = [0, 1].find(i => { const r = segRect(W, i); return lx >= r.x && lx <= r.x + r.w && ly >= r.y && ly <= r.y + r.h; });
   if (seg != null) { const v = seg ? 'box' : 'bag'; if (v !== Q.view) { Q.view = v; beep(480, .05); } return; }
   if (Q.view === 'box') {
-    GEAR_BOXES.forEach((bx, i) => { const c = cardRect(W, i); for (const n of [1, 10]) { const b = cardBtn(c, n); if (lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) openReveal(bx, n); } });
+    const inB = b => lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h;
+    GEAR_BOXES.forEach((bx, i) => {
+      const c = cardRect(W, i); for (const n of [1, 10]) if (inB(cardBtn(c, n))) openReveal(bx, n);
+      if (bx.key && inB(keyBtn(c))) { if (spendKeys(bx.key)) openReveal(bx, 1, true); else beep(160, .12, 'square', .05); }
+    });
     return;
   }
   const col = Math.floor(lx / (CELL + GAP)), row = Math.floor((ly - gridY()) / (CELL + GAP));

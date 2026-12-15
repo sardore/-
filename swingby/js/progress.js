@@ -44,7 +44,7 @@ export function evolveTo(d) {
   flashScreen(.7, '#fff'); punch(.07); slowmo(.45, .9); shakeAdd(10); vibe([30, 30, 70]);
   burst(s.x, s.y, col, 40, 320); burst(s.x, s.y, '#fff', 22, 240); ringFx(s.x, s.y, '#fff', 6, 170, .7, 5); ringFx(s.x, s.y, col, 6, 120, .55, 3);
   thump(90, 30, .5, .4); noise(.6, .25, 6000, 200); [0, 1, 2, 3].forEach(i => setTimeout(() => beep(520 * Math.pow(1.26, i), .16, 'triangle', .1), i * 90));
-  if (G.tier >= TIER_MAX && !G.ops && curNode().kind === 'fog') G.nextOffer = G.hops + CARD_EVERY;   // 무한 모드는 끝 단계에 닿으면 CARD_EVERY 행성마다 카드. 스테이지는 보스마다 진화나 카드 하나, 블랙쉽은 보스를 쓰러뜨릴 때만
+  if (G.tier >= tierMax() && !G.ops && curNode().kind === 'fog') G.nextOffer = G.hops + CARD_EVERY;   // 무한 모드는 끝 단계에 닿으면 CARD_EVERY 행성마다 카드. 스테이지는 보스마다 진화나 카드 하나, 블랙쉽은 보스를 쓰러뜨릴 때만
 }
 
 /* ---------- 성도(지도) ---------- */
@@ -89,8 +89,16 @@ export function unlockNode(n) {
   if (!reached(n) || nodeOpen(n) || MS.keys < 1) return false;
   MS.keys--; MS.used.push(n.id); saveMap(); return true;
 }
-/** 처음 깼을 때 받는 열쇠 수: 아직 열지 않은 자물쇠 수보다 열쇠가 많아지지 않게 준다(쓸 데 없는 열쇠가 남지 않는다) */
-export const keyGain = n => Math.max(0, Math.min((n.reward || {}).key || 0, MAP.filter(m => m.lock && !MS.used.includes(m.id)).length - MS.keys));
+/** 처음 깼을 때 받는 열쇠 수 */
+export const keyGain = n => (n.reward || {}).key || 0;
+/** 상점에서 쓸 수 있는 열쇠: 아직 열지 않은 자물쇠 수만큼은 늘 남겨 둔다(열쇠를 써 버려 길이 막히지 않게) */
+export const spareKeys = () => Math.max(0, MS.keys - MAP.filter(m => m.lock && !MS.used.includes(m.id)).length);
+/** 남는 열쇠 n 개를 쓴다. 모자라면 false */
+export function spendKeys(n) { if (spareKeys() < n) return false; MS.keys -= n; saveMap(); return true; }
+/** 무한 모드에서 보스를 이만큼 잡을 때마다 열쇠 1개(다시 얻을 수 있는 유일한 열쇠) */
+export const ENDLESS_KEY_EVERY = 5;
+/** 이번 판에서 오를 수 있는 마지막 진화 단계: 무한 모드는 4단까지, 스테이지는 TIER_MAX */
+export const tierMax = () => curNode().kind === 'fog' ? 4 : TIER_MAX;
 export const hasUnlock = k => MS.un.includes(k);
 export function selectNode(id) { MS.sel = id; saveMap(); }
 /** 이번 판의 노드 */
@@ -143,14 +151,14 @@ const preEvoHop = () => (G.tuto ? TUTO_EVO : curNode().evo.at)[G.tier - 1] ?? nu
 /** 방금 잡은 보스 뒤에 진화하는가: 스테이지는 노드의 evo.boss, 무한 모드는 이번 판 격파 수(ENDLESS.evolve) */
 function evolvesNow() {
   const n = curNode();
-  if (G.tier >= TIER_MAX || !SHIPS[G.shipId].kids.length) return false;
+  if (G.tier >= tierMax() || !SHIPS[G.shipId].kids.length) return false;
   return n.kind === 'fog' ? G.ckills >= (ENDLESS.evolve[G.tier] || Infinity) : !!n.evo.boss[G.kills - n.stage - 1];
 }
 /** HUD 의 다음 진화 안내 */
 export function evoHint() {
   const hop = preEvoHop();
   if (hop != null) return '진화까지 ' + Math.max(0, hop - G.hops) + '행성';
-  const n = curNode(), i = G.tier < TIER_MAX && n.kind !== 'fog' ? n.evo.boss.indexOf(1, G.kills - n.stage) : -1, k = n.kind === 'fog' && G.tier < TIER_MAX ? ENDLESS.evolve[G.tier] : 0;
+  const n = curNode(), i = G.tier < tierMax() && n.kind !== 'fog' ? n.evo.boss.indexOf(1, G.kills - n.stage) : -1, k = n.kind === 'fog' && G.tier < tierMax() ? ENDLESS.evolve[G.tier] : 0;
   if (i >= 0) return '다음 진화: 보스 ' + (i + 1) + ' 격파';
   if (k) return '다음 진화: 보스 ' + k + ' 격파';
   return isFinite(G.nextOffer) ? '다음 강화 ' + Math.max(0, G.nextOffer - G.hops) + '행성' : '다음 강화: 보스 격파';   // 스테이지는 끝 단계 뒤 보스마다 카드, 무한 모드는 CARD_EVERY 행성마다
@@ -170,6 +178,7 @@ export function afterBoss() {
   if (!G.debug) { // 장비: 스테이지의 마지막 보스는 반드시, 나머지는 확률. 가방이 차 있으면 별 조각으로
     const d = dropGear(nodeEnds());
     if (d) { G.gearGain.push(d); popText(G.ship.x, G.ship.y - 54, d.it ? '장비 · ' + gearFull(d) : '별 조각 +' + d.shards, d.it ? GEAR_GRADES[d.g].c : '#ffe27a', 17); }
+    if (curNode().kind === 'fog' && G.ckills % ENDLESS_KEY_EVERY === 0) { MS.keys++; G.keyGain++; saveMap(); popText(G.ship.x, G.ship.y - 76, '열쇠 +1', '#ffe27a', 17); }   // 무한 모드: 보스 ENDLESS_KEY_EVERY 마리마다 열쇠
   }
   if (nodeEnds()) clearNode();
   else if (evolvesNow()) startEvo();
