@@ -7,7 +7,7 @@
  * 하늘 그라데이션·대기 색의 깊이 변화는 draw-backdrop.js(abyssLook) */
 import { G, g } from './state.js';
 import { TAU, PI, h01, clamp, lerp } from './util.js';
-import { VARIANTS, sprite, FR, CELL } from './debris-art.js';
+import { KBO_FROM, sprite, FR, CELL } from './debris-art.js';
 
 const sink = VH => Math.min(VH * .1, Math.max(0, -G.camY) * .002);
 const radial = (x, y, r, stops) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); for (const [p, c] of stops) gr.addColorStop(p, c); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
@@ -93,7 +93,7 @@ export function abyssLook(k) {
  * 깊이마다 드러나는 차례(show)가 있어 깊어질수록 많아진다. z 시차: 멀수록 작고 대기에 묻혀 옅다 */
 const DEBRIS = Array.from({ length: 60 }, (_, i) => {
   const z = i % 3;
-  return { x: h01(i + 102), y: h01(i + 103) * 1800, z, par: [.05, .12, .3][z], sz: [8, 15, 30][z] * (.65 + .7 * h01(i + 104)), vi: Math.floor(h01(i + 100) * VARIANTS.length), show: h01(i + 105) * .85,
+  return { x: h01(i + 102), y: h01(i + 103) * 1800, z, par: [.05, .12, .3][z], sz: [8, 15, 30][z] * (.65 + .7 * h01(i + 104)), vi: Math.floor(h01(i + 100) * KBO_FROM), show: h01(i + 105) * .85,
     rot: h01(i + 106), spin: (h01(i + 107) - .5) * .12, dx: (h01(i + 108) - .5) * 5 };
 });
 const FLECK = Array.from({ length: 50 }, (_, i) => ({ x: h01(i + 700), y: h01(i + 701) * 1400, par: .08 + .2 * h01(i + 702), ph: h01(i + 703) * TAU, show: h01(i + 704) * .9 }));

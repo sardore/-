@@ -20,14 +20,15 @@ function box(F, c, s, col, e = 0) {
     .forEach((p, i) => F.push({ p, o: c, c: typeof col === 'function' ? col(i) : col, e: typeof e === 'function' ? e(i) : e }));
 }
 /** 울퉁불퉁한 덩이: 정이십면체를 잘게 나눠 잡음으로 부풀린다 */
-function lump(F, seed, sq, pal, vein, a = 1) {
+function lump(F, seed, sq, pal, vein, o = {}) {   // vein 무늬 면 색 · o: a 불투명도 · off 가운데 · sc 크기 · ve 무늬 발광 · vk 무늬 문턱 · amp 울퉁불퉁함 · rc 뒤쪽 테두리 빛 색
+  const { a = 1, off = [0, 0, 0], sc = 1, ve = .55, vk = .86, amp = .5, rc } = o;
   const t = (1 + Math.sqrt(5)) / 2;
   let v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(norm);
   let f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
   const mid = new Map(), m = (i, j) => { const k = i < j ? i + ',' + j : j + ',' + i; if (!mid.has(k)) { v.push(norm(v[i].map((c, n) => (c + v[j][n]) / 2))); mid.set(k, v.length - 1); } return mid.get(k); };
   f = f.flatMap(([i, j, k]) => { const a2 = m(i, j), b2 = m(j, k), c2 = m(k, i); return [[i, a2, c2], [j, b2, a2], [k, c2, b2], [a2, b2, c2]]; });
-  v = v.map(p => { const r = .72 + .5 * noise3(p[0] * 1.6, p[1] * 1.6, p[2] * 1.6, seed, .7); return [p[0] * r * sq[0], p[1] * r * sq[1], p[2] * r * sq[2]]; });
-  f.forEach((q, i) => { const c = v[q[0]], n = noise3(c[0] * 3, c[1] * 3, c[2] * 3, seed + 7, 1); const vn = vein && n > .86 && h01(i + seed * 3) > .5; F.push({ p: q.map(k => v[k]), c: vn ? vein : pal[Math.min(pal.length - 1, Math.floor((n * .5 + .5 + h01(i + seed) * .25) * pal.length))], e: vn ? .55 : 0, a }); });
+  v = v.map(p => { const r = (1.22 - amp + amp * noise3(p[0] * 1.6, p[1] * 1.6, p[2] * 1.6, seed, .7)) * sc; return [off[0] + p[0] * r * sq[0], off[1] + p[1] * r * sq[1], off[2] + p[2] * r * sq[2]]; });
+  f.forEach((q, i) => { const c = v[q[0]], n = noise3(c[0] * 3, c[1] * 3, c[2] * 3, seed + 7, 1); const vn = vein && n > vk && h01(i + seed * 3) > .5; F.push({ p: q.map(k => v[k]), c: vn ? vein : pal[Math.min(pal.length - 1, Math.max(0, Math.floor((n * .5 + .5 + h01(i + seed) * .25) * pal.length)))], e: vn ? ve : 0, a, rc }); });
 }
 /** 원통 조각: 반지름 r, 길이 h(z 축), 각 a0~a1 만 남은 껍데기 + 안쪽 */
 function tube(F, r, h, a0, a1, n, col, win) {
@@ -45,10 +46,17 @@ function tube(F, r, h, a0, a1, n, col, win) {
 /* ---------- 변형 ---------- */
 const ROCKS = [[[52, 52, 58], [72, 70, 74], [96, 92, 94], [124, 118, 116]], [[74, 42, 30], [108, 62, 40], [140, 86, 56], [170, 120, 84]], [[30, 34, 46], [46, 52, 70], [66, 74, 96], [96, 104, 128]], [[110, 92, 70], [140, 120, 92], [170, 150, 116], [200, 184, 150]]];
 const VEIN = [[255, 200, 90], [120, 230, 220], [255, 120, 80], [200, 160, 255]];
+const KBO = [   // [톨린 빛깔(어두움 → 밝음), 드러난 얼음]
+  [[[70, 34, 28], [104, 52, 38], [140, 76, 52], [170, 104, 76]], [226, 214, 206]],
+  [[[86, 44, 30], [126, 66, 42], [160, 96, 62], [188, 132, 96]], [236, 228, 220]],
+  [[[60, 38, 40], [92, 58, 56], [126, 84, 72], [158, 118, 98]], [214, 220, 232]],
+  [[[96, 52, 36], [138, 80, 52], [176, 116, 78], [204, 150, 112]], [240, 236, 226]]
+];
+export const KBO_FROM = 15;   // VARIANTS 에서 카이퍼 천체가 시작하는 자리(바위 4·얼음 2·판 3·위성 2·철골 2·통 2 = 15)
 export const VARIANTS = [
   ...ROCKS.map((pal, i) => ({ k: 'rock', make: F => lump(F, 11 + i * 5, [1, .78 + .1 * i, .9 - .08 * i], pal, VEIN[i]) })),
-  { k: 'ice', make: F => lump(F, 41, [1.15, .6, .75], [[150, 200, 230], [180, 225, 245], [215, 240, 255], [240, 250, 255]], null, .78) },
-  { k: 'ice', make: F => lump(F, 53, [.7, 1.2, .7], [[120, 170, 220], [160, 205, 240], [200, 230, 255]], [255, 255, 255], .72) },
+  { k: 'ice', make: F => lump(F, 41, [1.15, .6, .75], [[150, 200, 230], [180, 225, 245], [215, 240, 255], [240, 250, 255]], null, { a: .78 }) },
+  { k: 'ice', make: F => lump(F, 53, [.7, 1.2, .7], [[120, 170, 220], [160, 205, 240], [200, 230, 255]], [255, 255, 255], { a: .72 }) },
   ...[[[214, 216, 222], [230, 110, 50]], [[40, 60, 110], [200, 200, 210]], [[120, 70, 50], [180, 150, 90]]].map((pc, v) => ({ k: 'plate', make: F => {   // 선체 판: 겹친 판 둘, 이음 띠, 몇몇 창은 아직 불이 켜져 있다
     box(F, [0, 0, 0], [1, .62, .08], i => i < 2 ? pc[0] : [60, 62, 70]);
     box(F, [.35, -.1, .12], [.5, .4, .05], i => i < 2 ? pc[1] : [70, 70, 78]);
@@ -66,7 +74,13 @@ export const VARIANTS = [
     for (let i = 0; i < 7; i++) { const x = -1 + i * .33; box(F, [x, 0, 0], [.025, .2, .03], col.map(c => c * .85)); box(F, [x + .16, 0, .03], [.17, .02, .02], col.map(c => c * .7)); }
     box(F, [1.2, .25, -.12], [.2, .035, .035], col.map(c => c * .9));
   } })),
-  ...[[[120, 124, 136], [96, 100, 112]], [[150, 120, 100], [110, 90, 80]]].map(col => ({ k: 'tube', make: F => { tube(F, .55, .9, .3, 4.9, 12, col, true); for (let i = 0; i < 3; i++) box(F, [Math.cos(1 + i * 1.6) * .6, Math.sin(1 + i * 1.6) * .6, -.2 + i * .3], [.05, .05, .5], [90, 92, 104]); } }))
+  ...[[[120, 124, 136], [96, 100, 112]], [[150, 120, 100], [110, 90, 80]]].map(col => ({ k: 'tube', make: F => { tube(F, .55, .9, .3, 4.9, 12, col, true); for (let i = 0; i < 3; i++) box(F, [Math.cos(1 + i * 1.6) * .6, Math.sin(1 + i * 1.6) * .6, -.2 + i * .3], [.05, .05, .5], [90, 92, 104]); } })),
+  // 카이퍼 띠 천체(draw-theme.js kuiper): 톨린으로 붉게 탄 얼음 덩이. 군데군데 하얀 얼음이 드러나고, 둘은 아로코스처럼 두 덩이가 붙은 접촉 쌍성
+  ...KBO.map(([pal, ice], i) => ({ k: 'kbo', make: F => {
+    const o = { ve: 0, vk: .45, amp: .2, rc: [255, 150, 110] };   // 매끈한 편이고, 뒤쪽 테두리는 태양 빛이 아닌 붉은 먼지 빛
+    if (i % 2) { lump(F, 71 + i * 4, [1, .85, .8], pal, ice, { ...o, off: [-.34, 0, 0], sc: .66 }); lump(F, 73 + i * 4, [1, .9, .85], pal, ice, { ...o, off: [.36, .04, 0], sc: .5 }); }
+    else lump(F, 71 + i * 4, [1.1, .8 + .08 * i, .85], pal, ice, o);
+  } }))
 ];
 
 /* ---------- 굽기 ---------- */
@@ -84,7 +98,7 @@ function render(ctx, F, M, cx, cy, R) {
     const face = n[2] > 0 ? 1 : .45, dif = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
     const h = norm([L[0], L[1], L[2] + 1]), spec = Math.pow(Math.max(0, n[0] * h[0] + n[1] * h[1] + n[2] * h[2]), 18) * .6, rim = Math.max(0, n[0] * RIM[0] + n[1] * RIM[1] - n[2] * RIM[2]) * .35;
     const k = (.16 + .95 * dif) * face, e = f.e || 0;
-    const col = f.c.map((c, i) => Math.min(255, c * (k * (1 - e) + e * 1.15) + 255 * spec + [90, 140, 255][i] * rim) | 0);
+    const col = f.c.map((c, i) => Math.min(255, c * (k * (1 - e) + e * 1.15) + 255 * spec + (f.rc || [90, 140, 255])[i] * rim) | 0);
     ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(cx + q[0] * R, cy + q[1] * R) : ctx.moveTo(cx + q[0] * R, cy + q[1] * R)); ctx.closePath();
     ctx.fillStyle = 'rgba(' + col + ',' + (f.a ?? 1) + ')'; ctx.fill(); ctx.strokeStyle = 'rgba(' + col + ',' + (f.a ?? 1) * .9 + ')'; ctx.lineWidth = .6; ctx.stroke();
     if (e > .5) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const c0 = p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0]), gl = ctx.createRadialGradient(cx + c0[0] * R, cy + c0[1] * R, 0, cx + c0[0] * R, cy + c0[1] * R, R * .16); gl.addColorStop(0, 'rgba(' + f.c + ',' + .3 * e + ')'); gl.addColorStop(1, 'rgba(' + f.c + ',0)'); ctx.fillStyle = gl; ctx.fillRect(cx + c0[0] * R - R * .16, cy + c0[1] * R - R * .16, R * .32, R * .32); ctx.restore(); }   // 불빛 번짐
