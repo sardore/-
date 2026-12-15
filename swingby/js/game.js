@@ -50,7 +50,6 @@ function musicWant() {
   if (G.st === 'title' || G.st === 'map' || G.st === 'shop') return { mode: 'calm', song: 'title' };
   const b = G.boss, song = G.ops ? 'ops' : G.tuto ? 'sun' : curNode().id;
   if (!b) return { mode: 'calm', song };
-  if (b.state === 'dying') return OFF;
   if (escaping(b)) return { mode: 'calm', song: 'escape' };
   return { mode: 'boss', song, idx: G.ops ? 1 : G.kills - curNode().stage, tier: b.stage, phase: b.phase };
 }
