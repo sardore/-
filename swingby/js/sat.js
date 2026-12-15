@@ -1,7 +1,7 @@
-/* 동료 위성(장비 '위성' 칸)의 한 판 동안의 동작: 기체 둘레를 돌며 종류마다 다른 일을 한다. 세기·글은 shop-data.js SAT, 그림은 sat-art.js
+/* 동료 위성(장비 '위성' 칸)의 한 판 동안의 동작: 기체 둘레를 돌며 종류마다 다른 일을 한다. 세기·글은 shop-data.js SAT
  *   grab 수집 드론: 위성이 닿은 별을 대신 줍는다 · aegis 방패 위성: 보스 공격 1회를 막고 다시 충전 · zap 포탑 위성: 보스전에서 몇 초마다 레이저
  *   scout 탐사 위성: 화물 캡슐이 더 자주 뜬다(cargo.js) · air 산소 위성: 보스전 산소가 차오른다 · mine 채굴 위성: 별 조각 획득(shop.js gearTotals 로 합산)
- * 투명(SHOP.satHide)이면 몸만 안 그리고 기능과 기능 연출(레이저·막기)은 그대로다. 튜토리얼·블랙쉽에는 장비를 쓰지 않으니 위성도 없다 */
+ * 그림은 장비 아이콘(gear-art.js ART.sat) 그대로, 등급 색. 투명(SHOP.satHide)이면 몸만 안 그리고 기능과 기능 연출(레이저·막기)은 그대로다. 튜토리얼·블랙쉽에는 장비를 쓰지 않으니 위성도 없다 */
 import { G, g } from './state.js';
 import { TAU } from './util.js';
 import { fs } from './stats.js';
@@ -9,7 +9,7 @@ import { SAT } from './shop-data.js';
 import { SHOP, gearById, gearFx } from './shop.js';
 import { grabStar } from './player.js';
 import { zapBoss } from './boss.js';
-import { drawSat } from './sat-art.js';
+import { drawGearIcon } from './gear-art.js';
 import { beep, thump } from './audio.js';
 import { sparks, ringFx, popText } from './fx.js';
 
@@ -17,23 +17,22 @@ import { sparks, ringFx, popText } from './fx.js';
 export function satRun() {
   const it = gearById(SHOP.gear.on.sat); if (!it) return null;
   const f = gearFx(it);
-  return { k: it.k, g: it.g, fn: f.fn, v: f.sat, a: 0, x: 0, y: 0, cd: 0, fire: 0, heat: 0, zap: null, aim: -Math.PI / 4 };
+  return { k: it.k, g: it.g, fn: f.fn, v: f.sat, a: 0, x: 0, y: 0, cd: 0, fire: 0, zap: null };
 }
 export function satStep(dt) {
   const S = G.sat, s = G.ship; if (!S) return;
   S.a += dt * SAT.spin; const R = SAT.orbit * fs();
   S.x = s.x + Math.cos(S.a) * R; S.y = s.y + Math.sin(S.a) * R;
-  S.heat = Math.max(0, S.heat - dt * 3); if (S.zap) { S.zap.t += dt; if (S.zap.t > .3) S.zap = null; }
+  if (S.zap) { S.zap.t += dt; if (S.zap.t > .3) S.zap = null; }
   const b = G.boss, bf = b && b.state === 'fight';
   switch (S.fn) {
     case 'grab': { const r = SAT.grab(S.v) * fs(); for (const t of G.stars) if (!t.got && Math.hypot(S.x - t.x, S.y - t.y) < r) grabStar(t); break; }
     case 'aegis': S.cd = Math.max(0, S.cd - dt); break;
     case 'zap':
-      if (b) S.aim = Math.atan2(b.y - S.y, b.x - S.x);
       if (!bf) { S.fire = 0; break; }
       if ((S.fire += dt) >= SAT.zap.gap) {
         const hit = zapBoss(SAT.zap.dmg(S.v)); if (!hit) break;
-        S.fire = 0; S.heat = 1; S.zap = { t: 0, x: hit.x, y: hit.y }; S.aim = Math.atan2(hit.y - S.y, hit.x - S.x);
+        S.fire = 0; S.zap = { t: 0, x: hit.x, y: hit.y };
         beep(1400, .05, 'square', .05); beep(900, .08, 'sawtooth', .03);
       }
       break;
@@ -65,6 +64,6 @@ export function drawSatWorld() {
   if (SHOP.satHide) return;
   g.save(); g.translate(S.x, S.y);
   if (S.fn === 'aegis' && ready >= 1) { g.strokeStyle = 'rgba(190,228,255,' + (.25 + .2 * Math.sin(T * 5)) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 11 * k, 0, TAU); g.stroke(); }
-  drawSat(S.k, S.g, 6.5 * k, T, { aim: S.aim, ready, heat: S.heat });
   g.restore();
+  drawGearIcon(S.x, S.y, 8 * k, 'sat', S.g, S.k);
 }

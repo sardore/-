@@ -151,7 +151,7 @@ export const GEAR_SLOTS = [
   { k: 'gyro',   n: '자이로',    stat: 'decay', top: 40, c: '#9dffb0', kinds: [{ n: '기계식 자이로', sig: 'guard' }, { n: '광학 자이로', sig: 'grav' }, { n: '양자 자이로', sig: 'spd' }] },
   { k: 'tank',   n: '산소 탱크', stat: 'o2',    top: 40, c: '#b8a8ff', kinds: [{ n: '압축 탱크', sig: 'spd' }, { n: '재순환기', sig: 'decay' }, { n: '생명 유지 장치', sig: 'guard' }] },
   { k: 'module', n: '비상 모듈', stat: 'o2',    top: 20, c: '#ff9d7a', shield: [0, 0, 1, 1, 2, 3], kinds: [{ n: '비상 추진기', sig: 'spd' }, { n: '보호막 발생기', sig: 'guard' }, { n: '탈출 포드', sig: 'decay' }] },   // 산소 몫은 탱크의 절반, 희귀부터 비상 추진기
-  { k: 'sat',    n: '위성',      stat: 'sat',   top: 100, c: '#ffd08a', sat: true, kinds: [{ n: '수집 드론', sig: 'grav', fn: 'grab' }, { n: '방패 위성', sig: 'guard', fn: 'aegis' }, { n: '포탑 위성', sig: 'ram', fn: 'zap' }, { n: '탐사 위성', sig: 'spd', fn: 'scout' }, { n: '산소 위성', sig: 'o2', fn: 'air' }, { n: '채굴 위성', sig: 'shard', fn: 'mine' }] }   // 동료 위성: 그림 sat-art.js · 기능 sat.js
+  { k: 'sat',    n: '위성',      stat: 'sat',   top: 100, c: '#ffd08a', sat: true, kinds: [{ n: '수집 드론', sig: 'grav', fn: 'grab' }, { n: '방패 위성', sig: 'guard', fn: 'aegis' }, { n: '포탑 위성', sig: 'ram', fn: 'zap' }, { n: '탐사 위성', sig: 'spd', fn: 'scout' }, { n: '산소 위성', sig: 'o2', fn: 'air' }, { n: '채굴 위성', sig: 'shard', fn: 'mine' }] }   // 동료 위성: 그림 gear-art.js ART.sat · 기능 sat.js
 
 ];
 /** 부가능력: 이름 · 등급별 값(희귀·영웅·전설·신화, %p 또는 %). 단계로는 오르지 않고 합성하면 새 등급 값이 된다 */

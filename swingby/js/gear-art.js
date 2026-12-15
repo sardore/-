@@ -1,10 +1,9 @@
-/* 장비 그림: 장비 아이콘(칸 6 × 종류 3)과 보급 상자. 상점 장비 탭(shop-gear-ui.js)·장비 창(shop-gear-pop.js)·보상창(draw-ui.js)이 쓴다.
+/* 장비 그림: 장비 아이콘(칸 6 × 종류 3 + 위성 6종)과 보급 상자. 상점 장비 탭(shop-gear-ui.js)·장비 창(shop-gear-pop.js)·보상창(draw-ui.js)이 쓴다.
  * 그림체는 기체·별 조각과 같은 로우폴리 결정: 면마다 밝기가 다르고(빛은 왼쪽 위), 빛 받는 면의 테두리만 흰 선. 색은 등급 색 */
 import { G, g } from './state.js';
 import { TAU } from './util.js';
 import { poly } from './gfx.js';
 import { GEAR_GRADES } from './shop-data.js';
-import { drawSat } from './sat-art.js';
 
 /* ---------- 면 음영 도우미 ---------- */
 const rgb = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
@@ -108,13 +107,80 @@ const ART = {
     (c, r) => { g.strokeStyle = tone(c, .5); g.lineWidth = r * .08; for (const k of [1, .78]) { g.globalAlpha = k === 1 ? .55 : .9; g.beginPath(); for (let i = 0; i <= 6; i++) { const a = Math.PI + i / 6 * Math.PI, px = Math.cos(a) * r * k, py = Math.sin(a) * r * k * .95 + .2 * r; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); } g.globalAlpha = 1;
       at(0, .3 * r, .62, () => faces(c, M.shield, r)); },                                                               // 보호막 발생기: 육각 판 위 각진 막
     (c, r) => { faces(c, M.pod, r); g.fillStyle = '#e6f6ff'; poly(-.02 * r, -.2 * r, .2 * r, 6); g.fill(); g.fillStyle = tone(c, -.8); poly(-.02 * r, -.2 * r, .12 * r, 6); g.fill(); spark(r, -.08, -.26, .05); flame(c, r, -.22, .22, .78, .3); }   // 탈출 포드
+  ],
+  /* 동료 위성: 다른 장비와 같은 로우폴리 면 · 등급 색. t: 희귀부터 1, 전설부터 2 — 등급이 오르면 부품이 는다 */
+  sat: [
+    (c, r, t) => at(0, .2 * r, .8, () => {   // 수집 드론: 결정 구 위의 말굽 자석, 두 극 사이로 끌림 장 · 희귀부터 양옆 날개, 전설부터 장 한 겹 더(다른 장비 크기에 맞춰 줄인다)
+      if (t >= 1) faces(c, [[[[-.42, .3], [-.86, .12], [-.42, .52]], .35], [[[.42, .3], [.86, .12], [.42, .52]], -.5]], r);
+      at(0, .32 * r, .62, () => faces(c, M.orb, r));
+      faces(c, [
+        [[[-.48, -.86], [-.38, -.86], [-.38, -.24], [-.48, -.3]], .5], [[[-.38, -.86], [-.28, -.86], [-.28, -.2], [-.38, -.24]], .15],
+        [[[.28, -.86], [.38, -.86], [.38, -.24], [.28, -.2]], -.3], [[[.38, -.86], [.48, -.86], [.48, -.3], [.38, -.24]], -.6],
+        [[[-.48, -.3], [-.28, -.2], [-.14, -.06], [-.24, .08]], .25], [[[-.24, .08], [-.14, -.06], [.14, -.06], [.24, .08]], -.25], [[[.14, -.06], [.28, -.2], [.48, -.3], [.24, .08]], -.55],
+        [[[-.48, -1], [-.28, -1], [-.28, -.86], [-.48, -.86]], .85], [[[.28, -1], [.48, -1], [.48, -.86], [.28, -.86]], .6]
+      ], r);
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = r * .05; g.lineCap = 'round';
+      for (const rr of t >= 2 ? [.38, .58] : [.38]) { g.beginPath(); g.arc(0, -1 * r, rr * r, Math.PI * 1.12, Math.PI * 1.88); g.stroke(); }
+      const q = (G.T * .9) % 1; spark(r, 0, -1.55 + q * .55, .07 * (1 - q) + .02);
+    }),
+    (c, r, t) => {   // 방패 위성: 육각 판과 둘레를 도는 각진 방패 조각(일반 3 · 희귀 4 · 전설 6)
+      const n = [3, 4, 6][t], a0 = G.T * .5;
+      for (let i = 0; i < n; i++) { const a = a0 + i * TAU / n; faces(c, [[[P(a - .3, .8), P(a, 1.04), P(a, .88)], .45], [[P(a, 1.04), P(a + .3, .8), P(a, .88)], -.35]], r); }
+      at(0, 0, .74, () => faces(c, M.shield, r)); spark(r, -.14, -.2, .08);
+    },
+    (c, r, t) => {   // 포탑 위성: 결정 선체에 포신(희귀부터 쌍포신, 전설부터 포신 띠) · 양옆 전지판
+      g.rotate(-.6);
+      g.strokeStyle = tone(c, .3); g.lineWidth = r * .06; g.beginPath(); g.moveTo(-.1 * r, -.4 * r); g.lineTo(-.1 * r, -.56 * r); g.moveTo(-.1 * r, .4 * r); g.lineTo(-.1 * r, .56 * r); g.stroke();
+      for (const [y0, y1] of [[-.94, -.56], [.56, .94]]) panelF(c, r, -.42, y0, .22, y1, 3);
+      for (const y of t >= 1 ? [-.12, .12] : [0]) {
+        const w = t >= 1 ? .075 : .1;
+        faces(c, [[[[.2, y - w], [1, y - w], [1, y], [.2, y]], .45], [[[.2, y], [1, y], [1, y + w], [.2, y + w]], -.45], [[[1, y - w - .03], [1.12, y - w - .03], [1.12, y + w + .03], [1, y + w + .03]], .05]], r);
+        if (t >= 2) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = r * .03; for (const x of [.5, .66]) { g.beginPath(); g.moveTo(x * r, (y - w) * r); g.lineTo(x * r, (y + w) * r); g.stroke(); } }
+      }
+      at(0, 0, .66, () => faces(c, M.orb, r)); spark(r, -.16, -.12, .07);
+    },
+    (c, r, t) => {   // 탐사 위성: 상자 몸통 · 양 날개 전지판(희귀부터 두 칸씩) · 위의 접시 안테나(전설부터 보조 안테나)
+      g.strokeStyle = tone(c, .3); g.lineWidth = r * .05; g.beginPath(); g.moveTo(-.48 * r, .05 * r); g.lineTo(.48 * r, .05 * r); g.stroke();
+      const segs = t >= 1 ? [[-1.08, -.76], [-.72, -.4], [.4, .72], [.76, 1.08]] : [[-.96, -.4], [.4, .96]];
+      for (const [x0, x1] of segs) panelF(c, r, x0, -.22, x1, .32, 2);
+      faces(c, [[[[0, -.32], [.34, -.15], [0, .02], [-.34, -.15]], .6], [[[-.34, -.15], [0, .02], [0, .44], [-.34, .27]], .1], [[[0, .02], [.34, -.15], [.34, .27], [0, .44]], -.55]], r);
+      g.strokeStyle = tone(c, .3); g.lineWidth = r * .05; g.beginPath(); g.moveTo(0, -.3 * r); g.lineTo(0, -.46 * r); g.stroke();
+      const d = t >= 2 ? 1.25 : 1;
+      faces(c, [[[[-.42 * d, -.66], [0, -.54], [0, -.4], [-.24 * d, -.46]], .55], [[[0, -.54], [.42 * d, -.66], [.24 * d, -.46], [0, -.4]], -.25]], r);
+      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = r * .035; g.beginPath(); g.moveTo(0, -.54 * r); g.lineTo(0, -.86 * r); g.stroke();
+      if (t >= 2) { g.beginPath(); g.moveTo(.3 * r, .4 * r); g.lineTo(.56 * r, .78 * r); g.stroke(); spark(r, .56, .78, .06); }
+      if ((G.T * 1.4) % 1 < .6) spark(r, 0, -.88, .08);
+    },
+    (c, r, t) => {   // 산소 위성: 육각 유리 돔 속을 오르는 방울과 띠 · 희귀부터 양옆 탱크, 전설부터 위 밸브
+      if (t >= 1) for (const x of [-.78, .78]) at(x * r, .12 * r, .36, () => faces(c, M.tank, r));
+      if (t >= 2) faces(c, [[[[-.12, -1], [.12, -1], [.12, -.8], [-.12, -.8]], .5], [[[-.2, -.8], [.2, -.8], [.14, -.7], [-.14, -.7]], -.3]], r);
+      ring(c, r, .92, .26, -.15, false, .1, .12);
+      faces(c, hexShell(.8, .52, [.25, -.25, -.6, -.45, .1, .6], .55), r);
+      g.fillStyle = 'rgba(255,255,255,.85)';
+      for (let i = 0; i < 3 + t; i++) { const q = (G.T * (.35 + i * .07) + i * .31) % 1, x = Math.sin(i * 2.1) * .22, y = .36 - q * .72; poly(x * r, y * r, r * (.05 + (i % 2) * .03) * Math.sin(q * Math.PI), 6); g.fill(); }
+      ring(c, r, .92, .26, -.15, true, .1, .12);
+    },
+    (c, r, t) => {   // 채굴 위성: 각진 바위 덩이에 박힌 결정(일반 2 · 희귀 3 · 전설 4)과 굴착 송곳
+      at(-.56 * r, .56 * r, .42, () => { g.rotate(Math.PI * .75); faces(c, M.drill, r); });
+      const V = [[0, -.66], [.42, -.5], [.66, -.08], [.54, .38], [.12, .62], [-.34, .54], [-.64, .16], [-.6, -.3], [-.28, -.58]], O = [.06, -.02];
+      faces(c, V.map((v, i) => { const w = V[(i + 1) % V.length], a = Math.atan2((v[1] + w[1]) / 2, (v[0] + w[0]) / 2); return [[v, w, O], Math.max(-.85, Math.min(.35, Math.cos(a + Math.PI * .75) * .6 - .3))]; }), r, .35);   // 바위는 결정보다 한층 어둡게
+      for (const [x, y, a, k] of [[.08, -.38, -.3, .5], [.36, .08, .9, .42], [-.28, -.12, -1, .4], [.06, .3, .3, .36]].slice(0, 2 + t)) at(x * r, y * r, k, () => { g.rotate(a); faces(c, M.gem, r); });
+      spark(r, .04, -.46, .06);
+    }
   ]
 };
+/** 전지판: (x0, y0)~(x1, y1) 칸을 위 밝은 면 · 아래 그늘 면으로, n 칸 격자 */
+function panelF(c, r, x0, y0, x1, y1, n) {
+  const ym = (y0 + y1) / 2;
+  faces(c, [[[[x0, y0], [x1, y0], [x1, ym], [x0, ym]], .25], [[[x0, ym], [x1, ym], [x1, y1], [x0, y1]], -.4]], r);
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = Math.max(.5, r * .025); g.beginPath();
+  for (let i = 1; i < n; i++) { const x = x0 + (x1 - x0) * i / n; g.moveTo(x * r, y0 * r); g.lineTo(x * r, y1 * r); }
+  g.stroke();
+}
 /** 장비 아이콘: 칸 s · 등급 gr · 종류 k */
 export function drawGearIcon(x, y, r, s, gr, k = 0) {
   g.save(); g.translate(x, y); g.lineJoin = 'round';
-  if (s === 'sat') drawSat(k | 0, gr, r * .82, G.T);   // 동료 위성: 종류·등급마다 다른 그림(sat-art.js)
-  else (ART[s] || ART.module)[k | 0](GEAR_GRADES[gr].c, r);
+  (ART[s] || ART.module)[k | 0](GEAR_GRADES[gr].c, r, gr >= 4 ? 2 : gr >= 2 ? 1 : 0);   // 셋째 값은 위성만 쓴다(등급이 오르면 부품이 는다)
   g.restore();
 }
 
