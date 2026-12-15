@@ -6,14 +6,14 @@
 import { G, V, g } from './state.js';
 import { TAU, FONT, easeOut } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon, chip, chipWidth } from './gfx.js';
-import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort, UPGRADES, COS_POOL, COS_TOP, TICKET_TRIES, TICKET_P } from './shop-data.js';
-import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openBox, cosMerge, upNext, upTry, upUse, ticketTry, ticketPick } from './shop.js';
+import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort, UPGRADES, COS_POOL, COS_TOP, COS_MERGE, SLOTS, TICKET_TRIES, TICKET_P } from './shop-data.js';
+import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openBox, cosMerge, upNext, upTry, upUse, ticketTry, ticketPick, cosSpares, equipped, equip, unequip } from './shop.js';
 import { STAT_INFO } from './data.js';
 import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate, gradeGlow } from './gear-art.js';
 import { drawCell, drawCosCell, gearShine, subText } from './shop-gear-ui.js';
-import { drawTicket } from './cos-art.js';
+import { drawTicket, drawCosIcon } from './cos-art.js';
 import { panel, button, badge, halo } from './ui-kit.js';
 import { SHIPS } from './ships.js';
 import { SHIP_SC } from './ship-art.js';
@@ -29,7 +29,7 @@ export function openReveal(box, n, free) {
   const out = openBox(box, n, free); if (out === 'poor') return;   // 조각이 모자라면 눌리지 않는다(문구·소리 없음)
   reveal(box, out);
 }
-/** 장식 합성: 희귀도 gi 의 여분 셋을 합친 결과를 장식 상자 개봉 연출로 보여 준다 */
+/** 이펙트 합성(이펙트 창의 합성 단추): 희귀도 gi 의 여분 셋을 합친 결과를 이펙트 상자 개봉 연출로 보여 준다 */
 export function openCosMerge(gi) { const r = cosMerge(gi); if (r) reveal(COS_BOX, [r]); }
 function reveal(box, out) { W = { k: 'box', box, n: out.length, out, t0: G.T, best: Math.max(...out.map(d => d.g)) }; openT = G.T; beep(300, .12, 'triangle'); }
 const close = () => { W = null; beep(380, .05); };
@@ -169,7 +169,29 @@ function ticketSpec() {
     ]
   };
 }
-const spec = () => W.k === 'item' ? gearSpec(W.it) : W.k === 'ticket' ? ticketSpec() : upSpec(W.up);
+/** 이펙트 창 명세(장비 창과 같은 틀 · 같은 자리): 큰 아이콘 · 이름 · 합성 막대(같은 희귀도 여분 / 필요 수) · 보유 · 설명과 합성 안내 · 장착/합성. 합성은 장비처럼 이 창에서 한다 */
+export function openCosDetail(it) { W = { k: 'cos', it }; openT = G.T; beep(640, .05); }
+function cosSpec(it) {
+  const gr = GEAR_GRADES[it.g], n = SHOP.own[it.id] || 0, sp = cosSpares(it.g), top = it.g >= COS_TOP, on = equipped(it), sl = SLOTS.find(q => q.k === it.slot), nx = GEAR_GRADES[it.g + 1];
+  return {
+    c: gr.c, tag: gr.n, kind: sl ? sl.n : '이펙트', on: on ? { t: '장착중', c: '#7dffaa' } : null, spark: it.g >= 4 ? 8 : it.g >= 3 ? 6 : 0,
+    glow: (x, y) => gradeGlow(x, y, 92, it.g), icon: (x, y) => drawCosIcon(it, x, y, 3.6),
+    name: cosShort(it), lv: Math.min(sp, COS_MERGE), cap: COS_MERGE, lvL: '합성', mark: 0,
+    mainL: '보유', mainV: n + '개' + (n > 1 ? '  ·  여분 ' + (n - 1) : ''),
+    rowsT: '설명',
+    rows: [
+      { lock: it.d || '', lc: 'rgba(255,255,255,.8)' },
+      { n: '같은 희귀도 여분', v: sp + ' / ' + COS_MERGE, vc: sp >= COS_MERGE && !top ? '#7dffaa' : gr.c },
+      top ? { lock: '최고 희귀도 · 합성할 수 없다', lc: gr.c } : { lock: '합성: 여분 ' + COS_MERGE + '개 → ' + nx.n + ' 다른 이펙트 1개', lc: nx.c },
+      { lock: '여분은 상자 · 티켓에서 겹쳐 나온 것' }
+    ],
+    btns: [
+      { top: on ? '해제' : '장착', ok: true, main: !on, act: () => { if (on) unequip(it); else equip(it); beep(700, .06); } },
+      { top: top ? '최고 희귀도' : '합성', sub: top ? '' : Math.min(sp, 99) + ' / ' + COS_MERGE, ok: !top && sp >= COS_MERGE, main: true, act: () => openCosMerge(it.g) }
+    ]
+  };
+}
+const spec = () => W.k === 'item' ? gearSpec(W.it) : W.k === 'cos' ? cosSpec(W.it) : W.k === 'ticket' ? ticketSpec() : upSpec(W.up);
 
 /* ---------- 티켓 고르기: 최종 희귀도의 이펙트 칸 격자 · 고른 것의 이름과 설명 · 받기 ---------- */
 const PICK_COLS = 5;
