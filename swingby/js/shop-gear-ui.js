@@ -3,7 +3,7 @@
  * 상점 화면(shop-ui.js)이 장비 탭일 때 그리기와 탭을 넘겨준다. */
 import { G, g } from './state.js';
 import { TAU, FONT } from './util.js';
-import { cut, poly, txt, telemetry, shardIcon } from './gfx.js';
+import { cut, poly, txt, telemetry } from './gfx.js';
 import { GEAR_SLOTS, GEAR_GRADES, GEAR_BOXES, GEAR_BAG, GEAR_SUBS, SUB_N } from './shop-data.js';
 import { SHOP, gearById, gearOn, mergeMates, gearFx, gearTotals } from './shop.js';
 import { STAT_INFO, GUARD_CAP } from './data.js';
@@ -15,6 +15,7 @@ import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate } from './gear-art.js';
 import { drawCosIcon } from './cos-art.js';
+import { UI, panel, button, goldFill } from './ui-kit.js';
 import { openDetail, openReveal } from './shop-gear-pop.js';
 import { freeBoxReady, claimFreeBox } from './daily.js';
 import { drawDailyBadge } from './draw-daily.js';
@@ -152,9 +153,10 @@ const txtW = (s, size, wt = 700) => { g.font = wt + ' ' + size + 'px ' + FONT; r
 export function drawGearList(W) {
   ['bag', 'box'].forEach((v, i) => { // 화면 고르기
     const r = segRect(W, i), on = Q.view === v;
-    pushed(r, 9, () => { cut(r.x, r.y, r.w, r.h, 9); g.fillStyle = on ? 'rgba(255,226,122,.14)' : 'rgba(255,255,255,.04)'; g.fill(); g.strokeStyle = on ? GOLD : 'rgba(255,255,255,.16)'; g.lineWidth = on ? 1.5 : 1; g.stroke();
-      if (v === 'bag') txt('가방  ' + SHOP.gear.bag.length + '/' + GEAR_BAG, r.x + r.w / 2, r.y + 20, 13, on ? GOLD : 'rgba(255,255,255,.7)', 'center', 800);
-      else { drawCrate(r.x + r.w / 2 - 30, r.y + r.h / 2 + 1, 8, GEAR_BOXES.find(b => b.k === 'basic'), 0, .4); txt('보급', r.x + r.w / 2 + 8, r.y + 20, 13, on ? GOLD : 'rgba(255,255,255,.7)', 'center', 800); drawDailyBadge(r.x + r.w - 6, r.y + 6, freeBoxReady()); } });
+    pushed(r, 9, () => { if (on) goldFill(r.x, r.y, r.w, r.h, 9, false); else panel(r.x, r.y, r.w, r.h, 9);
+      const col = on ? UI.ink : 'rgba(255,255,255,.72)';
+      if (v === 'bag') txt('가방  ' + SHOP.gear.bag.length + '/' + GEAR_BAG, r.x + r.w / 2, r.y + 20, 13, col, 'center', 900);
+      else { drawCrate(r.x + r.w / 2 - 30, r.y + r.h / 2 + 1, 8, GEAR_BOXES.find(b => b.k === 'basic'), 0, .4); txt('보급', r.x + r.w / 2 + 8, r.y + 20, 13, col, 'center', 900); drawDailyBadge(r.x + r.w - 6, r.y + 6, freeBoxReady()); } });
   });
   if (Q.view === 'box') { drawBoxes(W); return; }
   // 장착 효과 합계(부가능력 포함)
@@ -175,9 +177,7 @@ function drawBoxes(W) { GEAR_BOXES.forEach((bx, i) => drawBoxCard(cardRect(W, i)
 export function drawBoxCard(c, bx) {
   {
     const w = bx.w, sum = w.reduce((a, b) => a + b, 0);
-    cut(c.x, c.y, c.w, c.h, 14);
-    const bg = g.createLinearGradient(c.x, c.y, c.x + c.w, c.y + c.h); bg.addColorStop(0, bx.band + '26'); bg.addColorStop(.5, 'rgba(16,19,42,.97)'); bg.addColorStop(1, 'rgba(12,14,32,.97)'); g.fillStyle = bg; g.fill();
-    g.strokeStyle = bx.band + '88'; g.lineWidth = 1.3; g.stroke();
+    panel(c.x, c.y, c.w, c.h, 14, { tone: bx.band, glow: '3a' });
     g.save(); cut(c.x, c.y, c.w, c.h, 14); g.clip();   // 비스듬한 줄무늬
     g.strokeStyle = bx.band + '0c'; g.lineWidth = 12; for (let k = -2; k < 9; k++) { g.beginPath(); g.moveTo(c.x + k * 40, c.y + c.h); g.lineTo(c.x + k * 40 + 70, c.y); g.stroke(); }
     g.restore();
@@ -191,11 +191,7 @@ export function drawBoxCard(c, bx) {
     w.forEach((v, gi) => { if (!v) return; const s = GEAR_GRADES[gi].n + ' ' + Math.max(1, Math.round(v / sum * 100)) + '%'; txt(s, lx, by + 20, 9.5, GEAR_GRADES[gi].c, 'left', 700); lx += txtW(s, 9.5) + 7; });
     for (const n of [1, 10]) { // 버튼
       const b = cardBtn(c, n), free = n === 1 && bx.free && freeBoxReady(), price = n === 10 ? bx.ten : bx.price, ok = free || SHOP.shards >= price;
-      pushed(b, 10, () => { cut(b.x, b.y, b.w, b.h, 10); g.fillStyle = ok ? (n === 10 ? 'rgba(255,226,122,.26)' : 'rgba(255,226,122,.13)') : 'rgba(255,255,255,.05)'; g.fill(); g.strokeStyle = ok ? GOLD : 'rgba(255,255,255,.2)'; g.lineWidth = 1.5; g.stroke();
-        txt(n === 10 ? '10개 열기' : '1개 열기', b.x + b.w / 2, b.y + 15, 11.5, ok ? '#fff' : 'rgba(255,255,255,.4)', 'center', 800);
-        if (free) txt('무료', b.x + b.w / 2, b.y + 30, 11, '#7dffc0', 'center', 900);
-        else { const pw = txtW(String(price), 11, 800);
-          shardIcon(b.x + b.w / 2 - pw / 2 - 4, b.y + 26, 4.5, ok ? GOLD : 'rgba(255,255,255,.35)'); txt(String(price), b.x + b.w / 2 + 5, b.y + 30, 11, ok ? GOLD : '#ff9a8a', 'center', 800); } });
+      button(b, !ok ? 'off' : n === 10 || free ? 'main' : 'sub', free ? '무료 열기' : n === 10 ? '10개 열기' : '1개 열기', { price: free ? null : price, poor: !ok, size: 14 });
       if (n === 10) { cut(b.x + b.w - 40, b.y - 8, 44, 14, 4); g.fillStyle = '#ff5a6a'; g.fill(); txt('10% 할인', b.x + b.w - 18, b.y + 2.5, 8.5, '#fff', 'center', 900); }
       if (free) { cut(b.x + b.w - 40, b.y - 8, 44, 14, 4); g.fillStyle = '#20b870'; g.fill(); txt('1회 무료', b.x + b.w - 18, b.y + 2.5, 8.5, '#fff', 'center', 900); }
     }
