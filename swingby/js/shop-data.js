@@ -57,7 +57,8 @@ add({ id: 'trail_ghost', tab: 'fx', slot: 'trail', n: '잔상 분신', d: '비�
 /* 꼬리 모양 상품: 그림은 draw-fx2.js drawTrail2 */
 [['ribbon', '리본 꼬리', '넓은 리본이 꼬이며 나부낀다', 700], ['bolt', '번개 꼬리', '지그재그 번개가 튄다', 800], ['comet', '혜성 꼬리', '굵은 머리 뒤로 얼음 조각이 흩어진다', 900],
   ['note', '음표 꼬리', '음표가 떠올라 흩어진다', 1100], ['glitch', '글리치 꼬리', '깨진 화소와 색 어긋남이 남는다', 1500],
-  ['petal', '꽃잎 꼬리', '꽃잎이 팔랑이며 흩날린다', 700], ['aurora', '오로라 꼬리', '꼬리 위로 오로라 커튼이 일렁인다', 1300]]
+  ['petal', '꽃잎 꼬리', '꽃잎이 팔랑이며 흩날린다', 700], ['aurora', '오로라 꼬리', '꼬리 위로 오로라 커튼이 일렁인다', 1300],
+  ['galaxy', '은하수 꼬리', '별이 흐르는 은하와 머리의 금빛 나선', 3000]]
   .forEach(([id, n, d, price]) => add({ id: 'trail_' + id, tab: 'fx', slot: 'trail', n, d, price, v: { style: id } }));
 
 /* 충전 링 디자인: 그림은 charge-fx.js */
@@ -105,12 +106,14 @@ export const PAINT_GROUPS = [{ k: '단색', n: '단색 페인트', note: '한 �
 Object.assign(LEGACY_REFUND, { dc_gol: 2500, dc_dre: 2000, dc_jug: 1800, dc_ph: 2200, dc_tem: 2000, dc_cit: 1800, dc_aeg: 2000, dc_ark: 1800, dc_lei: 1800, dc_ast: 2200, dc_wor: 2400, dc_gha: 2400 });
 
 /* ---------- 장식의 희귀도 · 장식 상자 · 합성 ----------
- * 장식(이펙트·페인트)은 단계가 없고 희귀도만 있다. 희귀도는 가격표(페인트는 원래 값 val)에서 정한다(COS_TIER 이하면 그 칸): 일반 ~600 · 우수 ~700 · 희귀 ~900 · 영웅 ~1200 · 전설 그 위.
+ * 장식(이펙트·페인트)은 단계가 없고 희귀도만 있다. 희귀도는 가격표(페인트는 원래 값 val)에서 정한다(COS_TIER 이하면 그 칸): 일반 ~600 · 우수 ~700 · 희귀 ~900 · 영웅 ~1200 · 전설 ~2400 · 신화 그 위.
+ * 신화는 장비처럼 상자·티켓으로는 나오지 않고, 전설 여분 셋을 합성해야만 나온다(상자 가중치 w 의 마지막 칸 0 · 티켓은 COS_TK_TOP 까지).
  * 이펙트 상자(COS_BOX)와 합성은 이펙트만 다룬다(페인트는 상점에서 통으로 산다).
- * 이름·색은 장비 등급(GEAR_GRADES)과 같다(신화는 없다). 장식 상자(COS_BOX)에서 무작위로 나오고, 이미 가진 장식은 여분으로 쌓인다.
+ * 이름·색은 장비 등급(GEAR_GRADES)과 같다. 장식 상자(COS_BOX)에서 무작위로 나오고, 이미 가진 장식은 여분으로 쌓인다.
  * 같은 희귀도의 여분 COS_MERGE 개를 합치면 한 단계 위 희귀도의 다른 장식 하나가 된다(shop.js cosMerge) */
-export const COS_TIER = [600, 700, 900, 1200];
-export const COS_TOP = COS_TIER.length;   // 전설
+export const COS_TIER = [600, 700, 900, 1200, 2400];
+export const COS_TOP = COS_TIER.length;   // 신화
+export const COS_TK_TOP = COS_TOP - 1;   // 티켓으로 오를 수 있는 끝(전설)
 export const COS_MERGE = 3;
 for (const it of LIST) { const v = it.val != null ? it.val : it.price; if (v != null) it.g = COS_TIER.filter(p => v > p).length; }
 /* 페인트는 소모품: 가방에 통으로 쌓이고 부위 하나를 칠할 때마다 한 통을 쓴다(칠한 색은 부위에 남는다). 희귀도는 원래 값(val)으로, 한 통 값은 희귀도로 정한다 */
