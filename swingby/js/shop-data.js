@@ -212,7 +212,7 @@ export const gearLvCost = lv => 10 * lv;
 export const GEAR_DROP = .25;
 export const GEAR_DROP_W = [70, 24, 5, 1, 0, 0];
 /** 보급 상자. w: 등급 가중치(일반·우수·희귀·영웅·전설·신화). 높은 등급은 상자 등급으로 얻는다. ten: 10개 한 번에 열 때 가격(1개 값 ×9).
- *  free: 무료 열기(하루 1회 + 화물 캡슐, daily.js freeBoxes·claimFreeBox)를 받는 상자 · sat: 위성이 나올 확률(없으면 칸 일곱 중 무작위) */
+ *  free: 무료 열기(하루 1회 + 화물 캡슐, daily.js freeBoxes·claimFreeBox)를 받는 상자(그 밖의 무료는 FREE_GIFTS) · sat: 위성이 나올 확률(없으면 칸 일곱 중 무작위) */
 const BASIC_W = [55, 30, 12, 3, 0, 0];
 export const GEAR_BOXES = [
   { k: 'basic', n: '보급 상자', d: '일반~영웅',                  price: 150,  ten: 1350,  w: BASIC_W, free: true,               c: '#8e99ab', band: '#ffd23a' },
@@ -220,6 +220,8 @@ export const GEAR_BOXES = [
   { k: 'myth',  n: '전설 상자', d: '영웅 이상 확정 · 전설 35%',     price: 4000, ten: 36000, w: [0, 0, 0, 65, 35, 0],    c: '#55348c', band: '#ffaa4a' },
   { k: 'sat',   n: '위성 상자', d: '위성이 70% 확률로 나온다',      price: 600,  ten: 5400,  w: [30, 34, 24, 10, 2, 0], sat: .7, c: '#1f3c5c', band: '#7df0ff' }
 ];
+/** 기간 한정 무료 열기: 그날(현지 날짜 'y-m-d') 하루만, 계정마다 한 번. 하루 1회·화물 캡슐과 같은 무료 단추로 연다(daily.js freeBoxes·claimFreeBox) */
+export const FREE_GIFTS = [{ id: 'sat-2026-12-15', box: 'sat', day: '2026-12-15' }];   // 위성 상자 출시 기념
 /** 출석 보상(daily.js): 하루 한 번, 칸 차례대로. 7칸을 다 받으면 1일째로 돌아간다. shards 별 조각 · box 보급 상자(GEAR_BOXES 의 k) 하나를 연다 */
 export const DAILY = [{ shards: 100 }, { shards: 150 }, { box: 'basic' }, { shards: 200 }, { shards: 250 }, { shards: 300 }, { box: 'adv' }];
 /** 가방 크기: 넘치게 얻은 장비는 등급 값(GEAR_SALVAGE)의 별 조각으로 바뀐다 */
