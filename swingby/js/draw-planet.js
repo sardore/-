@@ -3,9 +3,23 @@ import { G, g } from './state.js';
 import { PI, TAU, easeOut } from './util.js';
 import { capOf } from './stats.js';
 import { txt } from './gfx.js';
+import { MAP } from './data.js';
 
 /** 행성마다 고정된 의사난수(0~1): 크레이터·균열 모양에 쓴다 */
 export const hash = (p, i) => { const x = Math.sin(p.ph * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
+
+/** 포획 범위 점선. 무한 모드(안개)는 배경이 금빛→칠흑으로 바뀌고 행성도 따뜻한 색이라 같은 색 점선이 묻힌다:
+ *  차가운 청록으로 바꾸고 더 진하게, 밑에 어두운 테를 깔아 어떤 배경에서도 보이게 한다 */
+export function capRing(x, y, cr, hue, a, lw) {
+  g.setLineDash([5, 7]); g.lineDashOffset = -G.T * 14;
+  const n = MAP[G.node];
+  if (n && n.kind === 'fog' && !G.ops) {
+    const k = Math.min(1, Math.max(.55, a * 1.9));   // 이미 지난 행성도 흐려지지 않게 바닥값을 둔다
+    g.lineWidth = lw + 3; g.strokeStyle = 'rgba(4,8,20,' + .55 * k + ')'; g.beginPath(); g.arc(x, y, cr, 0, TAU); g.stroke();
+    g.lineWidth = lw + 1; g.strokeStyle = 'hsla(186,100%,74%,' + k + ')';
+  } else { g.lineWidth = lw; g.strokeStyle = 'hsla(' + hue + ',85%,70%,' + a + ')'; }
+  g.beginPath(); g.arc(x, y, cr, 0, TAU); g.stroke(); g.setLineDash([]);
+}
 
 export function drawPlanet(p) {
   const s = G.ship, cur = s.mode === 'orb' && s.p === p, cr = capOf(p), T = G.T;
@@ -16,9 +30,7 @@ export function drawPlanet(p) {
   }
   const sc = easeOut(p.born) * (1 + .12 * Math.sin(p.sq * PI * 2) * p.sq), R = p.R * sc;
   // 포획 범위
-  g.setLineDash([5, 7]); g.lineDashOffset = -T * 14; g.lineWidth = p.t === 'm' ? 2 : 1.5;
-  g.strokeStyle = 'hsla(' + p.hue + ',85%,70%,' + ((cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4) + ')';
-  g.beginPath(); g.arc(p.x, p.y, cr, 0, TAU); g.stroke(); g.setLineDash([]);
+  capRing(p.x, p.y, cr, p.hue, (cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4, p.t === 'm' ? 2 : 1.5);
   // 빛무리
   const gl = g.createRadialGradient(p.x, p.y, R * .6, p.x, p.y, R * 2.1);
   gl.addColorStop(0, 'hsla(' + p.hue + ',90%,60%,' + ((p.t === 'm' ? .2 : .35) + p.pulse * .4) + ')'); gl.addColorStop(1, 'hsla(' + p.hue + ',90%,60%,0)');

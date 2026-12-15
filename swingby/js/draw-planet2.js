@@ -3,7 +3,7 @@
 import { G, g } from './state.js';
 import { PI, TAU, easeOut, frac } from './util.js';
 import { capOf } from './stats.js';
-import { hash, drawPlanet } from './draw-planet.js';
+import { hash, drawPlanet, capRing } from './draw-planet.js';
 import { icosphere, rotMat, drawMesh, drawBand, noise3, hslRgb, rot, shade, lit } from './geo3d.js';
 import { drawOpsPlanet } from './ops-planet-art.js';
 import { OPS_PLANET_TYPES } from './ops-data.js';
@@ -143,7 +143,7 @@ export function drawPlanet2(p) {
   const sc = easeOut(p.born) * (1 + .12 * Math.sin(p.sq * PI * 2) * p.sq), R = p.R * sc, x = p.x, y = p.y;
   // 포획 범위: 점선 + 지금 도는 행성은 안쪽이 살짝 차오른다. cap 이 없는 행성(성도의 노드 그림)은 본체만
   const cr = p.cap && !(sh && p.ghost) ? capOf(p) : 0;   // 아직 모이지 않은 얼음 조각은 붙잡을 수 없다
-  if (cr) { g.setLineDash([5, 7]); g.lineDashOffset = -T * 14; g.lineWidth = t === 'm' ? 2 : 1.5; g.strokeStyle = hsl(h, 85, 70, (cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4); circlePath(x, y, cr); g.stroke(); g.setLineDash([]); }
+  if (cr) capRing(x, y, cr, h, (cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4, t === 'm' ? 2 : 1.5);
   if (cur && cr) { const f = g.createRadialGradient(x, y, R, x, y, cr); f.addColorStop(0, hsl(h, 90, 65, 0)); f.addColorStop(1, hsl(h, 90, 65, .1)); g.fillStyle = f; circlePath(x, y, cr); g.fill(); }
   if (R < 2) return;                    // 막 생겨나는 중
   const pole = sh && p.gm.pole != null;
