@@ -2,9 +2,8 @@
  *   duet       두 빛깔(알비레오) — 행성을 금빛·푸른빛으로 번갈아 나누고, 두 무리가 박자에 맞춰 번갈아 터진다(4~6박, 박자가 빨라진다). 박자마다 다른 빛깔 행성이나 공중에 있어야 한다
  *   tail       혜성 꼬리(미라) — 혜성이 기체 높이로 가로질렀다가 다른 높이로 되돌아오고, 꼬리는 벽처럼 오래 남아 맥동한다. 꼬리는 밝을 때만 다치게 하므로 어두워진 틈에 건넌다
  *   wings      날갯짓(데네브) — 두 번의 날갯짓이 아레나 행성을 모두 옆으로 밀고(돌던 기체도 함께 밀린다), 깃털이 흩날려 떨어진다
- *   eclipse    식(알골) — 세 턴 동안 기체 둘레만 보이도록 어두워지고, 어두운 짝별이 천천히 기체를 쫓는다
- *   soot       그을음(북쪽왕관자리 R) — 그을음 구름이 행성에 내려앉아 세 턴 동안 붙잡을 수 없게 한다. 첫 구름은 날아가는 동안 기체가 붙은 행성으로 방향을 바꾸고,
- *              내려앉을 때 그 행성을 돌던 기체는 다치며(pow > 0) 튕겨 난다
+ *   eclipse    식(알골) — 세 턴 동안 기체 둘레만 보이도록 어두워지고(darkView), 어두운 짝별이 천천히 기체를 쫓는다
+ *   soot       그을음(북쪽왕관자리 R) — 예고한 행성에만 그을음 구름이 내려앉아 세 턴 동안 붙잡을 수 없게 한다. 내려앉을 때 그 행성을 돌던 기체는 다치며(pow > 0) 튕겨 난다
  *   pinwheel   바람개비(WR 104) — 아레나 행성 전체가 가운데를 축으로 돌고, 축에서 아레나 끝까지 감긴 나선 먼지 팔 둘이 행성과 함께 돈다.
  *              팔은 행성을 비켜 감기므로(행성 둘레가 틈) 도는 동안 팔을 가로지르는 비행은 다친다: 돌아가는 미로 안에서 같은 골을 따라 옮겨 다닌다
  *   facet      결정화(가넷 별) — 행성이 석류석으로 굳어 두 턴 뒤 깨지며 파편을 사방으로 쏜다. 파편 하나는 기체가 지금처럼 움직이면 닿을 자리를 앞질러 겨눈다
@@ -47,7 +46,7 @@ const WING = { at: [.35, 1.35], dx: 80, slide: .55 }; // 날갯짓 시각 · 행
 const WHEEL = { from: .9, dur: 4.4, w: .36, r0: 30, b: 64, band: 12, clear: 22, step: 11 }; // 돌기 시작 · 도는 시간 · 각속도 · 나선 시작 반지름 · 나선 간격(한 바퀴에 2πb) · 팔 두께 · 행성 둘레 틈 여유 · 점 간격
 const LIGHT = { from: .6, dur: 4, w: .8, on: .42, off: .62, half: .07 };
 const FACET = { n: 12, v: 300, clear: 56, at: 90 };   // 깨질 때 파편 수(최대) · 속도 · 이웃 파편 판정 사이 최소 빈자리 · 그 빈자리를 재는 거리(깨진 자리 밖)
-const SOOT = { fly: .9, home: .7 };   // 구름이 날아가는 시간 · 첫 구름이 기체를 따라 행성을 바꾸는 구간(비행 비율)
+const SOOT = { fly: .9 };   // 구름이 날아가는 시간
 const SUCK = { dur: 2.4, more: 1, pull: 400, acc: 330, spit: { n: 7, spread: 1, v: 320 } };   // 끌려오는 시간 · 노린 행성 말고 더 끄는 행성 수 · 나는 기체를 끄는 거리·가속 · 삼킬 때 뱉는 부채꼴 탄(수 · 벌어진 각 · 속도)
 const TIDE = { dur: 1.5, r: 82, shards: 10 };   // 끌려가는 시간 · 충돌 폭발 반지름 · 튀는 파편 수
 const FENCE = { arm: .9 };
@@ -230,8 +229,7 @@ export function starUpdate(h, dt, b, s) {
     case 's_soot': {
       for (const c of h.cl) {
         if (c.landed) continue;
-        const f = clamp((h.t - c.at) / SOOT.fly, 0, 1), e = f * f, sp = shipPlanet();
-        if (c === h.cl[0] && f < SOOT.home && sp && sp !== c.p && !sooted(sp) && !h.cl.some(q => q.p === sp)) c.p = sp;   // 첫 구름은 기체가 옮겨 간 행성으로 꺾는다
+        const f = clamp((h.t - c.at) / SOOT.fly, 0, 1), e = f * f;
         c.x = c.x0 + (c.p.x - c.x0) * e; c.y = c.y0 + (c.p.y - c.y0) * e - Math.sin(f * PI) * 60 * fk;
         if (f >= 1) {
           c.landed = true;
@@ -466,9 +464,7 @@ export function starDraw(h) {
       g.strokeStyle = 'rgba(120,190,230,.9)'; g.lineWidth = 1.2; line(-13 * fk, 0, 13 * fk, 0); g.restore();
     } break;
     case 's_eclipse': {
-      const s = G.ship, top = viewTop() - 60, bot = viewBot() + 60, a = .84 * h.dark * Math.min(1, h.turns > 0 ? 1 : 0);
-      const gr = g.createRadialGradient(s.x, s.y, 80 * fk, s.x, s.y, 200 * fk); gr.addColorStop(0, 'rgba(3,3,14,0)'); gr.addColorStop(1, 'rgba(3,3,14,' + a + ')');
-      g.fillStyle = gr; g.fillRect(-G.w, top, G.w * 3, bot - top);
+      darkView(.84 * h.dark * (h.turns > 0 ? 1 : 0), 80, 200, '3,3,14');
       const og = g.createRadialGradient(h.x - 8 * fk, h.y - 8 * fk, 2, h.x, h.y, 28 * fk); og.addColorStop(0, '#3a3450'); og.addColorStop(1, '#07060f');
       g.fillStyle = og; disc(h.x, h.y, 28 * fk); g.strokeStyle = hexA(h.col, .55 + .3 * Math.sin(T * 5)); g.lineWidth = 2; ring(h.x, h.y, 29 * fk); break;
     }
@@ -658,6 +654,13 @@ function hoofBeats(b, n, done, col) {
     g.strokeStyle = used ? 'rgba(255,255,255,.25)' : hexA(col, .95); g.lineWidth = 3.5 * fk; g.lineCap = 'round';
     g.beginPath(); g.arc(x, y, 7 * fk, PI * .15, PI * .85, true); g.stroke();
   }
+}
+/** 기체 둘레(r0 까지 다 보이고 r1 부터 a 만큼 어둡다)만 보이게 화면을 덮는다(식·급감광) */
+export function darkView(a, r0, r1, rgb) {
+  if (a < .01) return;
+  const s = G.ship, fk = fs(), top = viewTop() - 60, bot = viewBot() + 60;
+  const gr = g.createRadialGradient(s.x, s.y, r0 * fk, s.x, s.y, r1 * fk); gr.addColorStop(0, 'rgba(' + rgb + ',0)'); gr.addColorStop(1, 'rgba(' + rgb + ',' + a + ')');
+  g.fillStyle = gr; g.fillRect(-G.w, top, G.w * 3, bot - top);
 }
 function sootPuff(x, y, r, a) {
   g.fillStyle = 'rgba(64,58,48,' + a + ')';
