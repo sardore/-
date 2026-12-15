@@ -1,6 +1,6 @@
 /* 캔버스 그리기 도우미 */
 import { g } from './state.js';
-import { FONT } from './util.js';
+import { FONT, TAU } from './util.js';
 
 
 const TELEMETRY_FONT = '"Swingby Telemetry", ui-monospace, monospace';
@@ -16,6 +16,16 @@ export function telemetry(text, x, y, size, color, align = 'center', maxWidth) {
   g.fillText(text, x, y, maxWidth ?? width);
   return width;
 }
+
+/* ---------- 도형 한 획: 지금 g 의 채우기·선 색으로 그린다 ---------- */
+export const hsl = (h, s, l, a = 1) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + a + ')';
+/** 원 경로만 만든다(채우기·선은 부른 쪽에서) */
+export const circlePath = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
+export const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+export const ring = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
+export const line = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+export const dashed = (on, off, o) => { g.setLineDash([on, off]); g.lineDashOffset = o || 0; };
+export const solid = () => g.setLineDash([]);
 
 /** 각진 판 경로(UI 공용): 왼쪽 위·오른쪽 아래 모서리는 c 만큼, 나머지 둘은 조금만 깎는다. 행성처럼 날카로운 기하 모양 */
 export function cut(x, y, w, h, c) {

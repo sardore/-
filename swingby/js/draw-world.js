@@ -51,7 +51,6 @@ export function drawPlayer() {
     g.beginPath(); g.moveTo(s.x + hx * 12, s.y + hy * 12); g.lineTo(s.x + hx * len, s.y + hy * len); g.stroke(); g.setLineDash([]);
   } else { const m = Math.hypot(s.vx, s.vy) || 1; hx = s.vx / m; hy = s.vy / m; }
   // 꼬리
-  const tr = s.trail;
   drawTrail2(s, def, c.trail);
   // 돌격 잔상
   for (const gh of s.ghosts) {

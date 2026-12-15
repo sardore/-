@@ -1,6 +1,6 @@
 /* 화면 위 UI: HUD, 보스 체력·산소, 배너·시전 문구·토스트, 타이틀/사망/클리어 화면, 음소거 버튼 */
 import { G, V, g, hereZone } from './state.js';
-import { W0, TAU, PI, FONT, clamp, easeOut } from './util.js';
+import { W0, PI, FONT, clamp, easeOut } from './util.js';
 import { drawShip } from './ship-art.js';
 import { ATK, BIOMES, BOSSES, UNLOCKS, nodeById } from './data.js';
 import { SHIPS } from './ships.js';

@@ -2,15 +2,12 @@
  * 뒤쪽 스테이지마다 하나. 모두 올라간 만큼 시차로 내려와 고도·깊이를 보여 주고, 무대를 가리지 않게 옅게·가장자리 위주로 둔다.
  * 그 지대에 늘 걸리는 힘(data.js FIELD)과 어울리게 움직인다(맥동에 맞춰 부푸는 홍염 등). 하늘 연출의 먼 첨탑도 여기 있다 */
 import { G, g } from './state.js';
-import { TAU } from './util.js';
+import { TAU, h01, mod } from './util.js';
 import { icosphere, SOLIDS, rotMat, drawMesh, hslRgb } from './geo3d.js';
 import { FIELD } from './data.js';
 
-/** 고정 난수(같은 i 면 같은 값, 0~1) */
-export const h01 = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 /** 올라간 높이(화면 px) */
 const climb = () => Math.max(0, -G.camY);
-const mod = (v, m) => ((v % m) + m) % m;
 
 /* ---------- 첨탑: 구름 바다에서 솟은 결정 첨탑. 시차로 내려오는 첨탑 끝이 고도를 보여 준다 ----------
  *  z 시차(올라간 만큼 × z 로 내려온다) · n 개수 · gap 첨탑 끝 사이 높이(VH 배) · w 반폭 범위 · a 세기 · side 화면 양옆에만 · l 면 밝기(왼쪽·앞·오른쪽) */

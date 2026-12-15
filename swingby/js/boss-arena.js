@@ -4,7 +4,7 @@ import { clearGim } from './zone-gim.js';
 import { poleBossStart } from './polar.js';
 import { G, V } from './state.js';
 import { W0, TAU, rnd, clamp, pickOf } from './util.js';
-import { BIOMES, BOSSES, STAGE_N, RETURN_ATK, bossGear, bossSlot } from './data.js';
+import { BOSSES, STAGE_N, RETURN_ATK, bossGear, bossSlot } from './data.js';
 import { capOf, bossO2, fs, arenaK } from './stats.js';
 import { arenaH } from './camera.js';
 import { beep, thump, noise, vibe } from './audio.js';

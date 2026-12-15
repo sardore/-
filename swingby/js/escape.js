@@ -10,7 +10,7 @@
  * 탈출 중에는 턴이 돌지 않고(새 예고·부서진 행성 재생 없음) 보스와 부딪혀도 공격이 되지 않는다.
  * 시작할 때 산소를 ESC.o2 까지 채워 벽에 한두 번 부딪혀도 죽지 않게 한다. 그리기는 draw-escape.js */
 import { G } from './state.js';
-import { PI, TAU, rnd, clamp } from './util.js';
+import { PI, TAU, rnd, clamp, smooth, lerp, dist } from './util.js';
 import { ATK } from './data.js';
 import { fs, shipR } from './stats.js';
 import { arenaH } from './camera.js';
@@ -37,10 +37,7 @@ export const ESC = {
   follow: .32                          // 기체가 화면 위에서 이 비율보다 위로 가면 창이 따라 올라간다
 };
 
-const ease = f => f * f * (3 - 2 * f);
 const seg = (t, [a, b]) => clamp((t - a) / (b - a), 0, 1);
-const lerp = (a, b, f) => a + (b - a) * f;
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** 탈출 중인가(끝난 뒤 HUD 가 돌아오는 동안은 아니다) */
 export const escaping = b => !!(b && b.esc && b.esc.ph !== 'out');
@@ -81,8 +78,8 @@ export function stepEscape(b, dt) {
 function intro(e, b, dt) {
   const t = e.t, s = G.ship, fk = fs();
   b.sv = 0;
-  e.env = b.hr * (1 + 1.5 * ease(clamp(t / .8, 0, 1)));   // 부풀어 오른 외피(그리기)
-  const fs1 = ease(seg(t, ESC.sink));
+  e.env = b.hr * (1 + 1.5 * smooth(clamp(t / .8, 0, 1)));   // 부풀어 오른 외피(그리기)
+  const fs1 = smooth(seg(t, ESC.sink));
   b.x = b.hx = lerp(e.bx, G.w / 2, fs1); b.y = b.hy = lerp(e.by, G.arenaBot + b.hr * .25, fs1);
   const g = e.goal;
   {
@@ -91,7 +88,7 @@ function intro(e, b, dt) {
     if (Math.random() < dt * 30) G.parts.push({ x: g.x + rnd(-1, 1) * g.R, y: g.y + rnd(-1, 1) * g.R, vx: rnd(-20, 20), vy: rnd(-60, -20), t: 0, l: .6, c: '#ff6a4a', s: 2.5 });
   }
   if (t >= ESC.fly[0] && !e.whoosh) { e.whoosh = true; sweep(300, 1400, .7, .1); noise(.7, .2, 3000, 400); }
-  const fw = ease(seg(t, ESC.fly));
+  const fw = smooth(seg(t, ESC.fly));
   widenTo(lerp(e.w0, e.w0 * ESC.widen, fw)); G.viewW = lerp(e.w0, e.w0 * ESC.view, fw);
   G.arenaTop = e.ay - e.af * arenaH(); G.arenaBot = G.arenaTop + arenaH();   // 화면 폭이 바뀌어도 서 있던 높이는 화면의 같은 자리에
   if (s.mode === 'free' && s.y > G.arenaBot - 12 && s.vy > 0) { s.y = G.arenaBot - 12; s.vy *= -1; }   // 도입 동안은 바닥이 막아 준다
@@ -139,7 +136,7 @@ function build(e, b) {
     return y > ctl[0].y ? ctl[0].x : ctl[ctl.length - 1].x;
   };
   /** 갈림길에서 두 길이 가운데 선에서 벌어지는 정도(반) */
-  const half = (f, y) => hw * ESC.sep / 2 * ease(clamp((f.yF - y) / (200 * fk), 0, 1)) * (y >= f.yE ? 1 : ease(clamp(1 - (f.yE - y) / (ESC.merge * fk), 0, 1)));
+  const half = (f, y) => hw * ESC.sep / 2 * smooth(clamp((f.yF - y) / (200 * fk), 0, 1)) * (y >= f.yE ? 1 : smooth(clamp(1 - (f.yE - y) / (ESC.merge * fk), 0, 1)));
   const lim = hw + c * .35;   // 길 가운데가 필드 가장자리에 다가갈 수 있는 한계(바깥에 덩어리 한 줄은 남는다)
   const X = y => { const f = atFork(y); return clamp(f ? C(y) - f.sd * half(f, y) : C(y), lim, W - lim); };
   const gx = X(yG);

@@ -1,16 +1,15 @@
 /* 행성 그리기 v2: 면마다 빛을 받는 로우폴리 3D 구가 기울어진 축으로 자전한다(geo3d.js). 대기 테두리, 가스행성 고리의 앞뒤.
  * 예전 렌더러(draw-planet.js)는 그대로 있고, 죽은(부서진) 행성 표시는 그쪽을 쓴다. */
 import { G, g } from './state.js';
-import { PI, TAU, easeOut } from './util.js';
+import { PI, TAU, easeOut, frac } from './util.js';
 import { capOf } from './stats.js';
 import { hash, drawPlanet } from './draw-planet.js';
 import { icosphere, rotMat, drawMesh, drawBand, noise3, hslRgb, rot, shade, lit } from './geo3d.js';
 import { drawOpsPlanet } from './ops-planet-art.js';
 import { OPS_PLANET_TYPES } from './ops-data.js';
 import { drawPoleAura } from './draw-polar.js';
+import { hsl, circlePath } from './gfx.js';
 
-const hsl = (h, s, l, a) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + (a == null ? 1 : a) + ')';
-const circle = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
 
 /* ---------- 일반 행성의 겉모습: 지대(BIOMES.skin)마다 다르다 ----------
  * pal(h) 쓰는 색 몇 가지 · col(C, 면 중심 x·y·z, 잡음, 씨앗, 면 번호) 면 색([r,g,b, 스스로 빛남?]) · mesh 모양(없으면 매끈한 구) · draw 그리기 옵션(edge 는 hue 를 받아 모서리 색) */
@@ -50,7 +49,6 @@ const SKINS = {
     col: (C, x, y, z, n) => n > .45 ? C[2] : n > 0 ? C[1] : C[0],
     mesh: p => spiky(p, 1, .12), draw: { sort: true, edge: h => hsl(h, 100, 74, .32) } }
 };
-const frac = v => v - Math.floor(v);
 
 /** 행성마다 한 번 만드는 3D 모양: 기울기·자전 속도와 면마다의 바탕색.
  * 색은 종류마다 두세 가지뿐이고 면마다 흔들지 않는다 — 입체감은 면이 받는 빛으로만 낸다 */
@@ -145,19 +143,19 @@ export function drawPlanet2(p) {
   const sc = easeOut(p.born) * (1 + .12 * Math.sin(p.sq * PI * 2) * p.sq), R = p.R * sc, x = p.x, y = p.y;
   // 포획 범위: 점선 + 지금 도는 행성은 안쪽이 살짝 차오른다. cap 이 없는 행성(성도의 노드 그림)은 본체만
   const cr = p.cap && !(sh && p.ghost) ? capOf(p) : 0;   // 아직 모이지 않은 얼음 조각은 붙잡을 수 없다
-  if (cr) { g.setLineDash([5, 7]); g.lineDashOffset = -T * 14; g.lineWidth = t === 'm' ? 2 : 1.5; g.strokeStyle = hsl(h, 85, 70, (cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4); circle(x, y, cr); g.stroke(); g.setLineDash([]); }
-  if (cur && cr) { const f = g.createRadialGradient(x, y, R, x, y, cr); f.addColorStop(0, hsl(h, 90, 65, 0)); f.addColorStop(1, hsl(h, 90, 65, .1)); g.fillStyle = f; circle(x, y, cr); g.fill(); }
+  if (cr) { g.setLineDash([5, 7]); g.lineDashOffset = -T * 14; g.lineWidth = t === 'm' ? 2 : 1.5; g.strokeStyle = hsl(h, 85, 70, (cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4); circlePath(x, y, cr); g.stroke(); g.setLineDash([]); }
+  if (cur && cr) { const f = g.createRadialGradient(x, y, R, x, y, cr); f.addColorStop(0, hsl(h, 90, 65, 0)); f.addColorStop(1, hsl(h, 90, 65, .1)); g.fillStyle = f; circlePath(x, y, cr); g.fill(); }
   if (R < 2) return;                    // 막 생겨나는 중
   const pole = sh && p.gm.pole != null;
   if (pole) drawPoleAura(p, x, y, R);   // 밝음·어둠 행성의 빛무리(draw-polar.js)
   if (sh && p.ghost) { const G3 = geo(p); drawShards(p, x, y, R, rotMat(T * G3.sp + p.ph, G3.tilt, G3.lean), G3, p.gm.a, (pole ? .45 : .55) + (pole ? .4 : .2) * p.gm.a); return; }
   // 빛무리 + 대기 테두리
   const gl = g.createRadialGradient(x, y, R * .6, x, y, R * 2.1);
-  gl.addColorStop(0, hsl(h, 90, 60, (t === 'm' ? .2 : .32) + p.pulse * .4)); gl.addColorStop(1, hsl(h, 90, 60, 0)); g.fillStyle = gl; circle(x, y, R * 2.1); g.fill();
+  gl.addColorStop(0, hsl(h, 90, 60, (t === 'm' ? .2 : .32) + p.pulse * .4)); gl.addColorStop(1, hsl(h, 90, 60, 0)); g.fillStyle = gl; circlePath(x, y, R * 2.1); g.fill();
   if (t !== 'a') {
     const at = g.createRadialGradient(x, y, R * .86, x, y, R * 1.25);
     at.addColorStop(0, hsl(h, 90, 75, 0)); at.addColorStop(.42, hsl(h, 90, 72, t === 'r' ? .55 : t === 'm' ? .2 : .42)); at.addColorStop(1, hsl(h, 90, 70, 0));
-    g.globalCompositeOperation = 'lighter'; g.fillStyle = at; circle(x, y, R * 1.25); g.fill(); g.globalCompositeOperation = 'source-over';
+    g.globalCompositeOperation = 'lighter'; g.fillStyle = at; circlePath(x, y, R * 1.25); g.fill(); g.globalCompositeOperation = 'source-over';
   }
   if (OPS_PLANET_TYPES.includes(t)) { drawOpsPlanet(p, R); return; }   // 블랙쉽 전용 행성은 본체를 따로 그린다
   const G3 = geo(p), M = rotMat(T * G3.sp + p.ph, G3.tilt, G3.lean);
@@ -176,7 +174,7 @@ export function drawPlanet2(p) {
   if (t === 'r') { // 코로나가 맥동한다
     const pl = .5 + .5 * Math.sin(T * 9 + p.ph), co = g.createRadialGradient(x, y, R, x, y, R * (1.7 + .25 * pl));
     co.addColorStop(0, 'rgba(255,120,90,' + (.3 + .2 * pl) + ')'); co.addColorStop(1, 'rgba(255,120,90,0)');
-    g.globalCompositeOperation = 'lighter'; g.fillStyle = co; circle(x, y, R * 2); g.fill(); g.globalCompositeOperation = 'source-over';
-    g.strokeStyle = 'rgba(255,120,90,' + (.35 + .3 * Math.sin(T * 9 + p.ph)) + ')'; g.lineWidth = 2; circle(x, y, R + 4 + 2 * Math.sin(T * 9 + p.ph)); g.stroke();
+    g.globalCompositeOperation = 'lighter'; g.fillStyle = co; circlePath(x, y, R * 2); g.fill(); g.globalCompositeOperation = 'source-over';
+    g.strokeStyle = 'rgba(255,120,90,' + (.35 + .3 * Math.sin(T * 9 + p.ph)) + ')'; g.lineWidth = 2; circlePath(x, y, R + 4 + 2 * Math.sin(T * 9 + p.ph)); g.stroke();
   }
 }

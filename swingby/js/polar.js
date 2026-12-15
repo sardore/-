@@ -15,10 +15,10 @@
  *          극 반전(밝음·어둠이 잠깐 뒤집힌다)을 건다.
  *   3번째: 끝까지 싸운다(enc[2]). */
 import { G } from './state.js';
-import { rnd, clamp, PI, TAU, pickOf } from './util.js';
+import { rnd, clamp, PI, TAU, pickOf, smooth } from './util.js';
 import { GIM } from './data.js';
 import { fs, shipR, spd } from './stats.js';
-import { viewTop, viewBot, arenaH } from './camera.js';
+import { viewTop, arenaH } from './camera.js';
 import { flingShip } from './impact.js';
 import { burst, sparks, ringFx, shakeAdd, flashScreen, punch, slowmo, toast } from './fx.js';
 import { beep, thump, noise, sweep, vibe } from './audio.js';
@@ -37,7 +37,6 @@ export const POLE = {
   pat: [5.5, 7.5],
   flee: { shake: .55, rise: 1.75, end: 2.5 }
 };
-const ease = f => f * f * (3 - 2 * f);
 
 function fresh() {
   return { cur: null, alt: 0, bw: false, bwA: 0, mid: false, midA: 0, hop0: 0, bt: 3, pt: 5, beams: [], falls: [], flip: null, flipWarn: 0, flipBack: null, lastPat: '', t: 0 };
@@ -108,7 +107,7 @@ export function stepFlee(b, dt) {
   if (t < F.shake) { b.x = b.fx0 + rnd(-3, 3) * fk * (t / F.shake); b.y = b.fy0 + rnd(-3, 3) * fk; }
   else {
     const f = clamp((t - F.shake) / F.rise, 0, 1);
-    b.x = b.fx0 + (G.w / 2 - b.fx0) * ease(Math.min(1, f * 2));
+    b.x = b.fx0 + (G.w / 2 - b.fx0) * smooth(Math.min(1, f * 2));
     b.y = b.fy0 - f * f * f * arenaH() * 1.5;
     if (!b.whoosh) { b.whoosh = true; sweep(300, 2400, 1, .1); noise(1, .18, 6000, 600); }
     const n = Math.random() < dt * 70 ? 2 : 0;

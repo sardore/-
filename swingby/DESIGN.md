@@ -545,7 +545,8 @@ GitHub Pages 는 파일을 몇 분간 캐시하고, `index.html` 의 `?v=` 는 `
 |---|---|
 | `main.js` | 초기화와 rAF 루프 (`step` → `draw`) |
 | `state.js` | 캔버스, 화면 크기(`V`), 공유 상태 `G`, `newRun()` |
-| `data.js` | 능력치 정의, 강화 카드, 보스(`BOSSES`), 공격(`ATK`), 보스 단계(`STAGES`), 성도 노드(`MAP`)·해금(`UNLOCKS`), 바이옴, 행성 종류별 붕괴 배율 |
+| `data.js` | 능력치 정의, 강화 카드, 보스 단계(`STAGES`), 행성 종류별 붕괴 배율. 아래 세 파일을 다시 내보내므로 다른 모듈은 `data.js` 하나만 import 해도 된다 |
+| `data-boss.js` · `data-map.js` · `data-zone.js` | 보스(`BOSSES`·`BOSS_GEAR`)·공격(`ATK`) · 성도 노드(`MAP`)·하늘 테마(`THEMES`)·해금(`UNLOCKS`) · 독 행성 지대·지대 기믹(`GIM`)·필드·동행·행성 장식·바이옴(`BIOMES`) |
 | `ships.js` · `ship-art.js` | 기체 테크트리(증가량·돌격 세기) · 절차적 기체 그리기 |
 | `stats.js` | 퍼센트 능력치 → 실제 수치 변환 (속도·인력·붕괴·산소·점수·충돌) |
 | `camera.js` | 카메라 이동, 줌, 보이는 범위(`viewTop/viewBot/viewL/viewR`), 필드보다 좁게 담을 때의 가로 따라가기(`G.viewW`·`G.camX`) |
@@ -573,10 +574,14 @@ GitHub Pages 는 파일을 몇 분간 캐시하고, `index.html` 의 `?v=` 는 `
 | `shop-data.js` · `shop.js` · `cos.js` · `decor.js` · `shop-ui.js` · `shop-upgrade-ui.js` · `shop-gear-ui.js` · `shop-gear-pop.js` · `gear-art.js` | 별 조각 상점: 상품·가격 · 저장·구매·정산·장비 · 장착한 꾸밈을 그리기 값으로 변환 · 기체 전용 장식 · 화면과 입력 |
 | `ops.js` · `ops-data.js` · `ops-fleet.js` · `ops-core.js` | 블랙쉽 모드: 시작·진행·기록·클리어 · 상수·지역·보스·패턴 데이터 · 구출·동행·승계 · 기함의 최종 형태(핵 응축선) |
 | `ops-ships.js` · `ops-ship-art.js` · `ops-ship-flat.js` | 블랙쉽 기체 트리 데이터 · Lv3/4 입체 그림 · Lv1~2 평면 그림 |
-| `ops-boss-kit.js` · `ops-boss-art.js` · `ops-boss-art2.js` · `ops-zones.js` · `ops-skills.js` | 적 함선 보스: 3D 부품 · 8척 그림 · 공용 공격 존 구성 · 보스 전용 스킬 7종(판정·그림·턴 규칙) |
+| `ops-boss-kit.js` · `ops-boss-art.js` · `ops-boss-art2.js` · `ops-zones.js` · `ops-skills.js` · `draw-ops-skills.js` | 적 함선 보스: 3D 부품 · 8척 그림 · 공용 공격 존 구성 · 보스 전용 스킬 7종(판정·턴 규칙) · 그 그림 |
+| `star-skills.js` · `star-tricks.js` · `star-deep.js` · `draw-star-skills.js` · `draw-star-tricks.js` · `draw-star-deep.js` | 항성 보스 장치형 패턴 1·2·3부(판정·턴 규칙) · 각각의 그림(시야 가림 `darkView` 는 `draw-star-skills.js`) |
 | `ops-walls.js` · `ops-junk-art.js` · `ops-mook.js` · `ops-mook-ai.js` · `ops-knock.js` · `ops-mook-art.js` · `ops-gimmick.js` · `ops-planet-art.js` · `ops-draw.js` · `draw-backdrop-ops.js` | 벽 · 소형함 · 거대 행성 기믹 · 신규 행성 그림 · HUD/결과 화면 · 지역별 배경 |
 | `input.js` | 터치/마우스/키보드 → 누름/뗌 (상점은 탭·드래그·휠) |
 | `debug.js` | `window.__dbg` + 테스트용 봇 |
+| `util.js` · `gfx.js` | 공용 수학(`clamp`·`smooth`·`lerp`·`frac`·`mod`·`h01`·`dist`·`hexA`…) · 캔버스 도우미(`hsl`·`circlePath`·`disc`·`ring`·`line`·`dashed`·`solid`·`txt`…). 같은 도우미를 파일마다 새로 만들지 말고 여기서 가져다 쓴다 |
+
+**판정과 그림은 나눈다**: 규칙·상태는 `X.js`, 그리기는 `draw-X.js`. 그림 파일은 로직 파일의 상수·계산 함수를 import 하고, 로직 파일은 그림 파일을 import 하지 않는다.
 
 의존 방향은 대체로 `data/ships/util → state → stats/camera/fx/impact → planets/scatter/world/monsters/player/boss*/progress → game → draw → main` 이고, 보스·플레이어·진행 모듈은 함수 호출 수준에서만 서로 참조한다(최상위 실행 코드는 없다).
 

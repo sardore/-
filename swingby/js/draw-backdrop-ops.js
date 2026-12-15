@@ -1,10 +1,9 @@
 /* 블랙쉽 모드 지역별 배경 장식: 기본 하늘·먼지(draw-backdrop.js) 위에 지역마다 다른 먼 풍경을 얹는다.
  * "비어 보이지 않되 복잡하지 않게" — 어두운 실루엣과 천천히 움직이는 빛 몇 가지만. 화면 좌표이며 camY 로 시차를 준다. 난수는 고정 시드(Math.random 을 쓰지 않는다) */
 import { G, V, g } from './state.js';
-import { TAU, PI } from './util.js';
+import { TAU, PI, mod } from './util.js';
 
 let seed = 777; const R = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
-const mod = (v, m) => ((v % m) + m) % m;
 const rgba = (c, a) => 'rgba(' + c + ',' + a + ')';
 const px = (z, y0, dm) => mod(y0 - G.camY * z, dm) - 60;   // 시차로 흘러내리는 y
 
