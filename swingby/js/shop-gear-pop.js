@@ -28,7 +28,8 @@ const inR = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.
 
 /* ---------- 장비 창 ---------- */
 function itemLayout() {
-  const h = Math.min(V.VH - 60, 468), x = V.VW / 2 - CW / 2, y = Math.max(24, (V.VH - h) / 2), bw = (CW - 40 - 16) / 3, by = y + h - 58;
+  // 부가능력 칸이 늘면 그만큼 길다
+  const h = Math.min(V.VH - 60, 468 + (SUB_N[SUB_N.length - 1] - 3) * 30), x = V.VW / 2 - CW / 2, y = Math.max(24, (V.VH - h) / 2), bw = (CW - 40 - 16) / 3, by = y + h - 58;
   return { x, y, w: CW, h, close: { x: x + CW - 44, y: y + 8, w: 36, h: 36 }, btn: i => ({ x: x + 20 + i * (bw + 8), y: by, w: bw, h: 42 }) };
 }
 function itemBtns(it) {
@@ -36,7 +37,7 @@ function itemBtns(it) {
   return [
     { k: 'eq', top: gearOn(it) ? '해제' : '장착', ok: true, main: !gearOn(it) },
     { k: 'up', top: cost == null ? '최대 단계' : '강화', price: cost, ok: cost != null && SHOP.shards >= cost },
-    { k: 'merge', top: it.g >= 4 ? '최고 등급' : '합성', sub: it.g >= 4 ? '' : Math.min(3, same) + ' / 3', ok: !!mates }
+    { k: 'merge', top: it.g >= GEAR_GRADES.length - 1 ? '최고 등급' : '합성', sub: it.g >= GEAR_GRADES.length - 1 ? '' : Math.min(3, same) + ' / 3', ok: !!mates }
   ];
 }
 function drawItem() {
@@ -57,7 +58,8 @@ function drawItem() {
   const ix = V.VW / 2, iy = L.y + 108;
   gradeGlow(ix, iy, 92, it.g);
   g.strokeStyle = gr.c + '66'; g.lineWidth = 1.5; poly(ix, iy, 62, 6, T * .3); g.stroke(); g.strokeStyle = gr.c + '30'; poly(ix, iy, 74, 6, -T * .2); g.stroke();
-  if (it.g >= 3) for (let i = 0; i < 6; i++) { const an = T * .8 + i * TAU / 6, rr = 70 + 6 * Math.sin(T * 3 + i); g.fillStyle = gr.c; poly(ix + Math.cos(an) * rr, iy + Math.sin(an) * rr * .9, 2.6, 4); g.fill(); }
+  const nsp = it.g >= 5 ? 10 : 6;   // 신화는 반짝이가 더 많다
+  if (it.g >= 3) for (let i = 0; i < nsp; i++) { const an = T * .8 + i * TAU / nsp, rr = 70 + 6 * Math.sin(T * 3 + i); g.fillStyle = gr.c; poly(ix + Math.cos(an) * rr, iy + Math.sin(an) * rr * .9, 2.6, 4); g.fill(); }
   drawGearIcon(ix, iy + 2 * Math.sin(T * 2), 46, it.s, it.g, it.k);
   // 이름 · 단계
   txt(gearName(it), ix, L.y + 204, 20, '#fff', 'center', 900);
@@ -72,7 +74,7 @@ function drawItem() {
   txt(STAT_INFO[f.stat].n + ' +' + f.v + '%p' + (f.shield ? '  ·  비상 추진기 +' + f.shield : ''), L.x + L.w - 28, my + 22, 14, '#fff', 'right', 800);
   // 부가능력: 열린 칸과 잠긴 칸(열리는 등급)
   const sy = my + 46; txt('부가능력', L.x + 22, sy + 2, 11, 'rgba(255,255,255,.55)', 'left', 700);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < SUB_N[SUB_N.length - 1]; i++) {
     const y = sy + 10 + i * 30, s = it.sub[i];
     cut(L.x + 16, y, L.w - 32, 26, 7); g.fillStyle = s ? gr.c + '18' : 'rgba(255,255,255,.025)'; g.fill(); g.strokeStyle = s ? gr.c + '55' : 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.stroke();
     if (s) {

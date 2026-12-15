@@ -160,7 +160,7 @@ export function gearLvUp(it) {
   if (SHOP.shards < c) return 'poor';
   SHOP.shards -= c; it.lv++; persist(); return 'ok';
 }
-/** 합성 재료: 이 장비와 같은 칸·같은 등급인 다른 장비 둘(장착 안 한 것·낮은 단계부터). 전설이거나 모자라면 null */
+/** 합성 재료: 이 장비와 같은 칸·같은 등급인 다른 장비 둘(장착 안 한 것·낮은 단계부터). 최고 등급(신화)이거나 모자라면 null */
 export function mergeMates(it) {
   if (it.g >= GEAR_GRADES.length - 1) return null;
   const m = SHOP.gear.bag.filter(q => q !== it && q.s === it.s && q.g === it.g).sort((a, b) => gearOn(a) - gearOn(b) || a.lv - b.lv).slice(0, 2);

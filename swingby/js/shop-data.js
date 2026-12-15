@@ -116,36 +116,37 @@ for (const [ship, n, d, price] of DECOR_LIST) add({ id: 'dc_' + ship, tab: 'ship
 for (const [ship] of DECOR_LIST) SLOTS.push({ k: 'decor_' + ship, tab: 'ship', n: SHIPS[ship].n + ' 전용 장식', note: 'Lv4 ' + SHIPS[ship].n + '으로 날 때만 보인다' });
 
 /* ---------- 장비 (영구, 시작 능력치) ----------
- * 칸 6개에 하나씩 장착한다. 장비 하나 = {id, s 칸, k 종류(칸마다 3종), g 등급 0~4, lv 단계, sub 부가능력 [{k, v}]}.
- * 주 능력치는 칸이 정하고 등급·단계로 오른다(gearBonus). 일반·우수는 주 능력치만, 희귀 1 · 영웅 2 · 전설 3 개의 부가능력이 붙는다(첫 번째는 종류의 고유 능력).
- * 보스를 잡으면 떨어지고(GEAR_DROP), 상점의 보급 상자(GEAR_BOXES)로도 얻는다. 같은 칸·같은 등급 셋을 합치면 다음 등급 하나가 된다. 점수 배율은 없다(별 수입이 곧 점수라 복리가 된다) */
+ * 칸 6개에 하나씩 장착한다. 장비 하나 = {id, s 칸, k 종류(칸마다 3종), g 등급 0~5, lv 단계, sub 부가능력 [{k, v}]}.
+ * 주 능력치는 칸이 정하고 등급·단계로 오른다(gearBonus). 일반·우수는 주 능력치만, 희귀 1 · 영웅 2 · 전설 3 · 신화 4 개의 부가능력이 붙는다(첫 번째는 종류의 고유 능력).
+ * 보스를 잡으면 떨어지고(GEAR_DROP), 상점의 보급 상자(GEAR_BOXES)로도 얻는다. 같은 칸·같은 등급 셋을 합치면 다음 등급 하나가 된다(신화는 전설 셋을 합쳐야만 나온다). 점수 배율은 없다(별 수입이 곧 점수라 복리가 된다) */
 export const GEAR_SLOTS = [
   { k: 'engine', n: '엔진',      stat: 'spd',   top: 20, c: '#8affc8', kinds: [{ n: '이온 추진기', sig: 'decay' }, { n: '플라즈마 분사기', sig: 'ram' }, { n: '워프 드라이브', sig: 'grav' }] },
   { k: 'ram',    n: '충각',      stat: 'ram',   top: 60, c: '#ff6a6a', kinds: [{ n: '강철 충각', sig: 'guard' }, { n: '결정 송곳', sig: 'spd' }, { n: '중력 망치', sig: 'grav' }] },
   { k: 'coil',   n: '중력 코일', stat: 'grav',  top: 40, c: '#7dd3ff', kinds: [{ n: '자석 코일', sig: 'shard' }, { n: '쌍성 코일', sig: 'o2' }, { n: '특이점 코일', sig: 'ram' }] },
   { k: 'gyro',   n: '자이로',    stat: 'decay', top: 40, c: '#9dffb0', kinds: [{ n: '기계식 자이로', sig: 'guard' }, { n: '광학 자이로', sig: 'grav' }, { n: '양자 자이로', sig: 'spd' }] },
   { k: 'tank',   n: '산소 탱크', stat: 'o2',    top: 40, c: '#b8a8ff', kinds: [{ n: '압축 탱크', sig: 'spd' }, { n: '재순환기', sig: 'decay' }, { n: '생명 유지 장치', sig: 'guard' }] },
-  { k: 'module', n: '비상 모듈', stat: 'o2',    top: 20, c: '#ff9d7a', shield: [0, 0, 1, 1, 2], kinds: [{ n: '비상 추진기', sig: 'spd' }, { n: '보호막 발생기', sig: 'guard' }, { n: '탈출 포드', sig: 'decay' }] }   // 산소 몫은 탱크의 절반, 희귀부터 비상 추진기
+  { k: 'module', n: '비상 모듈', stat: 'o2',    top: 20, c: '#ff9d7a', shield: [0, 0, 1, 1, 2, 3], kinds: [{ n: '비상 추진기', sig: 'spd' }, { n: '보호막 발생기', sig: 'guard' }, { n: '탈출 포드', sig: 'decay' }] }   // 산소 몫은 탱크의 절반, 희귀부터 비상 추진기
 ];
-/** 부가능력: 이름 · 등급별 값(희귀·영웅·전설, %p 또는 %). 단계로는 오르지 않고 합성하면 새 등급 값이 된다 */
+/** 부가능력: 이름 · 등급별 값(희귀·영웅·전설·신화, %p 또는 %). 단계로는 오르지 않고 합성하면 새 등급 값이 된다 */
 export const GEAR_SUBS = {
-  spd:   { n: '속도',            v: [3, 5, 8] },
-  ram:   { n: '충돌',            v: [6, 10, 16] },
-  grav:  { n: '인력',            v: [5, 8, 12] },
-  decay: { n: '궤도',            v: [5, 8, 12] },
-  o2:    { n: '산소',            v: [5, 8, 12] },
-  guard: { n: '보스 공격 피해 감소', v: [4, 6, 10], pct: 1 },
-  shard: { n: '별 조각 획득',      v: [5, 8, 12], pct: 1 }
+  spd:   { n: '속도',            v: [3, 5, 8, 12] },
+  ram:   { n: '충돌',            v: [6, 10, 16, 24] },
+  grav:  { n: '인력',            v: [5, 8, 12, 18] },
+  decay: { n: '궤도',            v: [5, 8, 12, 18] },
+  o2:    { n: '산소',            v: [5, 8, 12, 18] },
+  guard: { n: '보스 공격 피해 감소', v: [4, 6, 10, 14], pct: 1 },
+  shard: { n: '별 조각 획득',      v: [5, 8, 12, 18], pct: 1 }
 };
 /** 등급별 부가능력 수 */
-export const SUB_N = [0, 0, 1, 2, 3];
+export const SUB_N = [0, 0, 1, 2, 3, 4];
 /** 등급: 이름 · 색 · 효과 배율 · 최대 단계 */
 export const GEAR_GRADES = [
   { n: '일반', c: '#c9cfdb', k: .15, cap: 10 },
   { n: '우수', c: '#7ee08a', k: .3,  cap: 20 },
   { n: '희귀', c: '#6ab8ff', k: .5,  cap: 30 },
   { n: '영웅', c: '#c78bff', k: .75, cap: 40 },
-  { n: '전설', c: '#ffaa4a', k: 1,   cap: 50 }
+  { n: '전설', c: '#ffaa4a', k: 1,   cap: 50 },
+  { n: '신화', c: '#ff5c8a', k: 1.3, cap: 60 }   // 상자·보스로는 나오지 않고 전설 셋을 합쳐야 한다. 60단계는 50단계 기준을 넘어 주 능력치가 1.1배까지 간다
 ];
 export const GEAR_LV_TOP = 50;
 export const gearSlot = s => GEAR_SLOTS.find(q => q.k === s);
@@ -159,18 +160,18 @@ export const gearBonus = (s, g, lv) => Math.max(1, Math.round(gearSlot(s).top * 
 export const gearLvCost = lv => 10 * lv;
 /** 보스를 잡으면 이 확률로 장비가 떨어진다. 스테이지의 마지막 보스는 반드시. 등급은 보급 상자와 같은 가중치(GEAR_DROP_W) */
 export const GEAR_DROP = .6;
-export const GEAR_DROP_W = [55, 30, 12, 3, 0];
-/** 보급 상자. w: 등급 가중치(일반·우수·희귀·영웅·전설). 높은 등급은 상자 등급으로 얻는다. ten: 10개 한 번에 열 때 가격(1개 값 ×9) */
+export const GEAR_DROP_W = [55, 30, 12, 3, 0, 0];
+/** 보급 상자. w: 등급 가중치(일반·우수·희귀·영웅·전설·신화). 높은 등급은 상자 등급으로 얻는다. ten: 10개 한 번에 열 때 가격(1개 값 ×9) */
 export const GEAR_BOXES = [
   { k: 'basic', n: '보급 상자', d: '일반~영웅',                  price: 300,  ten: 2700,  w: GEAR_DROP_W,          c: '#8e99ab', band: '#ffd23a' },
-  { k: 'adv',   n: '고급 상자', d: '희귀 이상 확정',              price: 1200, ten: 10800, w: [0, 0, 72, 24, 4],    c: '#4f7fc8', band: '#9fd8ff' },
-  { k: 'myth',  n: '전설 상자', d: '영웅 이상 확정 · 전설 25%',     price: 4000, ten: 36000, w: [0, 0, 0, 75, 25],    c: '#55348c', band: '#ffaa4a' }
+  { k: 'adv',   n: '고급 상자', d: '희귀 이상 확정',              price: 1200, ten: 10800, w: [0, 0, 72, 24, 4, 0],    c: '#4f7fc8', band: '#9fd8ff' },
+  { k: 'myth',  n: '전설 상자', d: '영웅 이상 확정 · 전설 25%',     price: 4000, ten: 36000, w: [0, 0, 0, 75, 25, 0],    c: '#55348c', band: '#ffaa4a' }
 ];
 /** 출석 보상(daily.js): 하루 한 번, 칸 차례대로. 7칸을 다 받으면 1일째로 돌아간다. shards 별 조각 · box 보급 상자(GEAR_BOXES 의 k) 하나를 연다 */
 export const DAILY = [{ shards: 100 }, { shards: 150 }, { box: 'basic' }, { shards: 200 }, { shards: 250 }, { shards: 300 }, { box: 'adv' }];
 /** 가방 크기: 넘치게 얻은 장비는 등급 값(GEAR_SALVAGE)의 별 조각으로 바뀐다 */
 export const GEAR_BAG = 60;
-export const GEAR_SALVAGE = [20, 60, 180, 540, 1600];
+export const GEAR_SALVAGE = [20, 60, 180, 540, 1600, 4800];
 /** 예전 초기 스펙(능력치마다 5단계, 비상 추진기 1개)은 장비로 바뀌었다. 산 값만큼 별 조각으로 돌려준다 (shop.js restore) */
 export const LEGACY_SPEC_PRICE = [300, 600, 1200, 2400, 4800], LEGACY_SHIELD_PRICE = 5000;
 
