@@ -221,7 +221,7 @@ export const GEAR_BOXES = [
   { k: 'sat',   n: '위성 상자', d: '위성이 70% 확률로 나온다',      price: 600,  ten: 5400,  w: [30, 34, 24, 10, 2, 0], sat: .7, c: '#1f3c5c', band: '#7df0ff' }
 ];
 /** 기간 한정 무료 열기: 그날(현지 날짜 'y-m-d') 하루만, 계정마다 한 번. 하루 1회·화물 캡슐과 같은 무료 단추로 연다(daily.js freeBoxes·claimFreeBox) */
-export const FREE_GIFTS = [{ id: 'sat-2026-12-15', box: 'sat', day: '2026-12-15' }];   // 위성 상자 출시 기념
+export const FREE_GIFTS = [{ id: 'sat-2026-12-16', box: 'sat', day: '2026-12-16' }];   // 위성 상자 출시 기념
 /** 출석 보상(daily.js): 하루 한 번, 칸 차례대로. 7칸을 다 받으면 1일째로 돌아간다. shards 별 조각 · box 보급 상자(GEAR_BOXES 의 k) 하나를 연다 */
 export const DAILY = [{ shards: 100 }, { shards: 150 }, { box: 'basic' }, { shards: 200 }, { shards: 250 }, { shards: 300 }, { box: 'adv' }];
 /** 가방 크기: 넘치게 얻은 장비는 등급 값(GEAR_SALVAGE)의 별 조각으로 바뀐다 */
