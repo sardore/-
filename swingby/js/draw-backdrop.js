@@ -70,15 +70,17 @@ for (let i = 0; i < 18; i++) {
   for (let j = 0; j < n; j++) { const v = u.map(c => c / l + rnd(-.07, .07)), m = Math.hypot(...v); PUFFS.push({ v: v.map(c => c / m), r: rnd(.025, .055) }); }
 }
 /** 발밑 행성의 표면·대기·그늘을 ctx 에 그린다. 지평선이 y0, 화면 아래가 VH 인 좌표. 표면은 돌지 않는다(움직임은 구름이 맡는다) */
-function paintGround(ctx, VW, VH, y0, gd) {
+/** 대기·테두리 빛을 겹쳐 칠하는 횟수: 예전에는 판을 덜 지운 채 여러 번 다시 그려 대기가 겹겹이 쌓인 밝은 모습이었다. 그 모습을 고정값으로 남긴다 */
+const ATM_STACK = 8;
+function paintGround(ctx, VW, VH, y0, gd, haze) {
   const R = Math.max(VW, VH) * GROUND.size, cx = VW / 2, cy = y0 + R;
-  const [h, s] = cur.haze, hs = (dh, ks, l) => [...hslRgb(h + dh, s * ks, l), 0, 1];
+  const [h, s] = haze, hs = (dh, ks, l) => [...hslRgb(h + dh, s * ks, l), 0, 1];
   const PAL = gd ? gd.pal.map(([ph, ps, pl], i) => [...hslRgb(ph, ps, pl), gd.glow && gd.glow.includes(i) ? .6 : 0, 1])
     : [hs(-25, .65, 15), hs(-15, .6, 23), hs(-6, .5, 33), hs(18, .45, 29), hs(32, .35, 37), hs(10, .15, 64)];
   const F = field(gd ? gd.style : 'land');
   const atm = ctx.createRadialGradient(cx, cy, R * .96, cx, cy, R * 1.13);   // 대기: 테두리에서 밝게 번진다
   atm.addColorStop(0, 'hsla(' + h + ',' + s + '%,70%,0)'); atm.addColorStop(.3, 'hsla(' + h + ',' + s + '%,70%,.42)'); atm.addColorStop(1, 'hsla(' + h + ',' + s + '%,55%,0)');
-  ctx.fillStyle = atm; ctx.fillRect(0, y0 - R * .14, VW, VH - y0 + R * .14);
+  ctx.fillStyle = atm; for (let i = 0; i < ATM_STACK; i++) ctx.fillRect(0, y0 - R * .14, VW, VH - y0 + R * .14);
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip();   // 테두리는 매끈한 원, 안쪽 면만 각진다
   drawMesh(GROUND.mesh, GROUND.M, cx, cy, R * 1.03, (i, n) => {
     const sx = cx + n[0] * R, sy = cy + n[1] * R; if (sy > VH + 60 || sx < -60 || sx > VW + 60) return null;   // 화면 밖 면은 건너뛴다
@@ -92,7 +94,7 @@ function paintGround(ctx, VW, VH, y0, gd) {
   ctx.restore();
   const lm = ctx.createLinearGradient(cx - VW / 2, 0, cx + VW / 2, 0);   // 빛을 받는 테두리: 왼쪽(해 쪽)이 더 밝다
   lm.addColorStop(0, 'hsla(' + h + ',' + s + '%,86%,.9)'); lm.addColorStop(.55, 'hsla(' + h + ',' + s + '%,80%,.45)'); lm.addColorStop(1, 'hsla(' + h + ',' + s + '%,74%,.18)');
-  ctx.strokeStyle = lm; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI * .95, -Math.PI * .05); ctx.stroke();
+  ctx.strokeStyle = lm; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI * .95, -Math.PI * .05); for (let i = 0; i < ATM_STACK; i++) ctx.stroke();
 }
 /** 구름 한 덩이 그림(부드러운 원). 색은 안개 색에서, 구름마다 세기는 globalAlpha 로 */
 function paintPuff(ctx, h) {
@@ -113,21 +115,33 @@ function drawPuffs(VW, VH, T, cx, cy, R) {
   }
   g.restore();
 }
-/** 표면은 따로 만든 판에 한 번 그려 두고 크기·색이 바뀔 때만 다시 그린다(색 키는 거칠게 잘라 바이옴이 넘어갈 때도 몇 번만). 시차로 가라앉는 만큼은 판을 내려서 얹는다 */
-const GC = { c: null, ctx: null, key: '', puff: null, pk: '' };
-function drawGround(VW, VH, T, th) {
-  const R = Math.max(VW, VH) * GROUND.size, base = VH * GROUND.top, pad = Math.ceil(R * .14) + 4, H = VH - base + pad + VH * GROUND.sink, k = V.DPR * V.S;
+/** 표면은 따로 만든 판에 한 번 그려 두고, 크기·테마(목표 대기 색)가 바뀔 때만 다시 그린다.
+ * 색이 바뀔 때는 하늘처럼 서서히 넘어가도록 이전 판 위에 새 판을 겹쳐 밝힌다(fade). 보간 중인 색마다 다시 그리면
+ * 메시 면이 많아 스테이지 시작 몇 초 동안 프레임이 크게 끊긴다. 시차로 가라앉는 만큼은 판을 내려서 얹는다 */
+const plate = () => { const c = document.createElement('canvas'); return { c, ctx: c.getContext('2d') }; };
+const GC = { c: null, ctx: null, old: null, fade: 1, size: '', key: '', puff: null, pk: '' };
+function drawGround(VW, VH, T, th, to, k) {
+  const R = Math.max(VW, VH) * GROUND.size, base = VH * GROUND.top, pad = Math.ceil(R * .14) + 4, H = VH - base + pad + VH * GROUND.sink, dk = V.DPR * V.S;
   const y0 = VH * (GROUND.top + Math.min(GROUND.sink, Math.max(0, -G.camY) * GROUND.par / VH));
-  const [h, s, l] = cur.haze, key = (th ? th.id : '-') + ',' + VW + ',' + VH + ',' + k + ',' + Math.round(h / 3) + ',' + Math.round(s / 3) + ',' + Math.round(l / 3);
-  if (!GC.c) { GC.c = document.createElement('canvas'); GC.ctx = GC.c.getContext('2d'); GC.puff = document.createElement('canvas'); GC.puff.width = GC.puff.height = 64; }
-  if (key !== GC.key) {
-    const w = Math.ceil(VW * k), hh = Math.ceil(H * k);
-    if (GC.c.width !== w || GC.c.height !== hh) { GC.c.width = w; GC.c.height = hh; } else GC.ctx.clearRect(0, 0, w, hh);
-    GC.ctx.setTransform(k, 0, 0, k, 0, pad * k - base * k);
-    paintGround(GC.ctx, VW, VH + VH * GROUND.sink, base, th && th.ground); GC.key = key;
-    const pk = String(Math.round(h / 6)); if (pk !== GC.pk) { paintPuff(GC.puff.getContext('2d'), h); GC.pk = pk; }
+  const size = VW + ',' + VH + ',' + dk, keyOf = ([h, s, l]) => (th ? th.id : '-') + ',' + Math.round(h / 3) + ',' + Math.round(s / 3) + ',' + Math.round(l / 3), key = keyOf(to.haze);
+  const w = Math.ceil(VW * dk), hh = Math.ceil(H * dk);
+  const paint = (P, haze) => {
+    if (P.c.width !== w || P.c.height !== hh) { P.c.width = w; P.c.height = hh; } else { P.ctx.setTransform(1, 0, 0, 1, 0, 0); P.ctx.clearRect(0, 0, w, hh); }   // 변환을 풀고 지운다(예전엔 변환이 걸린 채 지워 대기가 겹겹이 쌓였다)
+    P.ctx.setTransform(dk, 0, 0, dk, 0, pad * dk - base * dk);
+    paintGround(P.ctx, VW, VH + VH * GROUND.sink, base, th && th.ground, haze);
+  };
+  if (!GC.c) { Object.assign(GC, plate()); GC.puff = document.createElement('canvas'); GC.puff.width = GC.puff.height = 64; }
+  if (size !== GC.size) { paint(GC, cur.haze); GC.old = null; GC.fade = 1; GC.size = size; GC.key = keyOf(cur.haze); }   // 처음·화면 크기 변경: 지금 색으로 바로 그린다
+  if (key !== GC.key) {   // 테마·대기 색 변경: 지금 판을 이전 판으로 돌리고 새 판을 그려 서서히 밝힌다
+    const prev = GC.old || plate(); GC.old = { c: GC.c, ctx: GC.ctx }; GC.c = prev.c; GC.ctx = prev.ctx;
+    paint(GC, to.haze); GC.fade = 0; GC.key = key;
   }
-  g.drawImage(GC.c, 0, y0 - pad, VW, H);
+  const pk = String(Math.round(cur.haze[0] / 6)); if (pk !== GC.pk) { paintPuff(GC.puff.getContext('2d'), cur.haze[0]); GC.pk = pk; }
+  if (GC.fade < 1) {
+    GC.fade = 1 - (1 - GC.fade) * (1 - k); if (GC.fade > .995) GC.fade = 1;
+    g.drawImage(GC.old.c, 0, y0 - pad, VW, H); g.globalAlpha = GC.fade;
+  }
+  g.drawImage(GC.c, 0, y0 - pad, VW, H); g.globalAlpha = 1;
   drawPuffs(VW, VH, T, VW / 2, y0 + R, R);
 }
 for (let i = 0; i < 110; i++) dust.push({ x: Math.random(), y: Math.random() * 2000, z: rnd(.08, .5), s: rnd(.5, 1.7) });
@@ -136,7 +150,7 @@ for (let i = 0; i < 8; i++) clouds.push({ x: Math.random(), y: i * 260 + rnd(-60
 export function drawBackdrop() {
   const { VW, VH } = V, T = G.T;
   const th = stageTheme();
-  blend(target(th), Math.min(1, Math.max(0, T - lastT) * 2.2)); lastT = T;
+  const to = target(th), bk = Math.min(1, Math.max(0, T - lastT) * 2.2); blend(to, bk); lastT = T;
   const sky = g.createLinearGradient(0, 0, 0, VH); sky.addColorStop(0, css(cur.top)); sky.addColorStop(1, css(cur.bot));
   g.fillStyle = sky; g.fillRect(0, 0, VW, VH);
   if (th) drawSkyFx(th.fx, VW, VH, T, cur.haze);   // 테마의 하늘 연출(오로라·거성·강착원반 …)
@@ -158,7 +172,7 @@ export function drawBackdrop() {
   }
   g.globalAlpha = 1;
 
-  drawGround(VW, VH, T, th);
+  drawGround(VW, VH, T, th, to, bk);
   if (th && th.near) drawSkyFx(th.near, VW, VH, T, cur.haze);   // 발밑 행성 앞의 가까운 연출(첨탑 …)
 
   // 가장자리 비네트
