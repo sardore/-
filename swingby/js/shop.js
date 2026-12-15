@@ -3,7 +3,7 @@
 import { G } from './state.js';
 import { load, save } from './util.js';
 import { shardMul } from './stats.js';
-import { ITEMS, COS_POOL, COS_TOP, COS_MERGE, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES } from './shop-data.js';
+import { ITEMS, COS_POOL, COS_TOP, COS_MERGE, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES, PAINT_PRICE, PAINT_DROP, isPaint } from './shop-data.js';
 
 /** 장비 칸 표 · 무작위 하나 (장비를 불러오는 restore() 보다 먼저 있어야 한다) */
 const GS = Object.fromEntries(GEAR_SLOTS.map(q => [q.k, q]));
@@ -30,13 +30,17 @@ const upTop = k => UPGRADES[k].levels.length - 1;
   }
   if (refund) SHOP.shards += refund;
   for (const id in o.cnt || {}) if (SHOP.own[id]) SHOP.own[id] = Math.max(1, o.cnt[id] | 0);   // 여분
+  if (!o.pv) { // 페인트가 소모품이 되기 전에 산 페인트: 낸 값만큼의 통으로 (원래 값 ÷ 한 통 값, 올림)
+    for (const id in SHOP.own) { const it = ITEMS[id]; if (it && isPaint(it)) SHOP.own[id] *= Math.ceil(it.val / PAINT_PRICE[it.g]); }
+    dirty = true;
+  }
   for (const k in o.up || {}) if (SHOP.up[k]) { const u = o.up[k], mx = clampLv(u.max, upTop(k)); SHOP.up[k] = { max: Math.max(SHOP.up[k].max, mx), use: clampLv(u.use, mx) }; }
   if (o.eq && LEGACY_GLOW[o.eq.glow]) SHOP.up.glow.use = Math.min(SHOP.up.glow.max, LEGACY_GLOW[o.eq.glow]);   // 장착하던 예전 글로우는 그 단계로 적용
   if (o.eq && o.eq.trailcol) { if (!o.eq.flame) o.eq.flame = o.eq.trailcol; delete o.eq.trailcol; dirty = true; }   // 꼬리 색 부위는 불꽃과 합쳐졌다
   if (o.eq && o.eq.heat) { if (!o.eq.flame) o.eq.flame = o.eq.heat; delete o.eq.heat; dirty = true; }   // 열기 색 부위도 불꽃과 합쳐졌다
   for (const slot in o.eq || {}) {
     const sl = slot === 'paint' ? 'hull' : slot, id = slot === 'paint' ? LEGACY_PAINT[o.eq[slot]] || o.eq[slot] : o.eq[slot], it = ITEMS[id];
-    if (it && SHOP.own[it.id] && (it.slot === sl || (it.slot === 'pt' && PAINT_TARGETS.some(t => t.k === sl)))) SHOP.eq[sl] = it.id;
+    if (it && (SHOP.own[it.id] || isPaint(it)) && (it.slot === sl || (isPaint(it) && PAINT_TARGETS.some(t => t.k === sl)))) SHOP.eq[sl] = it.id;   // 칠한 색은 통이 없어도 남는다
   }
   for (const k in o.spec || {}) { // 예전 초기 스펙 → 산 값만큼 별 조각 (장비로 바뀌었다)
     const lv = Math.max(0, o.spec[k] | 0);
@@ -44,7 +48,7 @@ const upTop = k => UPGRADES[k].levels.length - 1;
   }
   restoreGear(o.gear) && (dirty = true);
   if (ALL) { // ?allshop: 모든 상품 보유 + 전설 50단계 장비 한 벌 + 별 조각 넉넉히 (저장하지 않으니 진짜 기록은 그대로다)
-    for (const id in ITEMS) SHOP.own[id] = 1;
+    for (const id in ITEMS) SHOP.own[id] = isPaint(ITEMS[id]) ? 99 : 1;
     GEAR_SLOTS.forEach((q, i) => { const it = addGear(q.k, 4, i % 3); it.lv = GEAR_GRADES[4].cap; SHOP.gear.on[q.k] = it.id; });
     SHOP.shards = 999999; return;   // 강화 트랙은 0 단계에서 시작한다(강화를 직접 해 볼 수 있게)
   }
@@ -55,7 +59,7 @@ function persist() {
   SHOP.ver++;
   if (ALL) return;
   const cnt = {}; for (const id in SHOP.own) if (SHOP.own[id] > 1) cnt[id] = SHOP.own[id];
-  save(KEY, JSON.stringify({ own: Object.keys(SHOP.own), cnt, eq: SHOP.eq, up: SHOP.up, gear: SHOP.gear }));
+  save(KEY, JSON.stringify({ own: Object.keys(SHOP.own).filter(id => SHOP.own[id] > 0), cnt, eq: SHOP.eq, up: SHOP.up, gear: SHOP.gear, pv: 1 }));
   save(KEY_SHARDS, SHOP.shards);
 }
 
@@ -90,15 +94,22 @@ export const equipped = (it, target) => it.slot === 'pt' ? SHOP.eq[target] === i
 /** 이 페인트가 칠해진 부위들 */
 export const paintedOn = it => PAINT_TARGETS.filter(t => SHOP.eq[t.k] === it.id).map(t => t.k);
 
-/** 구매. 결과: 'ok' · 'poor'(별 조각 부족) · 'have'(이미 보유) */
-export function buy(it, target) {
-  if (SHOP.own[it.id]) return 'have';
+/** 구매. 결과: 'ok' · 'poor'(별 조각 부족) · 'have'(이미 보유). 페인트는 몇 번이든 사서 가방에 한 통씩 더한다 */
+export function buy(it) {
+  if (SHOP.own[it.id] && !isPaint(it)) return 'have';
   if (SHOP.shards < it.price) return 'poor';
   SHOP.shards -= it.price;
-  SHOP.own[it.id] = 1; SHOP.eq[it.slot === 'pt' ? target || 'hull' : it.slot] = it.id;   // 산 상품은 바로 장착 (페인트는 고른 부위에)
+  if (isPaint(it)) SHOP.own[it.id] = (SHOP.own[it.id] || 0) + 1;
+  else { SHOP.own[it.id] = 1; SHOP.eq[it.slot] = it.id; }   // 산 상품은 바로 장착
   persist(); return 'ok';
 }
-export function equip(it, target) { if (!SHOP.own[it.id]) return; SHOP.eq[it.slot === 'pt' ? target : it.slot] = it.id; persist(); }
+/** 장착. 페인트는 고른 부위에 칠하고 가방에서 한 통을 쓴다 */
+export function equip(it, target) {
+  if (!SHOP.own[it.id]) return;
+  if (isPaint(it)) { if (SHOP.eq[target] === it.id) return; useOne(it); SHOP.eq[target] = it.id; } else SHOP.eq[it.slot] = it.id;
+  persist();
+}
+const useOne = it => { if (--SHOP.own[it.id] <= 0) delete SHOP.own[it.id]; };
 export function unequip(it, target) { delete SHOP.eq[it.slot === 'pt' ? target : it.slot]; persist(); }
 
 /* ---------- 장비 (값은 shop-data.js 의 GEAR_*) ---------- */
@@ -160,21 +171,22 @@ export function openBox(box, n, free) {
 }
 
 /* ---------- 장식 상자 · 합성 (희귀도는 shop-data.js 의 COS_*) ---------- */
-/** 희귀도 gi 의 장식 하나를 얻는다. 아직 없는 것(그리고 avoid 에 없는 것)을 먼저 고른다. 이미 있으면 여분이 하나 는다 */
+/** 희귀도 gi 의 장식 하나를 얻는다. 아직 없는 것(그리고 avoid 에 없는 것)을 먼저 고른다. 이미 있으면 여분이 하나 는다(페인트는 PAINT_DROP 통) */
 function grantCos(gi, avoid) {
   const pool = COS_POOL[gi], fresh = pool.filter(it => !SHOP.own[it.id] && !(avoid && avoid.has(it.id))), other = pool.filter(it => !(avoid && avoid.has(it.id)));
   const it = pick(fresh.length ? fresh : other.length ? other : pool), dup = !!SHOP.own[it.id];
-  SHOP.own[it.id] = (SHOP.own[it.id] || 0) + 1;
-  return { g: gi, cos: it.id, dup };
+  SHOP.own[it.id] = (SHOP.own[it.id] || 0) + (isPaint(it) ? PAINT_DROP : 1);
+  return { g: gi, cos: it.id, dup: dup && !isPaint(it), n: isPaint(it) ? PAINT_DROP : 1 };
 }
-/** 희귀도 gi 의 여분 수 (가진 개수에서 하나씩 뺀 것의 합) */
-export const cosSpares = gi => COS_POOL[gi].reduce((n, it) => n + Math.max(0, (SHOP.own[it.id] || 0) - 1), 0);
+/** 희귀도 gi 의 여분 수 (가진 개수에서 하나씩 뺀 것의 합). 페인트는 소모품이라(싸게 사서 합성하는 길을 막는다) 재료가 아니다 */
+const keep = it => isPaint(it) ? Infinity : 1;
+export const cosSpares = gi => COS_POOL[gi].reduce((n, it) => n + Math.max(0, (SHOP.own[it.id] || 0) - keep(it)), 0);
 /** 희귀도 gi 의 여분 COS_MERGE 개를 합쳐 한 단계 위 희귀도의 다른 장식 하나로. 여분이 많은 것부터 쓴다. 못 하면 null */
 export function cosMerge(gi) {
   if (gi >= COS_TOP || cosSpares(gi) < COS_MERGE) return null;
-  const src = COS_POOL[gi].filter(it => SHOP.own[it.id] > 1).sort((a, b) => SHOP.own[b.id] - SHOP.own[a.id]);
+  const src = COS_POOL[gi].filter(it => SHOP.own[it.id] > keep(it)).sort((a, b) => SHOP.own[b.id] - SHOP.own[a.id]);
   let need = COS_MERGE;
-  for (const it of src) while (need && SHOP.own[it.id] > 1) { SHOP.own[it.id]--; need--; }
+  for (const it of src) while (need && SHOP.own[it.id] > keep(it)) { useOne(it); need--; }
   const r = grantCos(gi + 1, new Set(src.map(it => it.id)));
   persist(); return r;
 }
