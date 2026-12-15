@@ -233,8 +233,11 @@ function drawReward() {
   const step = 56, y0 = Math.max(30, Math.min(VH * .2, VH - 96 - 166 - rows.length * step)), rh = Math.min(48, (VH - 96 - 166 - y0) / rows.length - 6);   // 낮은 화면(PC)에서는 위로 올리고 줄을 줄인다
   telemetry((n.kind === 'hole' ? 'FINAL' : n.kind === 'tuto' ? 'TUTORIAL' : 'STAGE ' + n.id) + '  CLEAR', VW / 2, y0, 14, '#9fe8ff');
   txt(n.n, VW / 2, y0 + 36, n.n.length > 8 ? 30 : 38, '#fff', 'center', 900);
-  telemetry(String(G.score), VW / 2, y0 + 104, 56, '#f1f1e9', 'center', 340);
-  txt(G.newBest ? '★ 신기록 ★' : '최고 ' + (MS.best[n.id] || G.best), VW / 2, y0 + 130, 15, G.newBest ? GOLD : 'rgba(255,255,255,.6)', 'center', 700);
+  if (r.clears) { telemetry(String(r.clears), VW / 2, y0 + 104, 56, '#f1f1e9', 'center', 340); txt('번째 클리어', VW / 2, y0 + 130, 15, 'rgba(255,255,255,.6)', 'center', 700); }   // 튜토리얼: 점수 대신 깬 횟수
+  else {
+    telemetry(String(G.score), VW / 2, y0 + 104, 56, '#f1f1e9', 'center', 340);
+    txt(G.newBest ? '★ 신기록 ★' : '최고 ' + (MS.best[n.id] || G.best), VW / 2, y0 + 130, 15, G.newBest ? GOLD : 'rgba(255,255,255,.6)', 'center', 700);
+  }
   const pw = Math.min(VW - 40, 360), px = VW / 2 - pw / 2;
   rows.forEach((row, i) => {
     const k = clamp((t - .5 - i * ROW_GAP) / .25, 0, 1); if (k <= 0) return;

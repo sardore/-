@@ -77,8 +77,8 @@ export function tutoPress(x, y) {
 export function tutorialClear() {
   const n = addTutoClear();
   grantShards(TUTO_SHARDS); G.shardGain = TUTO_SHARDS;
-  // 스테이지와 같은 보상창(draw-ui.js drawReward)을 쓴다. 다 보면 성도에서 첫 스테이지로 카메라가 간다
-  G.reward = { node: 'sun', next: '1', first: n === 1, bonus: 0, key: 0, unlock: null, opened: [] };
+  // 스테이지와 같은 보상창(draw-ui.js drawReward)을 쓴다. 튜토리얼은 점수를 매기지 않아 점수 자리에 몇 번째 클리어인지(clears)를 보인다. 다 보면 성도에서 첫 스테이지로 카메라가 간다
+  G.reward = { node: 'sun', next: '1', clears: n, first: n === 1, bonus: 0, key: 0, unlock: null, opened: [] };
   G.chClear = true; G.st = 'clear'; G.clearT = 0; G.held = false;
   flashScreen(.5, '#ffe27a'); shakeAdd(8); thump(90, 30, .5, .35); noise(.5, .2, 4000, 200); vibe([40, 30, 90]);
   [0, 1, 2, 3].forEach(i => setTimeout(() => beep(520 * Math.pow(1.26, i), .16, 'triangle', .1), i * 90));
