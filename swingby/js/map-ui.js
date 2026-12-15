@@ -24,7 +24,7 @@ const GAP = 150, BASE = 150, PR = 34, NODE_HIT = PR + 12, GOLD = '#ffe27a';   //
 const REGION = { 1: { c: '#7dd3ff', r: 1 }, 2: { c: '#ffe08a', r: 2.4 }, 3: { c: '#8ee86a', r: 3.8 }, 4: { c: '#ffb8a0', r: 5.2 }, 5: { c: '#ff8a7a', r: 6.6 }, 6: { c: '#6affe0', r: 8 }, 7: { c: '#ff9a5a', r: 9.4 }, 8: { c: '#9cc4ff', r: 10.8 }, 9: { c: '#c8a0ff', r: 12.2 }, 10: { c: '#ff9ac8', r: 13.6 }, 11: { c: '#ffc890', r: 15 } };
 const colorOf = n => n.kind === 'tuto' ? '#ffd36a' : n.kind === 'hole' ? '#c89aff' : n.kind === 'fog' ? '#c8c8e8' : REGION[parseInt(n.id, 10)].c;
 
-const M = { sc: newScroll(1), sheet: null, sheetT: 0, glide: null, flash: null, planets: {} };
+const M = { sc: newScroll(1), sheet: null, sheetT: 0, glide: null, flash: null, planets: {}, ship: null };
 
 /* ---------- 좌표 ---------- */
 const colW = () => Math.min(V.VW, 420) - 96;
@@ -48,6 +48,7 @@ export function openMap(from, to) {
   M.sc.pos = posFor(a);
   M.glide = b ? { a: M.sc.pos, b: posFor(b), t: -.5 } : null;
   M.flash = b ? { id: b.id, t: 0 } : null;
+  M.ship = null; if (a.kind !== 'fog') { shipStep(G.T, 1 / 60, a); M.ship.id = a.id; }   // 기체는 떠난 노드에서 시작해 새 노드로 날아간다
 }
 export const mapDown = (x, y) => { M.glide = null; scrollDown(M.sc, x, y); };
 export const mapMove = y => scrollMove(M.sc, y, maxPos());
@@ -100,9 +101,11 @@ export function drawMap() {
   g.fillStyle = 'rgba(5,6,15,.86)'; g.fillRect(0, 0, VW, VH);   // 판 배경(바이옴 색)은 거의 가리고, 지역 빛으로 색을 낸다
   drawRegions();
   for (const n of MAP) for (const id of n.links) drawLink(n, nodeById(id));
+  shipStep(T, Math.max(dt, 1e-3));
+  drawCursor(T, false);
   for (const n of MAP) drawNode(n, T);
   flushVeil();   // 못 가는 노드 그림을 무리마다 한 번에
-  drawCursor(T);
+  drawCursor(T, true);
   drawTopBar();
   if (M.sheet) drawSheet(nodeById(M.sheet));
 }
@@ -145,25 +148,23 @@ function planetOf(n) {
  *  메인 캔버스를 읽는 것은 한 프레임에 한 번. 필터(ctx.filter)는 쓰지 않는다: 면 수백 개를 칠할 때마다 필터가 돌아 크게 느려진다 */
 const DIM = { near: { a: .85, k: .45 }, far: { a: .5, k: .6 } };
 const BG = document.createElement('canvas'), BGX = BG.getContext('2d'), VQ = [];
-function veiled(x, y, r, grp, draw) { VQ.push({ x, y, r, o: DIM[grp], draw }); }
+function veiled(x, y, grp, draw) { VQ.push({ x, y, o: DIM[grp], draw }); }
 function flushVeil() {
   if (!VQ.length) return;
-  const m = g.getTransform(), W = g.canvas.width, H = g.canvas.height, box = e => {
-    const x0 = Math.max(0, Math.floor(m.a * (e.x - e.r) + m.e)), y0 = Math.max(0, Math.floor(m.d * (e.y - e.r) + m.f));
-    return [x0, y0, Math.min(W, Math.ceil(m.a * (e.x + e.r) + m.e)) - x0, Math.min(H, Math.ceil(m.d * (e.y + e.r) + m.f)) - y0];
-  };
-  let x0 = W, y0 = H, x1 = 0, y1 = 0;
-  for (const e of VQ) { e.b = box(e); if (e.b[2] > 0 && e.b[3] > 0) { x0 = Math.min(x0, e.b[0]); y0 = Math.min(y0, e.b[1]); x1 = Math.max(x1, e.b[0] + e.b[2]); y1 = Math.max(y1, e.b[1] + e.b[3]); } }
-  const w = x1 - x0, h = y1 - y0;
-  if (w > 0 && h > 0) {
-    if (BG.width < w || BG.height < h) { BG.width = Math.max(BG.width, w); BG.height = Math.max(BG.height, h); }
-    BGX.clearRect(0, 0, w, h); BGX.drawImage(g.canvas, x0, y0, w, h, 0, 0, w, h);   // 밑바탕을 떠 두고
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(x0, y0, w, h); g.restore();
-    for (const e of VQ) e.draw();   // 비운 자리에 노드만
+  const m = g.getTransform(), W = g.canvas.width, H = g.canvas.height, R = PR * 4.5;
+  for (const o of [DIM.near, DIM.far]) {   // 무리마다: 가로 전체 띠를 비우고 노드만 그린 뒤, 띠 전체를 한 번에 어둡게·반투명하게
+    const q = VQ.filter(e => e.o === o); if (!q.length) continue;
+    let t = Infinity, u = -Infinity; for (const e of q) { t = Math.min(t, e.y - R); u = Math.max(u, e.y + R); }
+    const y0 = clamp(Math.floor(m.d * t + m.f), 0, H), h = clamp(Math.ceil(m.d * u + m.f), 0, H) - y0;
+    if (h <= 0) continue;
+    if (BG.width < W || BG.height < h) { BG.width = Math.max(BG.width, W); BG.height = Math.max(BG.height, h); }
+    BGX.clearRect(0, 0, W, h); BGX.drawImage(g.canvas, 0, y0, W, h, 0, 0, W, h);   // 밑바탕을 떠 두고
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, y0, W, h); g.beginPath(); g.rect(0, y0, W, h); g.restore();
+    g.save(); g.clip(); for (const e of q) e.draw(); g.restore();   // 비운 띠 안에만 노드를 그린다(띠 밖으로 번지지 않게)
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-    g.globalCompositeOperation = 'source-atop'; for (const e of VQ) { g.fillStyle = 'rgba(8,10,26,' + e.o.k + ')'; g.fillRect(...e.b); }   // 그림 위에만 어둡게
-    g.globalCompositeOperation = 'destination-out'; for (const e of VQ) { g.fillStyle = 'rgba(0,0,0,' + (1 - e.o.a) + ')'; g.fillRect(...e.b); }   // 그림 전체를 한 번에 반투명하게
-    g.globalCompositeOperation = 'destination-over'; g.drawImage(BG, 0, 0, w, h, x0, y0, w, h);   // 밑바탕을 뒤에
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8,10,26,' + o.k + ')'; g.fillRect(0, y0, W, h);   // 그림 위에만 어둡게
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,' + (1 - o.a) + ')'; g.fillRect(0, y0, W, h);   // 그림 전체를 한 번에 반투명하게
+    g.globalCompositeOperation = 'destination-over'; g.drawImage(BG, 0, 0, W, h, 0, y0, W, h);   // 밑바탕을 뒤에
     g.restore();
   }
   VQ.length = 0;
@@ -171,7 +172,7 @@ function flushVeil() {
 
 function drawNode(n, T) {
   const x = nx(n), y = ny(n);
-  if (y < -120 || y > V.VH + 120) return;
+  if (y < -PR * 5 || y > V.VH + PR * 5) return;   // 큰 천체의 빛이 화면 끝에서 잘려 보이지 않게 넉넉히
   if (n.kind === 'fog') { drawFog(n, x, y, T); return; }
   const done = isDone(n), open = n.kind === 'tuto' || nodeOpen(n), near = reached(n), sel = M.sheet === n.id || (!M.sheet && MS.sel === n.id);
   const fl = M.flash && M.flash.id === n.id ? clamp(1 - M.flash.t / 2.4, 0, 1) : 0;
@@ -183,7 +184,7 @@ function drawNode(n, T) {
   else if (hasLook(n.zone)) drawLook(n.zone, x, y, PR, T);   // 후반 몇 곳은 지대를 나타내는 천체
   else { const p = planetOf(n); p.x = x; p.y = y; drawPlanet2(p); }
   };
-  if (open) body(); else veiled(x, y, PR * (hasLook(n.zone) ? 3.2 : 2.8), near ? 'near' : 'far', body);   // 아직 못 가는 곳: 그림 자체를 어둡게, 통째로 반투명하게
+  if (open) body(); else veiled(x, y, near ? 'near' : 'far', body);   // 아직 못 가는 곳: 그림 자체를 어둡게, 통째로 반투명하게
   if (done) { const bx = x + PR * .92, by = y - PR * .83; g.fillStyle = '#5ee08a'; poly(bx, by, 9, 6); g.fill(); g.strokeStyle = '#06210f'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 3.8, by); g.lineTo(bx - 1, by + 2.8); g.lineTo(bx + 4, by - 2.8); g.stroke(); }
   const c = colorOf(n), ly = y + PR + 20 + (hasLook(n.zone) ? LOOK_DROP : 0);   // 상징 천체는 커서 이름을 조금 내린다
   telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.id, x, ly, 10, open ? c : 'rgba(255,255,255,.35)');
@@ -221,11 +222,40 @@ function drawFog(n, x, y, T) {
   if (MS.best.fog) telemetry(String(MS.best.fog), x, y + 71, 10, 'rgba(255,255,255,.45)');
 }
 
-/** 고른 노드 둘레를 내 기체가 돈다 */
-function drawCursor(T) {
-  const n = nodeById(MS.sel); if (!n || n.kind === 'fog') return;
-  const a = T * 1.1, r = 36, x = nx(n) + Math.cos(a) * r, y = ny(n) + Math.sin(a) * r * .55;
-  g.save(); g.translate(x, y); g.rotate(Math.atan2(Math.cos(a) * r * .55, -Math.sin(a) * r)); drawShip(g, SHIPS.base, .6, T, .8); g.restore();
+/* ---------- 내 기체: 고른 노드 둘레를 돌고, 고른 노드가 바뀌면 그쪽으로 날아간다 ----------
+ * 좌표는 스크롤과 무관한 월드 y(wy = ny - pos)로 들고 있어서 스크롤해도 궤도가 흔들리지 않는다.
+ * 이동은 3차 베지어: 시작 접선은 지금 나는 방향, 끝 접선은 도착 순간의 궤도 접선이라 끊김 없이 궤도로 이어진다. */
+const ORB = { r: 36, sq: .55, w: 1.1, sc: .6, fly: 380 };
+const orbitAt = (n, T) => { const a = T * ORB.w; return { x: nx(n) + Math.cos(a) * ORB.r, y: ny(n) - M.sc.pos + Math.sin(a) * ORB.r * ORB.sq, tx: -Math.sin(a) * ORB.r * ORB.w, ty: Math.cos(a) * ORB.r * ORB.sq * ORB.w, z: Math.sin(a) }; };
+const bez = (p, t) => { const u = 1 - t; return { x: u * u * u * p[0].x + 3 * u * u * t * p[1].x + 3 * u * t * t * p[2].x + t * t * t * p[3].x, y: u * u * u * p[0].y + 3 * u * u * t * p[1].y + 3 * u * t * t * p[2].y + t * t * t * p[3].y }; };
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function shipStep(T, dt, at) {
+  const S = M.ship, n = at || (M.glide && M.glide.t < 0 && S && nodeById(S.id)) || nodeById(MS.sel);   // 카메라가 출발하기 전까진 떠난 노드에 머문다
+  if (!n || n.kind === 'fog') { M.ship = null; return; }
+  if (!S) { const o = orbitAt(n, T); M.ship = { id: n.id, x: o.x, y: o.y, ang: Math.atan2(o.ty, o.tx), vx: o.tx, vy: o.ty, z: o.z, fly: null }; return; }
+  if (S.id !== n.id) {   // 새 노드로 출발: 도착 시각의 궤도점·접선을 끝점으로 잡는다
+    const o0 = orbitAt(n, T), d = Math.hypot(o0.x - S.x, o0.y - S.y), dur = clamp(.55 + d / ORB.fly, .6, 1.8), o = orbitAt(n, T + dur);
+    const sp = Math.hypot(S.vx, S.vy) || 1, k = Math.min(d * .4, 140);
+    S.fly = { t0: T, dur, p: [{ x: S.x, y: S.y }, { x: S.x + S.vx / sp * k, y: S.y + S.vy / sp * k }, { x: o.x - o.tx / (Math.hypot(o.tx, o.ty) || 1) * k, y: o.y - o.ty / (Math.hypot(o.tx, o.ty) || 1) * k }, { x: o.x, y: o.y }] };
+    S.id = n.id;
+  }
+  let x, y, z;
+  if (S.fly) {
+    const t = clamp((T - S.fly.t0) / S.fly.dur, 0, 1), q = bez(S.fly.p, ease(t)); x = q.x; y = q.y; z = 1;
+    if (t >= 1) S.fly = null;
+  } else { const o = orbitAt(n, T); x = o.x; y = o.y; z = o.z; }
+  const vx = (x - S.x) / dt, vy = (y - S.y) / dt;
+  if (Math.hypot(vx, vy) > 1) { S.vx = vx; S.vy = vy; }
+  const want = Math.atan2(S.vy, S.vx); let da = want - S.ang; da = Math.atan2(Math.sin(da), Math.cos(da));
+  S.ang += da * Math.min(1, dt * 14);   // 기수는 진행 방향을 부드럽게 따라간다
+  S.x = x; S.y = y; S.z += (z - S.z) * Math.min(1, dt * 8);
+}
+/** front=false: 노드 뒤(궤도 윗반원)를 지날 때 노드보다 먼저 그린다 */
+function drawCursor(T, front) {
+  const S = M.ship; if (!S || (S.z >= 0) !== front) return;
+  const sc = ORB.sc * (1 + .14 * S.z), fast = S.fly ? 1 : .8;
+  g.save(); g.translate(S.x, S.y + M.sc.pos); g.rotate(S.ang); g.globalAlpha = .72 + .28 * (S.z + 1) / 2;
+  drawShip(g, SHIPS.base, fast, T, sc); g.restore();
 }
 
 function drawTopBar() {
