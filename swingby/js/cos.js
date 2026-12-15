@@ -15,7 +15,7 @@ export function cfgFor(eq, shipId, glowLv = SHOP.up.glow.use) {
   return {
     paint: v('hull'), glow: glowLv, glowcol: v('glowcol') || (dc && dc.glowcol) || null,
     flame: v('flame') || (dc && dc.flame) || null, trail: tStyle || tCol ? Object.assign({}, tCol, tStyle) : null,
-    landshape: v('landshape'), charge: v('charge'), chargecol: v('chargecol'), heat: v('heat'), starfx: v('starfx'), decor: dc
+    landshape: v('landshape'), charge: v('charge'), chargecol: v('chargecol'), heat: v('flame'), starfx: v('starfx'), decor: dc
   };
 }
 

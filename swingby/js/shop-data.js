@@ -4,10 +4,10 @@
  * 색 값 v = {h 색상, s 채도(%)} · {rb:1}(무지갯빛) · {duo:[[h,s],[h,s]]}(두 색이 비중을 바꾸며 함께 있는 그라데이션). */
 import { SHIPS } from './ships.js';
 
-export const TABS = [{ k: 'fx', n: '이펙트' }, { k: 'paint', n: '페인트' }, { k: 'ship', n: '기체 장식' }, { k: 'gear', n: '장비' }];
+export const TABS = [{ k: 'paint', n: '페인트' }, { k: 'ship', n: '기체 장식' }, { k: 'fx', n: '이펙트' }, { k: 'gear', n: '장비' }];
 
-/** 페인트를 칠할 수 있는 부위. k 는 SHOP.eq 의 칸 이름 */
-export const PAINT_TARGETS = [{ k: 'hull', n: '기체' }, { k: 'glowcol', n: '글로우' }, { k: 'flame', n: '불꽃' }, { k: 'chargecol', n: '충전' }, { k: 'heat', n: '열기' }, { k: 'starfx', n: '별빛' }];
+/** 페인트를 칠할 수 있는 부위. k 는 SHOP.eq 의 칸 이름. 불꽃 한 칠이 엔진 불꽃·꼬리·열기를 함께 칠한다(예전 열기 부위는 불꽃으로 합쳤다) */
+export const PAINT_TARGETS = [{ k: 'hull', n: '기체' }, { k: 'glowcol', n: '글로우' }, { k: 'flame', n: '불꽃' }, { k: 'chargecol', n: '충전' }, { k: 'starfx', n: '별빛' }];
 export const TARGET_NAMES = Object.fromEntries(PAINT_TARGETS.map(t => [t.k, t.n]));
 
 /** 칸(slot) 정의와 화면에 보이는 순서. note 는 칸 머리글 설명 */
@@ -114,6 +114,27 @@ const DECOR_LIST = [
 for (const [ship, n, d, price] of DECOR_LIST) add({ id: 'dc_' + ship, tab: 'ship', slot: 'decor_' + ship, n, d, price, ship, v: {} });
 /** 장식 칸: 기체마다 하나씩 */
 for (const [ship] of DECOR_LIST) SLOTS.push({ k: 'decor_' + ship, tab: 'ship', n: SHIPS[ship].n + ' 전용 장식', note: 'Lv4 ' + SHIPS[ship].n + '으로 날 때만 보인다' });
+
+/* ---------- 장식의 희귀도 · 장식 상자 · 합성 ----------
+ * 장식(이펙트·페인트·기체 장식)은 단계가 없고 희귀도만 있다. 희귀도는 가격표에서 정한다(COS_TIER 이하면 그 칸): 일반 ~150 · 우수 ~700 · 희귀 ~900 · 영웅 ~1500 · 전설 그 위.
+ * 이름·색은 장비 등급(GEAR_GRADES)과 같다(신화는 없다). 장식 상자(COS_BOX)에서 무작위로 나오고, 이미 가진 장식은 여분으로 쌓인다.
+ * 같은 희귀도의 여분 COS_MERGE 개를 합치면 한 단계 위 희귀도의 다른 장식 하나가 된다(shop.js cosMerge) */
+export const COS_TIER = [150, 700, 900, 1500];
+export const COS_TOP = COS_TIER.length;   // 전설
+export const COS_MERGE = 3;
+for (const it of LIST) if (it.price != null) it.g = COS_TIER.filter(p => it.price > p).length;
+/** 희귀도별 장식 목록 (상자·합성이 뽑는 곳) */
+export const COS_POOL = COS_TIER.concat(0).map((_, gi) => LIST.filter(it => it.g === gi));
+/** 목록에 쓰는 짧은 이름 ('충전 링: 육각 응축' → '육각 응축') */
+export const cosShort = it => it.n.split(': ').pop();
+export const COS_BOX = { k: 'deco', cos: true, n: '장식 상자', d: '페인트 · 이펙트 · 기체 장식 · 가진 장식은 합성 재료로', price: 400, ten: 3600, w: [45, 28, 17, 8, 2, 0], c: '#4a3566', band: '#ff8ad8' };
+/** 디자인 요소마다 미리보기 둘레에 놓이는 기기: n 기기 이름 · art 그림(cos-art.js). 이펙트 칸(SLOTS)과 페인트 부위(PAINT_TARGETS)가 같이 쓴다 */
+export const DEVICES = {
+  glow: { n: '발광기', art: 'lamp' }, glowcol: { n: '발광기', art: 'lamp' },
+  trail: { n: '꼬리 방출기', art: 'nozzle' }, landshape: { n: '착지 링 발생기', art: 'pad' },
+  charge: { n: '충전 시계', art: 'clock' }, chargecol: { n: '충전 시계', art: 'clock' },
+  hull: { n: '도색 분무기', art: 'spray' }, flame: { n: '버너', art: 'burner' }, starfx: { n: '별빛 수집기', art: 'star' }
+};
 
 /* ---------- 장비 (영구, 시작 능력치) ----------
  * 칸 6개에 하나씩 장착한다. 장비 하나 = {id, s 칸, k 종류(칸마다 3종), g 등급 0~5, lv 단계, sub 부가능력 [{k, v}]}.
