@@ -7,7 +7,7 @@
  *   Ab 분노  광란: 궤도를 벗어나 아레나를 큰 8자로 휘젓고 다니며 불타는 꼬리를 남긴다. 꼬리에 닿으면 다친다. 연사가 더 빠르고 많다
  * 그림은 boss-art-dance.js capella, 꼬리는 draw-star-dance.js */
 import { G } from './state.js';
-import { TAU, rnd, clamp, lerp } from './util.js';
+import { TAU, rnd, clamp, lerp, smooth } from './util.js';
 import { fs, shipR } from './stats.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen } from './fx.js';
 import { thump, noise, sweep, vibe } from './audio.js';
@@ -49,8 +49,8 @@ function frenzyAt(b, t) {
 function twinPlace(b) {
   for (const t of b.tw) {
     if (t.dead) continue;
-    if (t.rage && t.k === 'Ab') { const o = orbitAt(b, t), f = frenzyAt(b, t), e = clamp(t.rt / TWIN.frenzy.ease, 0, 1); t.x = lerp(o.x, f.x, e); t.y = lerp(o.y, f.y, e); }
-    else if (t.rage && t.k === 'Aa') { const o = orbitAt(b, t), e = clamp(t.rt / 1.2, 0, 1); t.x = lerp(o.x, b.x, e); t.y = lerp(o.y, b.y, e); }   // 부푼 거성은 가운데로 온다
+    if (t.rage && t.k === 'Ab') { const o = orbitAt(b, t), f = frenzyAt(b, t), e = smooth(clamp(t.rt / TWIN.frenzy.ease, 0, 1)); t.x = lerp(o.x, f.x, e); t.y = lerp(o.y, f.y, e); }
+    else if (t.rage && t.k === 'Aa') { const o = orbitAt(b, t), e = smooth(clamp(t.rt / 1.2, 0, 1)); t.x = lerp(o.x, b.x, e); t.y = lerp(o.y, b.y, e); }   // 부푼 거성은 가운데로 온다
     else { const o = orbitAt(b, t); t.x = o.x; t.y = o.y; }
   }
 }
@@ -64,7 +64,7 @@ export function twinStep(b, dt) {
     if (t.dead || !t.rage) continue;
     t.rt += dt;
     if (t.k === 'Aa') {
-      const W = TWIN.swell; t.r = t.r0 * lerp(1, W.grow, clamp(t.rt / 1.2, 0, 1));
+      const W = TWIN.swell; t.r = t.r0 * lerp(1, W.grow, smooth(clamp(t.rt / 1.2, 0, 1)));
       if (t.rt > 1.2) for (const p of live(G.planets)) {   // 끌어당긴다: 몸에 닿으면 탄다
         if (!p.home0) p.home0 = { x: p.x, y: p.y };   // 끌려가기 전 자리: 타 버린 행성은 여기서 다시 자란다(안 그러면 별 곁에서 되살아나 곧장 또 탄다)
         const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1;
@@ -102,7 +102,7 @@ export function twinDamage(b, t, dmg) {
 
 /** 한 별이 쓰러진다: 터지고, 남은 별이 분노한다 */
 function twinDown(b, t) {
-  const fk = fs(); t.hp = 0; t.dead = true; b.twLast = t;
+  const fk = fs(); t.hp = 0; t.dead = true; t.deadT = G.T; b.twLast = t;   // deadT: 쓰러진 자리에 잔해(성운 껍질·식어 가는 심)가 잠시 남는다(boss-art-dance.js)
   b.q = b.q.filter(a => a.k !== PAT[t.k]);
   burst(t.x, t.y, '#fff', 40, 420); burst(t.x, t.y, 'hsl(' + t.hue + ',100%,65%)', 50, 360); sparks(t.x, t.y, '#ffe8a0', 24, 560, 0, Math.PI);
   ringFx(t.x, t.y, '#fff', t.r, t.r + 120 * fk, .45, 8); ringFx(t.x, t.y, '#ffc94a', t.r, t.r + 200 * fk, .8, 5);

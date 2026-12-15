@@ -25,7 +25,7 @@ export const DANCE_SET = new Set(['capa', 'capb', 'roche', 'dance']);
 export const PROM = { n: [2, 2, 3], rise: 1.7, boom: 1.2, pool: 1.5, r: 1.3, poolR: .85, rage: 2 };   // 단계별 아치 수 · 아치가 걸리는 시간 · 걸린 뒤 터질 때까지 · 불바다 · 터지는 반지름(둘레 배) · 불바다 반지름 · 분노 때 더 거는 아치
 export const NEEDLE = { n: [3, 4, 5], gap: .42, k: 3, spread: .17, v: 540, r: 6, rage: { gap: .27, k: 5, more: 3 } };   // 단계별 연사 수 · 간격 · 한 번에 갈래 · 벌어진 각 · 속도 · 굵기 · 분노
 export const ROCHE = { dur: 4.6, band: 12, bend: .32, grow: .6 };   // 흐름이 남는 시간 · 두께 · 휨(거리 배) · 원반이 자라기 시작(비율)
-export const RED = { tc: 4.2, w0: 1.15, per: 6.5, tcR: 3.6, cols: ['#ff7a4a', '#ffc0a0'] };   // 쌍이 합쳐질 때까지 · 처음 각속도 · 분노 때 새 쌍 간격 · 그 쌍의 시간 · 빛깔
+export const RED = { tc: 4.2, w0: 1.15, per: 6.5, tcR: 3.6, cols: ['#ff7a4a', '#ffc0a0'], merge: 2, snap: .62 };   // 쌍이 합쳐질 때까지 · 처음 각속도 · 분노 때 새 쌍 간격 · 그 쌍의 시간 · 빛깔 · 분노 때 두 별이 합쳐지는 연출 시간 · 그중 맞닿아 터지는 순간(비율)
 
 /** 공격이 나오는 자리: 카펠라는 그 패턴의 별, 아니면 보스 */
 export const srcOf = (b, k) => { const t = b.tw && twinOf(b, k === 'capb' ? 'Ab' : 'Aa'); return t && !t.dead ? t : { x: b.x, y: b.y, r: b.hr }; };
@@ -149,7 +149,12 @@ export function danceUpdate(h, dt, b, s) {
       break;
     }
     case 's_rage': if (h.rage === 'redfire' && b && b.state === 'fight') {
-      b.merged = 1;
+      const m0 = b.merged || 0; b.merged = Math.min(1, m0 + dt / RED.merge);   // 합쳐지는 연출(0 → 1): 두 별이 빨라지며 조여 들다 snap 에서 맞닿아 터지고, 한 덩이가 부풀어 오른다(boss-art-dance.js rednova)
+      if (m0 < RED.snap && b.merged >= RED.snap) {
+        flashScreen(.75, '#ffd8c0'); ringFx(b.x, b.y, '#fff', b.hr, b.hr + 150 * fk, .5, 8); ringFx(b.x, b.y, '#ff6a3a', b.hr, b.hr + 280 * fk, 1, 5);
+        burst(b.x, b.y, '#ffb080', 44, 420); sparks(b.x, b.y, '#fff0e0', 26, 600, 0, Math.PI); shakeAdd(18); punch(.12); thump(38, 15, 1.6, .55); noise(1.2, .32, 3200, 110);
+      }
+      if (b.merged < 1) break;   // 다 합쳐진 뒤부터 새 쌍이 춤춘다
       if (h.t >= h.next && !G.haz.some(q => q.k === 's_dance')) {
         h.next = h.t + RED.per;
         const pl = live(G.planets).filter(p => p.y < G.arenaBot - 30 * fk), sp = s.mode === 'orb' && pl.includes(s.p) ? s.p : pl[Math.floor(rnd(0, pl.length))];
