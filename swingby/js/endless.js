@@ -20,7 +20,8 @@ export const ENDLESS = {
   r0: 56, r1: 90, rk: 7, rv: 10, rmax: 100   // 보스 반지름: 중심값이 r0 에서 r1 로 (1-e^(-n/rk)) 만큼 커지고 ±rv 만큼 흔들린다. 최소 46, 최대 rmax
 };
 const EXCLUSIVE = ['rain', 'ripple', 'grid', 'sweep', 'snare'];
-const COMMON = ['meteor', 'comet', 'jet', 'hole', 'collapse', 'wind', 'tail', 'soot', 'pinwheel', 'seven', 'tide', 'stream', 'storm', 'cage', 'ejecta', 'facet'];   // 부채꼴·플레어 같은 초반 기술은 넣지 않는다. 뒤 열 개는 항성 보스의 장치형 패턴을 그대로 나눠 쓴다(star-skills.js)
+const COMMON = ['meteor', 'comet', 'jet', 'hole', 'collapse', 'wind', 'cross', 'tail', 'soot', 'pinwheel', 'seven', 'tide', 'stream', 'storm', 'cage', 'ejecta', 'facet',
+  'throb', 'warden', 'startrail', 'guide', 'lighthouse', 'stomp', 'shell', 'beads'];   // 스테이지 보스의 장치형 패턴 중 몸체 그림에 매이지 않는 것(star-skills·star-tricks·star-deep)   // 부채꼴·플레어 같은 초반 기술은 넣지 않는다. 뒤 열 개는 항성 보스의 장치형 패턴을 그대로 나눠 쓴다(star-skills.js)
 /** 카탈로그 약어와 실제 목록의 번호 범위(가중치) */
 const CATALOGS = [['HD', 359083, 3], ['HIP', 118322, 3], ['HR', 9110, 1], ['GJ', 1291, 1], ['SAO', 258997, 1]];
 
