@@ -190,6 +190,15 @@ export function drawScreens() {
     if (G.clearT > 1) { g.globalAlpha = .6 + .4 * Math.sin(T * 4); txt('터치해서 성도로', VW / 2, VH - 80, 16, '#fff'); }
     g.globalAlpha = 1;
   } else if (G.st === 'clear' && G.chClear) drawReward();
+  if (G.st === 'pause') { // 일시정지: 화면을 어둡게 덮고 가운데 판에 이어 가기 안내
+    const w = 220, h = 92, x = (VW - w) / 2, y = VH * .42 - h / 2;
+    g.fillStyle = 'rgba(5,6,15,.62)'; g.fillRect(0, 0, VW, VH);
+    cut(x, y, w, h, 14); g.fillStyle = 'rgba(12,14,30,.92)'; g.fill(); g.strokeStyle = 'rgba(255,214,110,.55)'; g.lineWidth = 1.5; g.stroke();
+    telemetry('PAUSED', VW / 2, y + 30, 13, 'rgba(255,214,110,.85)');
+    txt('일시정지', VW / 2, y + 60, 26, '#fff', 'center', 900);
+    g.globalAlpha = .6 + .4 * Math.sin(T * 4); txt('터치해서 이어서', VW / 2, y + h + 34, 16, '#fff'); g.globalAlpha = 1;
+    return;
+  }
   if (G.st === 'dead' && G.tuto) {
     const a = clamp(G.deadT * 2, 0, 1); g.fillStyle = 'rgba(5,6,15,' + (.72 * a) + ')'; g.fillRect(0, 0, VW, VH); g.globalAlpha = a;
     txt('튜토리얼 실패', VW / 2, VH * .32, 36, '#fff', 'center', 900); txt(G.deadWhy, VW / 2, VH * .32 + 30, 15, '#ff8f8f', 'center', 500);
