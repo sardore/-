@@ -6,6 +6,7 @@ import { TAU, h01 } from './util.js';
 import { spires, FAR_SPIRES, NEAR } from './draw-theme-near.js';
 import { harborSky, pier } from './draw-polar.js';
 import { binarySky, abyss } from './draw-theme-deep.js';
+import { sprite, FR, CELL, KBO_FROM } from './debris-art.js';
 
 
 /** 먼 천체가 가라앉는 양 */
@@ -165,16 +166,18 @@ const FX = {
     g.beginPath(); g.moveTo(sx - L, sy); g.lineTo(sx + L, sy); g.moveTo(sx, sy - L * .7); g.lineTo(sx, sy + L * .7); g.stroke();
     g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(sx, sy, 2.4, 0, TAU); g.fill();
     g.restore();
-    const m = VW + 120;
-    for (let i = 0; i < 13; i++) {   // 얼음덩이: 태양 쪽만 밝다
-      const z = .25 + .75 * h01(i + 4), r = 2 + 9 * z * h01(i + 7), x = ((h01(i) * m + T * (3 + 8 * z)) % m) - 60, y = VH * (.08 + .7 * h01(i + 1)) - G.camY * .015 * z % VH;
-      const yy = ((y % VH) + VH) % VH, an = Math.atan2(sy - yy, sx - x), ex = 1 + .5 * h01(i + 9);
-      g.save(); g.translate(x, yy); g.rotate(h01(i + 2) * TAU + T * .05 * (h01(i + 3) - .5));
-      g.fillStyle = 'hsla(' + (8 + 20 * h01(i + 5)) + ',35%,' + (14 + 10 * z) + '%,' + (.5 + .4 * z) + ')'; g.beginPath(); g.ellipse(0, 0, r * ex, r, 0, 0, TAU); g.fill();
-      g.rotate(-(h01(i + 2) * TAU + T * .05 * (h01(i + 3) - .5)) + an);
-      g.strokeStyle = 'rgba(255,225,205,' + (.25 + .35 * z) + ')'; g.lineWidth = Math.max(1, r * .3); g.beginPath(); g.arc(0, 0, r * .85, -1.1, 1.1); g.stroke();
-      g.restore();
+    const fno = Math.floor(T * 60), H = VH + 160;
+    for (let i = 0; i < 26; i++) {   // 아주 먼 천체: 태양 빛을 받은 붉은 점
+      const x = ((h01(i + 300) * VW + T * 1.5) % VW + VW) % VW, y = (((h01(i + 301) * H - G.camY * .008) % H) + H) % H - 80, a = .18 + .3 * h01(i + 302);
+      g.fillStyle = 'rgba(255,' + (170 + 40 * h01(i + 303) | 0) + ',150,' + a + ')'; g.fillRect(x, y, 1.4, 1.4);
     }
+    for (let i = 0; i < 14; i++) {   // 카이퍼 띠 천체(debris-art.js 의 입체 모형): 멀수록 작고 흐리고 느리다. 빛은 왼쪽 위 태양에서
+      const z = i < 7 ? 0 : i < 11 ? 1 : 2, vi = KBO_FROM + Math.floor(h01(i + 310) * 4), spr = sprite(vi, fno); if (!spr) continue;
+      const S = [12, 22, 40][z] * (.7 + .6 * h01(i + 311)) / .36, mw = VW + S, y = (((h01(i + 312) * H - G.camY * [.01, .025, .05][z] - T * [1, 2, 4][z]) % H) + H) % H - 80;
+      const x = ((h01(i + 313) * mw + T * [2, 4, 8][z]) % mw + mw) % mw - S / 2, fr = Math.floor((((h01(i + 314) + T * (.01 + .02 * h01(i + 315))) % 1) + 1) % 1 * FR) % FR;
+      g.globalAlpha = [.45, .62, .78][z]; g.drawImage(spr, fr * CELL, 0, CELL, CELL, x - S / 2, y - S / 2, S, S);
+    }
+    g.globalAlpha = 1;
   },
   /** 고리 성운: 오른쪽 위 하늘에 비스듬히 걸린 커다란 고리. 안쪽은 청록, 바깥 테는 붉고 가운데에 하얀 왜성 하나 */
   ringneb(VW, VH, T) {
