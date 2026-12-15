@@ -138,6 +138,25 @@ function planetOf(n) {
   return M.planets[n.id];
 }
 
+/** 못 가는 노드의 그림: 어둡게(밝기·채도) 한 장으로 그린 뒤 그 한 장을 반투명하게 얹는다(겹친 장식끼리 비치지 않는다) */
+const DIM = { near: { a: .85, f: 'brightness(.55) saturate(.7)' }, far: { a: .5, f: 'brightness(.4) saturate(.5)' } };
+const VEIL = [0, 1].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d') }; });
+function veiled(x, y, r, o, draw) {
+  const m = g.getTransform(), W = g.canvas.width, H = g.canvas.height;
+  const x0 = Math.max(0, Math.floor(m.a * (x - r) + m.e)), y0 = Math.max(0, Math.floor(m.d * (y - r) + m.f));
+  const w = Math.min(W, Math.ceil(m.a * (x + r) + m.e)) - x0, h = Math.min(H, Math.ceil(m.d * (y + r) + m.f)) - y0;
+  if (w <= 0 || h <= 0) return;
+  const [bg, fg] = VEIL;
+  for (const L of VEIL) if (L.c.width < w || L.c.height < h) { L.c.width = Math.max(L.c.width, w); L.c.height = Math.max(L.c.height, h); }
+  bg.x.clearRect(0, 0, w, h); bg.x.drawImage(g.canvas, x0, y0, w, h, 0, 0, w, h);   // 밑바탕을 떠 둔다
+  g.save(); g.filter = o.f; draw(); g.restore();
+  fg.x.clearRect(0, 0, w, h); fg.x.drawImage(g.canvas, x0, y0, w, h, 0, 0, w, h);   // 어둡게 그린 한 장
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+  g.globalCompositeOperation = 'copy'; g.drawImage(bg.c, 0, 0, w, h, x0, y0, w, h);   // 밑바탕을 되돌리고
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = o.a; g.drawImage(fg.c, 0, 0, w, h, x0, y0, w, h);   // 그 위에 한 장을 반투명하게
+  g.restore();
+}
+
 function drawNode(n, T) {
   const x = nx(n), y = ny(n);
   if (y < -120 || y > V.VH + 120) return;
@@ -146,13 +165,13 @@ function drawNode(n, T) {
   const fl = M.flash && M.flash.id === n.id ? clamp(1 - M.flash.t / 2.4, 0, 1) : 0;
   if (fl > 0) { g.strokeStyle = 'rgba(255,240,190,' + fl + ')'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, PR + 6 + (1 - fl) * 40, 0, TAU); g.stroke(); }
   if (sel) { g.strokeStyle = colorOf(n); g.globalAlpha = .55; g.lineWidth = 1.5; g.setLineDash([3, 5]); g.lineDashOffset = -T * 10; g.beginPath(); g.arc(x, y, PR + 16, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-  g.globalAlpha = open ? 1 : near ? .75 : .32;
+  const body = () => {
   if (n.kind === 'tuto') drawBoss({ x, y, R: PR * .92, d: SUN, state: 'fight', st: 0, sq: 0, cast: 0, flash: 0, hp: 1, max: 1, q: [] });
   else if (n.kind === 'hole') { g.save(); g.translate(x, y); g.scale(.7, .7); drawBoss({ x: 0, y: 0, R: PR * 1.15, d: BOSSES[6], state: 'fight', st: 0, sq: 0, cast: 0, flash: 0, hp: 1, max: 1, q: [] }); g.restore(); }
   else if (hasLook(n.zone)) drawLook(n.zone, x, y, PR, T);   // 후반 몇 곳은 지대를 나타내는 천체
   else { const p = planetOf(n); p.x = x; p.y = y; drawPlanet2(p); }
-  g.globalAlpha = 1;
-  if (!open) { g.fillStyle = 'rgba(6,8,20,' + (near ? .45 : .6) + ')'; g.beginPath(); g.arc(x, y, PR + 2, 0, TAU); g.fill(); }
+  };
+  if (open) body(); else veiled(x, y, PR * 3.2, near ? DIM.near : DIM.far, body);   // 아직 못 가는 곳: 그림 자체를 어둡게, 통째로 반투명하게
   if (done) { const bx = x + PR * .92, by = y - PR * .83; g.fillStyle = '#5ee08a'; poly(bx, by, 9, 6); g.fill(); g.strokeStyle = '#06210f'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 3.8, by); g.lineTo(bx - 1, by + 2.8); g.lineTo(bx + 4, by - 2.8); g.stroke(); }
   const c = colorOf(n), ly = y + PR + 20 + (hasLook(n.zone) ? LOOK_DROP : 0);   // 상징 천체는 커서 이름을 조금 내린다
   telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.id, x, ly, 10, open ? c : 'rgba(255,255,255,.35)');

@@ -29,7 +29,7 @@ export function drawBoss(b) {
   const gl = g.createRadialGradient(0, 0, R * .5, 0, 0, R * glow);
   gl.addColorStop(0, 'hsla(' + h + ',95%,' + (quasar ? '55' : '60') + '%,' + (quasar ? .35 : .5) + ')');
   gl.addColorStop(1, 'hsla(' + h + ',95%,60%,0)');
-  g.fillStyle = gl; disc(0, 0, R * glow);
+  if (!b.tw) { g.fillStyle = gl; disc(0, 0, R * glow); }   // 카펠라는 두 별이 저마다 빛난다(boss-art-dance.js)
   if (b.cast > 0) { // 공격을 준비하면 바깥에서 안으로 모이는 충전 링
     const kc = b.cast / .9, cc = G.castO ? G.castO.c : '#fff';
     g.strokeStyle = hexA(cc.length === 7 ? cc : '#ffffff', .8 * (1 - kc * .6)); g.lineWidth = 3 + 4 * (1 - kc); ring(0, 0, R * (1.1 + 1.9 * kc));
@@ -38,7 +38,7 @@ export function drawBoss(b) {
   if (quasar) { drawQuasar(b, R); g.restore(); return; }
   if (b.gh) drawBossGhosts(g, b, h);   // 블랙쉽 함선의 급이동 잔상
   drawBossBody(b);
-  if (b.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + clamp(b.flash * 5, 0, .9) + ')'; disc(0, 0, R); }
+  if (b.flash > 0 && !b.tw) { g.fillStyle = 'rgba(255,255,255,' + clamp(b.flash * 5, 0, .9) + ')'; disc(0, 0, R); }
   g.restore();
 }
 

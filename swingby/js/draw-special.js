@@ -5,9 +5,12 @@ import { G, g } from './state.js';
 import { TAU, PI, clamp } from './util.js';
 import { fs } from './stats.js';
 import { SPECIAL } from './special.js';
+import { drawPairBack, drawPairFront } from './draw-binary.js';
 
 export function drawSpecialGuide(p) {
   const q = p.sp; if (!q || q.k === 'host') return;
+  if (q.k === 'binary') { if (!q.i) drawPairBack(q.q, p.fa ?? 1); return; }   // 쌍성: 빛 꼬리·도는 원·조석 다리(draw-binary.js)
+  if (q.k === 'nova') { drawNovaShell(p, q.t); return; }
   const T = G.T, a = .28 + .1 * Math.sin(T * 3 + p.ph), col = 'hsla(' + p.hue + ',85%,72%,';
   g.save(); g.lineWidth = 1.5; g.setLineDash([4, 9]); g.lineDashOffset = -T * 16;
   if (q.k === 'lift') {
@@ -29,6 +32,17 @@ export function drawSpecialGuide(p) {
   g.restore();
 }
 
+/** 쌍성이 합쳐진 별: 금빛 껍질이 퍼지며 옅어지고, 안쪽은 붉게 달아오른 신성 빛무리 */
+function drawNovaShell(p, t) {
+  const k = Math.min(1, t / 3), x = p.x, y = p.y, R = p.R, r = R * (1.4 + 2.2 * Math.sqrt(k)), a = 1 - k;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const sh = g.createRadialGradient(x, y, r * .55, x, y, r); sh.addColorStop(0, 'rgba(255,190,90,0)'); sh.addColorStop(.75, 'rgba(255,200,110,' + .32 * a + ')'); sh.addColorStop(1, 'rgba(255,140,90,0)');
+  g.fillStyle = sh; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  const core = g.createRadialGradient(x, y, R * .6, x, y, R * 2.2); core.addColorStop(0, 'rgba(255,120,70,' + .45 * a + ')'); core.addColorStop(1, 'rgba(255,90,60,0)');
+  g.fillStyle = core; g.beginPath(); g.arc(x, y, R * 2.2, 0, TAU); g.fill();
+  g.restore();
+}
+
 /** 행성 p 마다 고정된 균열 모양: 가운데 근처에서 갈라져 나가는 다섯 갈래 */
 function cracks(p) {
   if (p.sp.cr) return p.sp.cr;
@@ -46,6 +60,7 @@ function cracks(p) {
 export function drawSpecialFront(p) {
   const q = p.sp; if (!q || p.dead) return;
   const T = G.T, x = p.x, y = p.y, R = p.R, s = G.ship, on = s.mode === 'orb' && s.p === p;
+  if (q.k === 'binary') { drawPairFront(q.q, p, q.i, p.fa ?? 1); return; }
   g.save();
   if (q.k === 'bomb') {
     const lit = q.f >= 0, k = lit ? clamp(q.f / SPECIAL.bomb.fuse, 0, 1) : 0, beat = lit ? .5 + .5 * Math.sin(T * (8 + 28 * k)) : .5 + .5 * Math.sin(T * 2.4 + p.ph);

@@ -59,7 +59,11 @@ export const BOSSES = [
   { n: '북극성',           e: 'POLARIS · α UMi',  R: 54, hp: 600,  atk: 12,   hue: 48,  kind: 'polestar', col: ['#ffffff', '#fff3c4', '#c89a38'], pat: ['startrail', 'guide', 'comet', 'cross'], q: 2, pole: true, line: '하늘의 축, 모든 항로가 그를 가리킨다',
     enc: [{ flee: true, line: '하늘의 축, 모든 항로가 그를 가리킨다' },
           { flee: true, hp: 1.15, q: 3, pat: ['startrail', 'guide', 'sidebeam', 'meteor', 'cross'], favor: ['sidebeam'], line: '돌아온 북극성 — 항구의 등대가 불을 켠다' },
-          { hp: 1.35, q: 3, pat: ['startrail', 'guide', 'sidebeam', 'meteor', 'cross', 'comet'], favor: ['sidebeam', 'guide'], line: '마지막 항해 — 하늘의 축이 무너진다' }] }
+          { hp: 1.35, q: 3, pat: ['startrail', 'guide', 'sidebeam', 'meteor', 'cross', 'comet'], favor: ['sidebeam', 'guide'], line: '마지막 항해 — 하늘의 축이 무너진다' }] },
+  // 쌍성의 춤(6B): 쌍성 보스 셋. 패턴은 star-dance.js, 그림은 boss-art-dance.js
+  { n: '카펠라',           e: 'CAPELLA',          R: 50, hp: 380,  atk: 8,    hue: 44,  kind: 'capella', col: ['#fffbe8', '#ffd36a', '#a8661a'], pat: ['capa', 'capb'], q: 2, twin: true, line: '서로 다른 두 거성, 하나가 쓰러지면 남은 하나가 미쳐 날뛴다' },   // 표적이 둘: boss-twin.js
+  { n: '셸리악',           e: 'SHELIAK · β Lyr',  R: 48, hp: 260,  atk: 7,    hue: 196, kind: 'sheliak', col: ['#ffffff', '#bfe8ff', '#2a6aa8'], pat: ['roche', 'comet', 'collapse'], favor: ['roche'], q: 1, line: '짝별에게 제 몸을 흘려보내는 거문고자리의 쌍성' },
+  { n: 'V1309 전갈자리',   e: 'V1309 SCORPII',    R: 52, hp: 560,  atk: 12,   hue: 14,  kind: 'rednova', col: ['#fff0e0', '#ffa070', '#8a1a10'], pat: ['dance', 'ejecta', 'collapse'], favor: ['dance'], q: 2, rage: 'redfire', line: '서로를 끌어안고 돌다 하나로 터진 붉은 신성' }
 ];
 /** 보스 난이도 눈금의 칸 수: G.kills(이번 판에서 지나온 보스 자리)가 보스 강도·아레나·산소 보정의 기준이다.
  * 스테이지는 node.stage 칸에서 시작해 보스마다 한 칸씩 오르고, 이 칸 수를 넘으면 무한 모드(endless.js)다 */
@@ -115,6 +119,10 @@ export const ATK = Object.assign({
   beads:    { n: '진주 목걸이', c: '#ff9ac8', cast: '진주 목걸이 점화', pow: 1.1 },   // SN 1987A: 행성 둘레 진주가 차례로 터지며 궤도를 돈다
   sstars:   { n: 'S 별',     c: '#ffc890', cast: 'S 별 궤도',      pow: 1.2 },   // 궁수자리 A*: 케플러 타원으로 도는 별들
   gale:     { n: '항성풍 폭풍', c: '#9cc4ff', cast: '항성풍 폭풍',   pow: 1 },     // R136a1: 파편이 쏟아지는 바람 부채꼴이 차례로 분다
+  capa:     { n: '홍염 낙하', c: '#ffb040', cast: '거성의 홍염',    pow: 1.2 },   // 카펠라 Aa: 불꽃 아치가 걸린 행성 둘레가 크게 터지고 불바다가 남는다 (star-dance.js)
+  capb:     { n: '플레어 연사', c: '#bfe0ff', cast: '플레어 연사',   pow: .8 },    // 카펠라 Ab: 기체를 겨눈 불꽃 바늘을 연달아 쏜다
+  roche:    { n: '로슈 흐름', c: '#8ad8ff', cast: '로슈 흐름',      pow: 1.1 },   // 셸리악: 보스에서 행성으로 흐르는 플라스마, 끝에 강착 원반이 터진다
+  dance:    { n: '죽음의 춤', c: '#ff8a5a', cast: '쌍성 병합',      pow: 1.3 },   // V1309 전갈자리: 두 행성이 마주 돌며 조여 들다 합쳐져 터진다
   // 변형(of): 다른 보스의 장치를 이 보스의 컨셉에 맞춘 이름·색·피해와 일부 수치(opt)로 쓴다(star-skills.js)
   hyades:   { n: '히아데스', c: '#ffb070', cast: '히아데스 돌진',  pow: 1.1, of: 'seven', opt: { n: [4, 6], r: 16, v: 560 } },   // 알데바란: 앞에 겹쳐 보이는 히아데스 성단의 큰 별들이 돌진 (일곱 자매의 변형)
   companion: { n: '동반성',  c: '#ff7a5a', cast: '동반성 조석',    pow: 1.4, of: 'tide' },     // 안타레스: 동반성 안타레스 B 가 두 행성을 끌어 부딪친다 (조석의 변형)

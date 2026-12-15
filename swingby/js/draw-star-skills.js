@@ -7,6 +7,8 @@ import { viewTop, viewBot } from './camera.js';
 import { trickDraw, trickDrawTele } from './draw-star-tricks.js';
 import { DEEP } from './star-deep.js';
 import { deepDraw, deepDrawTele } from './draw-star-deep.js';
+import { DANCE_SET } from './star-dance.js';
+import { danceDraw, danceDrawTele } from './draw-star-dance.js';
 import { BLUE, CAGE, DUET, EJECTA, FENCE, GOLD, LIGHT, STOMP, TAIL, TIDE, WHEEL, aroundR, base, cageR, cageV, heartBurns, heartR, live, tailW } from './star-skills.js';
 
 /* ---------- 그리기: 발동 후 ---------- */
@@ -187,7 +189,7 @@ export function starDraw(h) {
       g.strokeStyle = 'rgba(90,20,6,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(pts[1][0] * .5, pts[1][1] * .5); g.lineTo(0, 0); g.lineTo(pts[4][0] * .55, pts[4][1] * .55); g.stroke();
       g.restore(); break;
     }
-    default: trickDraw(h); deepDraw(h);
+    default: trickDraw(h); deepDraw(h); danceDraw(h);
   }
 }
 /** 두 빛깔: 보스 아래에 남은 박자를 금빛·푸른빛 점으로 */
@@ -298,7 +300,7 @@ export function starDrawTele(a, b, ui) {
       g.beginPath(); g.arc(b.x, b.y, b.hr + 50 * fk, PI / 2 + sd * .45, PI / 2 + sd * 1.25, sd < 0); g.stroke(); solid();
       const an = PI / 2 + sd * 1.25, r = b.hr + 50 * fk; g.fillStyle = hexA(c, .9); disc(b.x + Math.cos(an) * r, b.y + Math.sin(an) * r, 5 * fk);
     } below(); break;
-    default: if (DEEP.has(base(a.k))) deepDrawTele(a, base(a.k), b, ui); else trickDrawTele(a, base(a.k), b, ui);
+    default: if (DANCE_SET.has(base(a.k))) danceDrawTele(a, base(a.k), b, ui); else if (DEEP.has(base(a.k))) deepDrawTele(a, base(a.k), b, ui); else trickDrawTele(a, base(a.k), b, ui);
   }
 }
 /** 날갯짓 방향 화살표 */

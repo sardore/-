@@ -7,6 +7,7 @@ import { icosphere, rotMat, drawMesh, noise3, hslRgb, rot, LIGHT } from './geo3d
 import { BIOMES } from './data.js';
 import { stageTheme } from './progress.js';
 import { drawSkyFx } from './draw-theme.js';
+import { abyssK, abyssLook } from './draw-theme-deep.js';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const hueLerp = (a, b, k) => a + ((((b - a) % 360) + 540) % 360 - 180) * k;
@@ -23,6 +24,7 @@ const TLOOK = new Map();
 /** 목표 모습: 하늘·대기·구름은 테마, 먼지·가장자리는 바이옴. 테마가 없으면 바이옴 그대로 */
 function target(th) {
   const z = hereZone(), b = LOOKS[z]; if (!th) return b;
+  if (th.deep) return Object.assign(copy(b), abyssLook(abyssK()));   // 무한 모드: 깊이에 따라 매번 다시 잡는다
   let m = TLOOK.get(th); if (!m) TLOOK.set(th, m = {});
   return m[z] || (m[z] = Object.assign(copy(b), { top: rgb(th.sky[0]), bot: rgb(th.sky[1]), haze: th.haze.slice(), cl: th.cl }));
 }

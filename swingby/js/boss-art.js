@@ -6,6 +6,7 @@ import { drawGen } from './boss-gen.js';
 import { drawOpsBoss } from './ops-boss-art.js';
 import { icosphere, rotMat, drawMesh, noise3, hslRgb } from './geo3d.js';
 import { drawPolestar } from './draw-polar.js';
+import { drawCapella, drawSheliak, drawRednova } from './boss-art-dance.js';
 import { hsl } from './gfx.js';
 
 
@@ -244,6 +245,8 @@ const ART = {
 
   /** 북극성(북극성 항구): 별의 일주 궤적 · 천측 고리 · 북쪽이 가장 긴 빛살 · 두 동반성(draw-polar.js) */
   polestar: drawPolestar,
+  /** 쌍성의 춤(6B): 카펠라(두 별) · 셸리악 · V1309 전갈자리(boss-art-dance.js) */
+  capella: drawCapella, sheliak: drawSheliak, rednova: drawRednova,
 
   /** 리겔: 푸른 결정. 육각 몸통과 꼭짓점에서 뻗는 여섯 광선 */
   hex(b, R, h) {
