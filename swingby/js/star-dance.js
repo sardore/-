@@ -39,6 +39,8 @@ function pairOf(p1, p2, tc) {
   const cx = (p1.x + p2.x) / 2, cy = (p1.y + p2.y) / 2, D = dist(p1, p2) / 2;
   return { q: mkPair(p1, p2, cx, cy, D, { start: true, tc, w0: RED.w0, ph: Math.atan2(p1.y - cy, p1.x - cx), cols: RED.cols }), h1: { x: p1.x, y: p1.y }, h2: { x: p2.x, y: p2.y } };
 }
+/** 이미 다른 쌍으로 도는 행성인가: 그런 행성은 또 묶지 않는다(두 쌍이 한 행성을 서로 끌면 튄다) */
+const dancing = p => G.haz.some(h => h.k === 's_dance' && !h.dead && h.q.a.includes(p));
 function pickPair(pl, tg, fk) {
   for (const a of [tg, ...pl.slice().sort(() => Math.random() - .5)]) { const c = nearest(pl, a, 1, 120 * fk, 400 * fk)[0]; if (c) return [a, c]; }
   return null;
@@ -66,7 +68,7 @@ export function danceExec(a, k, b, c, pow) {
     }
     case 'capb': { const R = enraged(b, 'Ab'); G.haz.push({ k: 's_needles', n: a.n, made: 0, gap: R ? NEEDLE.rage.gap : NEEDLE.gap, ways: R ? NEEDLE.rage.k : NEEDLE.k, col: c, pow, t: 0 }); break; }
     case 'roche': G.haz.push({ k: 's_roche', st: a.ps.filter(p => !p.dead).map((p, i) => ({ p, sg: i ? -a.sg : a.sg, boom: false })), col: c, pow, t: 0 }); noise(ROCHE.dur, .08, 900, 200); break;
-    case 'dance': if (a.p1 !== a.p2 && !a.p1.dead && !a.p2.dead) { G.haz.push(Object.assign({ k: 's_dance', col: c, pow, t: 0 }, pairOf(a.p1, a.p2, RED.tc))); thump(60, 24, .8, .35); } void fk; break;
+    case 'dance': if (a.p1 !== a.p2 && !a.p1.dead && !a.p2.dead && !dancing(a.p1) && !dancing(a.p2)) { G.haz.push(Object.assign({ k: 's_dance', col: c, pow, t: 0 }, pairOf(a.p1, a.p2, RED.tc))); thump(60, 24, .8, .35); } void fk; break;
   }
 }
 

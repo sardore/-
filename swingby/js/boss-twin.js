@@ -66,8 +66,9 @@ export function twinStep(b, dt) {
     if (t.k === 'Aa') {
       const W = TWIN.swell; t.r = t.r0 * lerp(1, W.grow, clamp(t.rt / 1.2, 0, 1));
       if (t.rt > 1.2) for (const p of live(G.planets)) {   // 끌어당긴다: 몸에 닿으면 탄다
+        if (!p.home0) p.home0 = { x: p.x, y: p.y };   // 끌려가기 전 자리: 타 버린 행성은 여기서 다시 자란다(안 그러면 별 곁에서 되살아나 곧장 또 탄다)
         const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1;
-        if (d < t.r + p.R + W.burn * fk) { kill(p, null); ringFx(p.x, p.y, '#ffb040', p.R, p.R + 40 * fk, .5, 4); noise(.4, .2, 1800, 200); continue; }
+        if (d < t.r + p.R + W.burn * fk) { kill(p, p.home0); ringFx(p.x, p.y, '#ffb040', p.R, p.R + 40 * fk, .5, 4); noise(.4, .2, 1800, 200); continue; }
         const v = W.pull * fk * dt * (p.y > t.y ? 1 : .4); p.x += dx / d * v; p.y += dy / d * v;
       }
       if (Math.random() < dt * 30) { const an = rnd(0, TAU); G.parts.push({ x: t.x + Math.cos(an) * t.r * 1.6, y: t.y + Math.sin(an) * t.r * 1.6, vx: -Math.cos(an) * 60, vy: -Math.sin(an) * 60, t: 0, l: .6, c: 'rgba(255,190,80,.7)', s: 2.5 }); }   // 빨려 드는 불티
