@@ -77,11 +77,11 @@ export const LEGACY_PAINT = { paint_crimson: 'pt_crimson', paint_amber: 'pt_ambe
 /* ---------- 페인트 ----------
  * 색 하나가 상품 하나. 한 번 사면 모든 부위(PAINT_TARGETS)에 칠할 수 있다. 부위마다 다른 색을 칠해도 된다.
  * 다색(duo): 두 색이 한 부위에 함께 있고, 두 색의 비중(cos.js 의 duoW)이 시간에 따라 천천히 오르내린다 — 한 색으로 바뀌어 버리지 않는다 */
-const SOLID = [ // [id, 이름, 색상, 채도, 가격]
+const SOLID = [ // [id, 이름, 색상, 채도, 값(희귀도를 정하는 원래 가격. 실제 판매가는 희귀도별 PAINT_PRICE)]
   ['white', '순백', 0, 0, 150], ['crimson', '진홍', 6, 100, 100], ['amber', '호박', 30, 100, 100], ['gold', '황금', 46, 100, 150], ['lime', '라임', 100, 95, 120],
   ['emerald', '에메랄드', 140, 100, 120], ['cyan', '청록', 185, 100, 120], ['sky', '하늘', 205, 100, 120], ['violet', '보라', 275, 95, 120], ['rose', '장미', 340, 95, 120]
 ];
-const DUO = [ // [id, 이름, 설명, 색 A [색상, 채도], 색 B, 가격]
+const DUO = [ // [id, 이름, 설명, 색 A [색상, 채도], 색 B, 값]
   ['ocean', '오션', '노랑과 하늘색이 함께 일렁인다', [50, 100], [195, 100], 800],
   ['sunset', '노을', '주황과 보라가 번갈아 짙어진다', [18, 100], [292, 85], 800],
   ['aurora', '오로라', '초록과 보랏빛이 겹쳐 흐른다', [150, 100], [268, 95], 900],
@@ -91,10 +91,10 @@ const DUO = [ // [id, 이름, 설명, 색 A [색상, 채도], 색 B, 가격]
   ['galaxy', '은하', '남색과 자홍이 소용돌이친다', [238, 95], [305, 95], 800],
   ['champagne', '샴페인', '황금빛과 순백이 어우러진다', [46, 100], [0, 0], 1000]
 ];
-SOLID.forEach(([id, n, h, sat, price]) => add({ id: 'pt_' + id, tab: 'paint', slot: 'pt', grp: '단색', n, d: '', price, v: { h, s: sat } }));
-add({ id: 'pt_prism', tab: 'paint', slot: 'pt', grp: '무지개', n: '프리즘', d: '무지갯빛으로 계속 변한다', price: 1500, v: { rb: 1 } });
-DUO.forEach(([id, n, d, A, B, price]) => add({ id: 'pt_' + id, tab: 'paint', slot: 'pt', grp: '다색', n, d, price, v: { duo: [A, B] } }));
-export const PAINT_GROUPS = [{ k: '단색', n: '단색 페인트', note: '한 번 사면 어느 부위에든 칠할 수 있다' }, { k: '다색', n: '다색 페인트 (그라데이션)', note: '두 색이 함께 있으면서 비중이 천천히 바뀐다' }, { k: '무지개', n: '무지개 페인트', note: '모든 색으로 계속 변한다' }];
+SOLID.forEach(([id, n, h, sat, val]) => add({ id: 'pt_' + id, tab: 'paint', slot: 'pt', grp: '단색', n, d: '', val, v: { h, s: sat } }));
+add({ id: 'pt_prism', tab: 'paint', slot: 'pt', grp: '무지개', n: '프리즘', d: '무지갯빛으로 계속 변한다', val: 1500, v: { rb: 1 } });
+DUO.forEach(([id, n, d, A, B, val]) => add({ id: 'pt_' + id, tab: 'paint', slot: 'pt', grp: '다색', n, d, val, v: { duo: [A, B] } }));
+export const PAINT_GROUPS = [{ k: '단색', n: '단색 페인트', note: '한 통으로 부위 하나를 칠한다 (소모품)' }, { k: '다색', n: '다색 페인트 (그라데이션)', note: '두 색이 함께 있으면서 비중이 천천히 바뀐다' }, { k: '무지개', n: '무지개 페인트', note: '모든 색으로 계속 변한다' }];
 
 /* 기체별 전용 장식: 그 기체로 날 때만 보인다 (4단 기체). 그림·입자는 decor.js */
 const DECOR_LIST = [
@@ -116,18 +116,23 @@ for (const [ship, n, d, price] of DECOR_LIST) add({ id: 'dc_' + ship, tab: 'ship
 for (const [ship] of DECOR_LIST) SLOTS.push({ k: 'decor_' + ship, tab: 'ship', n: SHIPS[ship].n + ' 전용 장식', note: 'Lv4 ' + SHIPS[ship].n + '으로 날 때만 보인다' });
 
 /* ---------- 장식의 희귀도 · 장식 상자 · 합성 ----------
- * 장식(이펙트·페인트·기체 장식)은 단계가 없고 희귀도만 있다. 희귀도는 가격표에서 정한다(COS_TIER 이하면 그 칸): 일반 ~150 · 우수 ~700 · 희귀 ~900 · 영웅 ~1500 · 전설 그 위.
+ * 장식(이펙트·페인트·기체 장식)은 단계가 없고 희귀도만 있다. 희귀도는 가격표(페인트는 원래 값 val)에서 정한다(COS_TIER 이하면 그 칸): 일반 ~150 · 우수 ~700 · 희귀 ~900 · 영웅 ~1500 · 전설 그 위.
  * 이름·색은 장비 등급(GEAR_GRADES)과 같다(신화는 없다). 장식 상자(COS_BOX)에서 무작위로 나오고, 이미 가진 장식은 여분으로 쌓인다.
  * 같은 희귀도의 여분 COS_MERGE 개를 합치면 한 단계 위 희귀도의 다른 장식 하나가 된다(shop.js cosMerge) */
 export const COS_TIER = [150, 700, 900, 1500];
 export const COS_TOP = COS_TIER.length;   // 전설
 export const COS_MERGE = 3;
-for (const it of LIST) if (it.price != null) it.g = COS_TIER.filter(p => it.price > p).length;
+for (const it of LIST) { const v = it.val != null ? it.val : it.price; if (v != null) it.g = COS_TIER.filter(p => v > p).length; }
+/* 페인트는 소모품: 가방에 통으로 쌓이고 부위 하나를 칠할 때마다 한 통을 쓴다(칠한 색은 부위에 남는다). 희귀도는 원래 값(val)으로, 한 통 값은 희귀도로 정한다 */
+export const PAINT_PRICE = [30, 80, 140, 240, 400];
+export const PAINT_DROP = 3;   // 장식 상자에서 페인트가 나오면 이만큼의 통
+export const isPaint = it => it.slot === 'pt';
+for (const it of LIST) if (isPaint(it)) it.price = PAINT_PRICE[it.g];
 /** 희귀도별 장식 목록 (상자·합성이 뽑는 곳) */
 export const COS_POOL = COS_TIER.concat(0).map((_, gi) => LIST.filter(it => it.g === gi));
 /** 목록에 쓰는 짧은 이름 ('충전 링: 육각 응축' → '육각 응축') */
 export const cosShort = it => it.n.split(': ').pop();
-export const COS_BOX = { k: 'deco', cos: true, n: '장식 상자', d: '페인트 · 이펙트 · 기체 장식 · 가진 장식은 합성 재료로', price: 400, ten: 3600, w: [45, 28, 17, 8, 2, 0], c: '#4a3566', band: '#ff8ad8' };
+export const COS_BOX = { k: 'deco', cos: true, n: '장식 상자', d: '페인트 ' + PAINT_DROP + '통 · 이펙트 · 기체 장식 · 겹친 장식은 합성 재료', price: 400, ten: 3600, w: [45, 28, 17, 8, 2, 0], c: '#4a3566', band: '#ff8ad8' };
 /** 디자인 요소마다 미리보기 둘레에 놓이는 기기: n 기기 이름 · art 그림(cos-art.js). 이펙트 칸(SLOTS)과 페인트 부위(PAINT_TARGETS)가 같이 쓴다 */
 export const DEVICES = {
   glow: { n: '발광기', art: 'lamp' }, glowcol: { n: '발광기', art: 'lamp' },

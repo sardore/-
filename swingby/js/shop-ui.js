@@ -4,11 +4,11 @@ import { G, V, g } from './state.js';
 import { TAU, rnd, clamp } from './util.js';
 import { SHIPS } from './ships.js';
 import { drawShip, SHIP_SC } from './ship-art.js';
-import { cut, txt, shardIcon, reducedMotion, telemetry } from './gfx.js';
+import { cut, poly, txt, shardIcon, reducedMotion, telemetry } from './gfx.js';
 import { UI, panel, goldFill, button, price, badge, sectionHead, socket, gemTrack, halo, textW } from './ui-kit.js';
-import { TABS, SLOTS, LIST, ITEMS, UPGRADES, PAINT_TARGETS, PAINT_GROUPS, TARGET_NAMES, GEAR_GRADES, COS_BOX, COS_TOP, COS_MERGE, DEVICES, cosShort } from './shop-data.js';
-import { SHOP, priceOf, owned, equipped, paintedOn, buy, equip, unequip, cosSpares } from './shop.js';
-import { gearReset, drawGearPreview, gearPreviewTap, drawGearList, gearListTap, gearListHeight, drawGearBar, gearView, gradeCell, drawBoxCard, boxCardTap, BOX_CARD } from './shop-gear-ui.js';
+import { TABS, SLOTS, LIST, ITEMS, UPGRADES, PAINT_TARGETS, PAINT_GROUPS, TARGET_NAMES, GEAR_GRADES, COS_BOX, COS_TOP, COS_MERGE, DEVICES, cosShort, isPaint } from './shop-data.js';
+import { SHOP, owned, equipped, paintedOn, buy, equip, unequip, cosSpares } from './shop.js';
+import { gearReset, drawGearPreview, gearPreviewTap, drawGearList, gearListTap, gearListHeight, drawGearBar, gearView, gradeCell, drawBoxCard, boxCardTap, BOX_CARD, drawCosCell } from './shop-gear-ui.js';
 import { popShown, popTap, drawPop, closePop, openCosMerge, openUpgrade } from './shop-gear-pop.js';
 import { drawCosIcon, drawDevice, paintHex } from './cos-art.js';
 import { cfgFor, paintDef, shipOpts, glowOf, hslOf, emitDecor, drawShipCos } from './cos.js';
@@ -29,10 +29,10 @@ import { freeBoxReady } from './daily.js';
 const PW = 372, ROW = 52, UP_H = 108, HEAD = 40, MERGE_H = 84, DEV = 34, GOLD = '#ffe27a';
 
 /** 화면 상태: 탭 · 스크롤 · 고른 상품 · 안내 문구 · 드래그 중인 손가락 · 미리보기용 입자 */
-const P = { tab: TABS[0].k, target: 'hull', sc: newScroll(), sel: null, msg: '', msgT: 0, parts: [], fxr: [], last: 0, nextRing: 0, nextStar: 0, starOff: 0 };
+const P = { tab: TABS[0].k, view: 'bag', target: 'hull', sc: newScroll(), sel: null, msg: '', msgT: 0, parts: [], fxr: [], last: 0, nextRing: 0, nextStar: 0, starOff: 0 };
 
 /* ---------- 열기·닫기 ---------- */
-export function openShop() { closePop(); gearReset(); Object.assign(P, { tab: TABS[0].k, target: 'hull', sc: newScroll(), sel: null, msg: '', parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
+export function openShop() { closePop(); gearReset(); Object.assign(P, { tab: TABS[0].k, view: 'bag', target: 'hull', sc: newScroll(), sel: null, msg: '', parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
 /** 디버그/테스트: 상점을 열고 그 상품을 골라 미리보기 한다 */
 export function previewItem(id, target) { const it = ITEMS[id]; if (!it) return; openShop(); P.tab = it.tab; P.sel = id; if (target) P.target = target; if (it.up) openUpgrade(it.up); }
 /** 닫으면 시작화면으로: 새 판을 만들어 장착한 장비를 반영한다 */
@@ -52,16 +52,45 @@ const inRect = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y +
 function rows() {
   const out = []; let y = 0;
   const push = (r, h) => { r.y = y; r.h = h; y += h; out.push(r); };
-  push({ box: COS_BOX }, BOX_CARD + 8); push({ merge: 1 }, MERGE_H);
-  if (P.tab === 'paint') {
-    for (const gr of PAINT_GROUPS) { push({ head: gr.n, note: gr.note }, HEAD); LIST.filter(it => it.slot === 'pt' && it.grp === gr.k).forEach(it => push({ it }, ROW)); }
-  } else for (const sl of SLOTS) {
-    if (sl.tab !== P.tab) continue;
-    if (!LIST.some(it => it.slot === sl.k && !it.up)) { LIST.filter(it => it.slot === sl.k).forEach(it => push({ it }, UP_H)); continue; }   // 강화 카드만 있는 칸은 카드 자체가 머리글
-    push({ head: sl.n, note: sl.note }, HEAD);
-    LIST.filter(it => it.slot === sl.k).forEach(it => push({ it }, ROW));
+  push({ seg: 1 }, SEG_H);
+  if (P.view === 'bag') { // 가방: (이펙트) 글로우 강화 카드 · 가진 장식 칸 · 합성 줄
+    LIST.filter(it => it.up && it.tab === P.tab).forEach(it => push({ it }, UP_H));
+    const n = bagItems().length; push({ bag: 1 }, HEAD + (n ? Math.ceil(n / BAG_COLS) * (bagCell() + 8) + 4 : 40));
+    push({ merge: 1 }, MERGE_H);
+  } else { // 상점: 장식 상자 · 칸별 상품
+    push({ box: COS_BOX }, BOX_CARD + 8);
+    if (P.tab === 'paint') for (const gr of PAINT_GROUPS) { push({ head: gr.n, note: gr.note }, HEAD); LIST.filter(it => isPaint(it) && it.grp === gr.k).forEach(it => push({ it }, ROW)); }
+    else for (const sl of SLOTS) {
+      if (sl.tab !== P.tab || !LIST.some(it => it.slot === sl.k && !it.up)) continue;
+      push({ head: sl.n, note: sl.note }, HEAD);
+      LIST.filter(it => it.slot === sl.k && !it.up).forEach(it => push({ it }, ROW));
+    }
   }
   return { out, total: y + 8 };
+}
+/** 가방 | 상점 고르기 (장비 탭의 가방 | 보급과 같은 모양) */
+const SEG_H = 46, segBtn = i => ({ x: i * (PW / 2) + (i ? 3 : 0), y: 2, w: PW / 2 - 3, h: SEG_H - 10 });
+function drawSeg(r) {
+  const n = bagItems().length;
+  ['bag', 'shop'].forEach((v, i) => { const b0 = segBtn(i), b = { x: b0.x, y: r.y + b0.y, w: b0.w, h: b0.h }, on = P.view === v;
+    pushed(b, 9, () => { if (on) goldFill(b.x, b.y, b.w, b.h, 9, false); else panel(b.x, b.y, b.w, b.h, 9);
+      txt(v === 'bag' ? (P.tab === 'paint' ? '페인트 가방  ' : '가방  ') + n + '종' : '상점', b.x + b.w / 2, b.y + 23, 13, on ? UI.ink : 'rgba(255,255,255,.72)', 'center', 900); }); });
+}
+/** 가방: 이 탭에서 가진 장식(페인트는 통이 있는 것)을 희귀도 높은 순으로. 칸 크기와 자리 */
+const BAG_COLS = 6, bagCell = () => (PW - (BAG_COLS - 1) * 8) / BAG_COLS;
+const bagItems = () => LIST.filter(it => it.tab === P.tab && !it.up && SHOP.own[it.id] > 0).sort((a, b) => b.g - a.g);
+const bagRect = (r, i) => { const w = bagCell(); return { x: (i % BAG_COLS) * (w + 8), y: r.y + HEAD + Math.floor(i / BAG_COLS) * (w + 8), w, h: w }; };
+/** 가방에 든 장식이 쓰이는 중인지: 페인트는 칠한 부위가 있는지, 나머지는 장착했는지 */
+const inUse = it => isPaint(it) ? paintedOn(it).length > 0 : equipped(it);
+function drawBag(r) {
+  const its = bagItems(), paint = P.tab === 'paint', tot = its.reduce((n, it) => n + SHOP.own[it.id], 0);
+  sectionHead(2, r.y + 22, PW - 4, paint ? '페인트 가방' : '장식 가방',
+    !its.length ? '비어 있다 · 상점에서 사거나 장식 상자에서 얻는다' : paint ? '통 ' + tot + '개 · 골라서 아래 단추로 칠한다 (한 부위에 한 통)' : '골라서 장착 · 겹친 장식(×n)은 합성 재료');
+  its.forEach((it, i) => { const b = bagRect(r, i), n = SHOP.own[it.id];
+    pushed(b, b.w * .18, () => { drawCosCell(b.x, b.y, b.w, it);
+      if (paint || n > 1) telemetry('×' + n, b.x + b.w - 5, b.y + b.w - 5, 10, '#fff', 'right');
+      if (inUse(it)) { g.fillStyle = UI.ok; poly(b.x + b.w - 9, b.y + 9, 6, 6); g.fill(); g.strokeStyle = '#0d2a18'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(b.x + b.w - 12, b.y + 9); g.lineTo(b.x + b.w - 9.5, b.y + 11.5); g.lineTo(b.x + b.w - 5.5, b.y + 6.5); g.stroke(); }   // 쓰는 중: 초록 체크
+      if (P.sel === it.id) { cut(b.x - 2, b.y - 2, b.w + 4, b.w + 4, b.w * .2); g.strokeStyle = GOLD; g.lineWidth = 2; g.stroke(); } }); });
 }
 const maxScroll = () => Math.max(0, (P.tab === 'gear' ? gearListHeight() : rows().total) - layout().list.h);
 
@@ -83,12 +112,14 @@ export function shopUp(x, y) {
     if (gearView() !== v) P.sc = newScroll();   // 가방 ↔ 보급: 스크롤을 처음으로
     return;
   }
-  if (inRect(barBtn(L), x, y)) { act(); return; }
+  const bb = barBtns(L).find(b => inRect(b.r, x, y)); if (bb) { if (bb.kind !== 'off') bb.go(); return; }   // 흐린 단추는 눌려도 아무 일 없다
   if (inRect(L.prev, x, y)) { devTap(L.prev, x, y); return; }
   if (inRect(L.list, x, y)) {
     const lx = x - L.list.x, ly = y - L.list.y + P.sc.pos, r = rows().out.find(q => ly >= q.y && ly < q.y + q.h);
     if (!r) return;
+    if (r.seg) { const v = ['bag', 'shop'][[0, 1].find(i => inRect(segBtn(i), lx, ly - r.y))]; if (v && v !== P.view) { P.view = v; P.sc = newScroll(); beep(480, .05); } return; }
     if (r.box) boxCardTap(boxCard(r), r.box, lx, ly);
+    else if (r.bag) { const its = bagItems(), i = its.findIndex((it, k) => inRect(bagRect(r, k), lx, ly)); if (i >= 0) { P.sel = its[i].id; beep(640, .04); } }
     else if (r.merge) { const gi = mergeBtns().findIndex(b => inRect(b, lx, ly - r.y)); if (gi >= 0 && cosSpares(gi) >= COS_MERGE) openCosMerge(gi); }
     else if (r.it) { P.sel = r.it.id; beep(640, .04); if (r.it.up) openUpgrade(r.it.up); }   // 강화 행은 누르면 바로 강화 창
   }
@@ -96,24 +127,19 @@ export function shopUp(x, y) {
 const boxCard = r => ({ x: 0, y: r.y, w: PW, h: BOX_CARD });
 /** 합성 줄의 단추: 희귀도마다(전설 바로 아래까지) 하나. 줄 안 좌표 */
 const mergeBtns = () => { const n = COS_TOP, w = (PW - (n - 1) * 6) / n; return Array.from({ length: n }, (_, i) => ({ x: i * (w + 6), y: HEAD, w, h: MERGE_H - HEAD - 8 })); };
-const barBtn = L => ({ x: L.bar.x + L.bar.w - 118, y: L.bar.y + 6, w: 110, h: 34 });
-
-/** 막대의 버튼 상태: 라벨과 누를 수 있는지 */
-function barState(it) {
-  if (!it) return null;
-  const p = priceOf(it);
-  if (it.up) return { label: '강화', ok: true, kind: 'main' };
-  if (!owned(it)) return { label: '구매', ok: SHOP.shards >= p, price: p, kind: SHOP.shards >= p ? 'main' : 'off' };
-  return equipped(it, P.target) ? { label: '해제', ok: true, kind: 'sub' } : { label: it.slot === 'pt' ? TARGET_NAMES[P.target] + '에 칠하기' : '장착', ok: true, kind: 'main' };
-}
-function act() {
-  const it = ITEMS[P.sel]; if (!it) return;
-  const st = barState(it), say = s => { P.msg = s; P.msgT = 1.6; };
-  if (it.up) { openUpgrade(it.up); return; }
-  if (!st || !st.ok && !owned(it)) return;   // 조각이 모자라면 버튼은 눌리지 않는다(문구·소리 없음)
-  if (!owned(it)) { if (buy(it, P.target) === 'ok') { say(it.slot === 'pt' ? TARGET_NAMES[P.target] + '에 칠했어' : '구매 완료'); beep(880, .1); beep(1180, .12); } return; }
-  if (equipped(it, P.target)) { unequip(it, P.target); say('해제했어'); } else { equip(it, P.target); say(it.slot === 'pt' ? TARGET_NAMES[P.target] + '에 칠했어' : '장착됨'); }
-  beep(700, .06);
+/** 아래 막대의 단추들 {r 자리, kind, label, price, sub, go 누르면}. 페인트는 [1통 구매 | 고른 부위에 칠하기(1통 사용) · 지우기] 둘, 나머지는 하나 */
+function barBtns(L) {
+  const it = ITEMS[P.sel]; if (!it) return [];
+  const say = s => { P.msg = s; P.msgT = 1.6; }, right = w => ({ x: L.bar.x + L.bar.w - 8 - w, y: L.bar.y + 6, w, h: 34 }), poor = SHOP.shards < it.price;
+  const buyBtn = r => ({ r, kind: poor ? 'off' : 'main', label: isPaint(it) ? '1통 구매' : '구매', price: it.price, go: () => { if (buy(it) === 'ok') { say(isPaint(it) ? it.n + ' 1통 → 가방' : '구매 완료'); beep(880, .1); beep(1180, .12); } } });
+  if (it.up) return [{ r: right(110), kind: 'main', label: '강화', go: () => openUpgrade(it.up) }];
+  if (isPaint(it)) {
+    const n = SHOP.own[it.id] || 0, on = equipped(it, P.target), tn = TARGET_NAMES[P.target], r2 = right(112), r1 = { x: r2.x - 104, y: r2.y, w: 96, h: 34 };
+    return [buyBtn(r1), on ? { r: r2, kind: 'sub', label: tn + ' 지우기', go: () => { unequip(it, P.target); say(tn + ' 색을 지웠어'); beep(600, .06); } }
+      : { r: r2, kind: n ? 'main' : 'off', label: tn + '에 칠하기', sub: n ? '1통 사용 · 남은 ' + n : '가방에 없음', go: () => { if (!n) return; equip(it, P.target); say(tn + '에 칠했어 · 남은 ' + (SHOP.own[it.id] || 0) + '통'); beep(700, .06); } }];
+  }
+  if (!owned(it)) return [buyBtn(right(110))];
+  return [equipped(it) ? { r: right(110), kind: 'sub', label: '해제', go: () => { unequip(it); say('해제했어'); beep(700, .06); } } : { r: right(110), kind: 'main', label: '장착', go: () => { equip(it); say('장착됨'); beep(700, .06); } }];
 }
 
 /* ---------- 그리기 ---------- */
@@ -161,6 +187,8 @@ function drawList(L) {
     if (r.y + r.h < pos || r.y > pos + R.h) continue;
     if (r.box) { drawBoxCard(boxCard(r), r.box); continue; }
     if (r.merge) { drawMergeRow(r); continue; }
+    if (r.bag) { drawBag(r); continue; }
+    if (r.seg) { drawSeg(r); continue; }
     if (r.head) { sectionHead(2, r.y + 22, PW - 4, r.head, r.note); continue; }
     pushed({ x: 0, y: r.y, w: PW, h: r.h - 4 }, 11, () => drawRow(r));
   }
@@ -181,6 +209,10 @@ function drawRow(r) {
   const bw = gr ? badge(54, r.y + 34, gr.n, gr.c, 'left', 9.5) + 6 : 0;
   if (used && used.length) txt('칠한 곳 · ' + used.map(k => TARGET_NAMES[k]).join(' ·'), 54 + bw, r.y + 38, 10.5, 'rgba(125,255,170,.85)', 'left', 700);
   else if (it.d) txt(it.d, 54 + bw, r.y + 38, 10.5, 'rgba(255,255,255,.5)', 'left', 500);
+  if (isPaint(it)) { // 페인트는 몇 번이든 산다: 가방의 통 수와 한 통 값
+    if (n) txt('가방 ' + n + '통', PW - 14, cy - 8, 10.5, gr.c, 'right', 900);
+    price(PW - 14, cy + (n ? 11 : 5), it.price, SHOP.shards < it.price, 'right', 14); return;
+  }
   const ry = cy + (n > 1 ? 8 : 0);
   if (n > 1) txt('×' + n, PW - 14, cy - 8, 10.5, gr ? gr.c : '#fff', 'right', 900);   // 여분이 있으면 가진 개수
   if (eqp) badge(PW - 12, ry, '장착중', UI.ok, 'right', 10.5);
@@ -225,16 +257,16 @@ function drawMergeRow(r) {
 
 /** 아래 막대: 고른 상품의 이름과 버튼, 안내 문구 */
 function drawBar(L) {
-  const B = L.bar, it = ITEMS[P.sel], st = barState(it);
+  const B = L.bar, it = ITEMS[P.sel], bs = barBtns(L);
   const gr = it && it.g != null ? GEAR_GRADES[it.g] : null;
   panel(B.x, B.y, B.w, B.h, 12, { tone: gr ? gr.c : null, glow: '24' });
   if (P.tab === 'gear') { drawGearBar(B); return; }
-  const tx = it ? B.x + 50 : B.x + 14, tw = B.w - (st ? 132 : 20) - (tx - B.x);
+  const tx = it ? B.x + 50 : B.x + 14, tw = (bs.length ? bs[0].r.x - 8 : B.x + B.w - 10) - tx;
   if (it) { socket(B.x + 26, B.y + B.h / 2, 16, gr ? gr.c : '#9fb4ff'); drawCosIcon(it, B.x + 26, B.y + B.h / 2, .82); }
   if (P.msgT > 0) { P.msgT -= 1 / 60; txt(P.msg, tx, B.y + 28, 14, GOLD, 'left', 900); }
   else if (it) { txt(it.n, tx, B.y + 20, 14, '#fff', 'left', 800); g.save(); g.beginPath(); g.rect(tx, B.y, tw, B.h); g.clip(); txt(it.d || (gr ? gr.n + ' 장식' : '미리보기 중'), tx, B.y + 36, 10.5, gr ? gr.c : 'rgba(255,255,255,.55)', 'left', 600); g.restore(); }
   else txt('상품을 눌러 미리보기', tx, B.y + 28, 13, 'rgba(255,255,255,.5)', 'left', 600);
-  if (st) button(barBtn(L), st.kind, st.label, { price: st.price, poor: !st.ok, size: st.label.length > 4 ? 13 : 15 });
+  for (const b of bs) button(b.r, b.kind, b.label, { price: b.price, sub: b.sub, poor: b.price != null && SHOP.shards < b.price, size: b.label.length > 4 ? 13 : 15 });
 }
 
 /* ---------- 미리보기: 행성을 도는 기체에 장착(+고른) 상품을 입혀 보여 준다 ---------- */
@@ -304,16 +336,16 @@ function drawDevSlot(d, eq, sel) {
   txt(DEVICES[d.k].n, tx, d.y + 13, 10, on ? GOLD : 'rgba(255,255,255,.75)', al, 800);
   txt(val, tx, d.y + 27, 9.5, it ? GEAR_GRADES[gi].c : 'rgba(255,255,255,.4)', al, 700);
 }
-/** 기기 칸 누르기: 페인트는 그 부위를 고르고, 이펙트는 장착한 장식으로 목록을 옮긴다(글로우는 강화 창) */
+/** 기기 칸 누르기: 페인트는 그 부위를 고르고, 이펙트는 장착한 장식을 가방에서 고른다(없으면 상점의 그 칸, 글로우는 강화 창) */
 function devTap(R, x, y) {
   const d = devSlots(R).find(q => inRect({ x: q.x - 4, y: q.y - 4, w: q.w + 8, h: q.w + 8 }, x, y));
   if (!d) return;
   beep(560, .05);
   if (P.tab === 'paint') { P.target = d.k; return; }
   if (d.k === 'glow') { openUpgrade('glow'); return; }
-  const id = SHOP.eq[d.k], out = rows().out, r = out.find(q => q.it && q.it.id === id) || out.find(q => q.head === SLOTS.find(s => s.k === d.k).n);
-  if (id) P.sel = id;
-  if (r) P.sc.pos = clamp(r.y - (r.it ? HEAD : 0), 0, maxScroll());
+  const id = SHOP.eq[d.k];   // 장착한 것이 있으면 가방에서 그것을 고르고, 없으면 상점의 그 칸으로
+  P.view = id ? 'bag' : 'shop'; P.sc = newScroll(); if (id) { P.sel = id; return; }
+  const r = rows().out.find(q => q.head === SLOTS.find(s => s.k === d.k).n); if (r) P.sc.pos = clamp(r.y, 0, maxScroll());
 }
 
 /* ---------- 시작·사망 화면의 버튼 ---------- */
