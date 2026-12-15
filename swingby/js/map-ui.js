@@ -9,6 +9,7 @@ import { startTutorial } from './tutorial.js';
 import { mkPlanet } from './planets.js';
 import { drawPlanet2 } from './draw-planet2.js';
 import { drawBoss } from './draw-boss.js';
+import { hasLook, drawLook, LOOK_DROP } from './draw-map-look.js';
 import { makeSunBoss } from './sun.js';
 import { SHIPS } from './ships.js';
 import { drawShip } from './ship-art.js';
@@ -148,11 +149,12 @@ function drawNode(n, T) {
   g.globalAlpha = open ? 1 : near ? .75 : .32;
   if (n.kind === 'tuto') drawBoss({ x, y, R: PR * .92, d: SUN, state: 'fight', st: 0, sq: 0, cast: 0, flash: 0, hp: 1, max: 1, q: [] });
   else if (n.kind === 'hole') { g.save(); g.translate(x, y); g.scale(.7, .7); drawBoss({ x: 0, y: 0, R: PR * 1.15, d: BOSSES[6], state: 'fight', st: 0, sq: 0, cast: 0, flash: 0, hp: 1, max: 1, q: [] }); g.restore(); }
+  else if (hasLook(n.zone)) drawLook(n.zone, x, y, PR, T);   // 후반 몇 곳은 지대를 나타내는 천체
   else { const p = planetOf(n); p.x = x; p.y = y; drawPlanet2(p); }
   g.globalAlpha = 1;
   if (!open) { g.fillStyle = 'rgba(6,8,20,' + (near ? .45 : .6) + ')'; g.beginPath(); g.arc(x, y, PR + 2, 0, TAU); g.fill(); }
   if (done) { const bx = x + PR * .92, by = y - PR * .83; g.fillStyle = '#5ee08a'; poly(bx, by, 9, 6); g.fill(); g.strokeStyle = '#06210f'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 3.8, by); g.lineTo(bx - 1, by + 2.8); g.lineTo(bx + 4, by - 2.8); g.stroke(); }
-  const c = colorOf(n), ly = y + PR + 20;
+  const c = colorOf(n), ly = y + PR + 20 + (hasLook(n.zone) ? LOOK_DROP : 0);   // 상징 천체는 커서 이름을 조금 내린다
   telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.id, x, ly, 10, open ? c : 'rgba(255,255,255,.35)');
   txt(n.n, x, ly + 16, 13, open ? '#fff' : 'rgba(255,255,255,.45)', 'center', 800);
   if (done && MS.best[n.id]) telemetry(String(MS.best[n.id]), x, ly + 31, 10, 'rgba(255,255,255,.45)');
