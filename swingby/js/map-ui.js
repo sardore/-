@@ -225,10 +225,14 @@ function drawFog(n, x, y, T) {
 /* ---------- 내 기체: 고른 노드 둘레를 돌고, 고른 노드가 바뀌면 그쪽으로 날아간다 ----------
  * 좌표는 스크롤과 무관한 월드 y(wy = ny - pos)로 들고 있어서 스크롤해도 궤도가 흔들리지 않는다.
  * 이동은 3차 베지어: 시작 접선은 지금 나는 방향, 끝 접선은 도착 순간의 궤도 접선이라 끊김 없이 궤도로 이어진다. */
-const ORB = { r: 36, sq: .55, w: 1.9, sc: .6, fly: 380 };
+const ORB = { r: 54, sq: .5, w: 1.9, acc: .6, sc: .6, fly: 380 };   // 반지름 · 납작함 · 평균 각속도 · 옆(앞뒤가 바뀌는 자리)에서 빨라지는 정도 · 크기 · 이동 속도
 /** 꼬리: 지나온 자리를 이만큼(초) 남기고, 굵기는 머리에서 w 로 시작해 가늘어진다(제목 로고 혜성과 같은 빛) */
 const TRAIL = { life: .55, w: 5.5, col: '142,198,255' };
-const orbitAt = (n, T) => { const a = T * ORB.w; return { x: nx(n) + Math.cos(a) * ORB.r, y: ny(n) - M.sc.pos + Math.sin(a) * ORB.r * ORB.sq, tx: -Math.sin(a) * ORB.r * ORB.w, ty: Math.cos(a) * ORB.r * ORB.sq * ORB.w, z: Math.sin(a) }; };
+/** 궤도각 a = φ + acc/2·sin2φ: 앞·뒤 한가운데(z=±1)에선 느리고, 앞뒤가 바뀌는 양옆(z=0)을 휙 스쳐 지난다(각속도 w·(1 ± acc)) */
+const orbitAt = (n, T) => {
+  const f = T * ORB.w, a = f + ORB.acc / 2 * Math.sin(2 * f), v = ORB.w * (1 + ORB.acc * Math.cos(2 * f));
+  return { x: nx(n) + Math.cos(a) * ORB.r, y: ny(n) - M.sc.pos + Math.sin(a) * ORB.r * ORB.sq, tx: -Math.sin(a) * ORB.r * v, ty: Math.cos(a) * ORB.r * ORB.sq * v, z: Math.sin(a) };
+};
 const bez = (p, t) => { const u = 1 - t; return { x: u * u * u * p[0].x + 3 * u * u * t * p[1].x + 3 * u * t * t * p[2].x + t * t * t * p[3].x, y: u * u * u * p[0].y + 3 * u * u * t * p[1].y + 3 * u * t * t * p[2].y + t * t * t * p[3].y }; };
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 function shipStep(T, dt, at) {
