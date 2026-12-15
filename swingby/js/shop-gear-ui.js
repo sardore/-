@@ -15,7 +15,7 @@ import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate } from './gear-art.js';
 import { openDetail, openReveal } from './shop-gear-pop.js';
-import { dayBoxReady, claimDayBox, untilMidnight } from './daily.js';
+import { freeBoxReady, claimFreeBox } from './daily.js';
 import { drawDailyBadge } from './draw-daily.js';
 
 const GOLD = '#ffe27a', COLS = 6, CELL = 58, GAP = 4.8, SEG = 38, SUM = 46, CARD = 132, SLOT = 38;
@@ -139,7 +139,7 @@ export function drawGearList(W) {
     const r = segRect(W, i), on = Q.view === v;
     pushed(r, 9, () => { cut(r.x, r.y, r.w, r.h, 9); g.fillStyle = on ? 'rgba(255,226,122,.14)' : 'rgba(255,255,255,.04)'; g.fill(); g.strokeStyle = on ? GOLD : 'rgba(255,255,255,.16)'; g.lineWidth = on ? 1.5 : 1; g.stroke();
       if (v === 'bag') txt('가방  ' + SHOP.gear.bag.length + '/' + GEAR_BAG, r.x + r.w / 2, r.y + 20, 13, on ? GOLD : 'rgba(255,255,255,.7)', 'center', 800);
-      else { drawCrate(r.x + r.w / 2 - 30, r.y + r.h / 2 + 1, 8, GEAR_BOXES.find(b => b.k === 'basic'), 0, .4); txt('보급', r.x + r.w / 2 + 8, r.y + 20, 13, on ? GOLD : 'rgba(255,255,255,.7)', 'center', 800); drawDailyBadge(r.x + r.w - 6, r.y + 6, dayBoxReady()); } });
+      else { drawCrate(r.x + r.w / 2 - 30, r.y + r.h / 2 + 1, 8, GEAR_BOXES.find(b => b.k === 'basic'), 0, .4); txt('보급', r.x + r.w / 2 + 8, r.y + 20, 13, on ? GOLD : 'rgba(255,255,255,.7)', 'center', 800); drawDailyBadge(r.x + r.w - 6, r.y + 6, freeBoxReady()); } });
   });
   if (Q.view === 'box') { drawBoxes(W); return; }
   // 장착 효과 합계(부가능력 포함)
@@ -172,29 +172,17 @@ function drawBoxes(W) {
     w.forEach((v, gi) => { if (!v) return; const ww = bw * v / sum; cut(x, by, Math.max(2, ww - 1.5), 7, 2); g.fillStyle = GEAR_GRADES[gi].c; g.fill(); x += ww; });
     let lx = bx0;
     w.forEach((v, gi) => { if (!v) return; const s = GEAR_GRADES[gi].n + ' ' + Math.max(1, Math.round(v / sum * 100)) + '%'; txt(s, lx, by + 20, 9.5, GEAR_GRADES[gi].c, 'left', 700); lx += txtW(s, 9.5) + 7; });
-    if (bx.daily) { drawDayBtn(cardBtn(c, 10)); return; }
     for (const n of [1, 10]) { // 버튼
-      const b = cardBtn(c, n), price = n === 10 ? bx.ten : bx.price, ok = SHOP.shards >= price;
+      const b = cardBtn(c, n), free = n === 1 && bx.free && freeBoxReady(), price = n === 10 ? bx.ten : bx.price, ok = free || SHOP.shards >= price;
       pushed(b, 10, () => { cut(b.x, b.y, b.w, b.h, 10); g.fillStyle = ok ? (n === 10 ? 'rgba(255,226,122,.26)' : 'rgba(255,226,122,.13)') : 'rgba(255,255,255,.05)'; g.fill(); g.strokeStyle = ok ? GOLD : 'rgba(255,255,255,.2)'; g.lineWidth = 1.5; g.stroke();
         txt(n === 10 ? '10개 열기' : '1개 열기', b.x + b.w / 2, b.y + 15, 11.5, ok ? '#fff' : 'rgba(255,255,255,.4)', 'center', 800);
-        const pw = txtW(String(price), 11, 800);
-        shardIcon(b.x + b.w / 2 - pw / 2 - 4, b.y + 26, 4.5, ok ? GOLD : 'rgba(255,255,255,.35)'); txt(String(price), b.x + b.w / 2 + 5, b.y + 30, 11, ok ? GOLD : '#ff9a8a', 'center', 800); });
+        if (free) txt('무료', b.x + b.w / 2, b.y + 30, 11, '#7dffc0', 'center', 900);
+        else { const pw = txtW(String(price), 11, 800);
+          shardIcon(b.x + b.w / 2 - pw / 2 - 4, b.y + 26, 4.5, ok ? GOLD : 'rgba(255,255,255,.35)'); txt(String(price), b.x + b.w / 2 + 5, b.y + 30, 11, ok ? GOLD : '#ff9a8a', 'center', 800); } });
       if (n === 10) { cut(b.x + b.w - 40, b.y - 8, 44, 14, 4); g.fillStyle = '#ff5a6a'; g.fill(); txt('10% 할인', b.x + b.w - 18, b.y + 2.5, 8.5, '#fff', 'center', 900); }
+      if (free) { cut(b.x + b.w - 40, b.y - 8, 44, 14, 4); g.fillStyle = '#20b870'; g.fill(); txt('1회 무료', b.x + b.w - 18, b.y + 2.5, 8.5, '#fff', 'center', 900); }
     }
   });
-}
-/** 일일 상자 단추: 오늘 열 수 있으면 금빛 '무료 열기', 열었으면 자정까지 남은 시간 */
-function drawDayBtn(b) {
-  if (dayBoxReady()) pushed(b, 10, () => {
-    cut(b.x, b.y, b.w, b.h, 10); g.fillStyle = 'rgba(125,255,192,.2)'; g.fill(); g.strokeStyle = '#7dffc0'; g.lineWidth = 1.5; g.stroke();
-    txt('무료 열기', b.x + b.w / 2, b.y + 23, 13, '#fff', 'center', 900);
-    drawDailyBadge(b.x + b.w - 3, b.y + 3, true);
-  });
-  else {
-    cut(b.x, b.y, b.w, b.h, 10); g.fillStyle = 'rgba(255,255,255,.04)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.stroke();
-    txt('내일 다시', b.x + b.w / 2, b.y + 15, 10.5, 'rgba(255,255,255,.5)', 'center', 700);
-    telemetry(untilMidnight(), b.x + b.w / 2, b.y + 30, 11, '#7dffc0');
-  }
 }
 /** 목록 안 좌표(lx, ly)의 탭 */
 export function gearListTap(W, lx, ly) {
@@ -203,9 +191,9 @@ export function gearListTap(W, lx, ly) {
   if (Q.view === 'box') {
     GEAR_BOXES.forEach((bx, i) => {
       const c = cardRect(W, i);
-      for (const n of bx.daily ? [10] : [1, 10]) { // 일일 상자는 단추 하나(10개 자리)
+      for (const n of [1, 10]) {
         const b = cardBtn(c, n); if (lx < b.x || lx > b.x + b.w || ly < b.y || ly > b.y + b.h) continue;
-        if (!bx.daily) openReveal(bx, n); else if (claimDayBox()) openReveal(bx, 1, true);
+        if (n === 1 && bx.free && claimFreeBox()) openReveal(bx, 1, true); else openReveal(bx, n);
       }
     });
     return;
