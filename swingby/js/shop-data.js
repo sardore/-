@@ -140,7 +140,8 @@ export const DEVICES = {
 };
 
 /* ---------- 장비 (영구, 시작 능력치) ----------
- * 칸 6개에 하나씩 장착한다. 장비 하나 = {id, s 칸, k 종류(칸마다 3종), g 등급 0~5, lv 단계, sub 부가능력 [{k, v}]}.
+ * 칸 7개에 하나씩 장착한다. 장비 하나 = {id, s 칸, k 종류(칸마다 3종, 위성은 6종), g 등급 0~5, lv 단계, sub 부가능력 [{k, v}]}.
+ * 위성 칸(sat)은 주 능력치 대신 기능이 있다: 기체 둘레를 돌며 종류마다 다른 일을 하고, 세기(gearBonus, top 100)는 등급·단계로 오른다(SAT · sat.js)
  * 주 능력치는 칸이 정하고 등급·단계로 오른다(gearBonus). 일반·우수는 주 능력치만, 희귀 1 · 영웅 2 · 전설 3 · 신화 4 개의 부가능력이 붙는다(첫 번째는 종류의 고유 능력).
  * 보스를 잡으면 떨어지고(GEAR_DROP), 상점의 보급 상자(GEAR_BOXES)로도 얻는다. 같은 칸·같은 등급 셋을 합치면 다음 등급 하나가 된다(신화는 전설 셋을 합쳐야만 나온다). 점수 배율은 없다(별 수입이 곧 점수라 복리가 된다) */
 export const GEAR_SLOTS = [
@@ -149,7 +150,9 @@ export const GEAR_SLOTS = [
   { k: 'coil',   n: '중력 코일', stat: 'grav',  top: 40, c: '#7dd3ff', kinds: [{ n: '자석 코일', sig: 'shard' }, { n: '쌍성 코일', sig: 'o2' }, { n: '특이점 코일', sig: 'ram' }] },
   { k: 'gyro',   n: '자이로',    stat: 'decay', top: 40, c: '#9dffb0', kinds: [{ n: '기계식 자이로', sig: 'guard' }, { n: '광학 자이로', sig: 'grav' }, { n: '양자 자이로', sig: 'spd' }] },
   { k: 'tank',   n: '산소 탱크', stat: 'o2',    top: 40, c: '#b8a8ff', kinds: [{ n: '압축 탱크', sig: 'spd' }, { n: '재순환기', sig: 'decay' }, { n: '생명 유지 장치', sig: 'guard' }] },
-  { k: 'module', n: '비상 모듈', stat: 'o2',    top: 20, c: '#ff9d7a', shield: [0, 0, 1, 1, 2, 3], kinds: [{ n: '비상 추진기', sig: 'spd' }, { n: '보호막 발생기', sig: 'guard' }, { n: '탈출 포드', sig: 'decay' }] }   // 산소 몫은 탱크의 절반, 희귀부터 비상 추진기
+  { k: 'module', n: '비상 모듈', stat: 'o2',    top: 20, c: '#ff9d7a', shield: [0, 0, 1, 1, 2, 3], kinds: [{ n: '비상 추진기', sig: 'spd' }, { n: '보호막 발생기', sig: 'guard' }, { n: '탈출 포드', sig: 'decay' }] },   // 산소 몫은 탱크의 절반, 희귀부터 비상 추진기
+  { k: 'sat',    n: '위성',      stat: 'sat',   top: 100, c: '#ffd08a', sat: true, kinds: [{ n: '수집 드론', sig: 'grav', fn: 'grab' }, { n: '방패 위성', sig: 'guard', fn: 'aegis' }, { n: '포탑 위성', sig: 'ram', fn: 'zap' }, { n: '탐사 위성', sig: 'spd', fn: 'scout' }, { n: '산소 위성', sig: 'o2', fn: 'air' }, { n: '채굴 위성', sig: 'shard', fn: 'mine' }] }   // 동료 위성: 그림 sat-art.js · 기능 sat.js
+
 ];
 /** 부가능력: 이름 · 등급별 값(희귀·영웅·전설·신화, %p 또는 %). 단계로는 오르지 않고 합성하면 새 등급 값이 된다 */
 export const GEAR_SUBS = {
@@ -173,6 +176,25 @@ export const GEAR_GRADES = [
   { n: '신화', c: '#ff5c8a', k: 1.3, cap: 60 }   // 상자·보스로는 나오지 않고 전설 셋을 합쳐야 한다. 60단계는 50단계 기준을 넘어 주 능력치가 1.1배까지 간다
 ];
 export const GEAR_LV_TOP = 50;
+/** 동료 위성의 기능 세기. v: 위성 세기(gearBonus('sat', …), 일반 1단계 8 → 신화 60단계 143) */
+export const SAT = {
+  orbit: 30, spin: 1.9,                              // 기체에서의 거리(fs 배) · 도는 각속도
+  grab: v => 10 + v * .14,                           // 수집 드론: 위성이 닿은 별을 대신 줍는 반경(px, fs 배)
+  aegis: v => Math.max(8, Math.round(40 - v * .22)), // 방패 위성: 보스 공격 1회를 막고 다시 충전되는 시간(초)
+  zap: { gap: 2, dmg: v => Math.round(1 + v * .05) }, // 포탑 위성: 보스전에서 몇 초마다 · 레이저 피해
+  scout: v => Math.round(v * .8),                    // 탐사 위성: 화물 캡슐 출현 확률 +%
+  air: v => Math.round(v * .3) / 100,                // 산소 위성: 보스전 산소 초당 +초
+  mine: v => Math.round(v * .15)                     // 채굴 위성: 별 조각 획득 +%
+};
+/** 위성 기능 한 줄. short 면 장비 칸 옆에 들어가는 짧은 글 */
+export const satText = (fn, v, short) => ({
+  grab: short ? '수집 반경 ' + Math.round(SAT.grab(v)) : '닿은 별을 대신 줍는다 · 반경 ' + Math.round(SAT.grab(v)),
+  aegis: short ? '방어 ' + SAT.aegis(v) + '초' : '보스 공격 1회 막음 · ' + SAT.aegis(v) + '초마다',
+  zap: short ? '레이저 ' + SAT.zap.dmg(v) : '보스에게 레이저 ' + SAT.zap.dmg(v) + ' · ' + SAT.zap.gap + '초마다',
+  scout: short ? '화물 +' + SAT.scout(v) + '%' : '화물 캡슐 출현 +' + SAT.scout(v) + '%',
+  air: short ? '산소 +' + SAT.air(v) + '/초' : '보스전 산소 초당 +' + SAT.air(v) + '초',
+  mine: short ? '조각 +' + SAT.mine(v) + '%' : '별 조각 획득 +' + SAT.mine(v) + '%'
+})[fn];
 export const gearSlot = s => GEAR_SLOTS.find(q => q.k === s);
 /** 장비 이름: 종류 이름 (희귀 워프 드라이브는 등급 색으로 구분한다) */
 export const gearName = it => gearSlot(it.s).kinds[it.k | 0].n;
@@ -186,12 +208,13 @@ export const gearLvCost = lv => 10 * lv;
 export const GEAR_DROP = .25;
 export const GEAR_DROP_W = [70, 24, 5, 1, 0, 0];
 /** 보급 상자. w: 등급 가중치(일반·우수·희귀·영웅·전설·신화). 높은 등급은 상자 등급으로 얻는다. ten: 10개 한 번에 열 때 가격(1개 값 ×9).
- *  free: 무료 열기(하루 1회 + 화물 캡슐, daily.js freeBoxes·claimFreeBox)를 받는 상자 */
+ *  free: 무료 열기(하루 1회 + 화물 캡슐, daily.js freeBoxes·claimFreeBox)를 받는 상자 · sat: 위성이 나올 확률(없으면 칸 일곱 중 무작위) */
 const BASIC_W = [55, 30, 12, 3, 0, 0];
 export const GEAR_BOXES = [
   { k: 'basic', n: '보급 상자', d: '일반~영웅',                  price: 150,  ten: 1350,  w: BASIC_W, free: true,               c: '#8e99ab', band: '#ffd23a' },
   { k: 'adv',   n: '고급 상자', d: '희귀 이상 확정',              price: 1200, ten: 10800, w: [0, 0, 58, 34, 8, 0],    c: '#4f7fc8', band: '#9fd8ff' },
-  { k: 'myth',  n: '전설 상자', d: '영웅 이상 확정 · 전설 35%',     price: 4000, ten: 36000, w: [0, 0, 0, 65, 35, 0],    c: '#55348c', band: '#ffaa4a' }
+  { k: 'myth',  n: '전설 상자', d: '영웅 이상 확정 · 전설 35%',     price: 4000, ten: 36000, w: [0, 0, 0, 65, 35, 0],    c: '#55348c', band: '#ffaa4a' },
+  { k: 'sat',   n: '위성 상자', d: '위성이 70% 확률로 나온다',      price: 600,  ten: 5400,  w: [30, 34, 24, 10, 2, 0], sat: .7, c: '#1f3c5c', band: '#7df0ff' }
 ];
 /** 출석 보상(daily.js): 하루 한 번, 칸 차례대로. 7칸을 다 받으면 1일째로 돌아간다. shards 별 조각 · box 보급 상자(GEAR_BOXES 의 k) 하나를 연다 */
 export const DAILY = [{ shards: 100 }, { shards: 150 }, { box: 'basic' }, { shards: 200 }, { shards: 250 }, { shards: 300 }, { box: 'adv' }];

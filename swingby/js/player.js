@@ -25,6 +25,7 @@ import { spawnLand } from './land-fx.js';
 import { escaping } from './escape.js';
 import { twinHit } from './boss-twin.js';
 import { collectCargo } from './cargo.js';
+import { satStep } from './sat.js';
 
 const CHARGE_T = .8;      // 돌진 세기 1.0 인 기체의 차지가 가득 차는 시간(초). 세기에 반비례한다(강한 돌진일수록 빨리 찬다)
 const chargeTime = () => CHARGE_T / curDef().dash;
@@ -168,7 +169,7 @@ export function stepShip(dt) {
   }
   // 보스 격파 직후(grace)·피격 직후(inv)에는 블랙홀에 흡수되지 않는다
   if (!boss && !(s.grace > 0) && !(s.inv > 0)) for (const h of G.holes) { if (Math.hypot(s.x - h.x, s.y - h.y) < h.r + 6) { die('블랙홀에 흡수'); if (G.st !== 'play') return false; break; } }
-  collectStars(); collectCargo();
+  collectStars(); collectCargo(); satStep(dt);
   pushTrail(s);
   return true;
 }
@@ -210,13 +211,12 @@ function chargeFx(dt) {
 export function pushTrail(s) { s.trail.push(s.x, s.y); if (s.trail.length > TRAIL_PTS * 2) s.trail.splice(0, 2); }
 function collectStars() {
   const s = G.ship, mr = magRange();
-  for (const t of G.stars) {
-    if (t.got) continue;
-    if (Math.hypot(s.x - t.x, s.y - t.y) < mr) {
-      t.got = true; G.starChain++;
-      G.starScore += addScore(5 + G.starChain - 1, t.x, t.y, '#ffe27a');
-      const sc = () => starHsl(70) || '#ffe27a';   // 상점 별 파티클 색 (다색이면 부를 때마다 두 색 중 하나라 한 번 터질 때 두 색이 섞인다)
-      beep(990 * Math.pow(1.07, Math.min(G.starChain - 1, 8)), .06, 'sine'); burst(t.x, t.y, sc(), 4, 110); burst(t.x, t.y, sc(), 4, 110); ringFx(t.x, t.y, sc(), 3, 22, .3, 2);
-    }
-  }
+  for (const t of G.stars) if (!t.got && Math.hypot(s.x - t.x, s.y - t.y) < mr) grabStar(t);
+}
+/** 별 하나를 줍는다(기체 · 수집 드론 위성 sat.js 공용): 연쇄 점수와 연출 */
+export function grabStar(t) {
+  t.got = true; G.starChain++;
+  G.starScore += addScore(5 + G.starChain - 1, t.x, t.y, '#ffe27a');
+  const sc = () => starHsl(70) || '#ffe27a';   // 상점 별 파티클 색 (다색이면 부를 때마다 두 색 중 하나라 한 번 터질 때 두 색이 섞인다)
+  beep(990 * Math.pow(1.07, Math.min(G.starChain - 1, 8)), .06, 'sine'); burst(t.x, t.y, sc(), 4, 110); burst(t.x, t.y, sc(), 4, 110); ringFx(t.x, t.y, sc(), 3, 22, .3, 2);
 }

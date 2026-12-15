@@ -14,6 +14,7 @@ import { spawnJunk } from './ops-walls.js';
 import { isSkill, skillTele, skillExec, skillUpdate, skillTurn, skillPing } from './ops-skills.js';
 import { isStar, starTele, starExec, starUpdate, starTurn, starPing } from './star-skills.js';
 import { escaping } from './escape.js';
+import { satBlock } from './sat.js';
 
 /* ---------- 공격 예고 ---------- */
 function mkTele(k) {
@@ -189,6 +190,7 @@ export function ejectFrom(p) {
 /** 보스 공격에 맞았다: 보스마다 다른 atk(초) × 패턴 배율만큼 산소를 잃는다(장비의 피해 감소만큼 덜) */
 export function hurt(x, y, pow = 1) {
   const s = G.ship, b = G.boss; if (s.inv > 0 || G.st !== 'play' || !b) return;
+  if (satBlock(x, y)) return;   // 방패 위성이 충전돼 있으면 한 번 막는다
   const dm = b.d.atk * pow * (1 + .15 * b.loop) * guardMul();
   s.inv = 1.3; s.gd = 0; G.bo2 -= dm; G.bcombo = 0; G.combo = 0; s.charging = false; heatReset();
   G.shake = 15; hitstop(.1); flashScreen(.5, '#ff4040'); punch(.06); vibe(70);

@@ -19,6 +19,7 @@ import { startEscape, stepEscape } from './escape.js';
 import { startRage } from './star-deep.js';
 import { startFlee, stepFlee, poleAfterFlee } from './polar.js';
 import { twinStep, twinDamage, twinAlive } from './boss-twin.js';
+import { escaping } from './escape.js';
 
 /* ---------- 프레임 갱신 ---------- */
 export function updateBoss(dt) {
@@ -73,7 +74,7 @@ export function ram(tw) {
   const b = G.boss, s = G.ship, o = tw || { x: b.x, y: b.y, r: b.hr };
   const nx0 = s.x - o.x, ny0 = s.y - o.y, L = Math.hypot(nx0, ny0) || 1, nx = nx0 / L, ny = ny0 / L;
   const dashing = isDashing(), dmg = impactDamage((1 + .12 * Math.min(G.bcombo, 6)) * heatRam());
-  if (tw) { if (twinDamage(b, tw, dmg) && !twinAlive(b).length) { b.x = tw.x; b.y = tw.y; } } else b.hp -= dmg;
+  hitBoss(b, tw, dmg);
   b.flash = tw ? 0 : .18; b.sq = tw ? 0 : 1; b.hitT = .5; s.ramT = .35; s.hitF = true;
   bounceShip(o.x, o.y, nx, ny, standoff(o.r, 5), bounceSpeed(heatMul()));
   const col = 'hsl(' + b.d.hue + ',100%,70%)', ang = Math.atan2(ny, nx);
@@ -85,6 +86,20 @@ export function ram(tw) {
   G.texts.push({ x: o.x + nx * (o.r + 22), y: o.y + ny * (o.r + 22), t: 0, s: '-' + dmg, c: '#ffe27a', sz: clamp(18 + dmg * .45, 20, 40) });
   addScore(dmg * 3, s.x, s.y - 14, '#ffe27a', dashing ? '돌격!' : '충돌', 16);
   afterHit(b);
+}
+/** 보스(카펠라면 맞은 별 tw)의 체력을 깎는다(충돌 · 위성 레이저 공용). 두 별이 다 쓰러지면 보스 자리를 마지막 별로 */
+function hitBoss(b, tw, dmg) { if (tw) { if (twinDamage(b, tw, dmg) && !twinAlive(b).length) { b.x = tw.x; b.y = tw.y; } } else b.hp -= dmg; }
+/** 포탑 위성(sat.js)의 레이저: 싸우는 중인 보스(카펠라는 가까운 별)에 피해. 맞은 자리를 돌려주고, 쏠 수 없으면 null */
+export function zapBoss(dmg) {
+  const b = G.boss, s = G.ship; if (!b || b.state !== 'fight' || escaping(b) || G.st !== 'play') return null;
+  const tw = b.tw ? twinAlive(b).sort((p, q) => Math.hypot(s.x - p.x, s.y - p.y) - Math.hypot(s.x - q.x, s.y - q.y))[0] : null, o = tw || { x: b.x, y: b.y, r: b.hr };
+  if (b.tw && !tw) return null;
+  hitBoss(b, tw, dmg); b.hitT = .25; if (tw) tw.flash = .12; else b.flash = .1;
+  const a = Math.atan2(s.y - o.y, s.x - o.x), hx = o.x + Math.cos(a) * o.r, hy = o.y + Math.sin(a) * o.r;
+  sparks(hx, hy, '#ffb090', 8, 260, a, .9); ringFx(hx, hy, '#fff', 3, 26, .25, 2);
+  G.texts.push({ x: hx + Math.cos(a) * 18, y: hy + Math.sin(a) * 18, t: 0, s: '-' + dmg, c: '#ffb090', sz: 15 });
+  afterHit(b);
+  return { x: hx, y: hy };
 }
 /** 피해를 받은 뒤: 분노 단계 진입 · 체력 0 이면 격파(블랙쉽의 기함은 핵 응축선으로 한 번 더) */
 function afterHit(b) {

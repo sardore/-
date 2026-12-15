@@ -3,7 +3,8 @@
 import { G } from './state.js';
 import { load, save } from './util.js';
 import { shardMul } from './stats.js';
-import { ITEMS, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES, PAINT_PRICE, isPaint, TICKETS, TICKET_TRIES, TICKET_P } from './shop-data.js';
+import { STAT_INFO } from './data.js';
+import { ITEMS, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, GEAR_SLOTS, SAT, satText, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES, PAINT_PRICE, isPaint, TICKETS, TICKET_TRIES, TICKET_P } from './shop-data.js';
 
 /** 장비 칸 표 · 무작위 하나 (장비를 불러오는 restore() 보다 먼저 있어야 한다) */
 const GS = Object.fromEntries(GEAR_SLOTS.map(q => [q.k, q]));
@@ -14,7 +15,7 @@ const KEY = 'swingby_shop', KEY_SHARDS = 'swingby_shards';
 /** 저장되는 상태. own 보유 상품(값은 가진 개수: 장식 상자로 같은 장식을 또 얻으면 늘어나고, 1 을 넘는 만큼이 합성 재료인 여분) · eq 칸별 장착 상품 · up 강화 트랙별 {max 도달한 최고 단계, use 적용 중인 단계}
  * · gear 장비 {bag 가진 장비 [{id, s 칸, g 등급, lv 단계}], on 칸별 장착 장비 id, n 다음 id}.
  * ver 는 바뀔 때마다 오른다(캐시 무효화) */
-export const SHOP = { shards: 0, own: {}, eq: {}, up: {}, gear: { bag: [], on: {}, n: 1 }, tk: TICKETS.map(() => 0), tkRun: null, cargo: 0, ver: 0 };   // cargo: 스테이지에서 가져온 화물 캡슐 수(보급 상자 무료 열기, daily.js freeBoxes)
+export const SHOP = { shards: 0, own: {}, eq: {}, up: {}, gear: { bag: [], on: {}, n: 1 }, tk: TICKETS.map(() => 0), tkRun: null, cargo: 0, satHide: false, ver: 0 };   // satHide: 위성을 투명하게(기능은 그대로, sat.js)   // cargo: 스테이지에서 가져온 화물 캡슐 수(보급 상자 무료 열기, daily.js freeBoxes)
 for (const k in UPGRADES) SHOP.up[k] = { max: 0, use: 0 };
 const upTop = k => UPGRADES[k].levels.length - 1;
 
@@ -47,7 +48,7 @@ const upTop = k => UPGRADES[k].levels.length - 1;
     SHOP.shards += k === 'shield' ? Math.min(1, lv) * LEGACY_SHIELD_PRICE : LEGACY_SPEC_PRICE.slice(0, lv).reduce((a, b) => a + b, 0); dirty = true;
   }
   restoreGear(o.gear) && (dirty = true);
-  SHOP.cargo = Math.max(0, o.cargo | 0);
+  SHOP.cargo = Math.max(0, o.cargo | 0); SHOP.satHide = !!o.satHide;
   if (Array.isArray(o.tk)) SHOP.tk = TICKETS.map((_, i) => Math.max(0, o.tk[i] | 0));
   const R = o.tkRun; if (R && R.g >= 0 && R.g <= COS_TK_TOP) SHOP.tkRun = { g: R.g | 0, left: clampLv(R.left, TICKET_TRIES), log: Array.isArray(R.log) ? R.log.slice(0, TICKET_TRIES).map(Boolean) : [] };
   if (ALL) { // ?allshop: 모든 상품 보유 + 전설 50단계 장비 한 벌 + 별 조각 넉넉히 (저장하지 않으니 진짜 기록은 그대로다)
@@ -62,7 +63,7 @@ function persist() {
   SHOP.ver++;
   if (ALL) return;
   const cnt = {}; for (const id in SHOP.own) if (SHOP.own[id] > 1) cnt[id] = SHOP.own[id];
-  save(KEY, JSON.stringify({ own: Object.keys(SHOP.own).filter(id => SHOP.own[id] > 0), cnt, eq: SHOP.eq, up: SHOP.up, gear: SHOP.gear, tk: SHOP.tk, tkRun: SHOP.tkRun, cargo: SHOP.cargo, pv: 1 }));
+  save(KEY, JSON.stringify({ own: Object.keys(SHOP.own).filter(id => SHOP.own[id] > 0), cnt, eq: SHOP.eq, up: SHOP.up, gear: SHOP.gear, tk: SHOP.tk, tkRun: SHOP.tkRun, cargo: SHOP.cargo, satHide: SHOP.satHide, pv: 1 }));
   save(KEY_SHARDS, SHOP.shards);
 }
 
@@ -146,7 +147,7 @@ function restoreGear(v) {
   let dirty = false;
   for (const it of v.bag) {
     if (!it || !GS[it.s] || !GEAR_GRADES[it.g | 0] || !(it.id > 0)) continue;
-    const g = it.g | 0, k = it.k == null ? (it.id | 0) % 3 : Math.max(0, Math.min(2, it.k | 0));
+    const g = it.g | 0, nk = GS[it.s].kinds.length, k = it.k == null ? (it.id | 0) % nk : Math.max(0, Math.min(nk - 1, it.k | 0));
     const was = Array.isArray(it.sub) ? it.sub.map(q => q && q.k) : null, nu = fillSubs({ id: it.id | 0, s: it.s, k, g, lv: Math.max(1, Math.min(GEAR_GRADES[g].cap, it.lv | 0)), sub: was ? was.map(q => ({ k: q })) : [] });
     if (it.k == null || !was || was.join() !== nu.sub.map(q => q.k).join()) dirty = true;   // 없어진 부가능력(예전 보스전 산소)은 다른 것으로 바뀐다
     G2.bag.push(nu);
@@ -160,7 +161,7 @@ export function gearOn(it) { return SHOP.gear.on[it.s] === it.id; }
 /** 가방에 장비를 넣는다(저장은 부른 쪽이). 종류 k 를 안 주면 무작위. 가방이 차 있으면 넣지 않고 null */
 function addGear(s, g, k) {
   if (SHOP.gear.bag.length >= GEAR_BAG) return null;
-  const it = fillSubs({ id: SHOP.gear.n++, s, k: k == null ? Math.floor(Math.random() * 3) : k, g, lv: 1, sub: [] }); SHOP.gear.bag.push(it); return it;
+  const it = fillSubs({ id: SHOP.gear.n++, s, k: k == null ? Math.floor(Math.random() * GS[s].kinds.length) : k, g, lv: 1, sub: [] }); SHOP.gear.bag.push(it); return it;
 }
 /** 등급 가중치 w 대로 등급 하나를 뽑는다 (장비·장식 상자 공용) */
 function rollGrade(w) {
@@ -170,8 +171,8 @@ function rollGrade(w) {
   return g;
 }
 /** 등급 가중치 w 대로 장비 하나를 뽑아 가방에 넣는다. 가방이 차 있으면 등급 값만큼 별 조각으로 바꾼다. {s, g, it(넣었으면), shards(바꿨으면)} */
-function rollGear(w) {
-  const g = rollGrade(w), s = pick(GEAR_SLOTS).k, it = addGear(s, g);
+function rollGear(w, box) {
+  const g = rollGrade(w), s = box && box.sat ? (Math.random() < box.sat ? 'sat' : pick(GEAR_SLOTS.filter(q => !q.sat)).k) : pick(GEAR_SLOTS).k, it = addGear(s, g);   // 위성 상자는 위성이 잘 나온다
   if (!it) SHOP.shards += GEAR_SALVAGE[g];
   return { s, g, k: it ? it.k : 0, it, shards: it ? 0 : GEAR_SALVAGE[g] };
 }
@@ -183,7 +184,7 @@ export function openBox(box, n, free) {
   const cost = free ? 0 : n === 10 ? box.ten : box.price;
   if (SHOP.shards < cost) return 'poor';
   SHOP.shards -= cost;
-  const out = []; for (let i = 0; i < n; i++) out.push(box.cos ? grantCos(rollGrade(box.w)) : rollGear(box.w));
+  const out = []; for (let i = 0; i < n; i++) out.push(box.cos ? grantCos(rollGrade(box.w)) : rollGear(box.w, box));
   persist(); return out;
 }
 
@@ -235,13 +236,21 @@ export function gearMerge(it) {
   persist(); return nu;
 }
 /** 장비 하나의 주 효과: {stat, v(%p), shield(개)} */
-export const gearFx = it => { const q = GS[it.s]; return { stat: q.stat, v: gearBonus(it.s, it.g, it.lv), shield: q.shield ? q.shield[it.g] : 0 }; };
+export const gearFx = it => {
+  const q = GS[it.s], v = gearBonus(it.s, it.g, it.lv);
+  if (q.sat) { const fn = q.kinds[it.k].fn; return { stat: fn === 'mine' ? 'shard' : null, v: fn === 'mine' ? SAT.mine(v) : 0, sat: v, fn, shield: 0 }; }   // 위성: 능력치 대신 기능(채굴 위성만 별 조각 획득으로 합산)
+  return { stat: q.stat, v, shield: q.shield ? q.shield[it.g] : 0 };
+};
+/** 장비의 주 효과 한 줄(장비 창·장비 칸·개봉 연출 공용). short: 장비 칸 옆 짧은 글 */
+export const gearMain = (it, short) => { const f = gearFx(it); return f.fn ? satText(f.fn, f.sat, short) : STAT_INFO[f.stat].n + ' +' + f.v + (short ? '' : '%p' + (f.shield ? ' · 비상 추진기 +' + f.shield : '')); };
+/** 위성 투명 켜고 끄기 */
+export function satToggle() { SHOP.satHide = !SHOP.satHide; persist(); }
 /** 장착한 장비 전체의 효과 {능력치·부가능력: 값, shield: 개} */
 export function gearTotals() {
   const t = {}, add = (k, v) => { t[k] = (t[k] || 0) + v; };
   for (const k in SHOP.gear.on) {
     const it = gearById(SHOP.gear.on[k]); if (!it) continue;
-    const f = gearFx(it); add(f.stat, f.v); if (f.shield) add('shield', f.shield);
+    const f = gearFx(it); if (f.stat) add(f.stat, f.v); if (f.shield) add('shield', f.shield);
     for (const q of it.sub) add(q.k, q.v);
   }
   return t;
