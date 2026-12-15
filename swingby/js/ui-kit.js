@@ -4,6 +4,7 @@ import { G, g } from './state.js';
 import { TAU, FONT } from './util.js';
 import { cut, poly, txt, shardIcon } from './gfx.js';
 import { pushed } from './press.js';
+import { GEAR_BAG } from './shop-data.js';
 
 export const UI = { gold: '#ffe27a', ink: '#1d1606', ok: '#7dffaa', bad: '#ff9a8a', dim: 'rgba(255,255,255,.45)' };
 export const textW = (s, size, wt = 800) => { g.font = wt + ' ' + size + 'px ' + FONT; return g.measureText(s).width; };
@@ -140,6 +141,12 @@ export function drawSeg(W, labels, on, deco, y0 = 0) {
       txt(labels[i], r.x + r.w / 2 + (deco ? 8 : 0), r.y + 23, 13, sel ? UI.ink : 'rgba(255,255,255,.72)', 'center', 900);
       if (deco) deco(i, r); }); });
 }
+/** [가방 | 상점] 중 고른 쪽. 페인트·이펙트·장비 탭이 같이 쓴다(탭을 오가도 그대로, 상점을 열 때만 가방으로) */
+export const BAG = { shop: false };
+/** 가방 고르기 줄: '가방 n/칸 수'(모든 가방이 장비 가방과 같은 GEAR_BAG 칸) | '상점' */
+export function drawBagSeg(W, n, deco, y0 = 0) { drawSeg(W, ['가방  ' + n + '/' + GEAR_BAG, '상점'], BAG.shop ? 1 : 0, deco, y0); }
+/** 가방 고르기 줄 탭: 줄 밖이면 null, 눌렀지만 그대로면 false, 바꿨으면 true */
+export function bagSegTap(W, lx, ly, y0 = 0) { const i = segHit(W, lx, ly, y0); if (i == null) return null; if ((i === 1) === BAG.shop) return false; BAG.shop = i === 1; return true; }
 /** 가방 칸 하나의 크기와 i 번째 칸의 자리(격자는 y0 + BAG_HEAD 부터) */
 export const bagCellW = W => (W - (BAG_COLS - 1) * BAG_GAP) / BAG_COLS;
 export const bagCellRect = (W, i, y0) => { const w = bagCellW(W); return { x: (i % BAG_COLS) * (w + BAG_GAP), y: y0 + BAG_HEAD + Math.floor(i / BAG_COLS) * (w + BAG_GAP), w, h: w }; };

@@ -4,7 +4,7 @@
 import { G, g } from './state.js';
 import { TAU, FONT } from './util.js';
 import { cut, poly, txt, telemetry } from './gfx.js';
-import { GEAR_SLOTS, GEAR_GRADES, GEAR_BOXES, GEAR_BAG, GEAR_SUBS, SUB_N } from './shop-data.js';
+import { GEAR_SLOTS, GEAR_GRADES, GEAR_BOXES, GEAR_SUBS, SUB_N } from './shop-data.js';
 import { SHOP, gearById, gearOn, mergeMates, gearFx, gearTotals } from './shop.js';
 import { STAT_INFO, GUARD_CAP } from './data.js';
 import { SHIPS } from './ships.js';
@@ -15,7 +15,7 @@ import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate } from './gear-art.js';
 import { drawCosIcon } from './cos-art.js';
-import { panel, button, sectionHead, SEG_H, drawSeg, segHit, bagCellRect, bagHeight, bagIndex } from './ui-kit.js';
+import { panel, button, sectionHead, SEG_H, BAG, drawBagSeg, bagSegTap, bagCellRect, bagHeight, bagIndex } from './ui-kit.js';
 import { openDetail, openReveal } from './shop-gear-pop.js';
 import { freeBoxes, claimFreeBox } from './daily.js';
 import { drawDailyBadge } from './draw-daily.js';
@@ -23,8 +23,8 @@ import { drawDailyBadge } from './draw-daily.js';
 const GOLD = '#ffe27a', CARD = 132, SLOT = 38;
 
 /** 탭 상태: 목록 화면(bag 가방 · box 상점) · 반짝일 장비 */
-const Q = { view: 'bag', flash: null, flashT: 0 };
-export function gearReset() { Object.assign(Q, { view: 'bag', flash: null, flashT: 0 }); }
+const Q = { flash: null, flashT: 0 };
+export function gearReset() { Object.assign(Q, { flash: null, flashT: 0 }); }
 /** 방금 얻거나 바뀐 장비를 반짝이게 (장비 창도 부른다) */
 export function gearShine(it) { Q.flash = it.id; Q.flashT = G.T; }
 const SLOT_I = Object.fromEntries(GEAR_SLOTS.map((q, i) => [q.k, i]));
@@ -139,19 +139,19 @@ export function gearPreviewTap(R, x, y) {
   const i = GEAR_SLOTS.findIndex((q, j) => { const r = slotRect(R, j); return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; });
   if (i < 0) return;
   const it = gearById(SHOP.gear.on[GEAR_SLOTS[i].k]);
-  if (it) openDetail(it); else { Q.view = 'bag'; beep(480, .04); }
+  if (it) openDetail(it); else { BAG.shop = false; beep(480, .04); }
 }
 
 /* ---------- 목록: [가방 | 상점] (장식 탭과 같은 고르기 줄·가방 격자, ui-kit) ---------- */
-export const gearListHeight = W => Q.view === 'box' ? SEG_H + GEAR_BOXES.length * (CARD + 8) + 8 : SEG_H + bagHeight(W, SHOP.gear.bag.length) + 8;
+export const gearListHeight = W => BAG.shop ? SEG_H + GEAR_BOXES.length * (CARD + 8) + 8 : SEG_H + bagHeight(W, SHOP.gear.bag.length) + 8;
 const cardRect = (W, i) => ({ x: 0, y: SEG_H + i * (CARD + 8), w: W, h: CARD });
 const cardBtn = (c, n) => ({ x: c.x + c.w - (n === 10 ? 110 : 218), y: c.y + c.h - 46, w: 100, h: 36 });
 const txtW = (s, size, wt = 700) => { g.font = wt + ' ' + size + 'px ' + FONT; return g.measureText(s).width; };
 
 export function drawGearList(W) {
-  drawSeg(W, ['가방  ' + SHOP.gear.bag.length + '/' + GEAR_BAG, '상점'], Q.view === 'box' ? 1 : 0, (i, r) => {
+  drawBagSeg(W, SHOP.gear.bag.length, (i, r) => {
     if (i) { drawCrate(r.x + r.w / 2 - 22, r.y + r.h / 2 + 1, 8, GEAR_BOXES.find(b => b.k === 'basic'), 0, .4); drawDailyBadge(r.x + r.w - 6, r.y + 6, freeBoxes() > 0); } });
-  if (Q.view === 'box') { drawBoxes(W); return; }
+  if (BAG.shop) { drawBoxes(W); return; }
   // 머리글: 장착 효과 합계(부가능력 포함)
   const t = gearTotals(), fx = ['spd', 'ram', 'grav', 'decay', 'o2'].filter(k => t[k]).map(k => STAT_INFO[k].n + ' +' + t[k]);
   if (t.shield) fx.push('추진기 +' + t.shield);
@@ -198,13 +198,13 @@ export function boxCardTap(c, bx, lx, ly) {
 export const BOX_CARD = CARD;
 /** 목록 안 좌표(lx, ly)의 탭 */
 export function gearListTap(W, lx, ly) {
-  const seg = segHit(W, lx, ly);
-  if (seg != null) { const v = seg ? 'box' : 'bag'; if (v !== Q.view) { Q.view = v; beep(480, .05); } return; }
-  if (Q.view === 'box') { GEAR_BOXES.forEach((bx, i) => boxCardTap(cardRect(W, i), bx, lx, ly)); return; }
+  const ch = bagSegTap(W, lx, ly);
+  if (ch != null) { if (ch) beep(480, .05); return; }
+  if (BAG.shop) { GEAR_BOXES.forEach((bx, i) => boxCardTap(cardRect(W, i), bx, lx, ly)); return; }
   const its = sorted(), i = bagIndex(W, its.length, lx, ly, SEG_H); if (i >= 0) openDetail(its[i]);
 }
 /** 목록 화면이 바뀌면 스크롤을 처음으로 돌리도록 지금 화면을 알려 준다 */
-export const gearView = () => Q.view;
+export const gearView = () => BAG.shop;
 
 /* ---------- 아래 막대: 고른 스테이지 보스의 공격(방지턱)과 지금 버티는 힘 ---------- */
 export function drawGearBar(B) {
