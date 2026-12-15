@@ -527,6 +527,8 @@ TON 618을 처음 잡으면 엔딩 화면, 이후 계속하면 **무한 모드**
 ## 테스트 훅
 `window.__dbg` — `G`(공유 상태) · `get / jump(bossIndex) / sim(sec,{nobot,draw}) / set({hp,o2,shield,hops,stats}) / tier(n,path) / ship() / atk(kind,turns) / down() / up()` · `shop`(`give(n)` 별 조각 지급 · `own(id)` 공짜 보유+장착 · `buy(id)` · `open()` · `preview(id)` 상점을 열고 상품 미리보기 · `settle()` 정산). 로직(`step`)과 렌더(`draw`)가 분리되어 있어 헤드리스로 보스전을 시뮬레이션할 수 있다. 봇은 보스전에서 서 있는 행성이 낮아지면 위쪽 행성으로 갈아탄다(`climbTarget`). (모듈 스코프라 전역 변수는 직접 접근할 수 없고 `__dbg.G` 를 쓴다.)
 
+**회귀 검사**(`tools/regress.mjs`): 동작을 바꾸면 안 되는 작업(구조 정리·성능 개선)은 바꾸기 전 코드로 `node swingby/tools/regress.mjs base.json`, 바꾼 뒤 `node swingby/tools/regress.mjs after.json base.json` 으로 비교한다. 성도의 모든 스테이지·모든 보스(패턴 전부)·북극성 3회전·탈출·블랙쉽·지대·타이틀 장면을 같은 시드로 돌려 상태와 픽셀 해시가 같은지 본다. 시간·타이머·오디오·자동 일시정지를 막아 결정적이다: 같은 코드로 두 번 돌려 다르면 새 비결정 요소(`Date.now`, 타이머 안의 `Math.random` 등)가 생긴 것이다. 빌드 번호도 픽셀에 들어가므로 `stamp.mjs` 전 상태끼리 비교한다. Playwright 필요.
+
 ## 난이도 곡선
 행성을 넘을수록 비행 속도↑, 붕괴 속도↑, 포획 범위↓, 행성 간격↑, 블랙홀 빈도↑. 다만 **진행에 따른 속도·붕괴 상승은 보스 2 격파부터 줄인다**(`stats.js` `relief()`: 보스 2 격파 83% → 3 격파 66% → 4 격파 49% → 5 격파 이후 44% 만 반영, 위 증가 상한 +165 속도·+9 붕괴에 곱한다). 블랙쉽은 처음부터 훨씬 완만하다.
 
