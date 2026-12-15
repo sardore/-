@@ -7,7 +7,6 @@ import { cut, poly, txt, telemetry } from './gfx.js';
 import { GEAR_SLOTS, GEAR_GRADES, GEAR_BOXES, GEAR_SUBS, SUB_N } from './shop-data.js';
 import { SHOP, gearById, gearOn, mergeMates, gearMain, gearTotals, satToggle } from './shop.js';
 import { STAT_INFO, GUARD_CAP } from './data.js';
-import { drawSat } from './sat-art.js';
 import { SHIPS } from './ships.js';
 import { SHIP_SC } from './ship-art.js';
 import { cfgFor, drawShipCos } from './cos.js';
@@ -122,7 +121,7 @@ export function drawGearPreview(R) {
     g.fillStyle = col || 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(w.x0, w.y0, 1.8, 0, TAU); g.fill();
   });
   const base = SHIPS.gal, c = cfgFor(SHOP.eq, 'gal'), sc = 2.3 / SHIP_SC[base.t], sp = satAt(cx, sy, T);
-  const sat = () => { g.save(); g.translate(sp.x, sp.y); g.globalAlpha = SHOP.satHide ? .3 : 1; drawSat(satIt.k, satIt.g, 9 * (1 + .12 * sp.z), T); g.restore(); };   // 투명이면 흐리게(게임에서는 안 보인다)
+  const sat = () => { g.save(); g.translate(sp.x, sp.y); g.globalAlpha = SHOP.satHide ? .3 : 1; drawGearIcon(0, 0, 11 * (1 + .12 * sp.z), 'sat', satIt.g, satIt.k); g.restore(); };   // 투명이면 흐리게(게임에서는 안 보인다)
   if (satOn && sp.z < 0) sat();
   g.save(); g.translate(cx, sy); g.rotate(-Math.PI / 2);
   drawShipCos(g, base, c, T, { flame: .7, sc, flying: true, aura: (col, k) => drawAura(col, T, 34, k) }); g.restore();
