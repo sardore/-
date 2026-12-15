@@ -266,7 +266,7 @@ function drawCursor(T, front) {
   drawShip(g, SHIPS.base, fast, T, sc); g.restore();
 }
 
-/** 지나온 자리를 잇는 빛 꼬리: 머리에서 굵고 끝으로 가늘어지는 띠 하나(마디를 따로 그으면 겹친 자리가 점처럼 밝아진다).
+/** 지나온 자리를 잇는 빛 꼬리: 머리에서 굵고 끝으로 가늘어지는 띠 하나(막 출발해 짧을 때도 끝은 늘 0 까지 가늘고 흐려진다)(마디를 따로 그으면 겹친 자리가 점처럼 밝아진다).
  * 앞뒤 순서가 같은 마디끼리 묶어 노드 앞·뒤 패스에 나눠 그린다 */
 function drawTrail(S, T, front) {
   const tr = S.tr; let run = [];
@@ -278,15 +278,17 @@ function ribbon(pts, T) {
   const L = [], R = [], n = pts.length;
   for (let i = 0; i < n; i++) {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
-    const f = clamp(1 - (T - pts[i].t) / TRAIL.life, 0, 1), w = (.5 + f * TRAIL.w) / 2, ox = -dy / d * w, oy = dx / d * w;
+    const f = clamp(Math.min(1 - (T - pts[i].t) / TRAIL.life, i / (n - 1)), 0, 1), w = (.5 + f * TRAIL.w) / 2, ox = -dy / d * w, oy = dx / d * w;
     L.push([pts[i].x + ox, pts[i].y + oy, f]); R.push([pts[i].x - ox, pts[i].y - oy]);
   }
-  const head = pts[n - 1], tail = pts[0], fh = L[n - 1][2], ft = L[0][2];
+  const head = pts[n - 1], tail = pts[0], fh = L[n - 1][2], ft = L[0][2], ah = Math.atan2(head.y - pts[n - 2].y, head.x - pts[n - 2].x), at = Math.atan2(pts[1].y - tail.y, pts[1].x - tail.x);
   g.save(); g.translate(0, M.sc.pos); g.globalCompositeOperation = 'lighter';
   for (const [grow, al] of [[2.6, .28], [1, .8]]) {
     g.beginPath();
     L.forEach((p, i) => { const c = pts[i], x = c.x + (p[0] - c.x) * grow, y = c.y + (p[1] - c.y) * grow; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.arc(head.x, head.y, Math.hypot(L[n - 1][0] - head.x, L[n - 1][1] - head.y) * grow, ah + PI / 2, ah - PI / 2, true);   // 머리·꼬리 끝은 둥글게(각진 끝이 잘려 보이지 않게)
     for (let i = n - 1; i >= 0; i--) { const c = pts[i], p = R[i]; g.lineTo(c.x + (p[0] - c.x) * grow, c.y + (p[1] - c.y) * grow); }
+    g.arc(tail.x, tail.y, Math.hypot(L[0][0] - tail.x, L[0][1] - tail.y) * grow, at - PI / 2, at + PI / 2, true);
     g.closePath();
     const gr = g.createLinearGradient(head.x, head.y, tail.x, tail.y);
     gr.addColorStop(0, 'rgba(' + TRAIL.col + ',' + fh * fh * al + ')'); gr.addColorStop(1, 'rgba(' + TRAIL.col + ',' + ft * ft * al + ')');
