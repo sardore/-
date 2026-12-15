@@ -59,10 +59,11 @@ function musicWant() {
 export function step(dt) {
   G.T += dt; musicSet(musicWant());
   if (G.ops && G.st === 'play') G.ops.t += dt;   // 블랙쉽의 작전 시간(스피드런 기록)은 실제 시간. 진화·강화 선택 중에는 멈춘다
+  if (G.st === 'pause') { G.gdt = 0; return; }   // 일시정지: 행성·연출·타이머가 모두 멈춘다(G.T 는 안내 깜빡임용으로 흐른다)
   if (G.freeze > 0) { G.freeze -= dt; G.gdt = dt * .1; updateFx(dt, G.gdt); return; }
   const sd = dt * G.ts; G.gdt = sd;
   updateFx(dt, sd);
-  animatePlanets(sd);
+  if (G.st !== 'pick') animatePlanets(sd);   // 고르는 동안엔 기체가 멈춰 있으니 행성(떠도는 행성·특수 행성)도 멈춘다
   switch (G.st) {
     case 'title': { // 타이틀: 첫 행성을 천천히 돈다
       const s = G.ship; s.a += sd * orbSpd() / s.r; s.x = s.p.x + Math.cos(s.a) * s.r; s.y = s.p.y + Math.sin(s.a) * s.r;
@@ -70,7 +71,6 @@ export function step(dt) {
     }
     case 'play': update(sd / 2); if (G.st === 'play') update(sd / 2); break;
     case 'pick': G.pickT += dt; break;
-    case 'pause': break;
     case 'shop': case 'map': break;   // 상점·성도 화면은 입력과 그리기(shop-ui.js · map-ui.js)만 쓴다
     case 'dead': G.deadT += dt; if (G.boss) G.boss.st += sd; break;
     case 'clear': G.clearT += dt; break;

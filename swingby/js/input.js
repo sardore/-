@@ -2,7 +2,7 @@
  * 누르는 동안 차지하고 떼면 발사. */
 import { G, V, cv } from './state.js';
 import { audioUnlock, toggleMute, beep } from './audio.js';
-import { pressStart, pressEnd } from './player.js';
+import { pressStart, pressEnd, cancelCharge } from './player.js';
 import { choose, startRun, curNode, hasUnlock } from './progress.js';
 import { startTutorial, tutoPress } from './tutorial.js';
 import { startOps, MODE, toggleMode } from './ops.js';
@@ -17,10 +17,11 @@ export function pointerDown(px, py, key) {
   audioUnlock();
   const x = px / V.S, y = py / V.S;
   if (G.tuto && !key && (G.st === 'play' || G.st === 'pick') && tutoPress(x, y)) return;   // 나가기·건너뛰기 버튼
-  if (G.st === 'pause') { G.st = 'play'; return; }   // 일시정지: 누르면 이어 간다(이 누름으로는 발사하지 않는다)
+  const muteHit = !key && x > V.VW - MUTE_HIT && y > V.VH - MUTE_HIT;
+  if (G.st === 'pause') { if (muteHit) toggleMute(); else G.st = 'play'; return; }   // 일시정지: 누르면 이어 간다(이 누름으로는 발사하지 않는다). 음소거 단추는 그대로 음소거
   if (G.st === 'play') G.held = true;
   else if (!key) pressDown(x, y);   // UI 화면의 누름 반응(press.js)
-  if (!key && x > V.VW - MUTE_HIT && y > V.VH - MUTE_HIT) { toggleMute(); return; }
+  if (muteHit) { toggleMute(); return; }
   switch (G.st) {
     case 'title': {
       const mk = key ? null : titleMenuHit(x, y);
@@ -45,18 +46,19 @@ export function pointerDown(px, py, key) {
     case 'dead': if (G.deadT > .7) { if (G.tuto) startTutorial(); else if (!key && deadShopHit(x, y)) openShop(); else if (!key && deadModeHit(x, y)) { if (G.ops) { startRun(); toggleMode(); G.st = 'title'; } else { startRun(); openMap(); } } else if (G.ops) { if (!startOps()) startRun(); } else { startRun(); G.st = 'play'; } } break;
   }
 }
-/** 뗐을 때. 상점에서는 탭·드래그 판정에 위치가 필요하다 (위치가 없으면 취소) */
-export function pointerUp(px, py) {
+/** 뗐을 때. 상점에서는 탭·드래그 판정에 위치가 필요하다(위치가 없으면 취소). cancel: 터치 취소·창 전환이라 충전 중이던 발사도 쏘지 않는다 */
+export function pointerUp(px, py, cancel) {
   G.held = false; pressUp();
   if (G.st === 'shop') shopUp(px == null ? null : px / V.S, py == null ? null : py / V.S);
   else if (G.st === 'map') mapUp(px == null ? null : px / V.S, py == null ? null : py / V.S);
+  else if (cancel) cancelCharge();
   else pressEnd();
 }
 
 export function bindInput() {
   cv.addEventListener('pointerdown', e => { e.preventDefault(); pointerDown(e.clientX, e.clientY, false); });
   cv.addEventListener('pointerup', e => pointerUp(e.clientX, e.clientY));
-  cv.addEventListener('pointercancel', () => pointerUp());
+  cv.addEventListener('pointercancel', () => pointerUp(null, null, true));
   cv.addEventListener('pointermove', e => {
     pressMove(e.clientX / V.S, e.clientY / V.S);
     if (G.st === 'shop') shopMove(e.clientY / V.S);
@@ -66,7 +68,7 @@ export function bindInput() {
   cv.addEventListener('pointerleave', () => moveTitlePointer(-1, -1));
   cv.addEventListener('wheel', e => { if (G.st === 'shop') shopWheel(e.deltaY); else if (G.st === 'map') mapWheel(e.deltaY); }, { passive: true });
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  window.addEventListener('blur', () => pointerUp());
+  window.addEventListener('blur', () => pointerUp(null, null, true));
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
     if (e.key === 'm' || e.key === 'M') { toggleMute(); return; }
