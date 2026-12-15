@@ -115,7 +115,13 @@ for (const it of LIST) if (isPaint(it)) it.price = PAINT_PRICE[it.g];
 export const COS_POOL = COS_TIER.concat(0).map((_, gi) => LIST.filter(it => it.g === gi && it.tab === 'fx'));   // 상자·합성은 이펙트만
 /** 목록에 쓰는 짧은 이름 ('충전 링: 육각 응축' → '육각 응축') */
 export const cosShort = it => it.n.split(': ').pop();
-export const COS_BOX = { k: 'deco', cos: true, n: '이펙트 상자', d: '꼬리 · 착지 링 · 충전 링 · 겹친 것은 합성 재료', price: 400, ten: 3600, w: [45, 28, 17, 8, 2, 0], c: '#4a3566', band: '#ff8ad8' };
+export const COS_BOX = { k: 'deco', cos: true, n: '이펙트 상자', d: '꼬리 · 착지 링 · 충전 링', price: 120, ten: 1080, w: [45, 28, 17, 8, 2, 0], c: '#4a3566', band: '#ff8ad8' };
+export const COS_BOX_HI = { k: 'deco_hi', cos: true, n: '고급 이펙트 상자', d: '희귀 이상 확정', price: 450, ten: 4050, w: [0, 0, 62, 30, 8, 0], c: '#17171f', band: '#b48cff' };
+export const COS_BOXES = [COS_BOX, COS_BOX_HI];
+/* 이펙트 티켓(직접 골라 사기 대신): 희귀도가 있는 교환권. 쓰면 강화 기회 TICKET_TRIES 번 — 성공하면 한 희귀도 위(실패해도 내려가지 않음, 전설까지) —
+ * 뒤에(또는 언제든 멈추고) 그 희귀도의 이펙트 중 원하는 것 하나를 고른다. 진행 중인 티켓은 저장된다(shop.js SHOP.tkRun) */
+export const TICKETS = [{ g: 0, price: 200 }, { g: 1, price: 350 }, { g: 2, price: 600 }, { g: 3, price: 1000 }];
+export const TICKET_TRIES = 4, TICKET_P = [.45, .35, .22, .1];   // 희귀도 g → g+1 성공 확률
 /** 디자인 요소마다 미리보기 둘레에 놓이는 기기: n 기기 이름 · art 그림(cos-art.js). 이펙트 칸(SLOTS)과 페인트 부위(PAINT_TARGETS)가 같이 쓴다 */
 export const DEVICES = {
   glow: { n: '발광기', art: 'lamp' }, glowcol: { n: '발광기', art: 'lamp' },

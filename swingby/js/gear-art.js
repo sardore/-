@@ -204,6 +204,25 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
     const [ex, ey] = fp(1, .5, .82, Y0, Y1); g.beginPath(); g.moveTo((ex - .24) * r, (ey + .03) * r); g.quadraticCurveTo(ex * r, (ey - .1) * r, (ex + .24) * r, (ey - .02) * r); g.stroke();
     g.restore();
   }
+  if (box.k === 'deco_hi') {   // 고급 이펙트 상자: 흑요석 몸통 · 은빛 모서리 · 옆면을 흐르는 가는 빛 회로 · 앞면 비스듬한 광택
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const q = [[.18, .2], [.18, .5], [.5, .5], [.5, .78], [.82, .78]].map(([u, v]) => fp(i, u, v, Y0, Y1));
+      g.beginPath(); q.forEach(([px, py], k) => k ? g.lineTo(px * r, py * r) : g.moveTo(px * r, py * r));
+      g.strokeStyle = hx(.25 + .2 * pulse); g.lineWidth = r * .06; g.stroke();
+      g.setLineDash([r * .18, r * .5]); g.lineDashOffset = -T * r * .9 - i * r * .3; g.strokeStyle = '#ffffff'; g.lineWidth = r * .025; g.stroke(); g.setLineDash([]);
+      for (const [px, py] of [q[0], q[4]]) { g.fillStyle = hx(.6 + .4 * pulse); poly(px * r, py * r, r * .045, 4); g.fill(); }
+    }
+    g.restore();
+    g.strokeStyle = '#cfd4e2'; g.lineWidth = r * .04; g.beginPath();   // 은빛 모서리
+    [1, 2].forEach(i => { const a = hp(i, Y0), b = hp(i, Y1); g.moveTo(a[0] * r, a[1] * r); g.lineTo(b[0] * r, b[1] * r); });
+    for (let i = 0; i <= 3; i++) { const p = hp(i, Y1); i ? g.lineTo(p[0] * r, p[1] * r) : g.moveTo(p[0] * r, p[1] * r); }
+    g.stroke();
+    g.save(); path([fp(1, 0, 0, Y0, Y1), fp(1, 1, 0, Y0, Y1), fp(1, 1, 1, Y0, Y1), fp(1, 0, 1, Y0, Y1)], r); g.clip();   // 광택
+    const k = ((T * .35) % 1.6) - .3, [gx, gy] = fp(1, k, .5, Y0, Y1); g.fillStyle = 'rgba(255,255,255,.13)';
+    g.beginPath(); g.moveTo((gx - .12) * r, (gy - .6) * r); g.lineTo((gx + .02) * r, (gy - .6) * r); g.lineTo((gx - .1) * r, (gy + .6) * r); g.lineTo((gx - .24) * r, (gy + .6) * r); g.closePath(); g.fill();
+    g.restore();
+  }
   // 이음선: 뚜껑 밑에서 상자 빛이 샌다
   if (open < 1) { g.save(); g.globalAlpha = 1 - open; g.globalCompositeOperation = 'lighter'; path([hp(0, Y0 - .02), hp(1, Y0 - .02), hp(2, Y0 - .02), hp(3, Y0 - .02), hp(3, Y0 + .05), hp(2, Y0 + .05), hp(1, Y0 + .05), hp(0, Y0 + .05)], r); g.fillStyle = hx(.45 + .5 * pulse); g.fill(); g.restore(); }
   // 뚜껑
@@ -211,6 +230,7 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
   const L0 = -.42, L1 = Y0 - .03;
   faces(C, [...sides(L0, L1, SIDE_T.map(t => t + .15)), [hexTop(L0, .95), .5], [hexTop(L0, .62), .3]], r, .8);
   if (box.k === 'myth') { g.strokeStyle = B; g.lineWidth = r * .05; path(hexTop(L0, .95), r); g.stroke(); }
+  if (box.k === 'deco_hi') { g.strokeStyle = '#cfd4e2'; g.lineWidth = r * .04; path(hexTop(L0, .95), r); g.stroke(); }
   if (box.k === 'basic') { g.fillStyle = tone(B, .1); for (const i of [0, 3]) { const [px, py] = hp(i, L0, .78); poly(px * r, py * r, r * .07, 4); g.fill(); } }   // 손잡이 자리
   // 가운데 문장: 별 조각 같은 결정
   g.save(); g.translate(0, L0 * r); g.scale(1, HY * 1.3);
