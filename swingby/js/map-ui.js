@@ -273,29 +273,32 @@ function drawCursor(T, front) {
 /** 지나온 자리를 잇는 빛 꼬리: 머리에서 굵고 끝으로 가늘어지는 띠 하나(막 출발해 짧을 때도 끝은 늘 0 까지 가늘고 흐려진다)(마디를 따로 그으면 겹친 자리가 점처럼 밝아진다).
  * 앞뒤 순서가 같은 마디끼리 묶어 노드 앞·뒤 패스에 나눠 그린다 */
 function drawTrail(S, T, front) {
-  const tr = S.tr; let run = [];
-  const flush = () => { if (run.length > 1) ribbon(run, T); run = []; };
-  for (const q of tr) { if (q.front === front) run.push(q); else { if (run.length) run.push(q); flush(); } }
-  flush();
-}
-function ribbon(pts, T) {
-  const L = [], R = [], n = pts.length;
-  for (let i = 0; i < n; i++) {
-    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
-    const f = clamp(Math.min(1 - (T - pts[i].t) / TRAIL.life, i / (n - 1)), 0, 1), w = (.5 + f * TRAIL.w) / 2, ox = -dy / d * w, oy = dx / d * w;
-    L.push([pts[i].x + ox, pts[i].y + oy, f]); R.push([pts[i].x - ox, pts[i].y - oy]);
+  const tr = S.tr, n = tr.length; if (n < 2) return;
+  // 굵기·밝기와 테두리는 꼬리 전체로 한 번에 정한다. 앞뒤 패스는 그 띠를 마디 구간으로 나눠 맡을 뿐이라 이음매에서 끊기지 않는다
+  const P = tr.map((q, i) => {
+    const a = tr[Math.max(0, i - 1)], b = tr[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+    const f = clamp(Math.min(1 - (T - q.t) / TRAIL.life, i / (n - 1)), 0, 1), w = (.5 + f * TRAIL.w) / 2;
+    return { x: q.x, y: q.y, f, nx: -dy / d * w, ny: dx / d * w, a: Math.atan2(dy, dx) };
+  });
+  for (let i = 1; i < n; i++) {   // 마디 i-1→i 는 점 i 의 앞뒤를 따른다. 같은 쪽 마디가 이어지는 구간마다 띠 한 조각
+    if (tr[i].front !== front) continue;
+    let e = i; while (e + 1 < n && tr[e + 1].front === front) e++;
+    ribbon(P, i - 1, e); i = e;
   }
-  const head = pts[n - 1], tail = pts[0], fh = L[n - 1][2], ft = L[0][2], ah = Math.atan2(head.y - pts[n - 2].y, head.x - pts[n - 2].x), at = Math.atan2(pts[1].y - tail.y, pts[1].x - tail.x);
+}
+/** 꼬리 띠의 s..e 구간. 둥근 끝은 꼬리 전체의 진짜 끝(머리·꼬리)에만 단다 */
+function ribbon(P, s, e) {
+  const n = P.length, head = P[e], tail = P[s];
   g.save(); g.translate(0, M.sc.pos); g.globalCompositeOperation = 'lighter';
   for (const [grow, al] of [[2.6, .28], [1, .8]]) {
     g.beginPath();
-    L.forEach((p, i) => { const c = pts[i], x = c.x + (p[0] - c.x) * grow, y = c.y + (p[1] - c.y) * grow; i ? g.lineTo(x, y) : g.moveTo(x, y); });
-    g.arc(head.x, head.y, Math.hypot(L[n - 1][0] - head.x, L[n - 1][1] - head.y) * grow, ah + PI / 2, ah - PI / 2, true);   // 머리·꼬리 끝은 둥글게(각진 끝이 잘려 보이지 않게)
-    for (let i = n - 1; i >= 0; i--) { const c = pts[i], p = R[i]; g.lineTo(c.x + (p[0] - c.x) * grow, c.y + (p[1] - c.y) * grow); }
-    g.arc(tail.x, tail.y, Math.hypot(L[0][0] - tail.x, L[0][1] - tail.y) * grow, at - PI / 2, at + PI / 2, true);
+    for (let i = s; i <= e; i++) { const p = P[i]; i > s ? g.lineTo(p.x + p.nx * grow, p.y + p.ny * grow) : g.moveTo(p.x + p.nx * grow, p.y + p.ny * grow); }
+    if (e === n - 1) g.arc(head.x, head.y, Math.hypot(head.nx, head.ny) * grow, head.a + PI / 2, head.a - PI / 2, true);
+    for (let i = e; i >= s; i--) { const p = P[i]; g.lineTo(p.x - p.nx * grow, p.y - p.ny * grow); }
+    if (s === 0) g.arc(tail.x, tail.y, Math.hypot(tail.nx, tail.ny) * grow, tail.a - PI / 2, tail.a + PI / 2, true);
     g.closePath();
     const gr = g.createLinearGradient(head.x, head.y, tail.x, tail.y);
-    gr.addColorStop(0, 'rgba(' + TRAIL.col + ',' + fh * fh * al + ')'); gr.addColorStop(1, 'rgba(' + TRAIL.col + ',' + ft * ft * al + ')');
+    gr.addColorStop(0, 'rgba(' + TRAIL.col + ',' + head.f * head.f * al + ')'); gr.addColorStop(1, 'rgba(' + TRAIL.col + ',' + tail.f * tail.f * al + ')');
     g.fillStyle = gr; g.fill();
   }
   g.restore();
