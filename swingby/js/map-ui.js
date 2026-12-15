@@ -259,8 +259,8 @@ function drawCursor(T, front) {
 }
 
 function drawTopBar() {
-  const { VW } = V, sh = g.createLinearGradient(0, 0, 0, 84);
-  sh.addColorStop(0, 'rgba(5,6,15,.92)'); sh.addColorStop(1, 'rgba(5,6,15,0)'); g.fillStyle = sh; g.fillRect(0, 0, VW, 84);
+  const { VW } = V, sh = g.createLinearGradient(0, 0, 0, 112);   // 위로 지나가는 노드가 제목 밑으로 가라앉게: 제목 줄까지는 거의 가리고 그 아래로 흐려진다
+  sh.addColorStop(0, 'rgba(5,6,15,.96)'); sh.addColorStop(.55, 'rgba(5,6,15,.82)'); sh.addColorStop(1, 'rgba(5,6,15,0)'); g.fillStyle = sh; g.fillRect(0, 0, VW, 112);
   const b = backRect(); pushed(b, 12, () => { cut(b.x, b.y, b.w, b.h, 12); g.fillStyle = '#1a2034'; g.fill(); g.strokeStyle = '#93815c'; g.lineWidth = 1; g.stroke();
   g.strokeStyle = '#eef3ff'; g.lineWidth = 2.4; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(b.x + 27, b.y + 14); g.lineTo(b.x + 18, b.y + 23); g.lineTo(b.x + 27, b.y + 32); g.stroke(); });
   telemetry('STAR MAP', VW / 2, 34, 12, 'rgba(255,255,255,.55)'); txt('성도', VW / 2, 54, 18, '#fff', 'center', 900);

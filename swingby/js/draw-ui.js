@@ -40,6 +40,7 @@ export function drawHud() {
     }
   }
   const sd = SHIPS[G.shipId];
+  g.save(); g.shadowColor = 'rgba(0,0,8,.9)'; g.shadowBlur = 4; g.shadowOffsetY = 1;   // 왼쪽 위 안내 글자: 뒤로 지나가는 궤도선·행성에 묻히지 않게 그림자
   txt('Lv ' + G.tier + '  ' + sd.n, OX + 14, 30, 14, 'hsl(' + sd.L.h + ',90%,75%)', 'left', 700);
   if (!b) {
     const nx = G.ops ? '' : evoHint();
@@ -48,6 +49,7 @@ export function drawHud() {
     txt(bl > 0 ? '보스까지 ' + bl : '', OX + 14, 66, 12, 'rgba(255,150,130,.75)', 'left', 600);
     if (hereZone() !== 'normal') { const bm = BIOMES[hereZone()]; g.fillStyle = bm.c; poly(OX + 18, 82, 5, 4); g.fill(); txt(bm.n, OX + 28, 86, 12, bm.c, 'left', 700); }
   } else txt(G.tuto ? '튜토리얼' : G.ops ? '보스 ' + (b.stage + 1) + ' / ' + OPS_BOSSES.length : b.d.endless ? 'ENDLESS ' + b.d.endless : bossTag(), OX + 14, 48, 12, 'rgba(255,255,255,.6)', 'left', 600);
+  g.restore();
   if (G.ops) drawOpsHud();
   else if (!G.tuto) {
     txt('최고 ' + G.best, OX + W0 - 14, 30, 14, 'rgba(255,255,255,.75)', 'right', 600);

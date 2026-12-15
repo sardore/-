@@ -4,7 +4,7 @@
  * 상점 화면(shop-ui.js)이 창이 떠 있으면 그리기·탭을 전부 넘겨준다. 규칙은 shop.js, 그림은 gear-art.js */
 import { G, V, g } from './state.js';
 import { TAU, FONT, easeOut } from './util.js';
-import { cut, poly, txt, telemetry, shardIcon } from './gfx.js';
+import { cut, poly, txt, telemetry, shardIcon, chip, chipWidth } from './gfx.js';
 import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName } from './shop-data.js';
 import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openGearBox } from './shop.js';
 import { STAT_INFO } from './data.js';
@@ -151,6 +151,11 @@ function drawOne(d, cx, cy, t) {
 /** 10개: 5×2 칸이 차례로 튀어나온다. 가장 좋은 등급 칸 뒤에는 빛 */
 function drawMany(t) {
   const cw = 60, gap = 10, x0 = V.VW / 2 - (5 * cw + 4 * gap) / 2, y0 = V.VH * .44;
+  const ha = easeOut(t / .3), cnt = GEAR_GRADES.map((gr, gi) => [gr, W.out.filter(d => d.g === gi).length]).filter(([, n]) => n);   // 제목과 등급별 개수: 무엇을 몇 개 얻었는지 한눈에
+  g.globalAlpha = ha; txt(W.box.n + ' ×' + W.n, V.VW / 2, y0 - 44, 18, '#fff', 'center', 900);
+  let cx = V.VW / 2 - cnt.reduce((s, [gr, n]) => s + chipWidth(gr.n + ' ' + n) + 6, -6) / 2;
+  for (const [gr, n] of cnt) cx += chip(gr.n + ' ' + n, cx, y0 - 18, gr.c) + 6;
+  g.globalAlpha = 1;
   W.out.forEach((d, i) => {
     const k = (t - i * STEP) / .25; if (k <= 0) return;
     const x = x0 + (i % 5) * (cw + gap), y = y0 + Math.floor(i / 5) * (cw + 40), s = k < 1 ? .4 + .6 * easeOut(k) + Math.sin(k * Math.PI) * .12 : 1;
