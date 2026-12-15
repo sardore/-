@@ -3,7 +3,7 @@
 import { G } from './state.js';
 import { load, save } from './util.js';
 import { shardMul } from './stats.js';
-import { ITEMS, COS_POOL, COS_TOP, COS_MERGE, LIST, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES } from './shop-data.js';
+import { ITEMS, COS_POOL, COS_TOP, COS_MERGE, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES } from './shop-data.js';
 
 /** 장비 칸 표 · 무작위 하나 (장비를 불러오는 restore() 보다 먼저 있어야 한다) */
 const GS = Object.fromEntries(GEAR_SLOTS.map(q => [q.k, q]));
