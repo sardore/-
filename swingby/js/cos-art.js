@@ -3,7 +3,7 @@
 import { G, g } from './state.js';
 import { TAU } from './util.js';
 import { poly } from './gfx.js';
-import { GLOW_LEVELS } from './shop-data.js';
+import { GLOW_LEVELS, GEAR_GRADES } from './shop-data.js';
 import { SHOP } from './shop.js';
 import { colorAt, hslOf } from './cos.js';
 import { drawShapeIcon } from './land-fx.js';
@@ -111,5 +111,22 @@ const DEV = {
 export function drawDevice(art, x, y, r, c = '#8b93a8') {
   g.save(); g.translate(x, y); g.lineJoin = 'round';
   (DEV[art] || DEV.lamp)(c, r, G.T);
+  g.restore();
+}
+
+/** 이펙트 티켓: 양옆이 파인 표 · 희귀도 색 그라데이션 · 윗빛 · 점선 절취선 · 별 문장 · (영웅 이상) 지나가는 빛. 중심 x,y · 너비 w · 희귀도 gi */
+export function drawTicket(x, y, w, gi) {
+  const c = GEAR_GRADES[gi].c, h = w * .58, nr = h * .17, T = G.T;
+  const shape = () => { g.beginPath(); g.moveTo(-w / 2, -h / 2); g.lineTo(w / 2, -h / 2); g.lineTo(w / 2, -nr); g.arc(w / 2, 0, nr, -Math.PI / 2, Math.PI / 2, true); g.lineTo(w / 2, h / 2); g.lineTo(-w / 2, h / 2); g.lineTo(-w / 2, nr); g.arc(-w / 2, 0, nr, Math.PI / 2, -Math.PI / 2, true); g.closePath(); };
+  g.save(); g.translate(x, y); g.rotate(-.14);
+  g.save(); g.shadowColor = c; g.shadowBlur = w * .18; shape(); const bg = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); bg.addColorStop(0, c); bg.addColorStop(.55, c + 'aa'); bg.addColorStop(1, '#141830'); g.fillStyle = bg; g.fill(); g.restore();
+  g.save(); shape(); g.clip();
+  g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(-w / 2, -h / 2, w, h * .32);
+  if (gi >= 3) { const k = ((T * .5) % 1.8) - .4, sx = -w / 2 + k * w; g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.moveTo(sx, -h / 2); g.lineTo(sx + w * .12, -h / 2); g.lineTo(sx - w * .05, h / 2); g.lineTo(sx - w * .17, h / 2); g.closePath(); g.fill(); }
+  g.restore();
+  shape(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = Math.max(1, w * .02); g.stroke();
+  g.setLineDash([h * .07, h * .07]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = Math.max(1, w * .015); g.beginPath(); g.moveTo(w * .2, -h / 2 + 2); g.lineTo(w * .2, h / 2 - 2); g.stroke(); g.setLineDash([]);   // 절취선
+  g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = (i % 2 ? .45 : 1) * h * .28; g.lineTo(-w * .1 + Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill();   // 별 문장
+  g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i <= gi; i++) poly(w * .34, -h * .26 + i * h * .13, h * .05, 4), g.fill();   // 희귀도 점
   g.restore();
 }

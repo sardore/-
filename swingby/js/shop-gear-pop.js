@@ -6,13 +6,14 @@
 import { G, V, g } from './state.js';
 import { TAU, FONT, easeOut } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon, chip, chipWidth } from './gfx.js';
-import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort, UPGRADES } from './shop-data.js';
-import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openBox, cosMerge, upNext, upTry, upUse } from './shop.js';
+import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort, UPGRADES, COS_POOL, COS_TOP, TICKET_TRIES, TICKET_P } from './shop-data.js';
+import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openBox, cosMerge, upNext, upTry, upUse, ticketTry, ticketPick } from './shop.js';
 import { STAT_INFO } from './data.js';
 import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate, gradeGlow } from './gear-art.js';
 import { drawCell, drawCosCell, gearShine, subText } from './shop-gear-ui.js';
+import { drawTicket } from './cos-art.js';
 import { panel, button, badge, halo } from './ui-kit.js';
 import { SHIPS } from './ships.js';
 import { SHIP_SC } from './ship-art.js';
@@ -40,7 +41,7 @@ const inR = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.
  *  · name 이름 · lv/cap 단계 막대(mark: 막대에 옅게 보일 도달 단계) · mainL/mainV 주 능력치 · rowsT 줄 제목 · rows [{n, v, vc, tag, lock, lc}] · btns [{top, price, sub, ok, act}] · flash 결과 띠 */
 function winLayout(n) {
   const h = Math.min(V.VH - 60, 468 + (n - 3) * 30), x = V.VW / 2 - CW / 2, y = Math.max(24, (V.VH - h) / 2), bw = (CW - 40 - 16) / 3, by = y + h - 58;
-  return { x, y, w: CW, h, close: { x: x + CW - 44, y: y + 8, w: 36, h: 36 }, btn: i => ({ x: x + 20 + i * (bw + 8), y: by, w: bw, h: 42 }) };
+  return { x, y, w: CW, h, close: { x: x + CW - 44, y: y + 8, w: 36, h: 36 }, btn: (i, n = 3) => { const w = n === 3 ? bw : (CW - 40 - 8 * (n - 1)) / n; return { x: x + 20 + i * (w + 8), y: by, w, h: 42 }; } };
 }
 const ROWS = SUB_N[SUB_N.length - 1];
 function drawWin(S) {
@@ -65,7 +66,7 @@ function drawWin(S) {
   // 이름 · 단계 막대
   txt(S.name, ix, L.y + 204, 20, '#fff', 'center', 900);
   const lvY = L.y + 228, bx = L.x + 104, bw2 = L.w - 124;
-  telemetry('LV ' + S.lv + ' / ' + S.cap, L.x + 20, lvY + 4, 12, GOLD, 'left');
+  telemetry((S.lvL || 'LV') + ' ' + S.lv + ' / ' + S.cap, L.x + 20, lvY + 4, 12, GOLD, 'left');
   cut(bx, lvY - 6, bw2, 10, 3); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill();
   if (S.mark > S.lv) { cut(bx, lvY - 6, bw2 * S.mark / S.cap, 10, 3); g.fillStyle = c + '44'; g.fill(); }
   cut(bx, lvY - 6, Math.max(6, bw2 * S.lv / S.cap), 10, 3); const lg = g.createLinearGradient(bx, 0, bx + bw2, 0); lg.addColorStop(0, tint(c, .2)); lg.addColorStop(1, c); g.fillStyle = lg; g.fill();
@@ -89,19 +90,19 @@ function drawWin(S) {
       txt(r.lock, L.x + 42, y + 18, 11.5, r.lc || 'rgba(255,255,255,.45)', 'left', 700);
     }
   }
-  S.btns.forEach((b, i) => button(L.btn(i), !b.ok ? 'off' : b.main ? 'main' : 'sub', b.top, { price: b.price, sub: b.sub, poor: b.price != null && SHOP.shards < b.price, size: 15 }));
+  S.btns.forEach((b, i) => button(L.btn(i, S.btns.length), !b.ok ? 'off' : b.main ? 'main' : 'sub', b.top, { price: b.price, sub: b.sub, poor: b.price != null && SHOP.shards < b.price, size: 15 }));
   if (W.res && T - W.res.t < 1.3) { // 결과 띠: 성공 금빛 / 실패 붉게
     const R = W.res, e = T - R.t, k = 1 + .25 * Math.max(0, 1 - e / .2);
     g.save(); g.globalAlpha *= Math.min(1, (1.3 - e) / .3); g.translate(ix, iy + 58); g.scale(k, k);
     panel(-80, -18, 160, 36, 12, { tone: R.ok ? GOLD : '#ff7a6a', glow: '60', edge: R.ok ? GOLD : '#ff7a6a', lw: 1.6 });
-    txt(R.ok ? '성공  Lv ' + R.lv : '실패', 0, 7, 18, R.ok ? GOLD : '#ff8a7a', 'center', 900); g.restore();
+    txt(R.s || (R.ok ? '성공' : '실패'), 0, 7, 18, R.ok ? GOLD : '#ff8a7a', 'center', 900); g.restore();
   }
   g.restore();
 }
 function winTap(S, x, y) {
   const L = winLayout(ROWS);
   if (inR(L.close, x, y) || !inR(L, x, y)) { close(); return; }
-  S.btns.forEach((b, i) => { if (inR(L.btn(i), x, y) && b.ok) b.act(); });
+  S.btns.forEach((b, i) => { if (inR(L.btn(i, S.btns.length), x, y) && b.ok) b.act(); });
 }
 
 /** 장비 창 명세: 큰 결정 · 이름 · 단계 · 주 능력치 · 부가능력(잠긴 칸은 열리는 등급) · 장착/강화/합성 */
@@ -146,12 +147,61 @@ function upSpec(k) {
     btns: [
       { top: '낮추기', sub: s.use > 0 ? 'Lv ' + (s.use - 1) : '-', ok: s.use > 0, act: () => { upUse(k, s.use - 1); beep(500 + s.use * 40, .05); } },
       { top: nx ? '강화' : '최대 단계', price: nx ? nx.cost : null, ok: !!nx && SHOP.shards >= nx.cost, main: true, act: () => {
-        const r = upTry(k); if (r === 'ok') { W.res = { ok: true, lv: nx.lv, t: G.T }; beep(880, .1); beep(1320, .2); } else if (r === 'fail') { W.res = { ok: false, t: G.T }; beep(170, .3, 'sawtooth', .07); } } },
+        const r = upTry(k); if (r === 'ok') { W.res = { ok: true, s: '성공  Lv ' + nx.lv, t: G.T }; beep(880, .1); beep(1320, .2); } else if (r === 'fail') { W.res = { ok: false, t: G.T }; beep(170, .3, 'sawtooth', .07); } } },
       { top: '높이기', sub: s.use < s.max ? 'Lv ' + (s.use + 1) : '-', ok: s.use < s.max, act: () => { upUse(k, s.use + 1); beep(560 + s.use * 45, .05); } }
     ]
   };
 }
-const spec = () => W.k === 'item' ? gearSpec(W.it) : upSpec(W.up);
+/** 이펙트 티켓 창 명세: 큰 그림은 티켓 · 강화 막대(쓴 기회) · 다음 강화 확률 · 기회마다 결과 줄 · 단추 강화 / 고르기 */
+export function openTicket() { if (!SHOP.tkRun) return; W = { k: 'ticket' }; openT = G.T; beep(560, .06); }
+function ticketSpec() {
+  const R = SHOP.tkRun, gr = GEAR_GRADES[R.g], top = R.g >= COS_TOP, used = TICKET_TRIES - R.left;
+  return {
+    c: gr.c, tag: gr.n, kind: '이펙트 티켓', on: null, spark: R.g * 2, glow: (x, y) => gradeGlow(x, y, 92, R.g), icon: (x, y) => drawTicket(x, y, 104, R.g),
+    name: gr.n + ' 티켓', lv: used, cap: TICKET_TRIES, lvL: '강화', mark: 0,
+    mainL: '다음 강화 성공 확률', mainV: top ? '최고 희귀도' : !R.left ? '기회를 다 썼다' : Math.round(TICKET_P[R.g] * 100) + '%  →  ' + GEAR_GRADES[R.g + 1].n,
+    rowsT: '강화 기회 (실패해도 내려가지 않는다)',
+    rows: Array.from({ length: TICKET_TRIES }, (_, i) => i < R.log.length ? { n: (i + 1) + '번째', v: R.log[i] ? '성공 ▲' : '실패', vc: R.log[i] ? '#7dffaa' : '#ff9a8a' } : { lock: (i + 1) + '번째 기회' }),
+    btns: [
+      { top: '강화', sub: '남은 기회 ' + R.left, ok: R.left > 0 && !top, act: () => { const ok = ticketTry(); if (ok == null) return;
+        W.res = ok ? { ok: true, s: '성공 ▲ ' + GEAR_GRADES[SHOP.tkRun.g].n, t: G.T } : { ok: false, s: '실패', t: G.T }; if (ok) { beep(880, .1); beep(1320, .2); } else beep(170, .3, 'sawtooth', .07); } },
+      { top: '고르기', sub: gr.n + ' ' + COS_POOL[R.g].length + '종 중 하나', ok: true, main: !R.left || top, act: () => { W = { k: 'pick', sel: null }; openT = G.T; beep(640, .05); } }
+    ]
+  };
+}
+const spec = () => W.k === 'item' ? gearSpec(W.it) : W.k === 'ticket' ? ticketSpec() : upSpec(W.up);
+
+/* ---------- 티켓 고르기: 최종 희귀도의 이펙트 칸 격자 · 고른 것의 이름과 설명 · 받기 ---------- */
+const PICK_COLS = 5;
+function pickLayout() {
+  const n = COS_POOL[SHOP.tkRun.g].length, cw = (CW - 40 - (PICK_COLS - 1) * 8) / PICK_COLS, rows = Math.ceil(n / PICK_COLS), h = 64 + rows * (cw + 8) + 124;
+  const x = V.VW / 2 - CW / 2, y = Math.max(24, (V.VH - h) / 2);
+  return { x, y, w: CW, h, cw, back: { x: x + 14, y: y + 12, w: 70, h: 30 }, cell: i => ({ x: x + 20 + (i % PICK_COLS) * (cw + 8), y: y + 64 + Math.floor(i / PICK_COLS) * (cw + 8), w: cw, h: cw }), ok: { x: x + 20, y: y + h - 58, w: CW - 40, h: 44 } };
+}
+function drawPick() {
+  const L = pickLayout(), R = SHOP.tkRun, gr = GEAR_GRADES[R.g], pool = COS_POOL[R.g], sel = ITEMS[W.sel], a = easeOut((G.T - openT) / .22);
+  g.save(); g.globalAlpha = a;
+  panel(L.x, L.y, L.w, L.h, 18, { tone: gr.c, glow: '40', edge: gr.c, lw: 1.6 });
+  button(L.back, 'sub', '‹ 티켓', { size: 12, c: 8 });
+  txt(gr.n + ' 이펙트 고르기', L.x + L.w / 2 + 30, L.y + 33, 17, '#fff', 'center', 900);
+  txt('하나를 골라 받는다', L.x + L.w / 2 + 30, L.y + 50, 10.5, 'rgba(255,255,255,.5)', 'center', 600);
+  pool.forEach((it, i) => { const b = L.cell(i), n = SHOP.own[it.id] || 0;
+    pushed(b, b.w * .18, () => { drawCosCell(b.x, b.y, b.w, it);
+      if (!n) txt('NEW', b.x + b.w - 4, b.y + 11, 8.5, '#7dffc0', 'right', 900); else telemetry('×' + n, b.x + b.w - 5, b.y + b.w - 5, 9.5, '#fff', 'right');
+      if (W.sel === it.id) { cut(b.x - 2.5, b.y - 2.5, b.w + 5, b.w + 5, b.w * .2); g.strokeStyle = GOLD; g.lineWidth = 2.2; g.stroke(); } }); });
+  const ty = L.ok.y - 40;
+  if (sel) { txt(sel.n, L.x + L.w / 2, ty, 15, '#fff', 'center', 900); txt(sel.d || '', L.x + L.w / 2, ty + 18, 10.5, 'rgba(255,255,255,.55)', 'center', 600); }
+  else txt('칸을 눌러 고른다', L.x + L.w / 2, ty + 8, 12, 'rgba(255,255,255,.45)', 'center', 700);
+  button(L.ok, sel ? 'main' : 'off', sel ? cosShort(sel) + ' 받기' : '받기', { size: 16 });
+  g.restore();
+}
+function pickTap(x, y) {
+  const L = pickLayout(), pool = COS_POOL[SHOP.tkRun.g];
+  if (inR(L.back, x, y)) { W = { k: 'ticket' }; openT = G.T; beep(480, .05); return; }
+  if (!inR(L, x, y)) { close(); return; }
+  const i = pool.findIndex((it, k) => inR(L.cell(k), x, y)); if (i >= 0) { W.sel = pool[i].id; beep(640, .04); return; }
+  if (inR(L.ok, x, y) && W.sel) { const r = ticketPick(W.sel); if (r) reveal(COS_BOX, [r]); }
+}
 
 /* ---------- 개봉 연출 ---------- */
 const SHAKE = .75, OPEN = .35, STEP = .13;
@@ -225,10 +275,10 @@ export function drawPop() {
   if (!W) return;
   const a = easeOut((G.T - openT) / .2);
   g.fillStyle = 'rgba(3,4,12,' + (W.k === 'box' ? .93 : .74) * a + ')'; g.fillRect(0, 0, V.VW, V.VH);
-  if (W.k === 'box') drawBox(); else drawWin(spec());
+  if (W.k === 'box') drawBox(); else if (W.k === 'pick') drawPick(); else drawWin(spec());
 }
 /** 창이 떠 있을 때의 탭 */
-export function popTap(x, y) { if (!W) return; if (W.k === 'box') boxTap(); else winTap(spec(), x, y); }
+export function popTap(x, y) { if (!W) return; if (W.k === 'box') boxTap(); else if (W.k === 'pick') pickTap(x, y); else winTap(spec(), x, y); }
 
 const tw = (s, size) => { g.font = '800 ' + size + 'px ' + FONT; return g.measureText(s).width; };
 const tint = (c, k) => { const n = parseInt(c.slice(1), 16); return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v + (255 - v) * k)).join(',') + ')'; };
