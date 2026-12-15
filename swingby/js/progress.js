@@ -135,7 +135,6 @@ export function choose(i) {
   if (G.pickMode === 'rescue') { closeRescue(); return; }
   if (G.pickMode === 'evo') { if (G.evoOpts[i]) evolveTo(G.evoOpts[i]); }
   else if (G.cards[i]) pickCard(G.cards[i]);
-  if (G.pendClear && G.st === 'play') { G.pendClear = false; clearNode(); }   // 보스를 잡고 진화·카드를 골랐다: 보상창으로
 }
 
 /* ---------- 진행 규칙 ---------- */
@@ -165,17 +164,16 @@ export function checkProgress() {
   else if (G.hops >= G.nextBoss && G.st === 'play') startBoss();
 }
 
-/** 보스를 쓰러뜨린 직후: 기체가 자란다(진화할 차례면 진화, 아니면 강화 카드). 스테이지의 세 번째 보스면 고른 뒤 보상창(clearNode)으로, 아니면 계속 간다 */
+/** 보스를 쓰러뜨린 직후: 기체가 자란다(진화할 차례면 진화, 아니면 강화 카드). 스테이지의 마지막 보스면 판이 끝나 키워도 쓸 데가 없으니 고르지 않고 바로 보상창(clearNode)으로 */
 export function afterBoss() {
   G.ckills++;
   if (!G.debug) { // 장비: 스테이지의 마지막 보스는 반드시, 나머지는 확률. 가방이 차 있으면 별 조각으로
     const d = dropGear(nodeEnds());
     if (d) { G.gearGain.push(d); popText(G.ship.x, G.ship.y - 54, d.it ? '장비 · ' + gearFull(d) : '별 조각 +' + d.shards, d.it ? GEAR_GRADES[d.g].c : '#ffe27a', 17); }
   }
-  if (evolvesNow()) startEvo();
+  if (nodeEnds()) clearNode();
+  else if (evolvesNow()) startEvo();
   else offer('보스 격파 — 강화 선택', true);
-  if (!nodeEnds()) return;
-  if (G.st === 'pick') G.pendClear = true; else clearNode();   // 더 받을 카드가 없으면 바로 보상창
 }
 /** 스테이지의 세 번째 보스를 잡았다: 기록하고, 처음 깼으면 보상(별 조각·열쇠·새 기능)을 주고, 새로 닿은 노드를 보상창에 보여 준다 */
 function clearNode() {

@@ -124,7 +124,7 @@ function finishBoss() {
     if (opsAfterBoss(b)) return;   // 마지막 보스: 클리어
     settleAfterBoss(s); opsProgress(); return;
   }
-  if (nodeEnds()) { settleAfterBoss(s); afterBoss(); return; }   // 스테이지의 세 번째 보스: 진화·카드를 고른 뒤 보상창
+  if (nodeEnds()) { settleAfterBoss(s); afterBoss(); return; }   // 스테이지의 마지막 보스: 바로 보상창
   if (stageBoss() != null) { nextStageBoss(); settleAfterBoss(s); afterBoss(); return; }   // 스테이지의 다음 보스로 이어 간다
   G.biome = endlessBiome();   // 무한 모드: 바이옴은 무작위, 다음 보스는 무작위 카탈로그 보스(-1). 깊이가 차면 인력이 줄기 시작한다
   G.nextBi = -1; G.nextBoss = G.hops + ENDLESS.gap;
