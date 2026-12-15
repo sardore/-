@@ -3,8 +3,9 @@
  * 그 지대에 늘 걸리는 힘(data.js FIELD)과 어울리게 움직인다(맥동에 맞춰 부푸는 홍염 등). 하늘 연출의 먼 첨탑도 여기 있다 */
 import { G, g } from './state.js';
 import { TAU, h01, mod } from './util.js';
-import { icosphere, SOLIDS, rotMat, drawMesh, hslRgb } from './geo3d.js';
+import { SOLIDS, rotMat, drawMesh, hslRgb } from './geo3d.js';
 import { FIELD } from './data.js';
+import { sprite, FR, CELL } from './debris-art.js';
 
 /** 올라간 높이(화면 px) */
 const climb = () => Math.max(0, -G.camY);
@@ -74,9 +75,20 @@ function arches(VW, VH, T) {
     if (base - H > VH + 20) continue;
     const pt = u => { const t = Math.PI * u; return [cx - Math.cos(t) * w + Math.sin(t) * H * a.tilt, base - Math.sin(t) * H]; };
     const depth = .15 + a.z * 1.4, lw = (2 + 4 * a.z * 6) * (1 + .15 * k);
-    for (const [wk, al] of [[3, .04], [1.5, .08], [.55, .26]]) {   // 빛 번짐 → 심
-      g.strokeStyle = 'hsla(' + (20 + 20 * h01(i + 9)) + ',100%,' + (al > .2 ? 78 : 62) + '%,' + al * depth * (1 + .5 * k) + ')'; g.lineWidth = lw * wk;
-      g.beginPath(); for (let s = 0; s <= n; s++) { const [x, y] = pt(s / n); s ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    const hue = 20 + 20 * h01(i + 9), P = Array.from({ length: n + 1 }, (_, s) => pt(s / n));
+    const nrm = s => { const [ax, ay] = P[Math.max(0, s - 1)], [bx, by] = P[Math.min(n, s + 1)], l = Math.hypot(bx - ax, by - ay) || 1; return [-(by - ay) / l, (bx - ax) / l]; };
+    const ribbon = (wf, off) => {   // 발치는 가늘고 꼭대기로 갈수록 부푼 빛의 관(면으로 채운다)
+      g.beginPath();
+      for (let s = 0; s <= n; s++) { const [x, y] = P[s], [nx, ny] = nrm(s), w = wf(s / n), o = off ? off(s / n) : 0; s ? g.lineTo(x + nx * (w + o), y + ny * (w + o)) : g.moveTo(x + nx * (w + o), y + ny * (w + o)); }
+      for (let s = n; s >= 0; s--) { const [x, y] = P[s], [nx, ny] = nrm(s), w = wf(s / n), o = off ? off(s / n) : 0; g.lineTo(x - nx * (w - o), y - ny * (w - o)); }
+      g.closePath(); g.fill();
+    };
+    const sw = u => .45 + .55 * Math.sin(u * Math.PI);
+    g.fillStyle = 'hsla(' + hue + ',100%,60%,' + .05 * depth * (1 + .5 * k) + ')'; ribbon(u => lw * 1.8 * sw(u));
+    g.fillStyle = 'hsla(' + hue + ',100%,66%,' + .1 * depth * (1 + .5 * k) + ')'; ribbon(u => lw * .9 * sw(u));
+    for (let f = 0; f < 3; f++) {   // 꼬인 자기력선 가닥
+      g.fillStyle = 'hsla(' + (hue + 10) + ',100%,80%,' + .2 * depth * (1 + .4 * k) + ')';
+      ribbon(u => lw * .14 * sw(u), u => lw * .5 * sw(u) * Math.sin(u * 9 + f * 2.1 + T * .8));
     }
     for (let b = 0; b < 3; b++) {   // 고리를 따라 흐르는 플라스마 덩이
       const u = mod(T * (.08 + .05 * h01(i + b)) + b / 5 + a.ph, 1), [x, y] = pt(u), r = lw * (1.1 + .6 * Math.sin(u * Math.PI));
@@ -90,16 +102,26 @@ function arches(VW, VH, T) {
 }
 
 /* ---------- 잔해 소행성(중성자별 잔해): 세 겹 깊이로 떠도는 로우폴리 바위·결정. 가까울수록 크고 빠르게 지나간다 ---------- */
-const ROCK = icosphere(1);
 const DEB = Array.from({ length: 26 }, (_, i) => ({ x: h01(i + 400), y: h01(i + 401), z: [.05, .14, .32][i % 3], s: .5 + h01(i + 402), sp: (h01(i + 403) - .5) * 1.2, gem: h01(i + 404) < .3, ph: h01(i + 405) * TAU })).sort((a, b) => a.z - b.z);
 function debris(VW, VH, T, hz) {
-  for (const d of DEB) {
+  const fno = Math.floor(T * 60);
+  for (const [i, d] of DEB.entries()) {
     const span = VH * 1.6, y = mod(d.y * span + climb() * d.z * 2.2 + T * 4 * d.z * 10, span) - VH * .3, near = d.z > .2;
     const x = near ? (d.x < .5 ? d.x * VW * .3 : VW - (1 - d.x) * VW * .3) : d.x * VW, R = (near ? 26 : d.z > .1 ? 12 : 5) * d.s;
-    const haze = 1 - d.z * 2.2, M = rotMat(T * d.sp + d.ph, d.ph, T * d.sp * .6);
-    const base = d.gem ? hslRgb(hz[0] + 10, 70, 62) : hslRgb(hz[0] - 10, 22, 30 + 20 * haze);
-    g.save(); g.globalAlpha = near ? .62 : .35 + .2 * d.z * 5;
-    drawMesh(d.gem ? SOLIDS.gem : ROCK, M, x, y, R, () => [...base, d.gem ? .5 : 0, 1], { amb: .35, rim: .6, edge: d.gem ? 'rgba(235,215,255,.5)' : null });
+    if (y < -R * 3 || y > VH + R * 3) continue;
+    if (!d.gem) {   // 바위: debris-art.js 의 입체 모형(빛을 받는 면·그늘·광맥이 있다)
+      const spr = sprite(i % 4, fno); if (!spr) continue;
+      const S = R * 2 / .72, fr = Math.floor(mod(d.ph + T * d.sp * .15, 1) * FR) % FR;
+      g.globalAlpha = near ? .8 : .45 + .25 * d.z * 5; g.drawImage(spr, fr * CELL, 0, CELL, CELL, x - S / 2, y - S / 2, S, S); g.globalAlpha = 1;
+      if (!near) { g.fillStyle = 'hsla(' + hz[0] + ',40%,12%,' + (.45 - d.z * 2.5) + ')'; g.beginPath(); g.arc(x, y, R * 1.02, 0, TAU); g.fill(); }   // 먼 것은 하늘색에 묻힌다
+      continue;
+    }
+    const M = rotMat(T * d.sp + d.ph, d.ph, T * d.sp * .6), base = hslRgb(hz[0] + 10, 70, 62);
+    g.save(); g.globalCompositeOperation = 'lighter';   // 결정: 안에서 빛이 새어 나온다
+    const gl = g.createRadialGradient(x, y, 0, x, y, R * 2.2); gl.addColorStop(0, 'hsla(' + (hz[0] + 10) + ',80%,70%,' + (near ? .22 : .12) + ')'); gl.addColorStop(1, 'hsla(' + hz[0] + ',80%,60%,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(x, y, R * 2.2, 0, TAU); g.fill(); g.restore();
+    g.save(); g.globalAlpha = near ? .75 : .45 + .2 * d.z * 5;
+    drawMesh(SOLIDS.gem, M, x, y, R, () => [...base, .5, 1], { amb: .4, rim: .8, edge: 'rgba(235,215,255,.6)' });
     g.restore();
   }
 }
