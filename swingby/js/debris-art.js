@@ -6,7 +6,7 @@
 import { TAU, h01 } from './util.js';
 import { noise3 } from './geo3d.js';
 
-export const FR = 16, CELL = 88;   // 각도 수 · 칸 크기(px, 모형 반지름 1 → CELL*.36)
+export const FR = 16, CELL = 88, BLUR = 2.2;   // 각도 수 · 칸 크기(px, 모형 반지름 1 → CELL*.36)
 const L = norm([-.55, -.6, .58]), RIM = norm([.5, .35, -.4]);
 function norm(v) { const l = Math.hypot(...v) || 1; return v.map(c => c / l); }
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -108,5 +108,7 @@ export function sprite(vi, frameNo) {
     const A = rotM(i / FR * TAU, ax), M = [0, 1, 2].flatMap(r => [0, 1, 2].map(cc => A[r * 3] * tilt[cc] + A[r * 3 + 1] * tilt[3 + cc] + A[r * 3 + 2] * tilt[6 + cc]));
     render(ctx, F, M, i * CELL + CELL / 2, CELL / 2, CELL * .36);
   }
-  return (SPR[vi] = c);
+  const out = document.createElement('canvas'); out.width = c.width; out.height = c.height; const ox = out.getContext('2d');
+  ox.filter = 'blur(' + BLUR + 'px)'; ox.drawImage(c, 0, 0);   // 배경임이 드러나게 초점을 흐린다(크게 그리는 가까운 층일수록 더 흐려 보인다)
+  return (SPR[vi] = out);
 }

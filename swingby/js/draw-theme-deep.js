@@ -17,7 +17,7 @@ export function binarySky(VW, VH, T) {
   const M = Math.max(VW, VH), x = VW * .5, y = VH * .21 + sink(VH), rx = Math.min(VW * .36, 175), ry = rx * .34, tilt = -.16, c = Math.cos(tilt), s = Math.sin(tilt);
   const at = (an, k) => { const ex = Math.cos(an) * rx * k, ey = Math.sin(an) * ry * k; return [x + ex * c - ey * s, y + ex * s + ey * c]; };
   const a = T * .3;
-  g.save();
+  g.save(); if (G.boss) g.globalAlpha = .3;   // 보스전: 하늘의 쌍성이 보스(카펠라의 두 별 등)와 헷갈리지 않게 옅게
   // 성운 띠: 비스듬한 금빛·남빛 구름과 그 사이 먼지 줄기
   g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 9; i++) {
@@ -150,7 +150,7 @@ export function abyss(VW, VH, T, hz) {
     const spr = sprite(d.vi, fno); if (!spr) continue;
     const fade = clamp((.12 + k - d.show) / .1, 0, 1), y = (((d.y - G.camY * d.par - T * 3 * (d.z + 1)) % m) + m) % m - 80, x = ((d.x * VW + T * d.dx * (d.z + 1)) % (VW + 80) + VW + 80) % (VW + 80) - 40;
     const fr = Math.floor((((d.rot + T * d.spin) % 1) + 1) % 1 * FR) % FR, S = d.sz / .36;
-    g.globalAlpha = [.4, .7, .92][d.z] * fade; g.drawImage(spr, fr * CELL, 0, CELL, CELL, x - S / 2, y - S / 2, S, S);
+    g.globalAlpha = [.28, .45, .55][d.z] * fade; g.drawImage(spr, fr * CELL, 0, CELL, CELL, x - S / 2, y - S / 2, S, S);
   }
   g.globalAlpha = 1;
   g.restore();
