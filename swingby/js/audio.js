@@ -78,6 +78,7 @@ export const vibe = ms => { try { navigator.vibrate && navigator.vibrate(ms); } 
 const MU = { g: null, comp: null, rev: null, echo: null, bus: null, next: 0, step: 0, ai: 0, key: '', cur: null, pos: {}, seed: 1, want: { mode: 'calm', song: 'title', idx: 0, tier: 0, phase: 0 } };
 const MUSIC_VOL = .42;   // 효과음보다 한발 뒤에 깔린다
 const LOOK = .7;         // 몇 초 앞까지 미리 예약하는가. 그림이 무거워 타이머가 늦어도 음이 끊기지 않게 넉넉히
+const LOOK_BG = 3;       // 화면이 가려졌을 때(다른 앱·탭). 브라우저가 타이머를 1초 이상 간격으로 늦추므로 그보다 멀리 예약해 둔다
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const mrnd = () => (MU.seed = (MU.seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 const mpick = a => a[(mrnd() * a.length) | 0];
@@ -118,8 +119,15 @@ function musicInit() {
     const dl = AC.createDelay(1); dl.delayTime.value = .36; const fb = AC.createGain(); fb.gain.value = .38;
     const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
     MU.echo = AC.createGain(); MU.echo.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(MU.comp);
-    MU.next = AC.currentTime + .1; setInterval(musicTick, 50);
+    MU.next = AC.currentTime + .1; musicClock();
   } catch (e) { MU.g = null; }
+}
+/** 음악 예약 박자(50ms). 작업 스레드(Worker)의 타이머는 화면이 가려져도 늦춰지지 않으니 그쪽을 쓰고, 못 만들면 일반 타이머 */
+function musicClock() {
+  try {
+    const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' })));
+    wk.onmessage = musicTick;
+  } catch (e) { setInterval(musicTick, 50); }
 }
 /** 잔향 응답: 양쪽이 조금씩 다른 노이즈가 점점 어두워지며 사라진다 */
 function roomBuf(sec) {
@@ -272,7 +280,7 @@ function musicTick() {
   if (!MU.cur) return;
   if (MU.next < now - 1) MU.next = now + .05;   // 오래 멈췄다 돌아오면(탭 전환 등) 박자를 지금에 다시 맞춘다
   const S = MU.cur, ph = S.boss ? w.phase || 0 : 0, sd = 60 / (S.bpm + ph * BOSS_MUSIC.phase) / 4;
-  while (MU.next < now + LOOK) { if (MU.next > now + .01) songStep(S, MU.next, sd, ph); MU.step++; MU.next += sd; }   // 이미 늦은 칸은 건너뛴다: 지난 시각으로 예약한 음은 엔벨로프가 깨져 딱 소리가 난다
+  while (MU.next < now + (document.hidden ? LOOK_BG : LOOK)) { if (MU.next > now + .01) songStep(S, MU.next, sd, ph); MU.step++; MU.next += sd; }   // 이미 늦은 칸은 건너뛴다: 지난 시각으로 예약한 음은 엔벨로프가 깨져 딱 소리가 난다
 }
 function songStep(S, t, sd, phase) {
   const st = MU.step, k = st % 16, bar = (st / 16) | 0, sc = SCALES[S.sc], n = sc.length, boss = !!S.boss;
