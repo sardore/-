@@ -238,7 +238,7 @@ export function gearMerge(it) {
 /** 장비 하나의 주 효과: {stat, v(%p), shield(개)} */
 export const gearFx = it => {
   const q = GS[it.s], v = gearBonus(it.s, it.g, it.lv);
-  if (q.sat) { const fn = q.kinds[it.k].fn; return { stat: fn === 'mine' ? 'shard' : null, v: fn === 'mine' ? SAT.mine(v) : 0, sat: v, fn, shield: 0 }; }   // 위성: 능력치 대신 기능(채굴 위성만 별 조각 획득으로 합산)
+  if (q.sat) { const fn = q.kinds[it.k].fn, as = { mine: 'shard', anchor: 'decay' }[fn]; return { stat: as || null, v: as ? SAT[fn](v) : 0, sat: v, fn, shield: 0 }; }   // 위성: 능력치 대신 기능(채굴 위성은 별 조각 획득, 닻 위성은 궤도 능력치로 합산)
   return { stat: q.stat, v, shield: q.shield ? q.shield[it.g] : 0 };
 };
 /** 장비의 주 효과 한 줄(장비 창·장비 칸·개봉 연출 공용). short: 장비 칸 옆 짧은 글 */
