@@ -75,7 +75,7 @@ export const vibe = ms => { try { navigator.vibrate && navigator.vibrate(ms); } 
  * 겹: 화음(pad) · 베이스 · 화음 펼침(arp) · 주선율(lead: 곡마다 고정된 두 마디 동기를 그때 화음에 얹는다) · 종소리 · 바람 · 드럼
  * 평소 곡은 16마디를 한 바퀴로 앞 8마디는 종소리, 뒤 8마디는 주선율이 나온다. 보스곡은 8마디마다 뒤 4마디에 주선율.
  * 곡이 바뀌면 앞 곡의 버스를 줄여 끊고 새 버스로 첫 마디부터 연다. 게임 난수(Math.random)는 쓰지 않는다 */
-const MU = { g: null, comp: null, rev: null, echo: null, bus: null, next: 0, step: 0, ai: 0, key: '', cur: null, seed: 1, want: { mode: 'calm', song: 'title', idx: 0, tier: 0, phase: 0 } };
+const MU = { g: null, comp: null, rev: null, echo: null, bus: null, next: 0, step: 0, ai: 0, key: '', cur: null, pos: {}, seed: 1, want: { mode: 'calm', song: 'title', idx: 0, tier: 0, phase: 0 } };
 const MUSIC_VOL = .42;   // 효과음보다 한발 뒤에 깔린다
 const LOOK = .7;         // 몇 초 앞까지 미리 예약하는가. 그림이 무거워 타이머가 늦어도 음이 끊기지 않게 넉넉히
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -127,9 +127,10 @@ function roomBuf(sec) {
   for (let c = 0; c < 2; c++) { const a = b.getChannelData(c); let lo = 0; for (let i = 0; i < n; i++) { const k = i / n; lo += (mrnd() * 2 - 1 - lo) * (.6 - .5 * k); a[i] = lo * Math.pow(1 - k, 2.4); } }
   return b;
 }
-/** 곡 하나의 출구: 원음 · 잔향 · 메아리로 가는 세 갈래. 곡이 바뀌면 통째로 줄여서 끊는다 */
+/** 곡 하나의 출구: 원음 · 잔향 · 메아리로 가는 세 갈래. 곡이 바뀌면 앞 곡은 서서히 줄고 새 곡은 서서히 올라온다 */
+const FADE_IN = .5, FADE_OUT = .5;   // 초. 줄어드는 쪽은 시간상수(약 3배면 거의 사라진다)
 function newBus(at, lv) {
-  const mk = to => { const n = AC.createGain(); n.gain.setValueAtTime(0, AC.currentTime); n.gain.setValueAtTime(lv, at); n.connect(to); return n; };
+  const mk = to => { const n = AC.createGain(); n.gain.setValueAtTime(0, AC.currentTime); n.gain.setValueAtTime(0, at); n.gain.linearRampToValueAtTime(lv, at + FADE_IN); n.connect(to); return n; };
   return { d: mk(MU.comp), r: mk(MU.rev), e: mk(MU.echo), lane: {} };
 }
 /** 음색·좌우 자리 하나의 공용 입구: 좌우 배치와 잔향·메아리 보내기를 곡마다 한 번만 만든다(음마다 만들면 노드가 너무 많아 폰에서 소리가 튄다) */
@@ -145,8 +146,8 @@ function lane(name, pan) {
   return (bus.lane[key] = n);
 }
 function closeBus(bus, now) {
-  for (const k of ['d', 'r', 'e']) bus[k].gain.setTargetAtTime(0, now, .12);
-  setTimeout(() => { for (const k of ['d', 'r', 'e']) bus[k].disconnect(); }, 2000);
+  for (const k of ['d', 'r', 'e']) { bus[k].gain.cancelScheduledValues(now); bus[k].gain.setValueAtTime(bus[k].gain.value, now); bus[k].gain.setTargetAtTime(0, now, FADE_OUT); }
+  setTimeout(() => { for (const k of ['d', 'r', 'e']) bus[k].disconnect(); }, FADE_OUT * 8000);
 }
 
 /** 음 하나. pan -1(왼쪽) ~ 1(오른쪽) */
@@ -263,9 +264,10 @@ function musicTick() {
   if (muted || AC.state !== 'running') { MU.next = now + .1; return; }
   const key = w.mode === 'off' ? 'off' : w.mode + ':' + w.song + (w.mode === 'boss' ? ':' + w.idx + ':' + w.tier : '');
   if (key !== MU.key) {
+    if (MU.cur && !MU.cur.boss) MU.pos[MU.key] = MU.step;   // 항해곡은 보스전이 끝나고 돌아오면 멈춘 자리(다음 마디)부터 이어 간다
     MU.key = key; if (MU.bus) closeBus(MU.bus, now);
     MU.cur = key === 'off' ? null : songOf(w); MU.bus = null;
-    if (MU.cur) { MU.next = now + .3; MU.bus = newBus(MU.next, MU.cur.vol || 1); MU.step = 0; MU.ai = 0; }
+    if (MU.cur) { MU.next = now + .3; MU.bus = newBus(MU.next, MU.cur.vol || 1); MU.step = MU.cur.boss ? 0 : (n => Math.ceil((MU.pos[key] || 0) / n) * n)(16 * MU.cur.bars); MU.ai = 0; }
   }
   if (!MU.cur) return;
   if (MU.next < now - 1) MU.next = now + .05;   // 오래 멈췄다 돌아오면(탭 전환 등) 박자를 지금에 다시 맞춘다
