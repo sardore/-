@@ -464,10 +464,7 @@ TON 618을 처음 잡으면 엔딩 화면, 이후 계속하면 **무한 모드**
 - 적용 위치: 글로우·꼬리·엔진 불꽃은 `draw-world.js`/`draw-fx2.js`/`ship-art.js`, 착지 링은 `land-fx.js`(부르는 곳은 `player.js`), 별 파티클은 `player.js`, 열기 불꽃은 `heat.js`. 장착 정보를 그리기 값으로 푸는 건 `cos.js`(게임 로직은 건드리지 않는다).
 
 ### 강화 (글로우)
-- 이펙트 탭의 **기체 글로우** 행은 가격 대신 단계 점과 **강화 ›** 알약이 있고, 누르면 **강화 창**(바텀 시트, `shop-upgrade-ui.js`)이 뜬다. 시트는 소리 버튼 위에 떠서 위쪽 미리보기를 가리지 않아서, 단계를 바꾸면 미리보기 기체의 글로우가 바로 바뀐다.
-- 창: 제목 옆 보유 별 조각 · 가운데 **지금 단계 → 다음 단계** 빛 구슬 둘(단계의 실제 번짐 세기로, 다음 단계는 흐리게) · 단계 점 줄 · 버튼 하나(**강화** · 비용 · 성공 확률). 끝까지 올렸으면 구슬 하나와 MAX.
-- **도달한 단계 점을 누르면 그 단계가 바로 적용**된다(낮은 단계로 되돌리기 가능). 낮은 단계를 적용 중이면 구슬은 그 단계 하나, 버튼 자리는 **최고 단계 Lv N 적용** 버튼이 된다. 잠긴 단계는 눌러도 적용되지 않는다.
-- 강화: 0.9초 충전(버튼이 차오르는 막대로 바뀌고, 다음 단계 구슬이 밝아지며 다음 점에 진행 호) 뒤 결과. 성공하면 새 단계가 바로 적용되고 금빛 입자 + "강화 성공!", 실패하면 시트가 흔들리고 "강화 실패". **실패해도 단계는 내려가지 않고 별 조각만 사라진다.** 연출 중에는 입력을 받지 않는다.
+- 이펙트 탭의 **글로우 강화 카드**를 누르면(또는 발광기 칸) **강화 창**이 뜬다. 강화 창은 **장비 창과 같은 틀**(`shop-gear-pop.js drawWin`, 명세 `upSpec` ↔ 장비 `gearSpec`): 머리 띠 '강화' · 큰 그림은 그 단계 글로우를 입은 실제 기체(단계만큼 빛·반짝이) · 단계 이름 · LV 막대(도달한 최고 단계는 옅게) · 빛 세기(후광 배율) · 다음 단계 줄(다음 단계 이름과 빛 증가 · 성공 확률(초록·금·빨강) · 후광 열림 · 실패 안내) · 단추 **낮추기 / 강화 / 높이기**(도달한 단계 안에서 적용 단계를 한 칸씩 바꾼다). 강화는 바로 굴리고, 성공하면 금빛 띠 '성공 Lv n' 과 새 단계 적용, 실패하면 창이 흔들리며 붉은 띠 '실패'(별 조각만 소모).
 - 단계표(`shop-data.js GLOW_LEVELS`, 0 단계는 기본): 비용은 오르고 확률은 내려간다.
 
 | 단계 | 이름 | 평소/비행 번짐 | 후광 | 비용 | 확률 |
@@ -483,7 +480,7 @@ TON 618을 처음 잡으면 엔딩 화면, 이후 계속하면 **무한 모드**
 | 9 | 찬란한 후광 | 29/48 | 중(1) | 1200 | 32% |
 | 10 | 태양 | 33/55 | 강(1.35) | 1600 | 25% |
 
-- 구조: 단계표·트랙 목록 `shop-data.js`(`UPGRADES`, 다른 강화 트랙도 같은 모양으로 더할 수 있다) · 상태와 규칙 `shop.js`(`SHOP.up[k] = {max, use}`, `upNext/upTry/upUse`) · 창 `shop-upgrade-ui.js` · 그리기 값 `cos.js glowOf`(후광 세기는 `drawAura` 의 k).
+- 구조: 단계표·트랙 목록 `shop-data.js`(`UPGRADES`, 다른 강화 트랙도 같은 모양으로 더할 수 있다) · 상태와 규칙 `shop.js`(`SHOP.up[k] = {max, use}`, `upNext/upTry/upUse`) · 창 `shop-gear-pop.js upSpec`(장비 창과 같은 틀) · 그리기 값 `cos.js glowOf`(후광 세기는 `drawAura` 의 k).
 - 마이그레이션: 예전 상품 글로우 약/중/강(400/900/1500)은 값이 같은 **3/6/9 단계**로 옮겨 주고, 장착하던 단계를 그대로 적용한다. `?allshop` 은 강화를 0 단계에서 시작한다(직접 해 볼 수 있게).
 
 ### 페인트 (색 상품 전부)
@@ -612,7 +609,7 @@ GitHub Pages 는 파일을 몇 분간 캐시하고, `index.html` 의 `?v=` 는 `
 | `draw.js` · `draw-backdrop.js` · `draw-theme.js` · `press.js` · `draw-world.js` · `draw-planet.js` · `draw-boss.js` · `boss-art.js` · `draw-ui.js` · `draw-pick.js` · `radar.js` · `gfx.js` | 그리기 (배경 → 월드 → 효과 → UI → 선택 화면), 레이더 차트, 캔버스 도우미(UI 판은 각진 `cut`, 점·단추는 `poly`), 스테이지 하늘 연출(`draw-theme.js`), UI 누름 반응(`press.js`: 버튼은 `pushed` 로 그려 누르면 들어가고 밝아지며, 누른 자리에 육각 파문). `draw-planet.js` 는 예전(v1) 행성 렌더러 |
 | `draw-backdrop2.js` · `draw-planet2.js` · `draw-fx2.js` · `draw-title2.js` · `geo3d.js` | 그래픽 v2 (아래 참고) |
 | `charge-fx.js` | 돌진 충전 링 그리기(기본 + 상점 디자인) |
-| `shop-data.js` · `shop.js` · `cos.js` · `decor.js` · `shop-ui.js` · `shop-upgrade-ui.js` · `shop-gear-ui.js` · `shop-gear-pop.js` · `gear-art.js` · `cos-art.js` · `ui-kit.js` | 별 조각 상점: 상품·가격 · 저장·구매·정산·장비 · 장착한 꾸밈을 그리기 값으로 변환 · 기체 전용 장식 · 화면과 입력 · 장식 아이콘·요소별 기기 그림 |
+| `shop-data.js` · `shop.js` · `cos.js` · `decor.js` · `shop-ui.js` · `shop-gear-ui.js` · `shop-gear-pop.js` · `gear-art.js` · `cos-art.js` · `ui-kit.js` | 별 조각 상점: 상품·가격 · 저장·구매·정산·장비 · 장착한 꾸밈을 그리기 값으로 변환 · 기체 전용 장식 · 화면과 입력 · 장식 아이콘·요소별 기기 그림 |
 | `ops.js` · `ops-data.js` · `ops-fleet.js` · `ops-core.js` | 블랙쉽 모드: 시작·진행·기록·클리어 · 상수·지역·보스·패턴 데이터 · 구출·동행·승계 · 기함의 최종 형태(핵 응축선) |
 | `ops-ships.js` · `ops-ship-art.js` · `ops-ship-flat.js` | 블랙쉽 기체 트리 데이터 · Lv3/4 입체 그림 · Lv1~2 평면 그림 |
 | `ops-boss-kit.js` · `ops-boss-art.js` · `ops-boss-art2.js` · `ops-zones.js` · `ops-skills.js` · `draw-ops-skills.js` | 적 함선 보스: 3D 부품 · 8척 그림 · 공용 공격 존 구성 · 보스 전용 스킬 7종(판정·턴 규칙) · 그 그림 |

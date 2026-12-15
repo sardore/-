@@ -37,7 +37,7 @@ export function goldFill(x, y, w, h, c, sheen = true) {
   cut(x, y, w, h, c); g.strokeStyle = '#fff6d0'; g.lineWidth = 1; g.stroke();
 }
 
-/** 단추 b. kind: 'main' 금빛 채움 · 'sub' 금 테 · 'off' 흐림. o.price 가 있으면 글자 아래 가격 줄(모자라면 붉게), o.tone 은 sub 의 색 */
+/** 단추 b. kind: 'main' 금빛 채움 · 'sub' 금 테 · 'off' 흐림. o.price 가 있으면 글자 아래 가격 줄(모자라면 붉게), o.sub 는 글자 아래 작은 줄, o.tone 은 sub 의 색 */
 export function button(b, kind, label, o = {}) {
   const c = o.c != null ? o.c : Math.min(12, b.h * .32), tone = o.tone || UI.gold;
   pushed(b, c, () => {
@@ -48,6 +48,7 @@ export function button(b, kind, label, o = {}) {
       g.fillStyle = gr; g.fill(); g.strokeStyle = kind === 'sub' ? tone : 'rgba(255,255,255,.16)'; g.lineWidth = kind === 'sub' ? 1.4 : 1; g.stroke();
     }
     const col = kind === 'main' ? UI.ink : kind === 'sub' ? (o.tone ? '#fff' : UI.gold) : 'rgba(255,255,255,.4)', cx = b.x + b.w / 2, size = o.size || (b.h >= 44 ? 17 : 13.5);
+    if (o.sub) { txt(label, cx, b.y + b.h / 2 - 2, size * .82, col, 'center', 900); txt(o.sub, cx, b.y + b.h / 2 + 13, 11, col, 'center', 700); return; }
     if (o.price == null) { txt(label, cx, b.y + b.h / 2 + size * .36, size, col, 'center', 900); return; }
     const two = b.h >= 32;
     if (two) txt(label, cx, b.y + b.h / 2 - 2, size * .82, col, 'center', 900);

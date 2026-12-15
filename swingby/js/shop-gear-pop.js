@@ -1,17 +1,23 @@
 /* 장비 창 두 가지(상점 장비 탭 위에 뜬다).
  *  - 장비 창: 큰 아이콘 · 이름 · 단계 막대 · 주 능력치 · 부가능력(잠긴 칸은 열리는 등급) · 장착/강화/합성 버튼
  *  - 개봉 연출: 상자가 흔들리다(가장 좋은 등급 색으로 새어 나오는 빛) 열리고, 1개면 카드 한 장, 10개면 칸이 차례로 튀어나온다
+ *  - 강화 창(글로우): 장비 창과 같은 틀(drawWin)에 단계 기체 · 빛 세기 · 다음 단계 · 성공 확률 · 낮추기/강화/높이기
  * 상점 화면(shop-ui.js)이 창이 떠 있으면 그리기·탭을 전부 넘겨준다. 규칙은 shop.js, 그림은 gear-art.js */
 import { G, V, g } from './state.js';
 import { TAU, FONT, easeOut } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon, chip, chipWidth } from './gfx.js';
-import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort } from './shop-data.js';
-import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openBox, cosMerge } from './shop.js';
+import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort, UPGRADES } from './shop-data.js';
+import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openBox, cosMerge, upNext, upTry, upUse } from './shop.js';
 import { STAT_INFO } from './data.js';
 import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate, gradeGlow } from './gear-art.js';
 import { drawCell, drawCosCell, gearShine, subText } from './shop-gear-ui.js';
+import { panel, button, badge, halo } from './ui-kit.js';
+import { SHIPS } from './ships.js';
+import { SHIP_SC } from './ship-art.js';
+import { cfgFor, drawShipCos } from './cos.js';
+import { drawAura } from './draw-world.js';
 
 const GOLD = '#ffe27a', CW = 340;
 /** 떠 있는 창: null · {k:'item', it} · {k:'box', box, n, out, t0} */
@@ -29,92 +35,123 @@ const close = () => { W = null; beep(380, .05); };
 export function closePop() { W = null; }
 const inR = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
-/* ---------- 장비 창 ---------- */
-function itemLayout() {
-  // 부가능력 칸이 늘면 그만큼 길다
-  const h = Math.min(V.VH - 60, 468 + (SUB_N[SUB_N.length - 1] - 3) * 30), x = V.VW / 2 - CW / 2, y = Math.max(24, (V.VH - h) / 2), bw = (CW - 40 - 16) / 3, by = y + h - 58;
+/* ---------- 상세 창: 장비와 강화 트랙(글로우)이 같은 틀을 쓴다 ----------
+ * 틀(drawWin)은 명세 S 만 그린다: c 테마 색 · tag 머리 띠 · kind 머리 글 · on 머리 딱지 {t, c} · glow(ix,iy) 큰 그림 뒤 빛 · icon(ix,iy) 큰 그림 · spark 반짝이
+ *  · name 이름 · lv/cap 단계 막대(mark: 막대에 옅게 보일 도달 단계) · mainL/mainV 주 능력치 · rowsT 줄 제목 · rows [{n, v, vc, tag, lock, lc}] · btns [{top, price, sub, ok, act}] · flash 결과 띠 */
+function winLayout(n) {
+  const h = Math.min(V.VH - 60, 468 + (n - 3) * 30), x = V.VW / 2 - CW / 2, y = Math.max(24, (V.VH - h) / 2), bw = (CW - 40 - 16) / 3, by = y + h - 58;
   return { x, y, w: CW, h, close: { x: x + CW - 44, y: y + 8, w: 36, h: 36 }, btn: i => ({ x: x + 20 + i * (bw + 8), y: by, w: bw, h: 42 }) };
 }
-function itemBtns(it) {
-  const cost = gearNextCost(it), mates = mergeMates(it), same = SHOP.gear.bag.filter(q => q.s === it.s && q.g === it.g).length;
-  return [
-    { k: 'eq', top: gearOn(it) ? '해제' : '장착', ok: true, main: !gearOn(it) },
-    { k: 'up', top: cost == null ? '최대 단계' : '강화', price: cost, ok: cost != null && SHOP.shards >= cost },
-    { k: 'merge', top: it.g >= GEAR_GRADES.length - 1 ? '최고 등급' : '합성', sub: it.g >= GEAR_GRADES.length - 1 ? '' : Math.min(3, same) + ' / 3', ok: !!mates }
-  ];
-}
-function drawItem() {
-  const it = W.it, L = itemLayout(), gr = GEAR_GRADES[it.g], T = G.T, f = gearFx(it), q = gearSlot(it.s), a = easeOut((T - openT) / .22);
-  g.save(); g.translate(V.VW / 2, L.y + L.h / 2); g.scale(.92 + .08 * a, .92 + .08 * a); g.translate(-V.VW / 2, -(L.y + L.h / 2)); g.globalAlpha = a;
-  cut(L.x, L.y, L.w, L.h, 18); g.fillStyle = 'rgba(12,14,32,.98)'; g.fill();
-  g.save(); g.clip();
-  const hd = g.createLinearGradient(0, L.y, 0, L.y + 200); hd.addColorStop(0, gr.c + '40'); hd.addColorStop(1, gr.c + '00'); g.fillStyle = hd; g.fillRect(L.x, L.y, L.w, 200);
-  g.strokeStyle = gr.c + '10'; g.lineWidth = 14; for (let k = -2; k < 8; k++) { g.beginPath(); g.moveTo(L.x + k * 48, L.y + 200); g.lineTo(L.x + k * 48 + 90, L.y); g.stroke(); }
+const ROWS = SUB_N[SUB_N.length - 1];
+function drawWin(S) {
+  const L = winLayout(ROWS), T = G.T, a = easeOut((T - openT) / .22), c = S.c, shake = W.res && !W.res.ok ? Math.max(0, .4 - (T - W.res.t)) * 18 * Math.sin(T * 70) : 0;
+  g.save(); g.translate(V.VW / 2 + shake, L.y + L.h / 2); g.scale(.92 + .08 * a, .92 + .08 * a); g.translate(-V.VW / 2, -(L.y + L.h / 2)); g.globalAlpha = a;
+  panel(L.x, L.y, L.w, L.h, 18, { tone: c, glow: '40', edge: c, lw: 1.6 });
+  g.save(); cut(L.x, L.y, L.w, L.h, 18); g.clip();
+  g.strokeStyle = c + '10'; g.lineWidth = 14; for (let k = -2; k < 8; k++) { g.beginPath(); g.moveTo(L.x + k * 48, L.y + 200); g.lineTo(L.x + k * 48 + 90, L.y); g.stroke(); }
   g.restore();
-  cut(L.x, L.y, L.w, L.h, 18); g.strokeStyle = gr.c; g.lineWidth = 1.6; g.stroke();
-  // 머리: 등급 띠 · 칸 · 닫기
-  cut(L.x + 16, L.y + 14, 64, 22, 6); g.fillStyle = gr.c; g.fill(); txt(gr.n, L.x + 48, L.y + 30, 12, '#10121f', 'center', 900);
-  txt(q.n, L.x + 90, L.y + 30, 12, 'rgba(255,255,255,.7)', 'left', 700);
-  if (gearOn(it)) { cut(L.x + 90 + 60, L.y + 16, 46, 18, 5); g.fillStyle = 'rgba(125,255,170,.18)'; g.fill(); g.strokeStyle = '#7dffaa'; g.lineWidth = 1; g.stroke(); txt('장착중', L.x + 173, L.y + 29, 10, '#7dffaa', 'center', 800); }
-  pushed(L.close, 8, () => { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; const c = L.close, m = 11; g.beginPath(); g.moveTo(c.x + m, c.y + m); g.lineTo(c.x + c.w - m, c.y + c.h - m); g.moveTo(c.x + c.w - m, c.y + m); g.lineTo(c.x + m, c.y + c.h - m); g.stroke(); });
-  // 큰 아이콘: 등급 빛 · 도는 육각 테 · 반짝이
+  // 머리: 띠 · 글 · 딱지 · 닫기
+  const tgw = Math.max(64, tw(S.tag, 12) + 20);
+  cut(L.x + 16, L.y + 14, tgw, 22, 6); g.fillStyle = c; g.fill(); txt(S.tag, L.x + 16 + tgw / 2, L.y + 30, 12, '#10121f', 'center', 900);
+  txt(S.kind, L.x + 26 + tgw, L.y + 30, 12, 'rgba(255,255,255,.7)', 'left', 700);
+  if (S.on) badge(L.x + 32 + tgw + tw(S.kind, 12), L.y + 25, S.on.t, S.on.c, 'left', 10);
+  pushed(L.close, 8, () => { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; const q = L.close, m = 11; g.beginPath(); g.moveTo(q.x + m, q.y + m); g.lineTo(q.x + q.w - m, q.y + q.h - m); g.moveTo(q.x + q.w - m, q.y + m); g.lineTo(q.x + m, q.y + q.h - m); g.stroke(); });
+  // 큰 그림: 뒤 빛 · 도는 육각 테 · 반짝이
   const ix = V.VW / 2, iy = L.y + 108;
-  gradeGlow(ix, iy, 92, it.g);
-  g.strokeStyle = gr.c + '66'; g.lineWidth = 1.5; poly(ix, iy, 62, 6, T * .3); g.stroke(); g.strokeStyle = gr.c + '30'; poly(ix, iy, 74, 6, -T * .2); g.stroke();
-  const nsp = it.g >= 5 ? 10 : 6;   // 신화는 반짝이가 더 많다
-  if (it.g >= 3) for (let i = 0; i < nsp; i++) { const an = T * .8 + i * TAU / nsp, rr = 70 + 6 * Math.sin(T * 3 + i); g.fillStyle = gr.c; poly(ix + Math.cos(an) * rr, iy + Math.sin(an) * rr * .9, 2.6, 4); g.fill(); }
-  drawGearIcon(ix, iy + 2 * Math.sin(T * 2), 46, it.s, it.g, it.k);
-  // 이름 · 단계
-  txt(gearName(it), ix, L.y + 204, 20, '#fff', 'center', 900);
-  const lvY = L.y + 228, cap = gr.cap;
-  telemetry('LV ' + it.lv + ' / ' + cap, L.x + 20, lvY + 4, 12, GOLD, 'left');
-  const bx = L.x + 104, bw2 = L.w - 124; cut(bx, lvY - 6, bw2, 10, 3); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill();
-  cut(bx, lvY - 6, Math.max(6, bw2 * it.lv / cap), 10, 3); const lg = g.createLinearGradient(bx, 0, bx + bw2, 0); lg.addColorStop(0, tint(gr.c, .2)); lg.addColorStop(1, gr.c); g.fillStyle = lg; g.fill();
+  S.glow(ix, iy);
+  g.strokeStyle = c + '66'; g.lineWidth = 1.5; poly(ix, iy, 62, 6, T * .3); g.stroke(); g.strokeStyle = c + '30'; poly(ix, iy, 74, 6, -T * .2); g.stroke();
+  for (let i = 0; i < S.spark; i++) { const an = T * .8 + i * TAU / S.spark, rr = 70 + 6 * Math.sin(T * 3 + i); g.fillStyle = c; poly(ix + Math.cos(an) * rr, iy + Math.sin(an) * rr * .9, 2.6, 4); g.fill(); }
+  S.icon(ix, iy + 2 * Math.sin(T * 2));
+  // 이름 · 단계 막대
+  txt(S.name, ix, L.y + 204, 20, '#fff', 'center', 900);
+  const lvY = L.y + 228, bx = L.x + 104, bw2 = L.w - 124;
+  telemetry('LV ' + S.lv + ' / ' + S.cap, L.x + 20, lvY + 4, 12, GOLD, 'left');
+  cut(bx, lvY - 6, bw2, 10, 3); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill();
+  if (S.mark > S.lv) { cut(bx, lvY - 6, bw2 * S.mark / S.cap, 10, 3); g.fillStyle = c + '44'; g.fill(); }
+  cut(bx, lvY - 6, Math.max(6, bw2 * S.lv / S.cap), 10, 3); const lg = g.createLinearGradient(bx, 0, bx + bw2, 0); lg.addColorStop(0, tint(c, .2)); lg.addColorStop(1, c); g.fillStyle = lg; g.fill();
   // 주 능력치
   const my = L.y + 248;
   cut(L.x + 16, my, L.w - 32, 34, 8); g.fillStyle = 'rgba(255,255,255,.05)'; g.fill();
-  txt('주 능력치', L.x + 28, my + 22, 11, 'rgba(255,255,255,.55)', 'left', 700);
-  txt(STAT_INFO[f.stat].n + ' +' + f.v + '%p' + (f.shield ? '  ·  비상 추진기 +' + f.shield : ''), L.x + L.w - 28, my + 22, 14, '#fff', 'right', 800);
-  // 부가능력: 열린 칸과 잠긴 칸(열리는 등급)
-  const sy = my + 46; txt('부가능력', L.x + 22, sy + 2, 11, 'rgba(255,255,255,.55)', 'left', 700);
-  for (let i = 0; i < SUB_N[SUB_N.length - 1]; i++) {
-    const y = sy + 10 + i * 30, s = it.sub[i];
-    cut(L.x + 16, y, L.w - 32, 26, 7); g.fillStyle = s ? gr.c + '18' : 'rgba(255,255,255,.025)'; g.fill(); g.strokeStyle = s ? gr.c + '55' : 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.stroke();
-    if (s) {
-      g.fillStyle = gr.c; poly(L.x + 30, y + 13, 4.5, 4); g.fill();
-      txt(GEAR_SUBS[s.k].n, L.x + 42, y + 18, 12.5, '#fff', 'left', 800);
-      if (i === 0) { cut(L.x + 46 + tw(GEAR_SUBS[s.k].n, 12.5), y + 6, 30, 14, 4); g.fillStyle = 'rgba(255,226,122,.2)'; g.fill(); txt('고유', L.x + 61 + tw(GEAR_SUBS[s.k].n, 12.5), y + 16.5, 9, GOLD, 'center', 900); }
-      txt('+' + s.v + (GEAR_SUBS[s.k].pct ? '%' : '%p'), L.x + L.w - 28, y + 18, 13, gr.c, 'right', 900);
-    } else {
-      const need = SUB_N.findIndex(n => n > i);
+  txt(S.mainL, L.x + 28, my + 22, 11, 'rgba(255,255,255,.55)', 'left', 700);
+  txt(S.mainV, L.x + L.w - 28, my + 22, 14, '#fff', 'right', 800);
+  // 줄: 열린 줄과 잠긴 줄(안내 글)
+  const sy = my + 46; txt(S.rowsT, L.x + 22, sy + 2, 11, 'rgba(255,255,255,.55)', 'left', 700);
+  for (let i = 0; i < ROWS; i++) {
+    const y = sy + 10 + i * 30, r = S.rows[i] || { lock: '' };
+    cut(L.x + 16, y, L.w - 32, 26, 7); g.fillStyle = r.lock == null ? c + '18' : 'rgba(255,255,255,.025)'; g.fill(); g.strokeStyle = r.lock == null ? c + '55' : 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.stroke();
+    if (r.lock == null) {
+      g.fillStyle = c; poly(L.x + 30, y + 13, 4.5, 4); g.fill();
+      txt(r.n, L.x + 42, y + 18, 12.5, '#fff', 'left', 800);
+      if (r.tag) { cut(L.x + 46 + tw(r.n, 12.5), y + 6, 30, 14, 4); g.fillStyle = 'rgba(255,226,122,.2)'; g.fill(); txt(r.tag, L.x + 61 + tw(r.n, 12.5), y + 16.5, 9, GOLD, 'center', 900); }
+      txt(r.v, L.x + L.w - 28, y + 18, 13, r.vc || c, 'right', 900);
+    } else if (r.lock) {
       poly(L.x + 30, y + 13, 4.5, 4); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1; g.stroke();
-      txt(GEAR_GRADES[need].n + ' 등급에서 열림', L.x + 42, y + 18, 11.5, GEAR_GRADES[need].c + '99', 'left', 700);
+      txt(r.lock, L.x + 42, y + 18, 11.5, r.lc || 'rgba(255,255,255,.45)', 'left', 700);
     }
   }
-  // 버튼
-  itemBtns(it).forEach((b, i) => {
-    const r = L.btn(i);
-    pushed(r, 10, () => {
-      cut(r.x, r.y, r.w, r.h, 10); g.fillStyle = !b.ok ? 'rgba(255,255,255,.05)' : b.main ? 'rgba(125,255,170,.2)' : 'rgba(255,226,122,.16)'; g.fill();
-      g.strokeStyle = !b.ok ? 'rgba(255,255,255,.18)' : b.main ? '#7dffaa' : GOLD; g.lineWidth = 1.5; g.stroke();
-      const col = !b.ok ? 'rgba(255,255,255,.4)' : b.main ? '#7dffaa' : GOLD, two = b.price != null || b.sub;
-      txt(b.top, r.x + r.w / 2, r.y + (two ? 18 : 27), 13.5, col, 'center', 900);
-      if (b.price != null) { const s = String(b.price), w = tw(s, 11); shardIcon(r.x + r.w / 2 - w / 2 - 4, r.y + 30, 4.5, b.ok ? GOLD : 'rgba(255,255,255,.35)'); txt(s, r.x + r.w / 2 + 5, r.y + 34, 11, b.ok ? GOLD : '#ff9a8a', 'center', 800); }
-      else if (b.sub) txt(b.sub, r.x + r.w / 2, r.y + 34, 11, col, 'center', 700);
-    });
-  });
+  S.btns.forEach((b, i) => button(L.btn(i), !b.ok ? 'off' : b.main ? 'main' : 'sub', b.top, { price: b.price, sub: b.sub, poor: b.price != null && SHOP.shards < b.price, size: 15 }));
+  if (W.res && T - W.res.t < 1.3) { // 결과 띠: 성공 금빛 / 실패 붉게
+    const R = W.res, e = T - R.t, k = 1 + .25 * Math.max(0, 1 - e / .2);
+    g.save(); g.globalAlpha *= Math.min(1, (1.3 - e) / .3); g.translate(ix, iy + 58); g.scale(k, k);
+    panel(-80, -18, 160, 36, 12, { tone: R.ok ? GOLD : '#ff7a6a', glow: '60', edge: R.ok ? GOLD : '#ff7a6a', lw: 1.6 });
+    txt(R.ok ? '성공  Lv ' + R.lv : '실패', 0, 7, 18, R.ok ? GOLD : '#ff8a7a', 'center', 900); g.restore();
+  }
   g.restore();
 }
-function itemTap(x, y) {
-  const it = W.it, L = itemLayout();
+function winTap(S, x, y) {
+  const L = winLayout(ROWS);
   if (inR(L.close, x, y) || !inR(L, x, y)) { close(); return; }
-  itemBtns(it).forEach((b, i) => {
-    if (!inR(L.btn(i), x, y) || !b.ok) return;
-    if (b.k === 'eq') { if (gearOn(it)) gearUnequip(it); else gearEquip(it); gearShine(it); beep(700, .06); }
-    else if (b.k === 'up') { if (gearLvUp(it) === 'ok') { gearShine(it); beep(760 + it.lv * 8, .06); } }
-    else if (b.k === 'merge') { const nu = gearMerge(it); if (nu) { W = { k: 'item', it: nu }; openT = G.T; gearShine(nu); beep(880, .1); beep(1320, .16); } }
-  });
+  S.btns.forEach((b, i) => { if (inR(L.btn(i), x, y) && b.ok) b.act(); });
 }
+
+/** 장비 창 명세: 큰 결정 · 이름 · 단계 · 주 능력치 · 부가능력(잠긴 칸은 열리는 등급) · 장착/강화/합성 */
+function gearSpec(it) {
+  const gr = GEAR_GRADES[it.g], f = gearFx(it), cost = gearNextCost(it), mates = mergeMates(it), same = SHOP.gear.bag.filter(q => q.s === it.s && q.g === it.g).length, top = it.g >= GEAR_GRADES.length - 1;
+  return {
+    c: gr.c, tag: gr.n, kind: gearSlot(it.s).n, on: gearOn(it) ? { t: '장착중', c: '#7dffaa' } : null, spark: it.g >= 5 ? 10 : it.g >= 3 ? 6 : 0,
+    glow: (x, y) => gradeGlow(x, y, 92, it.g), icon: (x, y) => drawGearIcon(x, y, 46, it.s, it.g, it.k),
+    name: gearName(it), lv: it.lv, cap: gr.cap, mark: 0,
+    mainL: '주 능력치', mainV: STAT_INFO[f.stat].n + ' +' + f.v + '%p' + (f.shield ? '  ·  비상 추진기 +' + f.shield : ''),
+    rowsT: '부가능력',
+    rows: Array.from({ length: ROWS }, (_, i) => { const sb = it.sub[i]; if (sb) return { n: GEAR_SUBS[sb.k].n, tag: i === 0 ? '고유' : '', v: '+' + sb.v + (GEAR_SUBS[sb.k].pct ? '%' : '%p') };
+      const need = SUB_N.findIndex(n => n > i); return { lock: GEAR_GRADES[need].n + ' 등급에서 열림', lc: GEAR_GRADES[need].c + '99' }; }),
+    btns: [
+      { top: gearOn(it) ? '해제' : '장착', ok: true, main: !gearOn(it), act: () => { if (gearOn(it)) gearUnequip(it); else gearEquip(it); gearShine(it); beep(700, .06); } },
+      { top: cost == null ? '최대 단계' : '강화', price: cost, ok: cost != null && SHOP.shards >= cost, act: () => { if (gearLvUp(it) === 'ok') { gearShine(it); beep(760 + it.lv * 8, .06); } } },
+      { top: top ? '최고 등급' : '합성', sub: top ? '' : Math.min(3, same) + ' / 3', ok: !!mates, act: () => { const nu = gearMerge(it); if (nu) { W = { k: 'item', it: nu }; openT = G.T; gearShine(nu); beep(880, .1); beep(1320, .16); } } }
+    ]
+  };
+}
+
+/** 강화 트랙 창 명세(글로우): 큰 그림은 그 단계 글로우를 입은 실제 기체. 단추는 한 단계 낮추기 · 강화(확률) · 한 단계 높이기(도달한 단계 안에서) */
+const UP_C = '#8fd4ff', UP_SHIP = 'gal';
+export function openUpgrade(k) { W = { k: 'up', up: k }; openT = G.T; beep(620, .06); }
+function upSpec(k) {
+  const LV = UPGRADES[k].levels, s = SHOP.up[k], top = LV.length - 1, nx = upNext(k), cur = LV[s.use], auraAt = LV.findIndex(l => l.aura > 0);
+  const pc = p => p >= .8 ? '#7dffaa' : p >= .5 ? GOLD : '#ff9a8a';
+  return {
+    c: UP_C, tag: '강화', kind: '기체 ' + UPGRADES[k].n, on: s.use < s.max ? { t: '최고 Lv ' + s.max, c: GOLD } : null, spark: Math.round(s.use * .8),
+    glow: (x, y) => halo(x, y, 70 + s.use * 3, UP_C, .18 + s.use * .035),
+    icon: (x, y) => { const base = SHIPS[UP_SHIP], c = cfgFor(SHOP.eq, UP_SHIP, s.use), T = G.T;
+      g.save(); g.translate(x, y + 8); g.rotate(-Math.PI / 2); drawShipCos(g, base, c, T, { flame: .7, sc: 2.9 / SHIP_SC[base.t], flying: true, aura: (col, kk) => drawAura(col, T, 40, kk) }); g.restore(); },
+    name: cur.n, lv: s.use, cap: top, mark: s.max,
+    mainL: '빛 세기', mainV: cur.blur[1] + (cur.aura ? '  ·  후광 ×' + cur.aura : ''),
+    rowsT: '다음 단계',
+    rows: [
+      nx ? { n: 'Lv ' + nx.lv + ' ' + LV[nx.lv].n, v: '빛 +' + (LV[nx.lv].blur[1] - LV[s.max].blur[1]) } : { lock: '최고 단계에 도달했다', lc: GOLD },
+      nx ? { n: '성공 확률', v: Math.round(nx.p * 100) + '%', vc: pc(nx.p) } : { lock: '' },
+      s.max >= auraAt ? { n: '후광', tag: '열림', v: '×' + LV[Math.max(auraAt, s.use)].aura } : { lock: '후광 · Lv ' + auraAt + ' 에서 열림', lc: UP_C + '99' },
+      { lock: '실패하면 별 조각만 사라지고 단계는 그대로' }
+    ],
+    btns: [
+      { top: '낮추기', sub: s.use > 0 ? 'Lv ' + (s.use - 1) : '-', ok: s.use > 0, act: () => { upUse(k, s.use - 1); beep(500 + s.use * 40, .05); } },
+      { top: nx ? '강화' : '최대 단계', price: nx ? nx.cost : null, ok: !!nx && SHOP.shards >= nx.cost, main: true, act: () => {
+        const r = upTry(k); if (r === 'ok') { W.res = { ok: true, lv: nx.lv, t: G.T }; beep(880, .1); beep(1320, .2); } else if (r === 'fail') { W.res = { ok: false, t: G.T }; beep(170, .3, 'sawtooth', .07); } } },
+      { top: '높이기', sub: s.use < s.max ? 'Lv ' + (s.use + 1) : '-', ok: s.use < s.max, act: () => { upUse(k, s.use + 1); beep(560 + s.use * 45, .05); } }
+    ]
+  };
+}
+const spec = () => W.k === 'item' ? gearSpec(W.it) : upSpec(W.up);
 
 /* ---------- 개봉 연출 ---------- */
 const SHAKE = .75, OPEN = .35, STEP = .13;
@@ -188,10 +225,10 @@ export function drawPop() {
   if (!W) return;
   const a = easeOut((G.T - openT) / .2);
   g.fillStyle = 'rgba(3,4,12,' + (W.k === 'box' ? .93 : .74) * a + ')'; g.fillRect(0, 0, V.VW, V.VH);
-  if (W.k === 'item') drawItem(); else drawBox();
+  if (W.k === 'box') drawBox(); else drawWin(spec());
 }
 /** 창이 떠 있을 때의 탭 */
-export function popTap(x, y) { if (!W) return; if (W.k === 'item') itemTap(x, y); else boxTap(); }
+export function popTap(x, y) { if (!W) return; if (W.k === 'box') boxTap(); else winTap(spec(), x, y); }
 
 const tw = (s, size) => { g.font = '800 ' + size + 'px ' + FONT; return g.measureText(s).width; };
 const tint = (c, k) => { const n = parseInt(c.slice(1), 16); return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v + (255 - v) * k)).join(',') + ')'; };

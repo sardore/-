@@ -31,7 +31,7 @@ function add(it) { ITEMS[it.id] = it; LIST.push(it); }
 
 /* ---------- 강화 ----------
  * 사는 상품이 아니라 단계를 올리는 트랙. 단계가 오를수록 비용(cost)이 오르고 성공 확률(p)이 내려간다. 실패하면 별 조각만 사라지고 단계는 그대로다.
- * 상태(도달한 최고 단계 · 적용 중인 단계)와 규칙은 shop.js(upNext/upTry/upUse), 강화 창은 shop-upgrade-ui.js.
+ * 상태(도달한 최고 단계 · 적용 중인 단계)와 규칙은 shop.js(upNext/upTry/upUse), 강화 창은 shop-gear-pop.js(장비 창과 같은 틀).
  * 글로우: blur [평소, 비행] 번짐 · aura 맥동 후광 세기(0 = 없음) · n 단계 이름. 0 단계가 기본(약함).
  * 예전 상품 글로우 약/중/강은 3/6/9 단계와 같은 값이다(LEGACY_GLOW 로 옮겨 준다) */
 export const GLOW_LEVELS = [
