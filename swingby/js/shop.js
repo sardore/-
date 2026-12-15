@@ -142,9 +142,9 @@ function rollGear(w) {
 }
 /** 보스를 잡았다: 확률(또는 반드시)로 장비를 얻는다 */
 export function dropGear(sure) { if (!sure && Math.random() >= GEAR_DROP) return null; const r = rollGear(GEAR_DROP_W); persist(); return r; }
-/** 보급 상자 n 개(1 또는 10)를 연다. 'poor' 또는 얻은 장비 목록 */
-export function openGearBox(box, n) {
-  const cost = n === 10 ? box.ten : box.price;
+/** 보급 상자 n 개(1 또는 10)를 연다. free 면 값을 받지 않는다(출석 보상). 'poor' 또는 얻은 장비 목록 */
+export function openGearBox(box, n, free) {
+  const cost = free ? 0 : n === 10 ? box.ten : box.price;
   if (SHOP.shards < cost) return 'poor';
   SHOP.shards -= cost;
   const out = []; for (let i = 0; i < n; i++) out.push(rollGear(box.w));
@@ -200,7 +200,7 @@ export function settleRun() {
   return gain;
 }
 
-/** 별 조각을 직접 지급한다 (튜토리얼 보상) */
+/** 별 조각을 직접 지급한다 (튜토리얼·출석 보상) */
 export function grantShards(n) { SHOP.shards += n; persist(); }
 
 

@@ -166,6 +166,8 @@ export const GEAR_BOXES = [
   { k: 'adv',   n: '고급 상자', d: '희귀 이상 확정',              price: 1200, ten: 10800, w: [0, 0, 72, 24, 4],    c: '#4f7fc8', band: '#9fd8ff' },
   { k: 'myth',  n: '전설 상자', d: '영웅 이상 확정 · 전설 25%',     price: 4000, ten: 36000, w: [0, 0, 0, 75, 25],    c: '#55348c', band: '#ffaa4a' }
 ];
+/** 출석 보상(daily.js): 하루 한 번, 칸 차례대로. 7칸을 다 받으면 1일째로 돌아간다. shards 별 조각 · box 보급 상자(GEAR_BOXES 의 k) 하나를 연다 */
+export const DAILY = [{ shards: 100 }, { shards: 150 }, { box: 'basic' }, { shards: 200 }, { shards: 250 }, { shards: 300 }, { box: 'adv' }];
 /** 가방 크기: 넘치게 얻은 장비는 등급 값(GEAR_SALVAGE)의 별 조각으로 바뀐다 */
 export const GEAR_BAG = 60;
 export const GEAR_SALVAGE = [20, 60, 180, 540, 1600];

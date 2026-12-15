@@ -18,8 +18,8 @@ const GOLD = '#ffe27a', CW = 340;
 let W = null, openT = 0;
 export const popShown = () => !!W;
 export function openDetail(it) { W = { k: 'item', it }; openT = G.T; beep(640, .05); }
-export function openReveal(box, n) {
-  const out = openGearBox(box, n); if (out === 'poor') return;   // 조각이 모자라면 눌리지 않는다(문구·소리 없음)
+export function openReveal(box, n, free) {
+  const out = openGearBox(box, n, free); if (out === 'poor') return;   // 조각이 모자라면 눌리지 않는다(문구·소리 없음)
   W = { k: 'box', box, n, out, t0: G.T, best: Math.max(...out.map(d => d.g)) }; openT = G.T; beep(300, .12, 'triangle');
 }
 const close = () => { W = null; beep(380, .05); };
