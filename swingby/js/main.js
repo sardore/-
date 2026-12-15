@@ -1,13 +1,15 @@
 /* 진입점: 초기화와 메인 루프 */
 import { resize, g } from './state.js';
 import { startRun, loadMap } from './progress.js';
-import { step } from './game.js';
+import { step, pauseGame } from './game.js';
 import { draw } from './draw.js';
 import { bindInput } from './input.js';
 import { installDebug } from './debug.js';
 import { startOpsFromUrl } from './ops.js';
 
 window.addEventListener('resize', resize);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+window.addEventListener('blur', pauseGame);
 resize();
 loadMap();
 startRun();

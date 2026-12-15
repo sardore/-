@@ -39,6 +39,8 @@ export function pressStart() {
 }
 let chSnd = null;   // 지금 울리는 충전 소리를 끊는 함수
 function stopChargeSnd() { if (chSnd) { chSnd(); chSnd = null; } }
+/** 모으던 차지를 쏘지 않고 버린다(일시정지) */
+export function cancelCharge() { const s = G.ship; if (s) { s.charging = false; s.charge = 0; } stopChargeSnd(); }
 /** 뗌: 차지 중이었다면 그 세기로 발사 */
 export function pressEnd() {
   const s = G.ship; if (!s || !s.charging) return;
