@@ -88,11 +88,9 @@ export function gradeCell(x, y, w, gi, seed, band = 0) {
 export function mergeMark(x, y) { g.strokeStyle = GOLD; g.lineWidth = 1.8; g.lineJoin = 'miter'; for (const d of [0, 4]) { g.beginPath(); g.moveTo(x, y - d); g.lineTo(x + 4, y - 4 - d); g.lineTo(x + 8, y - d); g.stroke(); } }
 
 /* ---------- 위쪽: 기체 둘레의 장착 칸 ---------- */
-/* 칸마다 화면의 줄(위→아래)과 기체 위 부품 자리(기체 중심 기준, 위가 기수). 왼쪽: 충각=기수 · 중력 코일=몸통 · 엔진=분사구, 오른쪽: 자이로=조종석 · 산소 탱크=뒤 몸통 · 비상 모듈=날개 끝.
- * 칸의 위아래 순서와 부품의 위아래 순서가 같아 연결선이 서로 엇갈리지 않는다 */
+/* 칸마다 화면의 줄(위→아래)과 왼쪽·오른쪽. 칸과 기체를 잇는 선은 없다(깔끔하게) */
 const SLOT_ROW = { engine: 2, ram: 0, coil: 1, sat: 3, gyro: 0, tank: 1, module: 2 };
 const LEFT = { engine: 1, ram: 1, coil: 1, sat: 1 };
-const SLOT_AT = { engine: [-2, 17], ram: [0, -24], coil: [-4, -2], gyro: [3, -12], tank: [4, 5], module: [18, 19], sat: [-30, 22] };   // 위성은 미리보기에서 도는 위성 자리로 잇는다(장착했을 때)
 const left = i => !!LEFT[GEAR_SLOTS[i].k];
 const rowRect = (R, row, lf) => ({ x: lf ? R.x + 16 : R.x + R.w - 16 - SLOT, y: R.y + (R.h - ROWS * SLOT - (ROWS - 1) * GAP) / 2 + row * (SLOT + GAP), w: SLOT, h: SLOT });
 const slotRect = (R, i) => rowRect(R, SLOT_ROW[GEAR_SLOTS[i].k], left(i));
@@ -109,30 +107,13 @@ export function drawGearPreview(R) {
   poly(0, 0, 46, 6, -T * .2); g.strokeStyle = 'rgba(160,200,255,.18)'; g.lineWidth = 2; g.stroke(); g.restore();
   const beam = g.createLinearGradient(0, cy + 34, 0, cy - 40); beam.addColorStop(0, 'rgba(140,190,255,.16)'); beam.addColorStop(1, 'rgba(140,190,255,0)');
   g.fillStyle = beam; g.beginPath(); g.moveTo(cx - 54, cy + 34); g.lineTo(cx + 54, cy + 34); g.lineTo(cx + 26, cy - 44); g.lineTo(cx - 26, cy - 44); g.closePath(); g.fill();
-  const satIt = gearById(SHOP.gear.on.sat), satOn = !!satIt, sy = cy - 6 + Math.sin(T * 2) * 3, wire = (i, q) => {   // 칸 → 기체 부품 연결선: 글자 끝에서 잠깐 수평으로 나와 부품 자리로 곧게 꺾인다
-    const sd = left(i) ? -1 : 1, r = slotRect(R, i), x0 = sd < 0 ? r.x + r.w + 92 : r.x - 92, y0 = r.y + r.h / 2, [ax, ay] = SLOT_AT[q.k];
-    if (q.sat && satOn) { const p = satAt(cx, sy, T); return { x0, y0, xm: x0 - sd * 8, x1: p.x, y1: p.y }; }
-    return { x0, y0, xm: x0 - sd * 8, x1: cx + ax, y1: sy + ay };
-  };
-  GEAR_SLOTS.forEach((q, i) => {
-    const it = gearById(SHOP.gear.on[q.k]), w = wire(i, q), col = it ? GEAR_GRADES[it.g].c : null;
-    g.strokeStyle = col ? col + '66' : 'rgba(255,255,255,.1)'; g.lineWidth = 1; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(w.x0, w.y0); g.lineTo(w.xm, w.y0); g.lineTo(w.x1, w.y1); g.stroke();
-    g.fillStyle = col || 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(w.x0, w.y0, 1.8, 0, TAU); g.fill();
-  });
+  const satIt = gearById(SHOP.gear.on.sat), satOn = !!satIt, sy = cy - 6 + Math.sin(T * 2) * 3;
   const base = SHIPS.gal, c = cfgFor(SHOP.eq, 'gal'), sc = 2.3 / SHIP_SC[base.t], sp = satAt(cx, sy, T);
   const sat = () => { g.save(); g.translate(sp.x, sp.y); g.globalAlpha = SHOP.satHide ? .3 : 1; drawGearIcon(0, 0, 11 * (1 + .12 * sp.z), 'sat', satIt.g, satIt.k); g.restore(); };   // 투명이면 흐리게(게임에서는 안 보인다)
   if (satOn && sp.z < 0) sat();
   g.save(); g.translate(cx, sy); g.rotate(-Math.PI / 2);
   drawShipCos(g, base, c, T, { flame: .7, sc, flying: true, aura: (col, k) => drawAura(col, T, 34, k) }); g.restore();
   if (satOn && sp.z >= 0) sat();
-  GEAR_SLOTS.forEach((q, i) => {   // 부품 자리 표시: 장착한 칸은 등급 색으로 빛나고, 빈 칸은 희미한 점
-    const it = gearById(SHOP.gear.on[q.k]), w = wire(i, q);
-    if (!it) { g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(w.x1, w.y1, 1.6, 0, TAU); g.fill(); return; }
-    const col = GEAR_GRADES[it.g].c, gl = g.createRadialGradient(w.x1, w.y1, 0, w.x1, w.y1, 7);
-    gl.addColorStop(0, col + 'cc'); gl.addColorStop(1, col + '00'); g.fillStyle = gl; g.beginPath(); g.arc(w.x1, w.y1, 7, 0, TAU); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(w.x1, w.y1, 1.6, 0, TAU); g.fill();
-  });
   GEAR_SLOTS.forEach((q, i) => {
     const r = slotRect(R, i), it = gearById(SHOP.gear.on[q.k]), lx = left(i) ? r.x + r.w + 7 : r.x - 7, al = left(i) ? 'left' : 'right';
     pushed(r, 8, () => {
