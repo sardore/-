@@ -142,7 +142,7 @@ export function drawMuteButton() {
 
 /** 토스트 · 큰 배너 · 보스 공격 시전 문구 */
 export function drawOverlays() {
-  const { VW, VH } = V, t = G.toastO, bn = G.banner, co = G.castO;
+  const { VW, VH } = V, t = G.toastO, end = G.st === 'dead' || G.st === 'clear', bn = end ? null : G.banner, co = end ? null : G.castO;   // 끝 화면 뒤로 진화·작전 배너가 비치지 않게
   if (t) { const k = t.t; g.globalAlpha = clamp(1.6 - k, 0, 1) * clamp(k * 8, 0, 1); txt(t.s, VW / 2, VH * .5 - k * 6, 18, t.c, 'center', 800); g.globalAlpha = 1; }
   if (bn) {
     const k = bn.t / bn.dur, a = clamp(Math.min(k * 6, (1 - k) * 3), 0, 1), y = VH * .34;
