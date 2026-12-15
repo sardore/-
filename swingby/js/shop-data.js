@@ -162,11 +162,10 @@ export const gearLvCost = lv => 10 * lv;
 export const GEAR_DROP = .25;
 export const GEAR_DROP_W = [70, 24, 5, 1, 0, 0];
 /** 보급 상자. w: 등급 가중치(일반·우수·희귀·영웅·전설·신화). 높은 등급은 상자 등급으로 얻는다. ten: 10개 한 번에 열 때 가격(1개 값 ×9).
- *  daily: 하루 한 번 공짜로 여는 일일 상자(daily.js dayBoxReady·claimDayBox, 값·10개 열기 없음) */
+ *  free: 1개 열기가 하루 한 번 무료(daily.js freeBoxReady·claimFreeBox) */
 const BASIC_W = [55, 30, 12, 3, 0, 0];
 export const GEAR_BOXES = [
-  { k: 'day',   n: '일일 상자', d: '하루 한 번 무료 · 일반~영웅',   daily: true,                w: [45, 33, 16, 6, 0, 0],               c: '#3d7a62', band: '#7dffc0' },
-  { k: 'basic', n: '보급 상자', d: '일반~영웅',                  price: 150,  ten: 1350,  w: BASIC_W,               c: '#8e99ab', band: '#ffd23a' },
+  { k: 'basic', n: '보급 상자', d: '일반~영웅',                  price: 150,  ten: 1350,  w: BASIC_W, free: true,               c: '#8e99ab', band: '#ffd23a' },
   { k: 'adv',   n: '고급 상자', d: '희귀 이상 확정',              price: 1200, ten: 10800, w: [0, 0, 58, 34, 8, 0],    c: '#4f7fc8', band: '#9fd8ff' },
   { k: 'myth',  n: '전설 상자', d: '영웅 이상 확정 · 전설 35%',     price: 4000, ten: 36000, w: [0, 0, 0, 65, 35, 0],    c: '#55348c', band: '#ffaa4a' }
 ];

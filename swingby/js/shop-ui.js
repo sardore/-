@@ -24,7 +24,7 @@ import { drawLock } from './map-ui.js';
 import { beep } from './audio.js';
 import { pushed } from './press.js';
 import { drawDailyIcon, drawDailyBadge } from './draw-daily.js';
-import { dayBoxReady } from './daily.js';
+import { freeBoxReady } from './daily.js';
 
 const PW = 372, CHIP_H = 28, ROW = 52, HEAD = 40, GOLD = '#ffe27a';
 
@@ -292,7 +292,7 @@ export function drawTitleMenu() {
     if (m.k === 'shop') shard(r.x + r.w / 2, r.y + r.h / 2 - 1, 11); else if (m.k === 'daily') drawDailyIcon(r.x + r.w / 2, r.y + r.h / 2 + 1); else drawOpsIcon(r.x + r.w / 2, r.y + r.h / 2);
     g.globalAlpha = 1;
     if (locked) drawLock(r.x + r.w - 6, r.y + 6, '#c9d4e7');
-    if (m.k === 'daily') drawDailyBadge(r.x + r.w - 2, r.y + 2); else if (m.k === 'shop') drawDailyBadge(r.x + r.w - 2, r.y + 2, dayBoxReady()); });   // 상점: 일일 상자를 열 수 있다
+    if (m.k === 'daily') drawDailyBadge(r.x + r.w - 2, r.y + 2); else if (m.k === 'shop') drawDailyBadge(r.x + r.w - 2, r.y + 2, freeBoxReady()); });   // 상점: 보급 상자 무료 1회가 남았다
     txt(m.n, r.x + r.w / 2, r.y + r.h + 13, 11, on || hover ? '#ffe8b0' : '#c9d4e7', 'center', 700);
     if (on) { cut(r.x + r.w - 20, r.y - 6, 26, 14, 7); g.fillStyle = '#e6dcc0'; g.fill(); txt('ON', r.x + r.w - 7, r.y + 5, 10, '#14110a', 'center', 900); }
   });
