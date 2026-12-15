@@ -9,7 +9,7 @@ import { UI, panel, goldFill, button, price, badge, sectionHead, socket, gemTrac
 import { TABS, SLOTS, LIST, ITEMS, UPGRADES, PAINT_TARGETS, PAINT_GROUPS, TARGET_NAMES, GEAR_GRADES, COS_BOX, COS_TOP, COS_MERGE, DEVICES, cosShort } from './shop-data.js';
 import { SHOP, priceOf, owned, equipped, paintedOn, buy, equip, unequip, cosSpares } from './shop.js';
 import { gearReset, drawGearPreview, gearPreviewTap, drawGearList, gearListTap, gearListHeight, drawGearBar, gearView, gradeCell, drawBoxCard, boxCardTap, BOX_CARD } from './shop-gear-ui.js';
-import { popShown, popTap, drawPop, closePop, openCosMerge } from './shop-gear-pop.js';
+import { popShown, popTap, drawPop, closePop, openCosMerge, openUpgrade } from './shop-gear-pop.js';
 import { drawCosIcon, drawDevice, paintHex } from './cos-art.js';
 import { cfgFor, paintDef, shipOpts, glowOf, hslOf, emitDecor, drawShipCos } from './cos.js';
 import { spawnLand } from './land-fx.js';
@@ -17,7 +17,6 @@ import { MODE } from './ops.js';
 import { drawTrail2, drawFxLayers2 } from './draw-fx2.js';
 import { drawAura } from './draw-world.js';
 import { drawCharge } from './charge-fx.js';
-import { openUpgrade, closeUpgrade, upgradeOpen, upgradeTap, drawUpgrade } from './shop-upgrade-ui.js';
 import { stepParts } from './fx.js';
 import { startRun, hasUnlock } from './progress.js';
 import { newScroll, scrollDown, scrollMove, scrollWheel, scrollStep, scrollUp } from './scroll.js';
@@ -33,11 +32,11 @@ const PW = 372, ROW = 52, UP_H = 108, HEAD = 40, MERGE_H = 84, DEV = 34, GOLD = 
 const P = { tab: TABS[0].k, target: 'hull', sc: newScroll(), sel: null, msg: '', msgT: 0, parts: [], fxr: [], last: 0, nextRing: 0, nextStar: 0, starOff: 0 };
 
 /* ---------- 열기·닫기 ---------- */
-export function openShop() { closeUpgrade(); closePop(); gearReset(); Object.assign(P, { tab: TABS[0].k, target: 'hull', sc: newScroll(), sel: null, msg: '', parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
+export function openShop() { closePop(); gearReset(); Object.assign(P, { tab: TABS[0].k, target: 'hull', sc: newScroll(), sel: null, msg: '', parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
 /** 디버그/테스트: 상점을 열고 그 상품을 골라 미리보기 한다 */
 export function previewItem(id, target) { const it = ITEMS[id]; if (!it) return; openShop(); P.tab = it.tab; P.sel = id; if (target) P.target = target; if (it.up) openUpgrade(it.up); }
 /** 닫으면 시작화면으로: 새 판을 만들어 장착한 장비를 반영한다 */
-export function closeShop() { closeUpgrade(); startRun(); G.st = 'title'; beep(380, .08); }
+export function closeShop() { closePop(); startRun(); G.st = 'title'; beep(380, .08); }
 
 /* ---------- 배치 ---------- */
 function layout() {
@@ -68,13 +67,12 @@ const maxScroll = () => Math.max(0, (P.tab === 'gear' ? gearListHeight() : rows(
 
 /* ---------- 입력 ---------- */
 export const shopDown = (x, y) => scrollDown(P.sc, x, y);
-export function shopMove(y) { const d = P.sc.d; if (d && !upgradeOpen() && !popShown()) scrollMove(P.sc, y, maxScroll(), inRect(layout().list, d.x, d.y)); }
+export function shopMove(y) { const d = P.sc.d; if (d && !popShown()) scrollMove(P.sc, y, maxScroll(), inRect(layout().list, d.x, d.y)); }
 export const shopWheel = dy => scrollWheel(P.sc, dy);
 /** 손가락을 뗐다: 거의 움직이지 않았으면 탭으로 처리 (x 가 없으면 취소) */
 export function shopUp(x, y) {
   if (!scrollUp(P.sc, x)) return;
-  if (upgradeOpen()) { upgradeTap(x, y); return; }   // 강화 창이 열려 있으면 탭은 전부 창으로
-  if (popShown()) { popTap(x, y); return; }         // 장비 창·개봉 연출도 마찬가지
+  if (popShown()) { popTap(x, y); return; }         // 장비·강화 창, 개봉 연출이 떠 있으면 탭은 전부 창으로
   const L = layout();
   if (inRect(L.back, x, y)) { closeShop(); return; }
   if (y >= L.tabY && y <= L.tabY + 30 && x >= L.x && x <= L.x + PW) { const t = TABS[Math.min(TABS.length - 1, Math.floor((x - L.x) / L.tabW))]; if (t.k !== P.tab) { P.tab = t.k; P.sc = newScroll(); P.sel = null; gearReset(); beep(480, .05); } return; }
@@ -130,7 +128,6 @@ export function drawShop() {
   drawTabs(L);
   drawList(L);
   drawBar(L);
-  if (upgradeOpen()) drawUpgrade();
   drawPop();
 }
 /** 머리: 돌아가기 단추 · 제목 · 가진 별 조각 알약 */
