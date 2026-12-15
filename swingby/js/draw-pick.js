@@ -124,8 +124,8 @@ function drawRescue() {
   const after = statsFor(c.id, {}), before = up ? statsFor(c.from, {}) : null;
   // 문구
   const a1 = ap(.15);
-  g.globalAlpha = a1; txt(up ? '구해낸 우주선' : '새 우주선', cx, top + 30 + (1 - a1) * 14, 22, '#fff', 'center', 900);
-  g.globalAlpha = ap(.35); txt(up ? '강화 완료' : '구출 완료', cx, top + 58 + (1 - ap(.35)) * 14, 22, col, 'center', 900); g.globalAlpha = 1;
+  g.globalAlpha = a1; txt(up ? '당신은 구해낸 우주선을' : '당신은 이 우주선을', cx, top + 30 + (1 - a1) * 14, 22, '#fff', 'center', 900);
+  g.globalAlpha = ap(.35); txt(up ? '강화했습니다.' : '구해냈습니다.', cx, top + 58 + (1 - ap(.35)) * 14, 22, col, 'center', 900); g.globalAlpha = 1;
   // 함선: 퍼지는 고리 + 후광, 튀어나오듯 등장. 강화일 때는 이전 함선이 흰 빛으로 새 함선이 된다
   const sy = top + 160, pop = clamp(easeOutBack(clamp((T - .2) / .55, 0, 1)), 0, 1.4);
   g.save(); g.translate(cx, sy);
