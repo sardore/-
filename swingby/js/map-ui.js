@@ -101,6 +101,7 @@ export function drawMap() {
   drawRegions();
   for (const n of MAP) for (const id of n.links) drawLink(n, nodeById(id));
   for (const n of MAP) drawNode(n, T);
+  flushVeil();   // 못 가는 노드 그림을 무리마다 한 번에
   drawCursor(T);
   drawTopBar();
   if (M.sheet) drawSheet(nodeById(M.sheet));
@@ -138,30 +139,34 @@ function planetOf(n) {
   return M.planets[n.id];
 }
 
-/** 못 가는 노드의 그림: 어둡게(밝기·채도) 한 장으로 그린 뒤 그 한 장을 반투명하게 얹는다(겹친 장식끼리 비치지 않는다).
- *  매 프레임 다시 그리면 무거워서, 노드 그림만 투명 바탕에 떼어 내 필터를 한 번 먹인 캐시로 굽고(노드마다 0.25초, 한 프레임에 하나) 캐시 한 장만 얹는다 */
-const DIM = { near: { a: .85, f: 'brightness(.55) saturate(.7)' }, far: { a: .5, f: 'brightness(.4) saturate(.5)' } };
-const BG = document.createElement('canvas'), BGX = BG.getContext('2d'), VC = new Map();
-let veilFrame = -1;
-function veiled(id, x, y, r, o, draw) {
-  const m = g.getTransform(), W = g.canvas.width, H = g.canvas.height;
-  const x0 = Math.floor(m.a * (x - r) + m.e), y0 = Math.floor(m.d * (y - r) + m.f), w = Math.ceil(m.a * 2 * r), h = Math.ceil(m.d * 2 * r);
-  let c = VC.get(id);
-  const inside = x0 >= 0 && y0 >= 0 && x0 + w <= W && y0 + h <= H, fno = Math.floor(G.T * 60);
-  if (inside && veilFrame !== fno && (!c || c.w !== w || c.h !== h || G.T - c.t > .25 || G.T < c.t)) {
-    veilFrame = fno;
-    if (!c) { const cv2 = document.createElement('canvas'); c = { c: cv2, x: cv2.getContext('2d') }; VC.set(id, c); }
-    if (c.c.width !== w || c.c.height !== h) { c.c.width = w; c.c.height = h; }
+/** 못 가는 노드의 그림: 그림 자체를 어둡게 한 장으로 그린 뒤 그 한 장을 반투명하게 얹는다(겹친 장식끼리 비치지 않는다).
+ *  노드를 그릴 때 모아 두었다가(veiled) 한 번에 처리한다(flushVeil): 밑바탕을 떠 두고 → 투명하게 비운 자리에 노드만 그려 →
+ *  노드마다 그림 위에만(source-atop) 어두운 남빛을 덮고 → 그림 전체를 한 번에 덜 불투명하게(destination-out) → 떠 둔 밑바탕을 뒤에 깐다(destination-over).
+ *  메인 캔버스를 읽는 것은 한 프레임에 한 번. 필터(ctx.filter)는 쓰지 않는다: 면 수백 개를 칠할 때마다 필터가 돌아 크게 느려진다 */
+const DIM = { near: { a: .85, k: .45 }, far: { a: .5, k: .6 } };
+const BG = document.createElement('canvas'), BGX = BG.getContext('2d'), VQ = [];
+function veiled(x, y, r, grp, draw) { VQ.push({ x, y, r, o: DIM[grp], draw }); }
+function flushVeil() {
+  if (!VQ.length) return;
+  const m = g.getTransform(), W = g.canvas.width, H = g.canvas.height, box = e => {
+    const x0 = Math.max(0, Math.floor(m.a * (e.x - e.r) + m.e)), y0 = Math.max(0, Math.floor(m.d * (e.y - e.r) + m.f));
+    return [x0, y0, Math.min(W, Math.ceil(m.a * (e.x + e.r) + m.e)) - x0, Math.min(H, Math.ceil(m.d * (e.y + e.r) + m.f)) - y0];
+  };
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (const e of VQ) { e.b = box(e); if (e.b[2] > 0 && e.b[3] > 0) { x0 = Math.min(x0, e.b[0]); y0 = Math.min(y0, e.b[1]); x1 = Math.max(x1, e.b[0] + e.b[2]); y1 = Math.max(y1, e.b[1] + e.b[3]); } }
+  const w = x1 - x0, h = y1 - y0;
+  if (w > 0 && h > 0) {
     if (BG.width < w || BG.height < h) { BG.width = Math.max(BG.width, w); BG.height = Math.max(BG.height, h); }
     BGX.clearRect(0, 0, w, h); BGX.drawImage(g.canvas, x0, y0, w, h, 0, 0, w, h);   // 밑바탕을 떠 두고
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(x0, y0, w, h); g.restore();   // 투명하게 비운 자리에 노드만 그려
-    draw();
-    c.x.clearRect(0, 0, w, h); c.x.filter = o.f; c.x.drawImage(g.canvas, x0, y0, w, h, 0, 0, w, h); c.x.filter = 'none';   // 필터를 한 번 먹여 굽고
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.drawImage(BG, 0, 0, w, h, x0, y0, w, h); g.restore();   // 밑바탕을 되돌린다
-    c.w = w; c.h = h; c.t = G.T;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(x0, y0, w, h); g.restore();
+    for (const e of VQ) e.draw();   // 비운 자리에 노드만
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-atop'; for (const e of VQ) { g.fillStyle = 'rgba(8,10,26,' + e.o.k + ')'; g.fillRect(...e.b); }   // 그림 위에만 어둡게
+    g.globalCompositeOperation = 'destination-out'; for (const e of VQ) { g.fillStyle = 'rgba(0,0,0,' + (1 - e.o.a) + ')'; g.fillRect(...e.b); }   // 그림 전체를 한 번에 반투명하게
+    g.globalCompositeOperation = 'destination-over'; g.drawImage(BG, 0, 0, w, h, x0, y0, w, h);   // 밑바탕을 뒤에
+    g.restore();
   }
-  if (!c) { g.save(); g.globalAlpha = o.a * .7; draw(); g.restore(); return; }   // 아직 구운 적이 없으면(화면 가장자리) 옅게만
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = o.a; g.drawImage(c.c, 0, 0, c.w, c.h, x0, y0, w, h); g.restore();
+  VQ.length = 0;
 }
 
 function drawNode(n, T) {
@@ -178,7 +183,7 @@ function drawNode(n, T) {
   else if (hasLook(n.zone)) drawLook(n.zone, x, y, PR, T);   // 후반 몇 곳은 지대를 나타내는 천체
   else { const p = planetOf(n); p.x = x; p.y = y; drawPlanet2(p); }
   };
-  if (open) body(); else veiled(n.id + (near ? 'n' : 'f'), x, y, PR * 3.2, near ? DIM.near : DIM.far, body);   // 아직 못 가는 곳: 그림 자체를 어둡게, 통째로 반투명하게
+  if (open) body(); else veiled(x, y, PR * (hasLook(n.zone) ? 3.2 : 2.8), near ? 'near' : 'far', body);   // 아직 못 가는 곳: 그림 자체를 어둡게, 통째로 반투명하게
   if (done) { const bx = x + PR * .92, by = y - PR * .83; g.fillStyle = '#5ee08a'; poly(bx, by, 9, 6); g.fill(); g.strokeStyle = '#06210f'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 3.8, by); g.lineTo(bx - 1, by + 2.8); g.lineTo(bx + 4, by - 2.8); g.stroke(); }
   const c = colorOf(n), ly = y + PR + 20 + (hasLook(n.zone) ? LOOK_DROP : 0);   // 상징 천체는 커서 이름을 조금 내린다
   telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.id, x, ly, 10, open ? c : 'rgba(255,255,255,.35)');
