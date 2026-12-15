@@ -6,7 +6,7 @@
 import { G, V, g } from './state.js';
 import { TAU, FONT, easeOut } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon, chip, chipWidth } from './gfx.js';
-import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort, UPGRADES, COS_POOL, COS_TOP, COS_MERGE, SLOTS, TICKET_TRIES, TICKET_P } from './shop-data.js';
+import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort, UPGRADES, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, SLOTS, TICKET_TRIES, TICKET_P } from './shop-data.js';
 import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openBox, cosMerge, upNext, upTry, upUse, ticketTry, ticketPick, cosSpares, equipped, equip, unequip } from './shop.js';
 import { STAT_INFO } from './data.js';
 import { pushed } from './press.js';
@@ -155,7 +155,7 @@ function upSpec(k) {
 /** 이펙트 티켓 창 명세: 큰 그림은 티켓 · 강화 막대(쓴 기회) · 다음 강화 확률 · 기회마다 결과 줄 · 단추 강화 / 고르기 */
 export function openTicket() { if (!SHOP.tkRun) return; W = { k: 'ticket' }; openT = G.T; beep(560, .06); }
 function ticketSpec() {
-  const R = SHOP.tkRun, gr = GEAR_GRADES[R.g], top = R.g >= COS_TOP, used = TICKET_TRIES - R.left;
+  const R = SHOP.tkRun, gr = GEAR_GRADES[R.g], top = R.g >= COS_TK_TOP, used = TICKET_TRIES - R.left;
   return {
     c: gr.c, tag: gr.n, kind: '이펙트 티켓', on: null, spark: R.g * 2, glow: (x, y) => gradeGlow(x, y, 92, R.g), icon: (x, y) => drawTicket(x, y, 104, R.g),
     name: gr.n + ' 티켓', lv: used, cap: TICKET_TRIES, lvL: '강화', mark: 0,
@@ -174,7 +174,7 @@ export function openCosDetail(it) { W = { k: 'cos', it }; openT = G.T; beep(640,
 function cosSpec(it) {
   const gr = GEAR_GRADES[it.g], n = SHOP.own[it.id] || 0, sp = cosSpares(it.g), top = it.g >= COS_TOP, on = equipped(it), sl = SLOTS.find(q => q.k === it.slot), nx = GEAR_GRADES[it.g + 1];
   return {
-    c: gr.c, tag: gr.n, kind: sl ? sl.n : '이펙트', on: on ? { t: '장착중', c: '#7dffaa' } : null, spark: it.g >= 4 ? 8 : it.g >= 3 ? 6 : 0,
+    c: gr.c, tag: gr.n, kind: sl ? sl.n : '이펙트', on: on ? { t: '장착중', c: '#7dffaa' } : null, spark: it.g >= 5 ? 12 : it.g >= 4 ? 8 : it.g >= 3 ? 6 : 0,
     glow: (x, y) => gradeGlow(x, y, 92, it.g), icon: (x, y) => drawCosIcon(it, x, y, 3.6),
     name: cosShort(it), lv: Math.min(sp, COS_MERGE), cap: COS_MERGE, lvL: '합성', mark: 0,
     mainL: '보유', mainV: n + '개' + (n > 1 ? '  ·  여분 ' + (n - 1) : ''),

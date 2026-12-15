@@ -3,7 +3,7 @@
 import { G } from './state.js';
 import { load, save } from './util.js';
 import { shardMul } from './stats.js';
-import { ITEMS, COS_POOL, COS_TOP, COS_MERGE, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES, PAINT_PRICE, isPaint, TICKETS, TICKET_TRIES, TICKET_P } from './shop-data.js';
+import { ITEMS, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, GEAR_SLOTS, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES, PAINT_PRICE, isPaint, TICKETS, TICKET_TRIES, TICKET_P } from './shop-data.js';
 
 /** 장비 칸 표 · 무작위 하나 (장비를 불러오는 restore() 보다 먼저 있어야 한다) */
 const GS = Object.fromEntries(GEAR_SLOTS.map(q => [q.k, q]));
@@ -49,7 +49,7 @@ const upTop = k => UPGRADES[k].levels.length - 1;
   restoreGear(o.gear) && (dirty = true);
   SHOP.cargo = Math.max(0, o.cargo | 0);
   if (Array.isArray(o.tk)) SHOP.tk = TICKETS.map((_, i) => Math.max(0, o.tk[i] | 0));
-  const R = o.tkRun; if (R && R.g >= 0 && R.g <= COS_TOP) SHOP.tkRun = { g: R.g | 0, left: clampLv(R.left, TICKET_TRIES), log: Array.isArray(R.log) ? R.log.slice(0, TICKET_TRIES).map(Boolean) : [] };
+  const R = o.tkRun; if (R && R.g >= 0 && R.g <= COS_TK_TOP) SHOP.tkRun = { g: R.g | 0, left: clampLv(R.left, TICKET_TRIES), log: Array.isArray(R.log) ? R.log.slice(0, TICKET_TRIES).map(Boolean) : [] };
   if (ALL) { // ?allshop: 모든 상품 보유 + 전설 50단계 장비 한 벌 + 별 조각 넉넉히 (저장하지 않으니 진짜 기록은 그대로다)
     for (const id in ITEMS) SHOP.own[id] = isPaint(ITEMS[id]) ? 99 : 1;
     GEAR_SLOTS.forEach((q, i) => { const it = addGear(q.k, 4, i % 3); it.lv = GEAR_GRADES[4].cap; SHOP.gear.on[q.k] = it.id; });
@@ -111,7 +111,7 @@ export function buyTicket(i) { const t = TICKETS[i]; if (!t || SHOP.shards < t.p
 export function startTicket(i) { if (SHOP.tkRun || !SHOP.tk[i]) return null; SHOP.tk[i]--; SHOP.tkRun = { g: TICKETS[i].g, left: TICKET_TRIES, log: [] }; persist(); return SHOP.tkRun; }
 /** 강화 기회 하나: 성공하면 한 희귀도 위. 결과 true/false, 못 하면 null */
 export function ticketTry() {
-  const R = SHOP.tkRun; if (!R || !R.left || R.g >= COS_TOP) return null;
+  const R = SHOP.tkRun; if (!R || !R.left || R.g >= COS_TK_TOP) return null;
   const ok = Math.random() < TICKET_P[R.g]; R.left--; if (ok) R.g++; R.log.push(ok); persist(); return ok;
 }
 /** 지금 희귀도의 이펙트 하나를 골라 받는다 → {g, cos, dup} */
