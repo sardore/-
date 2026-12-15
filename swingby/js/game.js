@@ -8,9 +8,10 @@ import { animatePlanets } from './planets.js';
 import { updateMonsters } from './monsters.js';
 import { updateGim } from './zone-gim.js';
 import { poleUpdate } from './polar.js';
-import { checkProgress } from './progress.js';
+import { checkProgress, curNode } from './progress.js';
 import { updateFx } from './fx.js';
 import { musicSet } from './audio.js';
+import { escaping } from './escape.js';
 import { orbSpd } from './stats.js';
 import { updateTutorial } from './tutorial.js';
 import { updateOps, cullOps } from './ops.js';
@@ -41,12 +42,17 @@ function cull() {
 /** 앱이 가려지면(다른 앱·화면 꺼짐) 하던 판을 멈춘다. 누르면 이어 간다(input.js) */
 export function pauseGame() { if (G.st === 'play') { G.st = 'pause'; G.held = false; cancelCharge(); } }
 
-/** 곡 상태: 보스전엔 보스곡, 평소엔 잔잔한 곡, 사망·격파·일시정지 중엔 끈다 */
+/** 곡 상태(audio.js): 타이틀·성도·정비소는 타이틀 곡, 판 중엔 스테이지 곡, 보스전엔 그 스테이지의 보스곡,
+ *  베텔게우스 탈출 중엔 탈출곡. 사망·격파·일시정지 중엔 끈다 */
+const OFF = { mode: 'off' };
 function musicWant() {
-  if (G.st === 'dead' || G.st === 'pause') return { mode: 'off', bi: 0, phase: 0 };
-  const b = G.boss;
-  if (b) return b.state === 'dying' ? { mode: 'off', bi: 0, phase: 0 } : { mode: 'boss', bi: b.stage, phase: b.phase };
-  return { mode: 'calm', bi: 0, phase: 0 };
+  if (G.st === 'dead' || G.st === 'pause') return OFF;
+  if (G.st === 'title' || G.st === 'map' || G.st === 'shop') return { mode: 'calm', song: 'title' };
+  const b = G.boss, song = G.ops ? 'ops' : G.tuto ? 'sun' : curNode().id;
+  if (!b) return { mode: 'calm', song };
+  if (b.state === 'dying') return OFF;
+  if (escaping(b)) return { mode: 'calm', song: 'escape' };
+  return { mode: 'boss', song, idx: G.ops ? 1 : G.kills - curNode().stage, tier: b.stage, phase: b.phase };
 }
 
 /** 한 프레임의 논리 갱신. 그리기에 쓸 dt(G.gdt)도 여기서 정한다 */

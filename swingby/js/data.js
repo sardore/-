@@ -1,7 +1,8 @@
-/* 정적 데이터: 능력치 정의, 업그레이드 카드, 진행 규칙 수치. 보스·성도·지대는 data-boss.js · data-map.js · data-zone.js 에 두고 여기서 다시 내보낸다(어디서든 './data.js' 하나로 가져온다) */
+/* 정적 데이터: 능력치 정의, 업그레이드 카드, 진행 규칙 수치. 보스·성도·지대·배경음악은 data-boss.js · data-map.js · data-zone.js · data-music.js 에 두고 여기서 다시 내보낸다(어디서든 './data.js' 하나로 가져온다) */
 export * from './data-boss.js';
 export * from './data-map.js';
 export * from './data-zone.js';
+export * from './data-music.js';
 
 /* ---------- 능력치 ----------
  * 모든 능력치는 퍼센트이며 100% = Lv1 기본 기체. 추진기(shield)만 개수. */
