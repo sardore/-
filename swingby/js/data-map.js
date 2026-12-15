@@ -13,28 +13,28 @@ import { STAGE_N } from './data-boss.js';
  *  zone   스테이지의 지대(BIOMES 키): 행성 겉모습·종류·지형 패턴·기믹
  *  guest  첫·두 번째 보스를 잡은 뒤 구간 가운데에 차례로 끼어드는 공용 지대(GUEST)
  *  evo    진화 계획(대부분 3단으로 스테이지를 마친다): at 첫 보스 전에 진화하는 행성 차례(한 칸에 한 단) · boss 스테이지 보스마다 잡은 뒤 진화하는가(1) 강화 카드인가(0)
- *  reward 처음 깼을 때의 보상: shards 별 조각 · key 열쇠(자물쇠를 열고, 남는 열쇠는 상점에서 상자로 바꾼다) · unlock 새 기능(UNLOCKS) */
+ *  reward 처음 깼을 때의 보상: shards 별 조각 · key 열쇠 · unlock 새 기능(UNLOCKS) */
 export const MAP = [
   { id: 'sun', kind: 'tuto', n: '태양', r: 0, x: .5, links: ['1'], reward: { shards: 20 } },
   { id: '1', n: '가까운 별들', r: 1, x: .5, root: true, tier: 1, sp: ['lift', 'pulse'], stage: 0, boss: [0, 1, 2], zone: 'sea', guest: ['nebula', 'belt'], links: ['2A', '2B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 100 } },
   { id: '2A', n: '목동자리', r: 2.4, x: .27, lock: true, tier: 2, sp: ['lift', 'sling'], stage: 2, boss: [12, 13, 7], zone: 'dune', guest: ['belt', 'monster'], links: ['3'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 150 } },
   { id: '2B', n: '북극성 항로', r: 2.4, x: .73, lock: true, tier: 2, sp: ['pulse', 'sling'], stage: 2, boss: [14, 15, 8], zone: 'ice', guest: ['void', 'belt'], links: ['3'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 150 } },
   { id: '3', n: '독 행성 지대', r: 3.8, x: .5, tier: 3, sp: ['moon', 'pulse', 'sling'], stage: 3, boss: [16, 17, 11], zone: 'bog', guest: ['nebula', 'redzone'], links: ['4'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, unlock: 'ops', shards: 200 } },
-  { id: '4', n: '카이퍼 띠', r: 5.2, x: .5, tier: 4, sp: ['bomb', 'moon', 'sling'], stage: 3, boss: [15, 14, 24], zone: 'kuiper', guest: ['belt', 'void'], links: ['5A', '5B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 220 } },
+  { id: '4', n: '카이퍼 띠', r: 5.2, x: .5, tier: 4, sp: ['bomb', 'moon', 'sling'], stage: 3, boss: [15, 14, 24], zone: 'kuiper', guest: ['belt', 'void'], links: ['5A', '5B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 220 } },
   { id: '5A', n: '붉은 거성들', r: 6.6, x: .27, lock: true, tier: 5, sp: ['bomb', 'spin', 'lift'], stage: 4, boss: [18, 3, 4], zone: 'lava', guest: ['redzone', 'monster'], links: ['6'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 250 } },
   { id: '5B', n: '푸른 성단', r: 6.6, x: .73, lock: true, tier: 5, sp: ['spin', 'moon', 'pulse'], stage: 4, boss: [19, 20, 9], zone: 'crystal', guest: ['void', 'nebula'], links: ['6B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 250 } },
   // 6단계: 붉은 거성들(5A) 다음은 고리 성운, 푸른 성단(5B) 다음은 쌍성의 춤. 열쇠는 쓰지 않는다(앞 갈림길이 길을 정한다)
-  { id: '6', n: '고리 성운', r: 8, x: .27, tier: 6, sp: ['spin', 'pulse', 'bomb'], stage: 4, boss: [17, 12, 25], zone: 'ringneb', guest: ['nebula', 'redzone'], links: ['7'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 300 } },
+  { id: '6', n: '고리 성운', r: 8, x: .27, tier: 6, sp: ['spin', 'pulse', 'bomb'], stage: 4, boss: [17, 12, 25], zone: 'ringneb', guest: ['nebula', 'redzone'], links: ['7'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 300 } },
   // 쌍성의 춤: 쌍성 행성(special.js binary)이 처음부터 자주 나오고, 보스 셋이 모두 쌍성이다(star-dance.js · boss-twin.js)
-  { id: '6B', n: '쌍성의 춤', r: 8, x: .73, tier: 6, sp: ['binary', 'pulse', 'moon'], spw: { binary: 3.5 }, spFrom: 0, spRate: 1.7, stage: 4, boss: [31, 32, 33], zone: 'binary', guest: ['nebula', 'void'], links: ['7'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 300 } },
+  { id: '6B', n: '쌍성의 춤', r: 8, x: .73, tier: 6, sp: ['binary', 'pulse', 'moon'], spw: { binary: 3.5 }, spFrom: 0, spRate: 1.7, stage: 4, boss: [31, 32, 33], zone: 'binary', guest: ['nebula', 'void'], links: ['7'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 300 } },
   { id: '7', n: '초거성의 끝', r: 9.4, x: .5, tier: 7, sp: ['bomb', 'mirage', 'lift', 'binary'], stage: 5, boss: [21, 10, 5], zone: 'flare', guest: ['redzone', 'nebula'], links: ['8A', '8B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 400 } },
   { id: '8A', n: '청색 거성', r: 10.8, x: .27, lock: true, tier: 8, sp: ['mirage', 'sling', 'spin'], stage: 5, boss: [9, 19, 26], zone: 'bluegiant', guest: ['void', 'nebula'], links: ['9'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 450 } },
   { id: '8B', n: '중성자별 쌍성', r: 10.8, x: .73, lock: true, tier: 8, sp: ['bomb', 'sling', 'spin', 'pulse', 'binary'], stage: 5, boss: [21, 13, 27], zone: 'neutron', guest: ['void', 'redzone'], links: ['9'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 450 } },
   // 북극성 항구: 보스는 북극성 하나뿐이고 세 번 만난다(polar.js). 1·2번째는 체력 절반에서 위로 달아나고, 그 뒤 구간이 바뀐다(1→흑백 극야, 2→항로 개입). 지대 사이 공용 지대는 없다
   { id: '9', n: '북극성 항구', r: 12.2, x: .5, tier: 9, sp: ['pulse', 'lift'], stage: 5, boss: [30, 30, 30], zone: 'harbor', links: ['10'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 550 } },
-  { id: '10', n: '대마젤란 은하', r: 13.6, x: .5, tier: 10, sp: ['mirage', 'moon', 'lift', 'bomb', 'binary'], stage: 6, boss: [18, 20, 28], zone: 'magellan', guest: ['nebula', 'belt'], links: ['11'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 600 } },
-  { id: '11', n: '은하 중심', r: 15, x: .5, tier: 11, sp: ['spin', 'mirage', 'sling', 'bomb', 'binary'], stage: 6, boss: [10, 3, 29], zone: 'galcenter', guest: ['void', 'redzone'], links: ['hole'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 700 } },
-  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 16.4, x: .5, tier: 12, sp: ['mirage', 'bomb', 'spin', 'sling', 'moon', 'binary'], stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 1000 } },
+  { id: '10', n: '대마젤란 은하', r: 13.6, x: .5, tier: 10, sp: ['mirage', 'moon', 'lift', 'bomb', 'binary'], stage: 6, boss: [18, 20, 28], zone: 'magellan', guest: ['nebula', 'belt'], links: ['11'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 600 } },
+  { id: '11', n: '은하 중심', r: 15, x: .5, tier: 11, sp: ['spin', 'mirage', 'sling', 'bomb', 'binary'], stage: 6, boss: [10, 3, 29], zone: 'galcenter', guest: ['void', 'redzone'], links: ['hole'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 700 } },
+  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 16.4, x: .5, tier: 12, sp: ['mirage', 'bomb', 'spin', 'sling', 'moon', 'binary'], stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 1000 } },
   { id: 'fog', kind: 'fog', n: '미지의 안개', r: 17.8, x: .5, tier: 13, stage: STAGE_N, links: [], evo: { at: [8] } }
 ];
 export const nodeById = id => MAP.find(n => n.id === id);

@@ -89,14 +89,8 @@ export function unlockNode(n) {
   if (!reached(n) || nodeOpen(n) || MS.keys < 1) return false;
   MS.keys--; MS.used.push(n.id); saveMap(); return true;
 }
-/** 처음 깼을 때 받는 열쇠 수 */
-export const keyGain = n => (n.reward || {}).key || 0;
-/** 상점에서 쓸 수 있는 열쇠: 아직 열지 않은 자물쇠 수만큼은 늘 남겨 둔다(열쇠를 써 버려 길이 막히지 않게) */
-export const spareKeys = () => Math.max(0, MS.keys - MAP.filter(m => m.lock && !MS.used.includes(m.id)).length);
-/** 남는 열쇠 n 개를 쓴다. 모자라면 false */
-export function spendKeys(n) { if (spareKeys() < n) return false; MS.keys -= n; saveMap(); return true; }
-/** 무한 모드에서 보스를 이만큼 잡을 때마다 열쇠 1개(다시 얻을 수 있는 유일한 열쇠) */
-export const ENDLESS_KEY_EVERY = 5;
+/** 처음 깼을 때 받는 열쇠 수: 아직 열지 않은 자물쇠 수보다 열쇠가 많아지지 않게 준다(쓸 데 없는 열쇠가 남지 않는다) */
+export const keyGain = n => Math.max(0, Math.min((n.reward || {}).key || 0, MAP.filter(m => m.lock && !MS.used.includes(m.id)).length - MS.keys));
 /** 이번 판에서 오를 수 있는 마지막 진화 단계: 무한 모드는 4단까지, 스테이지는 TIER_MAX */
 export const tierMax = () => curNode().kind === 'fog' ? 4 : TIER_MAX;
 export const hasUnlock = k => MS.un.includes(k);
@@ -178,7 +172,6 @@ export function afterBoss() {
   if (!G.debug) { // 장비: 스테이지의 마지막 보스는 반드시, 나머지는 확률. 가방이 차 있으면 별 조각으로
     const d = dropGear(nodeEnds());
     if (d) { G.gearGain.push(d); popText(G.ship.x, G.ship.y - 54, d.it ? '장비 · ' + gearFull(d) : '별 조각 +' + d.shards, d.it ? GEAR_GRADES[d.g].c : '#ffe27a', 17); }
-    if (curNode().kind === 'fog' && G.ckills % ENDLESS_KEY_EVERY === 0) { MS.keys++; G.keyGain++; saveMap(); popText(G.ship.x, G.ship.y - 76, '열쇠 +1', '#ffe27a', 17); }   // 무한 모드: 보스 ENDLESS_KEY_EVERY 마리마다 열쇠
   }
   if (nodeEnds()) clearNode();
   else if (evolvesNow()) startEvo();
