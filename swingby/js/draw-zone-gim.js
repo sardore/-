@@ -172,16 +172,7 @@ function drawVent(p, m) {
     const fl = .5 + .5 * Math.sin(T * (14 + ph.k * 20));
     g.fillStyle = 'rgba(255,90,40,' + (.05 + .1 * ph.k) + ')'; wedge(R, R + L, c.half); g.fill();
     g.setLineDash([5, 5]); g.lineDashOffset = -T * 40; g.strokeStyle = 'rgba(255,140,80,' + (.35 + .45 * fl) + ')'; g.lineWidth = 1.6; wedge(R, R + L * ph.k, c.half); g.stroke(); g.setLineDash([]);
-  } else if (ph.st === 'on') {
-    const e = Math.sin(clamp(ph.k, 0, 1) * PI), len = L * (.55 + .45 * Math.min(1, ph.k * 3));
-    lighter(() => {
-      const gr = g.createRadialGradient(ox, oy, 0, ox, oy, len);
-      gr.addColorStop(0, 'rgba(255,240,180,' + .9 * e + ')'); gr.addColorStop(.35, 'rgba(255,140,40,' + .7 * e + ')'); gr.addColorStop(1, 'rgba(255,60,20,0)');
-      g.fillStyle = gr; wedge(R * .9, R + len, c.half * (.7 + .3 * e)); g.fill();
-      g.strokeStyle = 'rgba(255,250,220,' + .8 * e + ')'; g.lineWidth = 2.4;
-      g.beginPath(); g.moveTo(ox, oy); g.lineTo(p.x + Math.cos(a) * (R + len * .85), p.y + Math.sin(a) * (R + len * .85)); g.stroke();
-    });
-  }
+  } else if (ph.st === 'on') drawLavaJet(p, a, L, ph.k, T);
   // 화구: 표면의 삼각 틈이 예고에 맞춰 달아오른다
   const glow = ph.st === 'idle' ? .35 + .15 * Math.sin(T * 3 + p.ph) : ph.st === 'warn' ? .5 + .5 * ph.k : 1;
   const nx = Math.cos(a), ny = Math.sin(a), tx = -ny, ty = nx, s = R * .26;
@@ -191,6 +182,60 @@ function drawVent(p, m) {
   });
   g.fillStyle = 'rgba(255,' + (120 + 100 * glow | 0) + ',60,' + (.6 + .4 * glow) + ')';
   g.beginPath(); g.moveTo(ox - nx * s * .9 + tx * s, oy - ny * s * .9 + ty * s); g.lineTo(ox + nx * s * .3, oy + ny * s * .3); g.lineTo(ox - nx * s * .9 - tx * s, oy - ny * s * .9 - ty * s); g.closePath(); g.fill();
+}
+
+/* 분출: 끝으로 갈수록 가늘어지는 일렁이는 용암 기둥. 흰 심 → 주황 → 검붉은 가장자리, 덩어리와 불티가 흘러나간다 */
+function drawLavaJet(p, a, L, k, T) {
+  const e = Math.sin(clamp(k, 0, 1) * PI), len = L * (.55 + .45 * Math.min(1, k * 3)), R = p.R, f = fs();
+  const nx = Math.cos(a), ny = Math.sin(a), tx = -ny, ty = nx, ox = p.x + nx * R, oy = p.y + ny * R;
+  const at = (d, w) => [ox + nx * d + tx * w, oy + ny * d + ty * w];
+  const wid = d => { const u = d / len; return (R * .2 + (R + d) * Math.sin(GIM.vent.half) * .62 * Math.min(1, u * 2.2)) * (1 - u * u * .85); };
+  const body = (sc, wob) => {
+    const N = 18, L1 = [], R1 = [];
+    for (let i = 0; i <= N; i++) {
+      const d = len * i / N, w = wid(d) * sc, n = Math.sin(d * .05 - T * 17) * .5 + Math.sin(d * .11 + T * 11 + p.i) * .5;
+      const off = n * wob * w * (i / N), sw = 1 + .16 * Math.sin(d * .09 - T * 23);
+      L1.push(at(d, off + w * sw)); R1.push(at(d, off - w * sw));
+    }
+    g.beginPath(); g.moveTo(L1[0][0], L1[0][1]);
+    for (const q of L1) g.lineTo(q[0], q[1]);
+    for (let i = R1.length - 1; i >= 0; i--) g.lineTo(R1[i][0], R1[i][1]);
+    g.closePath();
+  };
+  const grad = (stops) => { const gr = g.createLinearGradient(ox, oy, ox + nx * len, oy + ny * len); for (const [o, c] of stops) gr.addColorStop(o, c); return gr; };
+  lighter(() => {
+    // 열기: 기둥 둘레의 넓고 옅은 빛
+    g.fillStyle = grad([[0, 'rgba(255,110,40,' + .22 * e + ')'], [.6, 'rgba(255,70,25,' + .1 * e + ')'], [1, 'rgba(255,50,20,0)']]);
+    body(1.9, .5); g.fill();
+    // 몸통
+    g.fillStyle = grad([[0, 'rgba(255,170,70,' + .75 * e + ')'], [.45, 'rgba(255,105,35,' + .55 * e + ')'], [.85, 'rgba(200,45,20,' + .25 * e + ')'], [1, 'rgba(160,30,15,0)']]);
+    body(1, .35); g.fill();
+    // 흰 심
+    g.fillStyle = grad([[0, 'rgba(255,250,225,' + .9 * e + ')'], [.35, 'rgba(255,220,140,' + .6 * e + ')'], [.75, 'rgba(255,150,60,0)']]);
+    body(.38, .6); g.fill();
+    // 흘러나가는 용암 덩어리
+    for (let i = 0; i < 11; i++) {
+      const u = frac(T * 1.7 + h1(i, 3)), d = len * u * .95, w = wid(d);
+      const [bx, by] = at(d, (h1(i, 5) - .5) * w * 1.3 + Math.sin(T * 9 + i) * w * .2), r = w * (.35 + .3 * h1(i, 6)) * (1 - u * .6), al = e * Math.sin(u * PI) * .45;
+      const bg = g.createRadialGradient(bx, by, 0, bx, by, r);
+      bg.addColorStop(0, 'rgba(255,215,130,' + al + ')'); bg.addColorStop(.6, 'rgba(255,110,40,' + al * .5 + ')'); bg.addColorStop(1, 'rgba(220,50,20,0)');
+      g.fillStyle = bg; g.beginPath(); g.arc(bx, by, r, 0, TAU); g.fill();
+    }
+    // 불티: 기둥에서 떨어져 나가며 휘어 식는다
+    g.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      const u = frac(T * 1.1 + h1(i, 11)), d0 = len * (.15 + .6 * h1(i, 12)), sd = h1(i, 13) > .5 ? 1 : -1;
+      const d = d0 + len * .35 * u, side = sd * (wid(d0) * .6 + 26 * f * u + 18 * f * u * u);
+      const [x1, y1] = at(d, side), [x0, y0] = at(d - 9 * f, side - sd * 5 * f), al = e * (1 - u) * .8;
+      g.strokeStyle = 'rgba(255,' + (190 - 90 * u | 0) + ',' + (110 - 70 * u | 0) + ',' + al + ')'; g.lineWidth = 1.6 * f * (1 - u * .5);
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    }
+    g.lineCap = 'butt';
+    // 화구 입술: 솟구치는 순간의 뜨거운 웅덩이
+    const mg = g.createRadialGradient(ox, oy, 0, ox, oy, R * .55);
+    mg.addColorStop(0, 'rgba(255,245,210,' + .7 * e + ')'); mg.addColorStop(1, 'rgba(255,120,40,0)');
+    g.fillStyle = mg; g.beginPath(); g.arc(ox, oy, R * .55, 0, TAU); g.fill();
+  });
 }
 
 /* ---------- 결정: 길쭉한 쌍뿔 결정이 돌고, 면마다 무지개빛이 흐른다. 맞으면 번쩍이며 스펙트럼이 갈라진다 ---------- */
