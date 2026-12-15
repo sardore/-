@@ -82,6 +82,11 @@ export const BOSSES = [
   { n: 'GW170817',         e: 'GW170817',         R: 50, hp: 680,  atk: 13,   hue: 276, kind: 'merger', col: ['#ffffff', '#e0ccff', '#6a3ac8'], pat: ['gwave', 'comet', 'storm', 'collapse'], favor: ['gwave'], q: 3, rage: 'kilonova', line: '서로를 삼키며 시공간을 흔드는 두 중성자별' },
   { n: 'SN 1987A',         e: 'SN 1987A',         R: 54, hp: 700,  atk: 13,   hue: 332, kind: 'sn87',   col: ['#ffffff', '#ffd0e8', '#c03a7a'], pat: ['beads', 'rain', 'jet', 'collapse'], favor: ['beads'], q: 3, rage: 'echo', line: '대마젤란 은하의 초신성, 진주 목걸이를 걸었다' },
   { n: '궁수자리 A*',      e: 'SAGITTARIUS A*',   R: 62, hp: 800,  atk: 14,   hue: 28,  kind: 'sgra',   col: ['#ffe0b0', '#ff9a40', '#5a1a00'], pat: ['sstars', 'snare', 'hole', 'collapse'], favor: ['sstars'], q: 3, rage: 'orbit', line: '우리 은하 한가운데, 별들을 휘두르는 블랙홀' },
+  // 북극성 항구(9): 진짜 북극성. 한 스테이지에서 세 번 만난다(enc). 1·2번째는 체력이 절반이 되면 위로 달아난다(flee, boss.js · polar.js)
+  { n: '북극성',           e: 'POLARIS · α UMi',  R: 54, hp: 600,  atk: 12,   hue: 48,  kind: 'polestar', col: ['#ffffff', '#fff3c4', '#c89a38'], pat: ['startrail', 'guide', 'comet', 'cross'], q: 2, pole: true, line: '하늘의 축, 모든 항로가 그를 가리킨다',
+    enc: [{ flee: true, line: '하늘의 축, 모든 항로가 그를 가리킨다' },
+          { flee: true, hp: 1.15, q: 3, pat: ['startrail', 'guide', 'sidebeam', 'meteor', 'cross'], favor: ['sidebeam'], line: '돌아온 북극성 — 항구의 등대가 불을 켠다' },
+          { hp: 1.35, q: 3, pat: ['startrail', 'guide', 'sidebeam', 'meteor', 'cross', 'comet'], favor: ['sidebeam', 'guide'], line: '마지막 항해 — 하늘의 축이 무너진다' }] }
 ];
 /** 보스 난이도 눈금의 칸 수: G.kills(이번 판에서 지나온 보스 자리)가 보스 강도·아레나·산소 보정의 기준이다.
  * 스테이지는 node.stage 칸에서 시작해 보스마다 한 칸씩 오르고, 이 칸 수를 넘으면 무한 모드(endless.js)다 */
@@ -108,9 +113,11 @@ export const MAP = [
   { id: '5A', n: '붉은 거성들', r: 6.6, x: .27, lock: true, tier: 5, sp: ['bomb', 'spin', 'lift'], stage: 4, boss: [18, 3, 4], zone: 'lava', guest: ['redzone', 'monster'], links: ['6'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 250 } },
   { id: '5B', n: '푸른 성단', r: 6.6, x: .73, lock: true, tier: 5, sp: ['spin', 'moon', 'pulse'], stage: 4, boss: [19, 20, 9], zone: 'crystal', guest: ['void', 'nebula'], links: ['6'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 250 } },
   { id: '6', n: '고리 성운', r: 8, x: .5, tier: 6, sp: ['spin', 'pulse', 'bomb'], stage: 4, boss: [17, 12, 25], zone: 'ringneb', guest: ['nebula', 'redzone'], links: ['7'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 300 } },
-  { id: '7', n: '초거성의 끝', r: 9.4, x: .5, tier: 7, sp: ['bomb', 'mirage', 'lift'], stage: 5, boss: [21, 10, 5], zone: 'flare', guest: ['redzone', 'nebula'], links: ['8'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 400 } },
-  { id: '8', n: '청색 거성', r: 10.8, x: .5, tier: 8, sp: ['mirage', 'sling', 'spin'], stage: 5, boss: [9, 19, 26], zone: 'bluegiant', guest: ['void', 'nebula'], links: ['9'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 450 } },
-  { id: '9', n: '중성자별 쌍성', r: 12.2, x: .5, tier: 9, sp: ['bomb', 'sling', 'spin', 'pulse'], stage: 5, boss: [21, 13, 27], zone: 'neutron', guest: ['void', 'redzone'], links: ['10'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 500 } },
+  { id: '7', n: '초거성의 끝', r: 9.4, x: .5, tier: 7, sp: ['bomb', 'mirage', 'lift'], stage: 5, boss: [21, 10, 5], zone: 'flare', guest: ['redzone', 'nebula'], links: ['8A', '8B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 400 } },
+  { id: '8A', n: '청색 거성', r: 10.8, x: .27, lock: true, tier: 8, sp: ['mirage', 'sling', 'spin'], stage: 5, boss: [9, 19, 26], zone: 'bluegiant', guest: ['void', 'nebula'], links: ['9'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 450 } },
+  { id: '8B', n: '중성자별 쌍성', r: 10.8, x: .73, lock: true, tier: 8, sp: ['bomb', 'sling', 'spin', 'pulse'], stage: 5, boss: [21, 13, 27], zone: 'neutron', guest: ['void', 'redzone'], links: ['9'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 450 } },
+  // 북극성 항구: 보스는 북극성 하나뿐이고 세 번 만난다(polar.js). 1·2번째는 체력 절반에서 위로 달아나고, 그 뒤 구간이 바뀐다(1→흑백 극야, 2→항로 개입). 지대 사이 공용 지대는 없다
+  { id: '9', n: '북극성 항구', r: 12.2, x: .5, tier: 9, sp: ['pulse', 'lift'], stage: 5, boss: [30, 30, 30], zone: 'harbor', links: ['10'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 550 } },
   { id: '10', n: '대마젤란 은하', r: 13.6, x: .5, tier: 10, sp: ['mirage', 'moon', 'lift', 'bomb'], stage: 6, boss: [18, 20, 28], zone: 'magellan', guest: ['nebula', 'belt'], links: ['11'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 600 } },
   { id: '11', n: '은하 중심', r: 15, x: .5, tier: 11, sp: ['spin', 'mirage', 'sling', 'bomb'], stage: 6, boss: [10, 3, 29], zone: 'galcenter', guest: ['void', 'redzone'], links: ['hole'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 700 } },
   { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 16.4, x: .5, tier: 12, sp: ['mirage', 'bomb', 'spin', 'sling', 'moon'], stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 1000 } },
@@ -145,10 +152,12 @@ export const THEMES = {
     ground: { style: 'ice', pal: [[350, 30, 18], [5, 35, 30], [14, 40, 46], [20, 38, 62], [24, 30, 76], [200, 30, 90]] } },
   '6':  { sky: ['#01080a', '#0a2026'], haze: [172, 70, 46], cl: .2, fx: 'ringneb',
     ground: { style: 'gas', pal: [[195, 50, 16], [180, 55, 26], [170, 60, 36], [160, 55, 46], [6, 60, 48], [355, 70, 60]], glow: [5] } },
-  '8':  { sky: ['#03102e', '#1a3f86'], haze: [214, 85, 62], cl: .08, fx: 'bluegiant', near: 'spires',
+  '8A': { sky: ['#03102e', '#1a3f86'], haze: [214, 85, 62], cl: .08, fx: 'bluegiant', near: 'spires',
     ground: { style: 'gas', pal: [[218, 30, 30], [215, 34, 40], [212, 38, 50], [210, 40, 60], [206, 38, 70], [200, 34, 82]] } },
-  '9':  { sky: ['#04010c', '#140630'], haze: [278, 75, 58], cl: .06, fx: 'merger', near: 'debris',
+  '8B': { sky: ['#04010c', '#140630'], haze: [278, 75, 58], cl: .06, fx: 'merger', near: 'debris',
     ground: { style: 'crystal', pal: [[262, 45, 14], [270, 50, 24], [278, 55, 36], [286, 60, 50], [292, 70, 64], [300, 40, 82]], glow: [5] } },
+  '9':  { sky: ['#01030c', '#0b1430'], haze: [48, 60, 62], cl: .05, fx: 'harbor', near: 'pier',
+    ground: { style: 'ice', pal: [[228, 40, 10], [226, 34, 18], [222, 26, 30], [44, 30, 52], [46, 50, 70], [50, 70, 90]], glow: [5] } },
   '10': { sky: ['#0c020a', '#2a0820'], haze: [330, 70, 56], cl: .24, fx: 'magellan', near: 'pillars',
     ground: { style: 'land', pal: [[300, 45, 14], [315, 50, 22], [330, 55, 32], [342, 60, 44], [350, 70, 58], [20, 60, 76]], glow: [4] } },
   '11': { sky: ['#0a0502', '#241206'], haze: [32, 80, 54], cl: .12, fx: 'galcenter', near: 'streams',
@@ -174,14 +183,16 @@ export const MONSTER_ZONE = { len: 12 };
  *  vent   분화구 행성: per 주기 · warn 예고 · on 분출 시간 · len 용암 줄기 길이 · half 줄기 반각 · v 튕겨 나가는 속도 배율
  *  prism  떠 있는 결정: r 크기 · off 항로에서 비켜선 거리
  *  flare  적색왜성의 충격파: per 주기 · warn 예고 · v 퍼지는 속도 · push 미는 속도 · life 수명
- *  lens   블랙홀 중력 렌즈: R 당기는 범위 · pull 가장 안쪽의 가속 */
+ *  lens   블랙홀 중력 렌즈: R 당기는 범위 · pull 가장 안쪽의 가속
+ *  pole   북극성 항구의 밝음·어둠 행성(polar.js): p 일반 행성이 둘 중 하나가 될 확률 · from 이 순번부터 · dur 잔해가 모이거나 흩어지는 시간 · reach 이 거리 안의 행성만 눈앞에서 모이고 흩어진다(나머지는 바로) */
 export const GIM = {
   shard: { p: .6, from: 6, reach: 520, dur: .9 },
   gust:  { p: .5, from: 5, h: 170, pow: 150, gap: 560 },
   vent:  { p: .55, from: 6, per: 3.6, warn: .95, on: .55, len: 150, half: .3, v: 1.05 },
   prism: { p: .55, from: 5, r: 22, off: [52, 88] },
   flare: { per: 3.2, warn: .8, v: 300, push: 250, life: 1.1 },
-  lens:  { R: 150, pull: 430 }
+  lens:  { R: 150, pull: 430 },
+  pole:  { p: .8, from: 2, dur: .45, reach: 1100 }
 };
 /** 지대 전체에 늘 걸리는 효과(BIOMES.field). 보스전에서는 멎는다. 길이·속도는 필드 배율(fs)을 곱한다. 글자 안내 없이 그림으로만 보인다
  *  draft  청색 항성풍(zone-gim.js): 날고 있으면 늘 아래로 밀린다. pow 가속
@@ -250,6 +261,7 @@ export const ATK = Object.assign({
   warden:   { n: '수호 위성', c: '#ffc23a', cast: '곰 지킴이 위성', pow: 1, keep: 3 },   // 아크투루스: 기체 궤도를 뒤에서 따라잡는 위성, 행성을 옮기면 따라온다
   startrail: { n: '일주 운동', c: '#fff2a0', cast: '별의 일주',     pow: 1.1 },   // 폴라리스: 틈 하나씩 난 별 궤적 동심원이 돌며 조여 든다
   guide:    { n: '길잡이',   c: '#fff6c0', cast: '길잡이 별',      pow: 1.3 },   // 폴라리스: 가리킨 행성 둘레만 남기고 아레나 전체가 휩쓸린다
+  sidebeam: { n: '북극광 장벽', c: '#fff4c0', cast: '북극광 장벽', pow: 1.3 },   // 북극성: 아레나 왼쪽·오른쪽 가장자리를 세로로 길게 태우는 광선(가운데로 몰린다)
   fade:     { n: '급감광',   c: '#c8b060', cast: '급감광',         pow: 0, keep: 4 },     // 북쪽왕관자리 R: 별빛이 꺼져 기체 바로 둘레만 보인다 (star-tricks.js)
   ejecta:   { n: '대분출',   c: '#ff7a3a', cast: '대분출',         pow: 1 },     // 에타 카리나: 튕겨 다니는 용암 덩어리
   roll:     { n: '쌍성 굴리기', c: '#ffb8a0', cast: '접촉 쌍성 굴리기', pow: 1.1 },   // 아로코스: 도는 눈사람 얼음덩이가 기체 높이로 구른다 (star-deep.js)
@@ -335,6 +347,9 @@ export const BIOMES = Object.assign({
   galcenter: { n: '은하 중심', c: '#ffc890', sc: 1.6, skin: 'ember', gim: 'lens', field: 'stream', ph: [22, 46], gh: [26, 44], ah: [20, 40], mix: { n: .5, a: .25, g: .25 }, holes: 1.8,
              pat: { column: { w: 2.5, from: 4 }, cluster: { w: 2, from: 6 } },
              look: LK('#0c0602', '#2a1606', [32, 85, 56], .14, ['#ffe0b0', 1.3, 1], ['#7a3a08', .38]) },
+  harbor:  { n: '북극성 항구', c: '#ffe9a8', sc: 1.6, skin: 'pole', gim: 'pole', ph: [206, 222], gh: [206, 222], ah: [214, 228], mix: { n: .74, g: .14, a: .12 },
+             pat: { zigzag: { w: 2.5, from: 4 }, column: { w: 2, from: 6 } },
+             look: LK('#01030c', '#0b1430', [48, 60, 62], .05, ['#fff3c8', 1.1, -.3], ['#0a1430', .4]) },
   // 공용 지대: 여러 스테이지의 보스 사이 구간에 잠깐 끼어든다(MAP 의 guest, GUEST)
   belt:    { n: '소행성대', c: '#e0a878', sc: 1.25, shared: true, skin: 'rock', ph: [22, 42], ah: [18, 42], mix: { a: .65, n: .35 },
              pat: { cluster: { w: 3, from: 0 } },

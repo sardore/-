@@ -14,6 +14,7 @@ import { drawShop } from './shop-ui.js';
 import { drawTutoWorld, drawTutoScreen } from './tutorial-draw.js';
 import { drawOpsWorld, drawOpsFleet } from './ops-draw.js';
 import { drawTaps } from './press.js';
+import { drawPoleWorld, polarNight } from './draw-polar.js';
 
 /** 블룸: 화면을 1/8 로 줄여(단계마다 절반씩 줄여 고르게 흐린다) 자기 자신과 두 번 곱해 밝은 곳만 남기고, 원래 화면에 더한다.
  * 별·불꽃·코로나처럼 밝은 것만 빛이 번진다. 글자(HUD)는 그 뒤에 그리므로 번지지 않는다.
@@ -56,6 +57,7 @@ export function draw() {
   if (G.st !== 'dead') drawPlayer();
   drawFx();
   drawTutoWorld();
+  if (G.pole) { drawPoleWorld(); if (G.pole.bwA > .01) polarNight(); }   // 북극성 항구: 항로 개입 · 흑백 극야(draw-polar.js)
   g.restore();
   bloom();
 

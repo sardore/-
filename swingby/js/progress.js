@@ -49,20 +49,29 @@ export function evolveTo(d) {
 
 /* ---------- 성도(지도) ---------- */
 /** 깬 노드 · 열쇠로 연 노드 · 남은 열쇠 · 노드별 최고 점수 · 고른 노드 · 연 기능. swingby_map 에 저장하고, 시작할 때 loadMap() 이 채운다 */
-export const MS = { done: [], used: [], keys: 0, best: {}, sel: '1', un: [] };
+export const MS = { v: 2, done: [], used: [], keys: 0, best: {}, sel: '1', un: [] };
 const saveMap = () => save('swingby_map', JSON.stringify(MS));
 /** 예전 성도의 노드 → 지금 노드. 깬 노드·연 자물쇠·최고 점수를 옮긴다(뒤 노드를 깼으면 앞 노드도 깬 것이라 빠진 것은 없다).
  *  스테이지당 보스 하나이던 성도(1-1 …)와, 12단계로 늘리기 전의 4A·4B·5(지금 5A·5B·7) */
 const RENAME = { '1-1': '1', '1-2': '1', '1-3A': '2A', '1-3B': '2B', '2-1': '3', '2-2A': '5A', '2-2B': '5A', '2-2C': '5B', '5-1': '7', '5-2': '7', '4A': '5A', '4B': '5B', '5': '7' };
+/** 성도 판 2(v 2): 8 청색 거성 · 9 중성자별 쌍성이 같은 단계의 이지선다 8A · 8B 가 되고, 빈 9 에 북극성 항구가 들어왔다. 판 1 저장에만 적용한다 */
+const RENAME2 = { '8': '8A', '9': '8B' };
 const renamed = id => RENAME[id] || id;
 /** 저장된 성도를 읽는다. 처음이면 아무 스테이지도 깨지 않은 성도로 시작한다(직접 깬 스테이지만 깬 것이다) */
 export function loadMap() {
   let v = null;
   try { v = JSON.parse(load('swingby_map', 'null')); } catch (e) { v = null; }   // 저장값이 깨졌으면 예전 기록에서 다시 옮긴다
   if (v && Array.isArray(v.done)) {
-    const ids = a => Array.isArray(a) ? [...new Set(a.map(renamed))].filter(nodeById) : [], best = {};
-    if (v.best && typeof v.best === 'object') for (const k in v.best) { const id = renamed(k); if (nodeById(id)) best[id] = Math.max(best[id] || 0, +v.best[k] || 0); }
-    Object.assign(MS, { done: ids(v.done), used: ids(v.used), keys: Math.max(0, v.keys | 0), best, sel: nodeById(renamed(v.sel)) ? renamed(v.sel) : '1', un: Array.isArray(v.un) ? v.un : [] });
+    const old = !(v.v >= 2);
+    const ren = old ? id => RENAME2[renamed(id)] || renamed(id) : renamed;
+    const ids = a => Array.isArray(a) ? [...new Set(a.map(ren))].filter(nodeById) : [], best = {};
+    if (v.best && typeof v.best === 'object') for (const k in v.best) { const id = ren(k); if (nodeById(id)) best[id] = Math.max(best[id] || 0, +v.best[k] || 0); }
+    Object.assign(MS, { v: 2, done: ids(v.done), used: ids(v.used), keys: Math.max(0, v.keys | 0), best, sel: nodeById(ren(v.sel)) ? ren(v.sel) : '1', un: Array.isArray(v.un) ? v.un : [] });
+    if (old) {   // 판 1 에서 깬 8·9 는 자물쇠 없이 지나간 길이니 연 것으로 친다. 7 을 깼으면 그때 받았을 열쇠를 준다(8A·8B 가 막히지 않게)
+      for (const id of ['8A', '8B']) if (MS.done.includes(id) && !MS.used.includes(id)) MS.used.push(id);
+      if (MS.done.includes('7') && !MS.used.includes('8A') && !MS.used.includes('8B')) MS.keys++;
+      saveMap();
+    }
     return;
   }
   if (!MS.un.includes('ops') && (+load('swingby_ops_best', 0) > 0 || load('swingby_mode', '') === 'ops')) MS.un.push('ops');   // 블랙쉽을 해 본 플레이어는 그대로 연다

@@ -7,6 +7,7 @@ import { hash, drawPlanet } from './draw-planet.js';
 import { icosphere, rotMat, drawMesh, drawBand, noise3, hslRgb, rot, shade, lit } from './geo3d.js';
 import { drawOpsPlanet } from './ops-planet-art.js';
 import { OPS_PLANET_TYPES } from './ops-data.js';
+import { drawPoleAura } from './draw-polar.js';
 
 const hsl = (h, s, l, a) => 'hsla(' + h + ',' + s + '%,' + l + '%,' + (a == null ? 1 : a) + ')';
 const circle = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
@@ -39,6 +40,11 @@ const SKINS = {
   ember: {     // 불타는 띠와 빛나는 폭풍 소용돌이
     pal: h => [hslRgb(h, 80, 66), hslRgb(h + 28, 88, 56), hslRgb(h - 18, 58, 36), [...hslRgb(h + 40, 100, 66), .8]],
     col: (C, x, y, z, n) => (x - .35) ** 2 + (y - .25) ** 2 + (z - .85) ** 2 < .12 ? C[3] : ((b => b > .35 ? C[0] : b < -.35 ? C[2] : C[1])(Math.sin(y * 8 + n * 1.6))) },
+  pole: {      // 북극성 항구: 밝음(금빛 상아 · 빛나는 면) · 어둠(흑요석 · 보랏빛 틈) · 색 없는 항구 행성(강철 · 정박등). 어느 쪽인지는 hue 로 갈린다(polar.js POLE.hue)
+    pal: h => Object.assign(h < 120 ? [hslRgb(48, 70, 93), hslRgb(44, 86, 70), [...hslRgb(52, 100, 84), .8]]
+      : h > 240 ? [hslRgb(262, 34, 9), hslRgb(270, 30, 17), [...hslRgb(278, 100, 64), .7]]
+      : [hslRgb(h, 16, 58), hslRgb(h, 20, 38), [...hslRgb(46, 100, 72), .9]], { k: h < 120 || h > 240 ? 'p' : 'n' }),
+    col: (C, x, y, z, n) => n > (C.k === 'n' ? .55 : .4) ? C[2] : n > .02 ? C[1] : C[0] },
   void: {      // 흑요석 덩어리: 어두운 면 사이로 보랏빛 모서리
     pal: h => [hslRgb(h, 24, 13), hslRgb(h + 10, 30, 20), [...hslRgb(h, 90, 58), .5]],
     col: (C, x, y, z, n) => n > .45 ? C[2] : n > 0 ? C[1] : C[0],
@@ -142,7 +148,9 @@ export function drawPlanet2(p) {
   if (cr) { g.setLineDash([5, 7]); g.lineDashOffset = -T * 14; g.lineWidth = t === 'm' ? 2 : 1.5; g.strokeStyle = hsl(h, 85, 70, (cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4); circle(x, y, cr); g.stroke(); g.setLineDash([]); }
   if (cur && cr) { const f = g.createRadialGradient(x, y, R, x, y, cr); f.addColorStop(0, hsl(h, 90, 65, 0)); f.addColorStop(1, hsl(h, 90, 65, .1)); g.fillStyle = f; circle(x, y, cr); g.fill(); }
   if (R < 2) return;                    // 막 생겨나는 중
-  if (sh && p.ghost) { const G3 = geo(p); drawShards(p, x, y, R, rotMat(T * G3.sp + p.ph, G3.tilt, G3.lean), G3, p.gm.a, .55 + .2 * p.gm.a); return; }
+  const pole = sh && p.gm.pole != null;
+  if (pole) drawPoleAura(p, x, y, R);   // 밝음·어둠 행성의 빛무리(draw-polar.js)
+  if (sh && p.ghost) { const G3 = geo(p); drawShards(p, x, y, R, rotMat(T * G3.sp + p.ph, G3.tilt, G3.lean), G3, p.gm.a, (pole ? .45 : .55) + (pole ? .4 : .2) * p.gm.a); return; }
   // 빛무리 + 대기 테두리
   const gl = g.createRadialGradient(x, y, R * .6, x, y, R * 2.1);
   gl.addColorStop(0, hsl(h, 90, 60, (t === 'm' ? .2 : .32) + p.pulse * .4)); gl.addColorStop(1, hsl(h, 90, 60, 0)); g.fillStyle = gl; circle(x, y, R * 2.1); g.fill();
@@ -156,7 +164,7 @@ export function drawPlanet2(p) {
   const RM = rotMat(0, G3.tilt * .6 - .3, -.38);   // 고리는 자전하지 않고, 위에서 살짝 내려다본다(아래쪽 절반이 앞)
   if (t === 'g') gasRing(p, R, RM, false);
   // 본체: 면마다 빛을 받는 로우폴리 구. 적색왜성은 스스로 빛나서 어두운 면이 거의 없다
-  if (sh) drawShards(p, x, y, R, M, G3, 1, .72);   // 다 모인 얼음 조각 행성: 반투명한 임시 행성
+  if (sh) drawShards(p, x, y, R, M, G3, 1, pole ? 1 : .72);   // 다 모인 얼음 조각 행성: 반투명한 임시 행성
   else drawMesh(G3.mesh, M, x, y, R, i => G3.cols[i], { sort: t === 'a' || G3.sort, edge: G3.edge, ew: Math.max(.5, R * .02), amb: t === 'r' ? .6 : .3, rim: t === 'r' ? .1 : .22, seam: true });
   if (t === 'a') { // 균열: 떠나면 부서진다는 표시
     g.strokeStyle = 'rgba(255,235,200,.6)'; g.lineWidth = 1.2; g.beginPath();

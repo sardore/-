@@ -17,6 +17,7 @@ import { opsFinalForm } from './ops-core.js';
 import { moveOpsBoss } from './ops-boss-move.js';
 import { startEscape, stepEscape } from './escape.js';
 import { startRage } from './star-deep.js';
+import { startFlee, stepFlee, poleAfterFlee } from './polar.js';
 
 /* ---------- 프레임 갱신 ---------- */
 export function updateBoss(dt) {
@@ -32,6 +33,7 @@ export function updateBoss(dt) {
     }
     return;
   }
+  if (b.state === 'flee') { if (stepFlee(b, dt)) { G.kills++; finishBoss(); } return; }   // 북극성: 체력 절반에서 위로 달아났다. 격파로 셈한다(polar.js)
   if (b.state === 'dying') {
     if (Math.random() < dt * 14) {
       const an = rnd(0, TAU), r = rnd(0, b.R);
@@ -83,6 +85,7 @@ export function ram() {
 }
 /** 피해를 받은 뒤: 분노 단계 진입 · 체력 0 이면 격파(블랙쉽의 기함은 핵 응축선으로 한 번 더) */
 function afterHit(b) {
+  if (b.d.flee && b.hp <= b.max / 2) { b.hp = Math.max(1, Math.ceil(b.max / 2)); startFlee(b); return; }   // 북극성 1·2번째: 절반에서 달아난다
   const phases = b.d.kind === 'quasar' ? [.66, .33] : [.5];
   if (b.phase < phases.length && b.hp <= b.max * phases[b.phase] && b.hp > 0) {
     b.phase++;
@@ -110,7 +113,8 @@ function bossDefeat() {
 function finishBoss() {
   const b = G.boss, s = G.ship, stage = b.stage;
   if (G.tuto) { regrowAll(); solidifyAll(); G.boss = null; G.haz = []; tutorialClear(); return; }   // 튜토리얼의 태양: 보상을 주고 끝낸다
-  addScore(400 * (stage + 1) + b.loop * 500, s.x, s.y - 30, '#ffe27a', b.d.n + ' 격파!', 24);
+  addScore(400 * (stage + 1) + b.loop * 500, s.x, s.y - 30, '#ffe27a', b.d.n + (b.fled ? ' 퇴각!' : ' 격파!'), 24);
+  if (b.fled) poleAfterFlee(b);   // 다음 구간: 흑백 극야 또는 항로 개입
   regrowAll(); solidifyAll();
   G.boss = null; G.haz = [];
   if (G.ops) { // 블랙쉽: 무한 모드가 없다. 구출·기록·다음 구역은 ops.js
