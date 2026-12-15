@@ -38,9 +38,9 @@ export function drawCell(x, y, w, it, o = {}) {
   const gl = g.createRadialGradient(x + w / 2, y + w * .42, 1, x + w / 2, y + w * .42, w * .62); gl.addColorStop(0, gr.c + (it.g >= 3 ? '70' : '48')); gl.addColorStop(1, gr.c + '00');
   g.fillStyle = gl; g.fillRect(x, y, w, w);
   g.fillStyle = gr.c + '22'; g.beginPath(); g.moveTo(x, y + w * .62); g.lineTo(x + w, y + w * .38); g.lineTo(x + w, y + w); g.lineTo(x, y + w); g.closePath(); g.fill();   // 아래쪽 기울어진 면
-  if (it.g >= 3) { // 영웅·전설: 빛줄기가 비스듬히 지나간다
+  if (it.g >= 3) { // 영웅 이상: 빛줄기가 비스듬히 지나간다
     const k = ((T * .45 + it.id * .37) % 1.6) - .3, sx = x + k * w * 1.6;
-    const sw = g.createLinearGradient(sx - w * .3, 0, sx + w * .3, 0); sw.addColorStop(0, 'rgba(255,255,255,0)'); sw.addColorStop(.5, 'rgba(255,255,255,' + (it.g === 4 ? .22 : .12) + ')'); sw.addColorStop(1, 'rgba(255,255,255,0)');
+    const sw = g.createLinearGradient(sx - w * .3, 0, sx + w * .3, 0); sw.addColorStop(0, 'rgba(255,255,255,0)'); sw.addColorStop(.5, 'rgba(255,255,255,' + (it.g >= 4 ? .22 : .12) + ')'); sw.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = sw; g.beginPath(); g.moveTo(sx - w * .2, y); g.lineTo(sx + w * .1, y); g.lineTo(sx - w * .1, y + w); g.lineTo(sx - w * .4, y + w); g.closePath(); g.fill();
   }
   if (band) { const bd = g.createLinearGradient(0, y + w - band, 0, y + w); bd.addColorStop(0, gr.c + '30'); bd.addColorStop(1, gr.c + '70'); g.fillStyle = bd; g.fillRect(x, y + w - band, w, band); }
@@ -49,6 +49,14 @@ export function drawCell(x, y, w, it, o = {}) {
   cut(x + 2.5, y + 2.5, w - 5, w - 5, ch * .8); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.stroke();
   g.fillStyle = gr.c; g.beginPath(); g.moveTo(x + ch, y); g.lineTo(x + ch + 9, y); g.lineTo(x, y + ch + 9); g.lineTo(x, y + ch); g.closePath(); g.fill();   // 깎인 모서리의 등급 색 띠
   if (it.g === 4) { g.save(); g.globalAlpha = .4 + .3 * Math.sin(T * 3 + it.id); g.shadowColor = gr.c; g.shadowBlur = 12; cut(x, y, w, w, ch); g.strokeStyle = gr.c; g.lineWidth = 1.4; g.stroke(); g.restore(); }   // 전설은 테두리가 숨 쉰다
+  if (it.g >= 5) { // 신화: 테두리를 따라 무지갯빛이 돌고, 칸 안에 작은 별빛이 떠오른다
+    const an = T * 1.6 + it.id, rx = Math.cos(an) * w * .7, ry = Math.sin(an) * w * .7, rg = g.createLinearGradient(x + w / 2 - rx, y + w / 2 - ry, x + w / 2 + rx, y + w / 2 + ry);
+    ['#ff5c8a', '#ffd36a', '#7dffd0', '#8ab4ff', '#e08aff'].forEach((c, i, a) => rg.addColorStop(i / (a.length - 1), c));
+    g.save(); g.shadowColor = gr.c; g.shadowBlur = 14; cut(x, y, w, w, ch); g.strokeStyle = rg; g.lineWidth = 2; g.stroke(); g.restore();
+    g.save(); cut(x, y, w, w, ch); g.clip(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) { const u = ((T * .35 + i / 5 + it.id * .13) % 1), px = x + w * (.15 + .7 * ((i * .37 + it.id * .21) % 1)), py = y + w * (1 - u); g.fillStyle = 'rgba(255,220,240,' + .7 * Math.sin(u * Math.PI) + ')'; poly(px, py, 1.6, 4); g.fill(); }
+    g.restore();
+  }
   drawGearIcon(x + w / 2, y + (w - band) / 2 + (o.small ? 0 : 1), w * (o.small ? .3 : .27), it.s, it.g, it.k);
   if (band) telemetry('LV ' + it.lv, x + w / 2, y + w - band * .28, Math.max(9.5, band * .62), '#fff', 'center');
   else telemetry(String(it.lv), x + w - 5, y + w - 4, 9, '#fff', 'right');
