@@ -15,6 +15,7 @@ import { drawMegaHole } from './draw-megahole.js';
 import { drawPlanet2 } from './draw-planet2.js';
 import { drawGimBack, drawGimFront } from './draw-zone-gim.js';
 import { drawTrail2, drawFxLayers2, drawStar2 } from './draw-fx2.js';
+import { drawCargo } from './cargo.js';
 
 
 function drawHole(h) {
@@ -35,6 +36,7 @@ export function drawWorld() {
   for (const h of G.holes) { const m = h.mega ? h.pull : 60; if (h.y < top - m || h.y > bot + m) continue; if (h.mega) drawMegaHole(h); else drawHole(h); }
   drawGimFront(top, bot);
   for (const t of G.stars) { if (t.got || t.y < top - 30 || t.y > bot + 30) continue; drawStar2(t); }
+  drawCargo(top, bot);
 }
 
 

@@ -14,7 +14,7 @@ const KEY = 'swingby_shop', KEY_SHARDS = 'swingby_shards';
 /** 저장되는 상태. own 보유 상품(값은 가진 개수: 장식 상자로 같은 장식을 또 얻으면 늘어나고, 1 을 넘는 만큼이 합성 재료인 여분) · eq 칸별 장착 상품 · up 강화 트랙별 {max 도달한 최고 단계, use 적용 중인 단계}
  * · gear 장비 {bag 가진 장비 [{id, s 칸, g 등급, lv 단계}], on 칸별 장착 장비 id, n 다음 id}.
  * ver 는 바뀔 때마다 오른다(캐시 무효화) */
-export const SHOP = { shards: 0, own: {}, eq: {}, up: {}, gear: { bag: [], on: {}, n: 1 }, tk: TICKETS.map(() => 0), tkRun: null, ver: 0 };
+export const SHOP = { shards: 0, own: {}, eq: {}, up: {}, gear: { bag: [], on: {}, n: 1 }, tk: TICKETS.map(() => 0), tkRun: null, cargo: 0, ver: 0 };   // cargo: 스테이지에서 가져온 화물 캡슐 수(보급 상자 무료 열기, daily.js freeBoxes)
 for (const k in UPGRADES) SHOP.up[k] = { max: 0, use: 0 };
 const upTop = k => UPGRADES[k].levels.length - 1;
 
@@ -47,6 +47,7 @@ const upTop = k => UPGRADES[k].levels.length - 1;
     SHOP.shards += k === 'shield' ? Math.min(1, lv) * LEGACY_SHIELD_PRICE : LEGACY_SPEC_PRICE.slice(0, lv).reduce((a, b) => a + b, 0); dirty = true;
   }
   restoreGear(o.gear) && (dirty = true);
+  SHOP.cargo = Math.max(0, o.cargo | 0);
   if (Array.isArray(o.tk)) SHOP.tk = TICKETS.map((_, i) => Math.max(0, o.tk[i] | 0));
   const R = o.tkRun; if (R && R.g >= 0 && R.g <= COS_TOP) SHOP.tkRun = { g: R.g | 0, left: clampLv(R.left, TICKET_TRIES), log: Array.isArray(R.log) ? R.log.slice(0, TICKET_TRIES).map(Boolean) : [] };
   if (ALL) { // ?allshop: 모든 상품 보유 + 전설 50단계 장비 한 벌 + 별 조각 넉넉히 (저장하지 않으니 진짜 기록은 그대로다)
@@ -61,7 +62,7 @@ function persist() {
   SHOP.ver++;
   if (ALL) return;
   const cnt = {}; for (const id in SHOP.own) if (SHOP.own[id] > 1) cnt[id] = SHOP.own[id];
-  save(KEY, JSON.stringify({ own: Object.keys(SHOP.own).filter(id => SHOP.own[id] > 0), cnt, eq: SHOP.eq, up: SHOP.up, gear: SHOP.gear, tk: SHOP.tk, tkRun: SHOP.tkRun, pv: 1 }));
+  save(KEY, JSON.stringify({ own: Object.keys(SHOP.own).filter(id => SHOP.own[id] > 0), cnt, eq: SHOP.eq, up: SHOP.up, gear: SHOP.gear, tk: SHOP.tk, tkRun: SHOP.tkRun, cargo: SHOP.cargo, pv: 1 }));
   save(KEY_SHARDS, SHOP.shards);
 }
 
@@ -257,6 +258,9 @@ export function settleRun() {
 }
 
 /** 별 조각을 직접 지급한다 (튜토리얼·출석 보상) */
+/** 화물 캡슐 n 개를 들여온다 / 하나 쓴다(없으면 false) */
+export function addCargo(n) { SHOP.cargo += n; persist(); }
+export function useCargo() { if (SHOP.cargo <= 0) return false; SHOP.cargo--; persist(); return true; }
 export function grantShards(n) { SHOP.shards += n; persist(); }
 
 

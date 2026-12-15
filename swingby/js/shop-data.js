@@ -54,6 +54,10 @@ export const LEGACY_GLOW = { glow1: 3, glow2: 6, glow3: 9 };
 
 add({ id: 'trail_dust', tab: 'fx', slot: 'trail', n: '별가루 꼬리', d: '반짝이는 별가루가 흩날린다', price: 1000, v: { style: 'dust' } });
 add({ id: 'trail_ghost', tab: 'fx', slot: 'trail', n: '잔상 분신', d: '비행 중 기체의 잔상이 겹겹이 남는다', price: 1500, v: { style: 'ghost' } });
+/* 꼬리 모양 상품: 그림은 draw-fx2.js drawTrail2 */
+[['ribbon', '리본 꼬리', '넓은 리본이 꼬이며 나부낀다', 700], ['bolt', '번개 꼬리', '지그재그 번개가 튄다', 800], ['comet', '혜성 꼬리', '굵은 머리 뒤로 얼음 조각이 흩어진다', 900],
+  ['note', '음표 꼬리', '음표가 떠올라 흩어진다', 1100], ['glitch', '글리치 꼬리', '깨진 화소와 색 어긋남이 남는다', 1500]]
+  .forEach(([id, n, d, price]) => add({ id: 'trail_' + id, tab: 'fx', slot: 'trail', n, d, price, v: { style: id } }));
 
 /* 충전 링 디자인: 그림은 charge-fx.js */
 [['hex', '육각 응축', '돌며 오므라드는 육각형', 600], ['clock', '시계 눈금', '눈금이 차례로 켜진다', 700], ['sonar', '소나 파문', '바깥에서 안으로 파문이 모인다', 800],
@@ -177,7 +181,7 @@ export const gearLvCost = lv => 10 * lv;
 export const GEAR_DROP = .25;
 export const GEAR_DROP_W = [70, 24, 5, 1, 0, 0];
 /** 보급 상자. w: 등급 가중치(일반·우수·희귀·영웅·전설·신화). 높은 등급은 상자 등급으로 얻는다. ten: 10개 한 번에 열 때 가격(1개 값 ×9).
- *  free: 1개 열기가 하루 한 번 무료(daily.js freeBoxReady·claimFreeBox) */
+ *  free: 무료 열기(하루 1회 + 화물 캡슐, daily.js freeBoxes·claimFreeBox)를 받는 상자 */
 const BASIC_W = [55, 30, 12, 3, 0, 0];
 export const GEAR_BOXES = [
   { k: 'basic', n: '보급 상자', d: '일반~영웅',                  price: 150,  ten: 1350,  w: BASIC_W, free: true,               c: '#8e99ab', band: '#ffd23a' },

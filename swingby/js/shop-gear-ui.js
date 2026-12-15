@@ -17,7 +17,7 @@ import { drawGearIcon, drawCrate } from './gear-art.js';
 import { drawCosIcon } from './cos-art.js';
 import { panel, button, sectionHead, SEG_H, drawSeg, segHit, bagCellRect, bagHeight, bagIndex } from './ui-kit.js';
 import { openDetail, openReveal } from './shop-gear-pop.js';
-import { freeBoxReady, claimFreeBox } from './daily.js';
+import { freeBoxes, claimFreeBox } from './daily.js';
 import { drawDailyBadge } from './draw-daily.js';
 
 const GOLD = '#ffe27a', CARD = 132, SLOT = 38;
@@ -150,7 +150,7 @@ const txtW = (s, size, wt = 700) => { g.font = wt + ' ' + size + 'px ' + FONT; r
 
 export function drawGearList(W) {
   drawSeg(W, ['가방  ' + SHOP.gear.bag.length + '/' + GEAR_BAG, '상점'], Q.view === 'box' ? 1 : 0, (i, r) => {
-    if (i) { drawCrate(r.x + r.w / 2 - 22, r.y + r.h / 2 + 1, 8, GEAR_BOXES.find(b => b.k === 'basic'), 0, .4); drawDailyBadge(r.x + r.w - 6, r.y + 6, freeBoxReady()); } });
+    if (i) { drawCrate(r.x + r.w / 2 - 22, r.y + r.h / 2 + 1, 8, GEAR_BOXES.find(b => b.k === 'basic'), 0, .4); drawDailyBadge(r.x + r.w - 6, r.y + 6, freeBoxes() > 0); } });
   if (Q.view === 'box') { drawBoxes(W); return; }
   // 머리글: 장착 효과 합계(부가능력 포함)
   const t = gearTotals(), fx = ['spd', 'ram', 'grav', 'decay', 'o2'].filter(k => t[k]).map(k => STAT_INFO[k].n + ' +' + t[k]);
@@ -179,10 +179,10 @@ export function drawBoxCard(c, bx) {
     let lx = bx0;
     w.forEach((v, gi) => { if (!v) return; const s = GEAR_GRADES[gi].n + ' ' + Math.max(1, Math.round(v / sum * 100)) + '%'; txt(s, lx, by + 20, 9.5, GEAR_GRADES[gi].c, 'left', 700); lx += txtW(s, 9.5) + 7; });
     for (const n of [1, 10]) { // 버튼
-      const b = cardBtn(c, n), free = n === 1 && bx.free && freeBoxReady(), price = n === 10 ? bx.ten : bx.price, ok = free || SHOP.shards >= price;
+      const b = cardBtn(c, n), nf = n === 1 && bx.free ? freeBoxes() : 0, free = nf > 0, price = n === 10 ? bx.ten : bx.price, ok = free || SHOP.shards >= price;
       button(b, !ok ? 'off' : n === 10 || free ? 'main' : 'sub', free ? '무료 열기' : n === 10 ? '10개 열기' : '1개 열기', { price: free ? null : price, poor: !ok, size: 14 });
       if (n === 10) { cut(b.x + b.w - 40, b.y - 8, 44, 14, 4); g.fillStyle = '#ff5a6a'; g.fill(); txt('10% 할인', b.x + b.w - 18, b.y + 2.5, 8.5, '#fff', 'center', 900); }
-      if (free) { cut(b.x + b.w - 40, b.y - 8, 44, 14, 4); g.fillStyle = '#20b870'; g.fill(); txt('1회 무료', b.x + b.w - 18, b.y + 2.5, 8.5, '#fff', 'center', 900); }
+      if (free) { cut(b.x + b.w - 40, b.y - 8, 44, 14, 4); g.fillStyle = '#20b870'; g.fill(); txt(nf > 1 ? '무료 ' + nf + '회' : '1회 무료', b.x + b.w - 18, b.y + 2.5, 8.5, '#fff', 'center', 900); }
     }
   }
 }

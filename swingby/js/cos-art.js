@@ -9,6 +9,9 @@ import { colorAt, hslOf } from './cos.js';
 import { drawShapeIcon } from './land-fx.js';
 import { drawCharge } from './charge-fx.js';
 import { faces } from './gear-art.js';
+import { drawTrail2 } from './draw-fx2.js';
+
+const ICON_DEF = { L: { h: 200 } };   // 상품 아이콘의 꼬리 기본 색(하늘색)
 
 /** 상품 아이콘(반지름 12 안팎 기준, k 배): 색은 색 방울, 글로우는 번지는 빛, 모양 상품은 그 모양, 기체 장식은 작은 기체 */
 export function drawCosIcon(it, x, y, k = 1) {
@@ -17,7 +20,11 @@ export function drawCosIcon(it, x, y, k = 1) {
   if (it.up === 'glow') { g.shadowColor = '#9fd8ff'; g.shadowBlur = GLOW_LEVELS[Math.max(1, SHOP.up.glow.use)].blur[1] * .8; g.fillStyle = '#e6f6ff'; poly(0, 0, 6, 4); g.fill(); }
   else if (it.slot === 'charge') { g.scale(.36, .36); drawCharge(0, 0, { charge: v, chargecol: null }, 200, .75, G.T); }
   else if (it.slot === 'landshape') drawShapeIcon(g, 0, 0, v.style, 200);
-  else if (v.style) { g.strokeStyle = '#d8ecff'; g.lineWidth = 1.2; for (const [dx, dy] of v.style === 'dust' ? [[-7, 4], [1, -5], [8, 3]] : [[-8, 0], [-2, 0], [4, 0]]) { g.globalAlpha = v.style === 'ghost' ? .4 + (dx + 8) / 24 : 1; g.beginPath(); g.moveTo(dx - 3, dy); g.lineTo(dx + 3, dy); g.moveTo(dx, dy - 3); g.lineTo(dx, dy + 3); g.stroke(); } }
+  else if (v.style === 'ghost') { g.strokeStyle = '#d8ecff'; g.lineWidth = 1.2; for (const dx of [-8, -2, 4]) { g.globalAlpha = .4 + (dx + 8) / 24; g.beginPath(); g.moveTo(dx - 3, 0); g.lineTo(dx + 3, 0); g.moveTo(dx, -3); g.lineTo(dx, 3); g.stroke(); } }
+  else if (it.slot === 'trail') {   // 꼬리 모양: 짧은 곡선 꼬리를 실제 꼬리 그림(drawTrail2)으로
+    const tr = []; for (let i = 0; i <= 28; i++) { const t = i / 28; tr.push(-30 + t * 56, 16 - t * 30 + Math.sin(t * 3.1) * 8); }
+    g.scale(.42, .42); drawTrail2({ trail: tr, mode: 'free', boost: 1, heat: 0 }, ICON_DEF, v);
+  }
   else if (it.slot === 'pt' && v.duo) { // 다색: 두 색이 함께 있고 경계가 오간다
     const gr = g.createLinearGradient(-11, 0, 11, 0); for (let i = 0; i <= 6; i++) { const c = colorAt(v, 0, G.T, i / 6); gr.addColorStop(i / 6, 'hsl(' + c.h + ',' + c.s + '%,60%)'); }
     g.fillStyle = gr; poly(0, 0, 12, 6); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.stroke();

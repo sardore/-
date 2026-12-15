@@ -66,3 +66,5 @@ export const guardMul = () => 1 - Math.min(GUARD_CAP, G.stats.guard || 0) / 100;
 export const shardMul = () => 1 + (G.stats.shard || 0) / 100;
 /** 점수 배율: 능력치 × 보스 격파 복리 × 바이옴(보스전 중에는 바이옴 무시) */
 export const scoreMul = () => pct('mult') * Math.pow(BOSS_MUL, G.kills) * (G.boss ? 1 : BIOMES[hereZone()].sc) * (G.ops ? 1 + fleetBonus(G.ops.fol) : 1);   // 블랙쉽: 함께 있는 함선이 많을수록 점수 배율이 오른다   // 보스 격파마다 ×BOSS_MUL 복리
+/** 기체 꼬리 길이(점 수, player.js pushTrail · 상점 미리보기). 꼬리 모양 상품(리본·번개·음표…)이 모양을 보이려면 이만큼은 길어야 한다 */
+export const TRAIL_PTS = 40;

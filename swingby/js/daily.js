@@ -1,9 +1,9 @@
 /* 하루 한 번 받는 것들의 저장 상태와 규칙(현지 날짜 기준).
  * 출석 보상: 며칠 거르더라도 순서는 이어지고(받은 날 수), 7칸을 다 받으면 1일째로 돌아간다. 보상표는 shop-data.js DAILY, 화면은 draw-daily.js
- * 하루 1회 무료: 상점 보급 상자(GEAR_BOXES 의 free) 1개 열기를 하루 한 번 공짜로. 화면은 shop-gear-ui.js */
+ * 무료 열기: 상점 보급 상자(GEAR_BOXES 의 free) 1개를 공짜로 여는 횟수 = 하루 1회 + 스테이지에서 가져온 화물 캡슐 수(cargo.js → SHOP.cargo). 화면은 shop-gear-ui.js */
 import { load, save } from './util.js';
 import { DAILY, GEAR_BOXES } from './shop-data.js';
-import { grantShards } from './shop.js';
+import { grantShards, SHOP, useCargo } from './shop.js';
 
 const KEY = 'swingby_daily';
 /** n 지금까지 받은 날 수 · last 마지막으로 받은 날(현지 날짜 'y-m-d') · box 일일 상자를 마지막으로 연 날 */
@@ -26,11 +26,13 @@ export function untilMidnight() {
   return p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60);
 }
 /** 오늘 무료 1회를 아직 안 썼나 */
-export const freeBoxReady = () => DAY.box !== dayKey(new Date());
-/** 무료 1회를 쓴 것으로 적는다. 이미 썼으면 false */
+const dailyBoxReady = () => DAY.box !== dayKey(new Date());
+/** 지금 쓸 수 있는 무료 열기 횟수(오늘 1회 + 화물 캡슐) */
+export const freeBoxes = () => (dailyBoxReady() ? 1 : 0) + SHOP.cargo;
+/** 무료 열기 하나를 쓴다: 오늘 1회를 먼저, 없으면 화물 캡슐. 남은 게 없으면 false */
 export function claimFreeBox() {
-  if (!freeBoxReady()) return false;
-  DAY.box = dayKey(new Date()); save(KEY, JSON.stringify(DAY)); return true;
+  if (dailyBoxReady()) { DAY.box = dayKey(new Date()); save(KEY, JSON.stringify(DAY)); return true; }
+  return useCargo();
 }
 /** 오늘 보상 칸 번호와 보상. 별 조각은 바로 들어가고, 상자는 {box} 로 돌려준다(여는 연출은 화면 쪽). 이미 받았으면 null */
 export function claimDaily() {
