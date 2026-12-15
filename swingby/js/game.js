@@ -1,7 +1,7 @@
 /* 게임 루프의 논리 부분: 한 프레임의 갱신(update)과 상태별 진행(step) */
 import { G } from './state.js';
 import { viewBot, updateCamera } from './camera.js';
-import { stepShip } from './player.js';
+import { stepShip, cancelCharge } from './player.js';
 import { updateBoss } from './boss.js';
 import { gen, growField } from './world.js';
 import { animatePlanets } from './planets.js';
@@ -38,9 +38,12 @@ function cull() {
   if (G.ops) cullOps(lim);
 }
 
-/** 곡 상태: 보스전엔 보스곡, 평소엔 잔잔한 곡, 사망·격파 중엔 끈다 */
+/** 앱이 가려지면(다른 앱·화면 꺼짐) 하던 판을 멈춘다. 누르면 이어 간다(input.js) */
+export function pauseGame() { if (G.st === 'play') { G.st = 'pause'; G.held = false; cancelCharge(); } }
+
+/** 곡 상태: 보스전엔 보스곡, 평소엔 잔잔한 곡, 사망·격파·일시정지 중엔 끈다 */
 function musicWant() {
-  if (G.st === 'dead') return { mode: 'off', bi: 0, phase: 0 };
+  if (G.st === 'dead' || G.st === 'pause') return { mode: 'off', bi: 0, phase: 0 };
   const b = G.boss;
   if (b) return b.state === 'dying' ? { mode: 'off', bi: 0, phase: 0 } : { mode: 'boss', bi: b.stage, phase: b.phase };
   return { mode: 'calm', bi: 0, phase: 0 };
@@ -61,6 +64,7 @@ export function step(dt) {
     }
     case 'play': update(sd / 2); if (G.st === 'play') update(sd / 2); break;
     case 'pick': G.pickT += dt; break;
+    case 'pause': break;
     case 'shop': case 'map': break;   // 상점·성도 화면은 입력과 그리기(shop-ui.js · map-ui.js)만 쓴다
     case 'dead': G.deadT += dt; if (G.boss) G.boss.st += sd; break;
     case 'clear': G.clearT += dt; break;

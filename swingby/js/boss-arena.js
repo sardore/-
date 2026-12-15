@@ -66,7 +66,8 @@ export function startBoss() {
   };
   placeBoss(G.boss, by, sway);
   G.bo2max = G.bo2 = endless ? bossO2(STAGE_N - 1, 0) : bossO2(stage, loop) + (tuto ? 8 : 0);   // 보스 순서에 따른 산소 보정은 기존 8보스(마지막 보스까지)에서 끝난다: 무한 모드는 보스를 깨도 더 늘지 않는다
-  if (tuto) G.stats.shield = 1;   // 튜토리얼 앞부분에서는 몇 번을 떨어져도 되살려 줬지만 보스전에는 한 번만 G.bcombo = 0; s.hitF = false; s.charging = false; G.haz = [];
+  if (tuto) G.stats.shield = 1;   // 튜토리얼 앞부분에서는 몇 번을 떨어져도 되살려 줬지만 보스전에는 한 번만
+  G.bcombo = 0; s.hitF = false; s.charging = false; G.haz = [];
   G.banner = { t: 0, dur: 3, a: tuto ? 'TUTORIAL' : ops ? 'TARGET ' + (stage + 1) + ' / ' + OPS_BOSSES.length : endless ? 'ENDLESS ' + d.endless : bossTag(), b: d.n, c: 'hsl(' + d.hue + ',100%,70%)', sub: d.line };
   if (ops) opsPrepare();
   G.shake = 8; flashScreen(.35, 'hsl(' + d.hue + ',100%,70%)'); thump(70, 28, 1.4, .4); noise(1.6, .25, 900, 60); vibe([40, 30, 80]);

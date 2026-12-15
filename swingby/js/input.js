@@ -17,6 +17,7 @@ export function pointerDown(px, py, key) {
   audioUnlock();
   const x = px / V.S, y = py / V.S;
   if (G.tuto && !key && (G.st === 'play' || G.st === 'pick') && tutoPress(x, y)) return;   // 나가기·건너뛰기 버튼
+  if (G.st === 'pause') { G.st = 'play'; return; }   // 일시정지: 누르면 이어 간다(이 누름으로는 발사하지 않는다)
   if (G.st === 'play') G.held = true;
   else if (!key) pressDown(x, y);   // UI 화면의 누름 반응(press.js)
   if (!key && x > V.VW - MUTE_HIT && y > V.VH - MUTE_HIT) { toggleMute(); return; }
