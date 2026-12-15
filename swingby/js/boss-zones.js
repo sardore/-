@@ -52,10 +52,6 @@ export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
       const ps = pl.slice().sort(() => Math.random() - .5).slice(0, 3);
       for (const p of ps) zs.push({ shape: 'c', x: p.x, y: p.y, r: 48 * fk, fuse: .9, blast: 3.6, fade: 1.2 }); break;
     }
-    case 'quake': { // 지축 균열: 행성 두 개의 높이를 따라 가로로 갈라진다
-      const ps = pl.slice().sort(() => Math.random() - .5), a = ps[0], c = ps.find(p => Math.abs(p.y - a.y) > 70 * K);
-      for (const p of c ? [a, c] : [a]) zs.push({ shape: 'b', x: G.w / 2, y: p.y, w: G.w, hh: 24 * fk, fuse: 1.1, blast: .5 }); break;
-    }
     case 'pulse': // 맥동파: 보스에서 바깥으로 세 겹의 고리가 차례로
       for (let i = 0; i < 3; i++) zs.push({ shape: 'o', rel: true, x: 0, y: 0, r1: (130 + i * 125) * K, r2: (190 + i * 125) * K, delay: i * .45, fuse: 1.0, blast: .4 });
       break;

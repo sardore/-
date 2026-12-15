@@ -82,6 +82,5 @@ export const OPS_ATK = {
   arc:      { n: '방전', c: '#b8a0ff', cast: '연쇄 방전', pow: 1.1 },
   homing:   { n: '추격탄', c: '#ff7a6a', cast: '추격탄 발사', pow: 1 },
   ricochet: { n: '반사', c: '#9fe8ff', cast: '반사 레일 사격', pow: 1.3 },
-  quake:    { n: '삼중 충격', c: '#ff7ac8', cast: '삼중 충격', pow: 1.0 },   // 모든 행성 지정 → 0.5·1.0·1.5초 뒤 행성 근처 충격파 3번(ops-skills.js). 맞으면 무적이라 실제로는 한 대
   dump:     { n: '무단 투하', c: '#ffc27a', cast: '무단 투하',      pow: 1.2 }   // 존이 아니라 쓰레기 더미가 쏟아진다(ops-walls.js 의 spawnJunk). 보스전에 쓰레기가 나오는 유일한 경우
 };

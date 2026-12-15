@@ -81,7 +81,7 @@ export function skillDraw(h) {
       g.restore();
       h.pts.slice(1, -1).forEach(q => { g.fillStyle = hexA('#fff', .6 + .4 * pul); disc(q[0], q[1], 7 * fk); }); break;
     }
-    case 'o_quake': { // 삼중 충격: 각 행성 둘레의 충격 범위. 다음 충격이 가까울수록 진해지고, 남은 횟수를 점으로 보인다
+    case 'o_quake': { // 지축 균열: 각 행성 둘레의 충격 범위. 다음 충격이 가까울수록 진해지고, 남은 횟수를 점으로 보인다
       const nxt = h.n < h.at.length ? h.at[h.n] - h.t : 99, f = h.n < h.at.length ? 1 - clamp(nxt / .5, 0, 1) : 0, since = h.last != null ? h.t - h.last : 99;
       g.save();
       for (const p of h.ps) {
