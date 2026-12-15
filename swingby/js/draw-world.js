@@ -16,6 +16,7 @@ import { drawPlanet2 } from './draw-planet2.js';
 import { drawGimBack, drawGimFront } from './draw-zone-gim.js';
 import { drawTrail2, drawFxLayers2, drawStar2 } from './draw-fx2.js';
 import { drawCargo } from './cargo.js';
+import { drawSatWorld } from './sat.js';
 
 
 function drawHole(h) {
@@ -70,6 +71,7 @@ export function drawPlayer() {
     g.restore();
   }
   if (s.charging) drawChargeRing(s, def);
+  drawSatWorld();   // 동료 위성
   if (G.stats.shield > 0) { g.strokeStyle = 'rgba(255,157,122,.8)'; g.lineWidth = 1.5; g.beginPath(); g.arc(s.x, s.y, (8 + 8 * SHIP_SC[G.tier]) * fs(), 0, TAU); g.stroke(); }
   if (s.mode === 'free' && G.st === 'play' && !G.boss) { // 비행 중 남은 산소
     const f = clamp(1 - s.air / o2max(), 0, 1);

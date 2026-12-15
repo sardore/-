@@ -7,8 +7,7 @@ import { G, V, g } from './state.js';
 import { TAU, FONT, easeOut } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon, chip, chipWidth } from './gfx.js';
 import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort, UPGRADES, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, SLOTS, TICKET_TRIES, TICKET_P } from './shop-data.js';
-import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearFx, openBox, cosMerge, upNext, upTry, upUse, ticketTry, ticketPick, cosSpares, equipped, equip, unequip } from './shop.js';
-import { STAT_INFO } from './data.js';
+import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearMain, openBox, cosMerge, upNext, upTry, upUse, ticketTry, ticketPick, cosSpares, equipped, equip, unequip } from './shop.js';
 import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate, gradeGlow } from './gear-art.js';
@@ -113,12 +112,12 @@ function winTap(S, x, y) {
 
 /** 장비 창 명세: 큰 결정 · 이름 · 단계 · 주 능력치 · 부가능력(잠긴 칸은 열리는 등급) · 장착/강화/합성 */
 function gearSpec(it) {
-  const gr = GEAR_GRADES[it.g], f = gearFx(it), cost = gearNextCost(it), mates = mergeMates(it), same = SHOP.gear.bag.filter(q => q.s === it.s && q.g === it.g).length, top = it.g >= GEAR_GRADES.length - 1;
+  const gr = GEAR_GRADES[it.g], cost = gearNextCost(it), mates = mergeMates(it), same = SHOP.gear.bag.filter(q => q.s === it.s && q.g === it.g).length, top = it.g >= GEAR_GRADES.length - 1;
   return {
     c: gr.c, tag: gr.n, kind: gearSlot(it.s).n, on: gearOn(it) ? { t: '장착중', c: '#7dffaa' } : null, spark: it.g >= 5 ? 10 : it.g >= 3 ? 6 : 0,
     glow: (x, y) => gradeGlow(x, y, 92, it.g), icon: (x, y) => drawGearIcon(x, y, 46, it.s, it.g, it.k),
     name: gearName(it), lv: it.lv, cap: gr.cap, mark: 0,
-    mainL: '주 능력치', mainV: STAT_INFO[f.stat].n + ' +' + f.v + '%p' + (f.shield ? '  ·  비상 추진기 +' + f.shield : ''),
+    mainL: gearSlot(it.s).sat ? '위성 기능' : '주 능력치', mainV: gearMain(it),
     rowsT: '부가능력',
     rows: Array.from({ length: ROWS }, (_, i) => { const sb = it.sub[i]; if (sb) return { n: GEAR_SUBS[sb.k].n, tag: i === 0 ? '고유' : '', v: '+' + sb.v + (GEAR_SUBS[sb.k].pct ? '%' : '%p') };
       const need = SUB_N.findIndex(n => n > i); return { lock: GEAR_GRADES[need].n + ' 등급에서 열림', lc: GEAR_GRADES[need].c + '99' }; }),
@@ -264,7 +263,7 @@ function drawOne(d, cx, cy, t) {
   txt(d.cos ? cosShort(ITEMS[d.cos]) : d.it ? gearName(d.it) : '가방이 가득 차 별 조각으로', cx, y + w / 2 + 48, 20, '#fff', 'center', 900);
   if (d.cos) txt(d.dup ? '이미 가진 장식 · 여분 +1 (합성 재료)' : '새 장식!', cx, y + w / 2 + 70, 13, d.dup ? 'rgba(255,255,255,.7)' : '#7dffc0', 'center', 800);
   if (d.it) {
-    const f = gearFx(d.it); txt(STAT_INFO[f.stat].n + ' +' + f.v + '%p' + (f.shield ? ' · 비상 추진기 +' + f.shield : ''), cx, y + w / 2 + 70, 13, 'rgba(255,255,255,.8)', 'center', 700);
+    txt(gearMain(d.it), cx, y + w / 2 + 70, 13, 'rgba(255,255,255,.8)', 'center', 700);
     d.it.sub.forEach((s, i) => { g.fillStyle = gr.c; poly(cx - 70, y + w / 2 + 89 + i * 20, 3.5, 4); g.fill(); txt(subText(s), cx - 60, y + w / 2 + 93 + i * 20, 12, gr.c, 'left', 800); });
   }
   g.globalAlpha = 1;

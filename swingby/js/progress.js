@@ -9,6 +9,7 @@ import { burst, ringFx, flashScreen, punch, slowmo, shakeAdd, popText } from './
 import { startBoss } from './boss-arena.js';
 import { save, load } from './util.js';
 import { applyDebugRun } from './debug-run.js';
+import { satRun } from './sat.js';
 import { applyGear, settleRun, grantShards, dropGear } from './shop.js';
 import { bankCargo } from './cargo.js';
 import { opsCheck, closeRescue } from './ops.js';
@@ -122,7 +123,7 @@ export function recordNode() {
 /** 새 판 시작: 고른 노드의 항로에서 1단 기체에 장착한 장비의 효과를 얹어 시작한다. 디버그판이면 초고스펙 설정으로 덮어쓴다.
  * 안개(무한 모드)는 1단으로 기존 보스 단계 뒤에서 시작해 처음부터 무한 보스를 만난다 */
 export function startRun() {
-  newRun(); applyGear(G.stats);
+  newRun(); applyGear(G.stats); G.sat = satRun();   // 장착한 동료 위성(sat.js)
   let n = nodeById(MS.sel);
   if (!n || n.kind === 'tuto' || !nodeOpen(n)) n = nodeById('1');
   G.node = MAP.indexOf(n); G.kills = n.stage;

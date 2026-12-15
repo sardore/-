@@ -4,6 +4,7 @@ import { G, g } from './state.js';
 import { TAU } from './util.js';
 import { poly } from './gfx.js';
 import { GEAR_GRADES } from './shop-data.js';
+import { drawSat } from './sat-art.js';
 
 /* ---------- 면 음영 도우미 ---------- */
 const rgb = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
@@ -112,7 +113,8 @@ const ART = {
 /** 장비 아이콘: 칸 s · 등급 gr · 종류 k */
 export function drawGearIcon(x, y, r, s, gr, k = 0) {
   g.save(); g.translate(x, y); g.lineJoin = 'round';
-  (ART[s] || ART.module)[k | 0](GEAR_GRADES[gr].c, r);
+  if (s === 'sat') drawSat(k | 0, gr, r * .82, G.T);   // 동료 위성: 종류·등급마다 다른 그림(sat-art.js)
+  else (ART[s] || ART.module)[k | 0](GEAR_GRADES[gr].c, r);
   g.restore();
 }
 
@@ -194,6 +196,18 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
     for (const i of [0, 2]) { const [qx, qy] = fp(i, .5, .5, Y0, Y1); poly(qx * r, qy * r, r * .08, 4); g.fill(); }
     g.restore();
   }
+  if (box.k === 'sat') {   // 위성 상자: 옆면마다 태양 전지판(남색 칸 · 은 테 · 지나가는 광택)
+    for (let i = 0; i < 3; i++) {
+      const P = [fp(i, .12, .14, Y0, Y1), fp(i, .88, .14, Y0, Y1), fp(i, .88, .78, Y0, Y1), fp(i, .12, .78, Y0, Y1)];
+      path(P, r); g.fillStyle = tone('#1d3a7a', SIDE_T[i] * .7); g.fill();
+      g.save(); g.clip(); g.strokeStyle = 'rgba(150,200,255,.35)'; g.lineWidth = Math.max(.5, r * .018); g.beginPath();
+      for (const u of [.33, .5, .67]) { const a = fp(i, u * .76 + .12, .14, Y0, Y1), b = fp(i, u * .76 + .12, .78, Y0, Y1); g.moveTo(a[0] * r, a[1] * r); g.lineTo(b[0] * r, b[1] * r); }
+      for (const v of [.35, .57]) { const a = fp(i, .12, v, Y0, Y1), b = fp(i, .88, v, Y0, Y1); g.moveTo(a[0] * r, a[1] * r); g.lineTo(b[0] * r, b[1] * r); }
+      g.stroke();
+      const k = ((T * .35 + i * .2) % 1.6) - .3, a = fp(i, k, 0, Y0, Y1), b = fp(i, k - .25, 1, Y0, Y1); g.strokeStyle = 'rgba(210,235,255,.22)'; g.lineWidth = r * .12; g.beginPath(); g.moveTo(a[0] * r, a[1] * r); g.lineTo(b[0] * r, b[1] * r); g.stroke();
+      g.restore(); path(P, r); g.strokeStyle = '#c9d3e6'; g.lineWidth = Math.max(.6, r * .03); g.stroke();
+    }
+  }
   if (box.k === 'deco') {   // 장식 상자: 옆면을 비스듬히 가로지르는 무지갯빛 띠와, 앞면의 빛나는 붓 자국 문양
     for (let i = 0; i < 3; i++) {
       g.save(); path([fp(i, 0, 0, Y0, Y1), fp(i, 1, 0, Y0, Y1), fp(i, 1, 1, Y0, Y1), fp(i, 0, 1, Y0, Y1)], r); g.clip();
@@ -269,9 +283,18 @@ export function drawCrate(x, y, r, box, open = 0, glowK = 1) {
     g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.moveTo(-S * .18, -S * .62); g.lineTo(-S * .5, -S * .3); g.lineTo(-S * .36, -S * .26); g.closePath(); g.fill();   // 반짝임
     g.restore();
   }
+  if (box.k === 'sat') {   // 뚜껑 위 접시 안테나와 깜빡이는 송신등(가운데 결정 대신)
+    g.save(); g.translate(0, L0 * r);
+    g.strokeStyle = '#c4ccd8'; g.lineWidth = r * .06; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r * .28); g.stroke();
+    const dr = r * .42, dy = -r * .3, dg = g.createLinearGradient(-dr, 0, dr, 0); dg.addColorStop(0, '#ffffff'); dg.addColorStop(.6, '#b6bfcc'); dg.addColorStop(1, '#6d7686');
+    g.fillStyle = dg; g.beginPath(); g.ellipse(0, dy, dr, dr * .42, -.25, Math.PI, 0); g.quadraticCurveTo(0, dy + dr * .3, -dr * .97, dy + dr * .2); g.fill();
+    g.strokeStyle = '#e8edf5'; g.lineWidth = r * .035; g.beginPath(); g.moveTo(0, dy); g.lineTo(r * .06, dy - r * .34); g.stroke();
+    g.shadowColor = B; g.shadowBlur = r * .4 * glowK; g.fillStyle = (T * 1.4) % 1 < .5 ? '#ffffff' : B; g.beginPath(); g.arc(r * .06, dy - r * .36, r * .06, 0, TAU); g.fill();
+    g.restore();
+  }
   if (box.k === 'basic') { g.fillStyle = tone(B, .1); for (const i of [0, 3]) { const [px, py] = hp(i, L0, .78); poly(px * r, py * r, r * .07, 4); g.fill(); } }   // 손잡이 자리
   // 가운데 문장: 별 조각 같은 결정(고급 상자는 자수정이 대신한다)
-  if (!hi) { g.save(); g.translate(0, L0 * r); g.scale(1, HY * 1.3);
+  if (!hi && box.k !== 'sat') { g.save(); g.translate(0, L0 * r); g.scale(1, HY * 1.3);
   g.shadowColor = B; g.shadowBlur = r * .3 * glowK; g.fillStyle = B; poly(0, 0, r * .3, 4); g.fill(); g.shadowBlur = 0;
   g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(0, -.3 * r); g.lineTo(-.3 * r, 0); g.lineTo(0, 0); g.closePath(); g.fill();
   g.restore(); }

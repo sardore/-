@@ -10,13 +10,14 @@ import { addCargo } from './shop.js';
 import { drawCrate } from './gear-art.js';
 import { beep, vibe } from './audio.js';
 import { burst, ringFx, popText } from './fx.js';
+import { satCargoMul } from './sat.js';
 
 export const CARGO = { from: 6, odds: .05, max: 2, box: GEAR_BOXES.find(b => b.free), r: 13, grab: 30 };   // 몇 번째 행성부터 · 행성마다 나올 확률 · 한 판 최대 · 안에 든 것 · 그림 크기 · 회수 거리
 
 /** 행성 prev → p 사이 길목 바깥쪽(블랙홀 자리와 같은 식)에 가끔 캡슐을 띄운다. 두 행성의 포획 범위·블랙홀과는 떨어지게 */
 export function maybeCargo(prev, p, dy) {
   const n = MAP[G.node];
-  if (G.tuto || G.ops || !n || !n.boss || G.genI <= CARGO.from || G.cargoN >= CARGO.max || Math.random() >= CARGO.odds) return;
+  if (G.tuto || G.ops || !n || !n.boss || G.genI <= CARGO.from || G.cargoN >= CARGO.max || Math.random() >= CARGO.odds * satCargoMul()) return;   // 탐사 위성이 있으면 더 자주
   const k = fs(), c = { x: clamp(G.w - (prev.x + p.x) / 2 + rnd(-50, 50) * k, 34, G.w - 34), y: G.genY + dy / 2 + rnd(-30, 30) * k, ph: rnd(0, TAU), got: false };
   const far = (o, d) => Math.hypot(c.x - o.x, c.y - o.y) > d;
   if (!far(p, p.cap + 34 * k) || !far(prev, prev.cap + 34 * k) || G.holes.some(h => !far(h, 70 * k))) return;
