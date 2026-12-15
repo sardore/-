@@ -186,7 +186,7 @@ export const SAT = {
   air: v => Math.round(v * .3) / 100,                // 산소 위성: 보스전 산소 초당 +초
   mine: v => Math.round(v * .15),                    // 채굴 위성: 별 조각 획득 +%
   lens: v => Math.round(v * .3),                     // 렌즈 위성: 별 하나의 점수 +%
-  anchor: v => Math.round(v * .25)                   // 닻 위성: 궤도가 줄어드는 속도 −%
+  anchor: v => Math.round(v * .25)                   // 닻 위성: 궤도 능력치 +%p(자이로처럼 능력치로 더한다)
 };
 /** 위성 기능 한 줄. short 면 장비 칸 옆에 들어가는 짧은 글 */
 export const satText = (fn, v, short) => ({
@@ -197,7 +197,7 @@ export const satText = (fn, v, short) => ({
   air: short ? '산소 +' + SAT.air(v) + '/초' : '보스전 산소 초당 +' + SAT.air(v) + '초',
   mine: short ? '조각 +' + SAT.mine(v) + '%' : '별 조각 획득 +' + SAT.mine(v) + '%',
   lens: short ? '별 점수 +' + SAT.lens(v) + '%' : '별 하나의 점수 +' + SAT.lens(v) + '%',
-  anchor: short ? '붕괴 −' + SAT.anchor(v) + '%' : '궤도가 ' + SAT.anchor(v) + '% 느리게 줄어든다'
+  anchor: short ? '궤도 +' + SAT.anchor(v) : '궤도 +' + SAT.anchor(v) + '%p'
 })[fn];
 export const gearSlot = s => GEAR_SLOTS.find(q => q.k === s);
 /** 장비 이름: 종류 이름 (희귀 워프 드라이브는 등급 색으로 구분한다) */
