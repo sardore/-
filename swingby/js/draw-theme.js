@@ -2,7 +2,7 @@
  * 연출 이름은 data.js THEMES 의 fx. 모두 무대(행성·보스)보다 어둡고 옅게, 화면 좌표로 그린다.
  * 멀리 있는 천체(거성·성단·초거성·강착원반)는 위로 올라갈수록 아주 조금 가라앉는다(sink). */
 import { G, g } from './state.js';
-import { TAU, h01 } from './util.js';
+import { TAU, h01, lerp } from './util.js';
 import { spires, FAR_SPIRES, NEAR } from './draw-theme-near.js';
 import { harborSky, pier } from './draw-polar.js';
 import { binarySky, abyss } from './draw-theme-deep.js';
@@ -12,6 +12,33 @@ import { sprite, FR, CELL, KBO_FROM } from './debris-art.js';
 /** 먼 천체가 가라앉는 양 */
 const sink = VH => Math.min(VH * .1, Math.max(0, -G.camY) * .002);
 
+
+/** 베일 성운 하늘 한 장: 껍질 둘레의 필라멘트 호 */
+let veilSky = null;
+function bakeVeil(VW, VH, k) {
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(VW); cv.height = Math.ceil(VH);
+  const c = cv.getContext('2d'), cx = VW * .34, cy = VH * .2, R = Math.max(VW, VH) * .42;
+  c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  const hz = c.createRadialGradient(cx, cy, R * .5, cx, cy, R * 1.15); hz.addColorStop(0, 'rgba(120,60,140,0)'); hz.addColorStop(.75, 'rgba(255,90,140,.05)'); hz.addColorStop(.9, 'rgba(70,220,210,.04)'); hz.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = hz; c.fillRect(0, 0, VW, VH);
+  const arc = (a0, a1, r0, n, seed) => {   // 한 다발: 반지름·각도가 조금씩 다른 호를 겹친다. 양끝은 옅어지며 사라진다
+    for (let i = 0; i < n; i++) {
+      const rr = r0 * (1 + (h01(seed + i) - .5) * .06), b0 = a0 + (h01(seed + i + 50) - .5) * .12, b1 = a1 + (h01(seed + i + 90) - .5) * .12, pk = h01(seed + i + 130) < .55, w = .6 + 1.6 * h01(seed + i + 170);
+      const N = 40, al = .05 + .09 * h01(seed + i + 210);
+      for (let j = 0; j < N; j++) {
+        const u0 = j / N, u1 = (j + 1) / N, f = Math.sin(Math.PI * (u0 + u1) / 2), wob = r => r * (1 + .012 * Math.sin((u0 * 9 + i) * 1.7));
+        c.strokeStyle = (pk ? 'rgba(255,110,160,' : 'rgba(110,240,225,') + al * f + ')'; c.lineWidth = w;
+        c.beginPath(); c.arc(cx, cy, wob(rr), lerp(b0, b1, u0), lerp(b0, b1, u1)); c.stroke();
+      }
+    }
+  };
+  arc(-.35, 1.35, R, 14, 1);          // 동쪽 베일: 굵고 밝은 다발
+  arc(2.1, 3.3, R * .97, 10, 40);      // 서쪽 베일
+  arc(-1.3, -.55, R * 1.02, 8, 80);    // 북쪽 조각(피커링의 삼각형 쪽)
+  arc(.25, .75, R * .8, 6, 120);       // 안쪽으로 접혀 들어간 줄기
+  c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(2,2,8,.18)'; c.fillRect(0, 0, VW, VH);   // 무대가 묻히지 않게 한 겹 낮춘다
+  return { cv, k };
+}
 
 const FX = {
   binary: binarySky, abyss,   // 쌍성의 춤 · 무한 모드의 심연(draw-theme-deep.js)
@@ -192,6 +219,19 @@ const FX = {
       g.globalAlpha = [.45, .62, .78][z]; g.drawImage(spr, fr * CELL, 0, CELL, CELL, x - S / 2, y - S / 2, S, S);
     }
     g.globalAlpha = 1;
+  },
+  /** 베일 성운(백조자리 고리): 하늘 왼쪽 위로 커다란 초신성 잔해 껍질이 걸려 있다. 분홍·청록 필라멘트 호가 겹겹이 꼬여 둘레를 반쯤 감싸고,
+   * 오른쪽 아래 조각은 밝은 별(백조자리 52) 곁을 스치는 가는 빗자루 모양 줄기다. 한 번 그려 두고 천천히 숨 쉬게 얹는다 */
+  veil(VW, VH, T) {
+    const k = VW + 'x' + VH;
+    if (!veilSky || veilSky.k !== k) veilSky = bakeVeil(VW, VH, k);
+    g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .85 + .15 * Math.sin(T * .3);
+    g.drawImage(veilSky.cv, 0, sink(VH) * .5, VW, VH);
+    const sx = VW * .78, sy = VH * .33 + sink(VH) * .5, tw = .8 + .2 * Math.sin(T * 1.7);   // 백조자리 52
+    const cg = g.createRadialGradient(sx, sy, 0, sx, sy, 22); cg.addColorStop(0, 'rgba(255,240,220,' + .7 * tw + ')'); cg.addColorStop(1, 'rgba(255,200,160,0)');
+    g.globalAlpha = 1; g.fillStyle = cg; g.beginPath(); g.arc(sx, sy, 22, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,250,240,.95)'; g.beginPath(); g.arc(sx, sy, 1.8, 0, TAU); g.fill();
+    g.restore();
   },
   /** 고리 성운: 오른쪽 위 하늘에 비스듬히 걸린 커다란 고리. 안쪽은 청록, 바깥 테는 붉고 가운데에 하얀 왜성 하나 */
   ringneb(VW, VH, T) {
