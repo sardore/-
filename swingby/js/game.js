@@ -7,6 +7,7 @@ import { gen, growField } from './world.js';
 import { animatePlanets } from './planets.js';
 import { updateMonsters } from './monsters.js';
 import { updateGim } from './zone-gim.js';
+import { updateMaze } from './maze.js';
 import { poleUpdate } from './polar.js';
 import { checkProgress, curNode } from './progress.js';
 import { updateFx } from './fx.js';
@@ -23,7 +24,7 @@ function update(dt) {
   if (!stepShip(dt)) return;
   updateCamera(dt);
   if (G.ops) updateOps(dt);
-  if (!G.boss) { growField(dt); gen(); updateMonsters(dt); updateGim(dt); cull(); }
+  if (!G.boss) { growField(dt); gen(); updateMonsters(dt); updateGim(dt); updateMaze(dt); cull(); }
   if (G.pole) poleUpdate(dt);   // 북극성 항구: 흑백 극야·항로 개입(polar.js)
   if (!G.boss && G.ship.mode === 'orb') checkProgress();
 }

@@ -123,7 +123,7 @@ function drawRegions() {
 /** 흐르는 점선. 앞 노드를 깼으면 밝게 흐르고, 아니면 흐리게 멈춰 있다. 자물쇠 노드로 가는 길은 가운데 자물쇠 */
 function drawLink(a, b) {
   const x0 = nx(a), y0 = ny(a), x1 = nx(b), y1 = ny(b), d = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / d, uy = (y1 - y0) / d;
-  const ra = PR + 10, rb = y1 < y0 ? PR + 50 : PR + 10;   // 위로 이어지는 선은 위 노드의 이름 아래에서 멈춘다
+  const ra = PR + 10, rb = y1 < y0 ? PR + 50 + lookDrop(b.zone) * Math.abs(uy) : PR + 10;   // 위로 이어지는 선은 위 노드의 이름 아래에서 멈춘다(상징 천체는 이름이 내려간 만큼 더)
   if (y0 < -40 && y1 < -40 || y0 > V.VH + 40 && y1 > V.VH + 40) return;
   const live = isDone(a), lockAhead = b.lock && !nodeOpen(b);
   g.setLineDash([6, 8]); g.lineDashOffset = live ? -G.T * 22 : 0; g.lineWidth = live ? 2.2 : 1.5;
