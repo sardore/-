@@ -4,7 +4,7 @@ import { TAU, rnd, clamp, pickOf } from './util.js';
 import { STAGE_N } from './data.js';
 import { capOf, fs } from './stats.js';
 import { beep, thump, noise, vibe } from './audio.js';
-import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, slowmo, addScore } from './fx.js';
+import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, slowmo, addScore, lastCast } from './fx.js';
 import { afterBoss, nodeEnds, stageBoss, nextStageBoss } from './progress.js';
 import { heatRam, heatMul, flameColor } from './heat.js';
 import { isDashing, impactDamage, bounceShip, bounceSpeed, standoff } from './impact.js';
@@ -51,7 +51,7 @@ export function updateBoss(dt) {
   if (b.tw) twinStep(b, dt);   // 카펠라: 두 별이 보스 자리를 가운데 두고 돈다(boss-twin.js)
   if (b.cast > 0) {
     b.cast = Math.max(0, b.cast - dt);
-    if (Math.random() < dt * 70) { const an = rnd(0, TAU), r = b.R * rnd(2, 3); G.parts.push({ x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r, vx: -Math.cos(an) * r * 2.6, vy: -Math.sin(an) * r * 2.6, t: 0, l: .4, c: G.castO ? G.castO.c : '#fff', s: 3 }); }
+    if (Math.random() < dt * 70) { const an = rnd(0, TAU), r = b.R * rnd(2, 3); G.parts.push({ x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r, vx: -Math.cos(an) * r * 2.6, vy: -Math.sin(an) * r * 2.6, t: 0, l: .4, c: lastCast() ? lastCast().c : '#fff', s: 3 }); }
   }
   updateHaz(dt, b);
 }

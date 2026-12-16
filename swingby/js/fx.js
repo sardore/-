@@ -9,6 +9,11 @@ export function burst(x, y, c, n, sp) {
 export function sparks(x, y, c, n, sp, dir, spread) {
   for (let i = 0; i < n; i++) { const a = dir + rnd(-spread, spread), v = rnd(sp * .4, sp); G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, l: rnd(.2, .55), c, s: rnd(1.5, 3.5), line: true }); }
 }
+/** 보스 공격 시전 문구. 이미 떠 있으면 바로 아래에 이어 붙고, 앞의 것이 사라지면 남은 것이 위로 올라간다(row 가 순서를 따라간다) */
+export const CAST_ROW = 54, CAST_MAX = 4;
+export function castMsg(name, c, dur) { const L = G.casts; if (L.length >= CAST_MAX) L.shift(); L.push({ t: 0, dur, name, c, row: L.length }); }
+/** 가장 최근 시전(보스 충전 링 색) */
+export const lastCast = () => G.casts[G.casts.length - 1] || null;
 export const ringFx = (x, y, c, r0, r1, dur, w) => G.fxr.push({ x, y, c, r0, r1, t: 0, dur: dur || .45, w: w || 3 });
 export const hitstop = t => { G.freeze = Math.max(G.freeze, t); };
 export const punch = z => { G.zoom = Math.max(G.zoom, z); };
@@ -46,7 +51,9 @@ export function updateFx(rawDt, dt) {
   if (G.tsT > 0) { G.tsT -= rawDt; if (G.tsT <= 0) G.ts = 1; }
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 40);
   if (G.toastO) { G.toastO.t += dt; if (G.toastO.t > 1.6) G.toastO = null; }
-  if (G.castO) { G.castO.t += dt; if (G.castO.t >= G.castO.dur) G.castO = null; }
+  const cs = G.casts;
+  for (let i = cs.length - 1; i >= 0; i--) { cs[i].t += dt; if (cs[i].t >= cs[i].dur) cs.splice(i, 1); }
+  cs.forEach((c, i) => { c.row += (i - c.row) * Math.min(1, rawDt * 12); });   // 앞의 것이 사라지면 위로 미끄러져 올라간다
   const { fxr, parts, texts } = G;
   for (let i = fxr.length - 1; i >= 0; i--) { fxr[i].t += dt; if (fxr[i].t > fxr[i].dur) fxr.splice(i, 1); }
   stepParts(parts, dt);

@@ -18,7 +18,7 @@ import { mkPlanet } from './planets.js';
 import { hurt, ejectFrom } from './boss-attacks.js';
 import { bounceShip, bounceSpeed, standoff } from './impact.js';
 import { relayArena } from './boss-arena.js';
-import { burst, sparks, ringFx, shakeAdd, flashScreen, punch } from './fx.js';
+import { burst, sparks, ringFx, shakeAdd, flashScreen, punch, castMsg } from './fx.js';
 import { beep, thump, noise, sweep, vibe } from './audio.js';
 
 export const ESC = {
@@ -59,7 +59,7 @@ export function startEscape(b) {
   b.esc.af = (b.esc.ay - G.arenaTop) / arenaH();
   goal.dead = false; goal.brittle = false; goal.escGoal = true;
   const c = ATK.swell.c;
-  G.castO = { t: 0, dur: 1.6, name: ATK.swell.cast, c }; b.cast = 1.2;
+  castMsg(ATK.swell.cast, c, 1.6); b.cast = 1.2;
   G.banner = { t: 0, dur: 2.6, a: '분노!  외피 팽창', b: '목적지까지 탈출하라', c, sub: '붉게 빛나는 행성까지 용암 회랑을 올라가라' };
   G.bo2 = Math.max(G.bo2, ESC.o2); G.bo2max = Math.max(G.bo2max, G.bo2);
   sweep(50, 240, 1.8, .14); thump(40, 16, 1.8, .5); noise(1.8, .25, 700, 60); shakeAdd(16); flashScreen(.45, c); punch(.06); vibe([60, 40, 120]);
