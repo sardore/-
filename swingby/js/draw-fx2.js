@@ -157,20 +157,20 @@ const STYLES = {
     const hg = g.createRadialGradient(hx, hy, 0, hx, hy, 12 + wm * 2); hg.addColorStop(0, 'rgba(255,250,230,.9)'); hg.addColorStop(.4, 'hsla(' + (260 + hue * .2) + ',90%,70%,.35)'); hg.addColorStop(1, 'hsla(260,90%,60%,0)');
     g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, 12 + wm * 2, 0, TAU); g.fill();
   },
-  /** 글리치: 빨강·하늘 두 겹으로 어긋난 꼬리와, 꼬리를 따라 튀는 네모 화소. 1/10초마다 어긋남이 바뀐다 */
+  /** 글리치: 빨강·하늘 두 겹으로 어긋난 꼬리와, 꼬리를 따라 튀는 네모 화소. 1/10초마다 어긋남이 바뀐다.
+   *  겹과 심은 꼬리 끝에서 머리로 굵어지고 진해진다(taper) */
   glitch(tr, n, col, wm) {
     const seed = Math.floor(G.T * 10);
     for (const [dx, dy, h] of [[-2.5, 0, 350], [2.5, 1, 185]]) {
-      g.strokeStyle = 'hsla(' + h + ',100%,60%,.55)'; g.lineWidth = 1.5 + wm * .9; g.beginPath();
-      for (let i = 0; i < n; i += 2) { const jump = rnd(i >> 3, seed) < .2 ? (rnd(i >> 3, seed + 1) - .5) * 14 : 0, x = tr[i] + dx + jump, y = tr[i + 1] + dy; i ? g.lineTo(x, y) : g.moveTo(x, y); }
-      g.stroke();
+      const sh = tr.slice(0, n);
+      for (let i = 0; i < n; i += 2) { const jump = rnd(i >> 3, seed) < .2 ? (rnd(i >> 3, seed + 1) - .5) * 14 * (.3 + .7 * i / n) : 0; sh[i] += dx + jump; sh[i + 1] += dy; }
+      taper(sh, n, k => .8 + (1.3 + wm * .7) * Math.pow(k, .7), [[0, 'hsla(' + h + ',100%,60%,.18)'], [.5, 'hsla(' + h + ',100%,60%,.45)'], [1, 'hsla(' + h + ',100%,60%,.6)']]);
     }
-    g.strokeStyle = hsl(col(1), 92, .9); g.lineWidth = 1.2; g.beginPath();
-    for (let i = 0; i < n; i += 2) i ? g.lineTo(tr[i], tr[i + 1]) : g.moveTo(tr[i], tr[i + 1]);
-    g.stroke();
+    const c = col(1);
+    taper(tr, n, k => .45 + .75 * k, [[0, hsl(c, 92, .3)], [1, hsl(c, 92, .9)]]);
     for (let i = 2; i < n; i += 2) {
       if (rnd(i, seed + 2) > .55) continue;
-      const k = i / n, q = 2.5 + Math.floor(rnd(i, seed + 3) * 3) * 2 * (.5 + k), x = Math.round((tr[i] + (rnd(i, seed + 4) - .5) * 18) / 2) * 2, y = Math.round((tr[i + 1] + (rnd(i, seed + 5) - .5) * 18) / 2) * 2;
+      const k = i / n, q = 2.5 + Math.floor(rnd(i, seed + 3) * 3) * 2 * (.5 + k), sp = 18 * (.5 + .6 * k), x = Math.round((tr[i] + (rnd(i, seed + 4) - .5) * sp) / 2) * 2, y = Math.round((tr[i + 1] + (rnd(i, seed + 5) - .5) * sp) / 2) * 2;
       g.fillStyle = rnd(i, seed + 6) < .12 ? 'rgba(255,255,255,' + k * .8 + ')' : hsl(col(k), 65, k * .9, rnd(i, seed + 7) < .5 ? 160 : 0);
       g.fillRect(x - q / 2, y - q / 2, q * (rnd(i, seed + 8) < .25 ? 2.5 : 1), q);
     }
