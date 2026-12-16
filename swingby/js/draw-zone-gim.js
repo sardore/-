@@ -6,7 +6,6 @@ import { GIM, FIELD } from './data.js';
 import { gimOf, ventPhase, fieldHere, rippleNow, veilAt } from './zone-gim.js';
 import { fs, timeMul } from './stats.js';
 import { SOLIDS, rotMat, drawMesh, hslRgb } from './geo3d.js';
-import { drawMaze } from './draw-maze.js';
 
 const h1 = (i, k) => frac(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453);
 const lighter = fn => { g.globalCompositeOperation = 'lighter'; fn(); g.globalCompositeOperation = 'source-over'; };
@@ -14,7 +13,6 @@ const lighter = fn => { g.globalCompositeOperation = 'lighter'; fn(); g.globalCo
 /** 행성보다 먼저 그리는 기믹 */
 export function drawGimBack(top, bot) {
   const fk = fieldHere(); if (FIELD_DRAW[fk]) FIELD_DRAW[fk](top, bot);   // 지대 전체에 늘 걸리는 효과(보스전에서는 멎는다)
-  if (G.maze) drawMaze(top, bot);   // 베일 성운 미궁의 필라멘트 벽(draw-maze.js)
   for (const o of G.gim) {
     if (o.k === 'gust' && o.y > top - 90 && o.y < bot + 90) drawGust(o);
     else if (o.k === 'wave' && o.y - o.r < bot && o.y + o.r > top) drawWave(o);
