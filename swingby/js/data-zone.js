@@ -10,7 +10,12 @@ export const MONSTER_ZONE = { len: 12 };
  *  prism  떠 있는 결정: r 크기 · off 항로에서 비켜선 거리
  *  flare  적색왜성의 충격파: per 주기 · warn 예고 · v 퍼지는 속도 · push 미는 속도 · life 수명
  *  lens   블랙홀 중력 렌즈: R 당기는 범위 · pull 가장 안쪽의 가속
- *  pole   북극성 항구의 밝음·어둠 행성(polar.js): p 일반 행성이 둘 중 하나가 될 확률 · from 이 순번부터 · dur 잔해가 모이거나 흩어지는 시간 · reach 이 거리 안의 행성만 눈앞에서 모이고 흩어진다(나머지는 바로) */
+ *  pole   북극성 항구의 밝음·어둠 행성(polar.js): p 일반 행성이 둘 중 하나가 될 확률 · from 이 순번부터 · dur 잔해가 모이거나 흩어지는 시간 · reach 이 거리 안의 행성만 눈앞에서 모이고 흩어진다(나머지는 바로)
+ *  maze   베일 성운 미궁(maze.js): 구간마다 한 번. cols 열 수 · cell 갈림점 사이 간격(필드가 cols × cell 보다 좁으면 미궁 동안 그만큼 넓힌다) · rows 구간(보스 차례)마다 갈림점 줄 수 · first 첫 구간은 이 순번에서 · after 보스 뒤 구간은 그 구간 처음에서 이만큼 뒤(공용 지대가 지나간 뒤)
+ *         newest 갈래 만들기에서 가장 최근 칸을 늘리는 비율(높을수록 길고 구불구불) · loop 막힌 이음 가운데 다시 여는 비율(돌아가는 길) · jit 갈림점을 흔드는 정도(간격 배수) · bend 회랑이 휘는 정도
+ *         hw 회랑 반폭 · wmin 서로 다른 회랑 사이 벽의 최소 두께 · gap 관문 행성·출구 행성과 미궁 사이 · mid 이보다 긴 회랑에는 가운데에 행성을 하나 더
+ *         R 행성 반지름 · dec 미궁 행성의 궤도 붕괴 배율 · air 벽에 부딪힐 때 잃는 산소(초) · seal 입구가 닫히는 시간
+ *         star 막다른 곳에 두는 별 수 · cargo 가장 깊은 막다른 곳에 화물이 있을 확률 · bonus 출구까지 가장 짧은 길의 행성마다 점수 */
 export const GIM = {
   shard: { p: .6, from: 6, reach: 520, dur: .9 },
   gust:  { p: .5, from: 5, h: 170, pow: 150, gap: 560 },
@@ -18,7 +23,8 @@ export const GIM = {
   prism: { p: .55, from: 5, r: 22, off: [52, 88] },
   flare: { per: 3.2, warn: .8, v: 300, push: 250, life: 1.1 },
   lens:  { R: 150, pull: 430 },
-  pole:  { p: .8, from: 2, dur: .45, reach: 1100 }
+  pole:  { p: .8, from: 2, dur: .45, reach: 1100 },
+  maze:  { cols: 3, cell: 215, rows: [3, 4, 5], first: 7, after: 9, newest: .7, loop: .12, jit: .3, bend: .24, hw: 80, wmin: 30, gap: 150, mid: 260, R: [15, 21], dec: .35, air: .2, seal: .7, star: 4, cargo: .5, bonus: 30 }
 };
 /** 지대 전체에 늘 걸리는 효과(BIOMES.field). 보스전에서는 멎는다. 길이·속도는 필드 배율(fs)을 곱한다. 글자 안내 없이 그림으로만 보인다
  *  draft  청색 항성풍(zone-gim.js): 날고 있으면 늘 아래로 밀린다. pow 가속
@@ -90,6 +96,9 @@ export const BIOMES = Object.assign({
   magellan: { n: '마젤란 성운', c: '#ff9ac8', sc: 1.55, skin: 'bog', gim: 'vent', field: 'veil', ph: [318, 346], gh: [320, 350], mix: { n: .55, g: .25, r: .2 },
              pat: { giant: { w: 2, from: 4 }, drift: { w: 2.5, from: 6 } },
              look: LK('#10030c', '#2c0a24', [330, 75, 56], .22, ['#ffd8ec', 1.2, 1], ['#8a1a5a', .36]) },
+  veilneb: { n: '베일 성운', c: '#7fe8e0', sc: 1.55, skin: 'crystal', gim: 'maze', ph: [170, 196], gh: [340, 358], ah: [176, 200], mix: { n: .55, g: .25, a: .2 },
+             pat: { zigzag: { w: 2.5, from: 4 }, scatter: { w: 2 } },
+             look: LK('#03060c', '#120a22', [352, 60, 52], .16, ['#d8fff8', 1.1, .6], ['#5a1a3a', .36]) },
   galcenter: { n: '은하 중심', c: '#ffc890', sc: 1.6, skin: 'ember', gim: 'lens', field: 'stream', ph: [22, 46], gh: [26, 44], ah: [20, 40], mix: { n: .5, a: .25, g: .25 }, holes: 1.8,
              pat: { column: { w: 2.5, from: 4 }, cluster: { w: 2, from: 6 } },
              look: LK('#0c0602', '#2a1606', [32, 85, 56], .14, ['#ffe0b0', 1.3, 1], ['#7a3a08', .38]) },

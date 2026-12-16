@@ -50,11 +50,11 @@ export const timeMul = p => {
 };
 export const capOf = p => {
   const full = (p.cap - p.R) * ringMul() * press('grav') * (fieldOn(p, 'pulse') ? 1 + FIELD.pulse.cap * pulseK() : 1), gv = endlessGrav();
-  return p.R + (gv >= 1 ? full : Math.max(full * gv, Math.min(full, 24 * fs())));
+  return Math.min(p.capLim || Infinity, p.R + (gv >= 1 ? full : Math.max(full * gv, Math.min(full, 24 * fs()))));   // capLim: 칸 밖으로 넘지 않는 포획 범위(베일 성운 미궁 maze.js)
 };
 /** 궤도 반지름의 상한. 포획 범위가 아무리 넓어도 이보다 먼 궤도는 금방 안쪽으로 끌려 들어온다(큰 궤도는 회전이 느려 답답하다) */
 export const maxOrbit = p => Math.min(capOf(p), p.R + (p.cap - p.R) * ORBIT_MAX);
-export const decRate = p => (5 + rampDec()) * PLANET_DEC[p.t] * (p.sp ? p.sp.dec : 1) * press('decay') / pct('decay') * fs();   // 승강기·위성은 이것만 거쳐 가는 배치가 많아 붕괴가 느리다(special.js)
+export const decRate = p => (5 + rampDec()) * PLANET_DEC[p.t] * (p.sp ? p.sp.dec : 1) * (p.decK || 1) * press('decay') / pct('decay') * fs();   // 승강기·위성은 이것만 거쳐 가는 배치가 많아 붕괴가 느리다(special.js) · decK 미궁 칸 행성은 길을 볼 시간을 준다(maze.js)
 export const o2max = () => 2.6 * pct('o2') * press('o2');
 export const magRange = () => 20 * pct('grav') * fs();
 export const ramMul = () => pct('ram');

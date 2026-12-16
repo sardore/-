@@ -67,7 +67,7 @@ export function landGim(p) {
 
 /** 보스전이 시작된다: 행성 사이 기믹은 치우고, 서 있던 행성의 기믹도 떼어 평범한 행성으로 굳힌다 */
 export function clearGim() {
-  G.gim = [];
+  G.gim = []; G.maze = null;   // 베일 성운 미궁(maze.js)
   for (const p of G.planets) { if (p.gm) { if (p.gm.k === 'shard') p.ghost = false; if (p.gm.pole != null) { p.hue = 214; delete p.geo; } delete p.gm; } delete p.wob; }   // 밝음·어둠 행성은 색 없는 항구 행성으로   // 중력파에 출렁이던 행성은 지금 자리에서 굳는다
 }
 

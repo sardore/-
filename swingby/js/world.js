@@ -12,6 +12,7 @@ import { placeGim } from './zone-gim.js';
 import { opsGen, opsSqueeze } from './ops.js';
 import { BIOMES, GUEST } from './data.js';
 import { poleClamp } from './polar.js';
+import { mazeDue, buildMaze } from './maze.js';
 
 /* ---------- 필드 폭 ----------
  * 진행할수록 필드가 점점 넓어지고(카메라는 줌아웃) 행성·간격도 같이 커진다. 보스 아레나는 항상 기본 폭. */
@@ -20,8 +21,8 @@ const FIELD_MAX = 220;     // 기본 폭에서 최대로 더 넓어지는 양
 const fieldTarget = () => W0 + Math.min(FIELD_MAX, G.hops * 2.2);
 export function growField(dt) {
   if (G.boss) return;   // 보스전 중에는 고정
-  const w0 = G.w;
-  G.w += (fieldTarget() - G.w) * Math.min(1, dt * .9);
+  const w0 = G.w;   // 미궁(maze.js)이 있으면 그 폭까지 넓히고 줄이지 않는다
+  G.w += ((G.maze ? Math.max(G.w, G.maze.w) : fieldTarget()) - G.w) * Math.min(1, dt * .9);
   if (G.w < w0) squeeze(G.w / w0);
 }
 /** 확대된 보스 아레나(boss-arena.js 의 arenaGrow)가 끝나고 필드가 원래 폭으로 돌아올 때, 남은 오브젝트가 벽 밖에 남지 않도록 가로로 같이 줄인다 */
@@ -84,6 +85,7 @@ function place(prev) {
 export function gen() {
   while (G.genY > viewTop() - 320) {
     const prev = G.planets[G.planets.length - 1];
+    if (mazeDue(prev)) { buildMaze(prev); continue; }   // 베일 성운 미궁: 앞 행성을 관문으로 칸 행성·벽·출구 행성을 한꺼번에 놓는다(maze.js)
     const { x, dy, mod } = place(prev);
     G.genY -= dy;
     const gt = G.ops && opsGen.type();   // 블랙쉽: 거대 행성 기믹이 나올 차례인가
