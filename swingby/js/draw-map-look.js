@@ -365,6 +365,50 @@ const LOOKS = {
     ovalStops(x, y, R * 1.05, R * .85, ang, [[0, 'rgba(255,250,225,1)'], [.18, 'rgba(255,225,150,.9)'], [.5, 'rgba(255,170,80,.45)'], [1, 'rgba(255,140,60,0)']]);
     ovalStops(x, y, R * .95, R * .12, ang, [[0, 'rgba(40,18,8,.35)'], [.7, 'rgba(40,18,8,.2)'], [1, 'rgba(40,18,8,0)']], 'source-over');
     glow(x, y, R * .28, 45, 100, 92, .9);
+  },
+
+  /** 블랙홀 TON 618(최종): 검은 그림자 · 그 둘레의 가는 광자 고리 · 기울어진 강착 원반(다가오는 왼쪽이 더 밝고 줄무늬가 돈다).
+   *  원반의 뒤쪽은 그림자에 가려지는 대신 중력에 휘어 그림자 위로 둥글게 넘어 보이고, 아래로도 가는 상이 맺힌다. 원반에 수직으로 옅은 보랏빛 제트.
+   *  고리·원반은 원뿔 그라디언트 한 번으로 칠해 조각 경계가 보이지 않는다 */
+  horizon(x, y, R, T) {
+    const S = R * .6, tilt = .27, ang = -.14, ca = Math.cos(ang), sa = Math.sin(ang);
+    const dop = th => .3 + .7 * (.5 - .5 * Math.cos(th));   // 왼쪽(θ = π)이 다가와 밝다
+    /** 원뿔 그라디언트: 각도 θ 마다 색 f(θ) */
+    const conic = (cx, cy, f) => { const cg = g.createConicGradient(0, cx, cy); for (let i = 0; i <= 48; i++) cg.addColorStop(i / 48, f(i / 48 * TAU)); return cg; };
+    /** 원반 띠: 원반 평면(기울여 납작하게)에서 r0~r1 고리. front 는 앞쪽 반(아래), 아니면 뒤쪽 반 */
+    const BANDS = [[1.22, 1.5, 46, 90, 1, 2.6], [1.5, 1.85, 36, 76, .9, 2.1], [1.85, 2.25, 20, 62, .75, 1.6], [2.25, 2.7, 340, 56, .5, 1.2], [2.7, 3.25, 285, 55, .32, .9]];   // r0 · r1(S 배) · 색상 · 밝기 · 세기 · 줄무늬 도는 빠르기
+    const disk = front => {
+      g.save(); g.translate(x, y); g.rotate(ang); g.scale(1, tilt);
+      g.beginPath(); g.rect(-S * 4, front ? 0 : -S * 4, S * 8, S * 4); g.clip();
+      g.globalCompositeOperation = 'lighter';
+      for (const [r0, r1, h, l, a, sp] of BANDS) {
+        g.fillStyle = conic(0, 0, th => hsl(h, 95, l, a * dop(th) * (.7 + .3 * Math.sin(th * 6 - T * sp))));
+        g.beginPath(); g.arc(0, 0, S * r1, 0, TAU); g.arc(0, 0, S * r0, 0, TAU, true); g.fill();
+      }
+      g.restore();
+    };
+    glow(x, y, R * 2.4, 278, 80, 45, .3);
+    g.save(); g.globalCompositeOperation = 'lighter';   // 제트: 원반에 수직, 끝으로 가늘어지며 사라진다
+    for (const sd of [-1, 1]) {
+      const L = R * 2.5, ex = x - sa * L * sd, ey = y + ca * L * sd, jg = g.createLinearGradient(x, y, ex, ey), w = S * .2;
+      jg.addColorStop(0, 'rgba(215,175,255,.55)'); jg.addColorStop(1, 'rgba(160,110,255,0)'); g.fillStyle = jg;
+      g.beginPath(); g.moveTo(x - ca * w, y - sa * w); g.lineTo(ex, ey); g.lineTo(x + ca * w, y + sa * w); g.closePath(); g.fill();
+    }
+    g.restore();
+    disk(false);
+    // 휘어 보이는 뒤쪽 원반: 그림자 위로 넘어가는 두꺼운 호와 아래의 가는 상
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const lens = (r0, r1, f) => { g.fillStyle = conic(x, y, f); g.beginPath(); g.arc(x, y, r1, 0, TAU); g.arc(x, y, r0, 0, TAU, true); g.fill(); };
+    const up = th => Math.max(0, -Math.sin(th - ang)), dn = th => Math.max(0, Math.sin(th - ang));   // 위쪽 반 · 아래쪽 반에서만, 가장자리로 갈수록 옅게
+    lens(S * 1.04, S * 1.42, th => hsl(34, 100, 70, .9 * dop(th) * Math.pow(up(th), .6)));
+    lens(S * 1.04, S * 1.16, th => hsl(45, 100, 85, .8 * dop(th) * Math.pow(up(th), .4)));
+    lens(S * 1.04, S * 1.13, th => hsl(30, 100, 70, .55 * dop(th) * Math.pow(dn(th), .8)));
+    g.restore();
+    // 그림자와 광자 고리
+    const sh = g.createRadialGradient(x, y, S * .85, x, y, S * 1.04); sh.addColorStop(0, '#000'); sh.addColorStop(1, 'rgba(0,0,0,.9)');
+    g.fillStyle = sh; circlePath(x, y, S * 1.04); g.fill();
+    g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = conic(x, y, th => hsl(44, 100, 90, .95 * dop(th))); g.lineWidth = 1.6; circlePath(x, y, S * 1.05); g.stroke(); g.restore();
+    disk(true);
   }
 };
 

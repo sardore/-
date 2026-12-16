@@ -180,8 +180,7 @@ function drawNode(n, T) {
   if (sel) { g.strokeStyle = colorOf(n); g.globalAlpha = .55; g.lineWidth = 1.5; g.setLineDash([3, 5]); g.lineDashOffset = -T * 10; g.beginPath(); g.arc(x, y, PR + 16, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
   const body = () => {
   if (n.kind === 'tuto') drawBoss({ x, y, R: PR * .92, d: SUN, state: 'fight', st: 0, sq: 0, cast: 0, flash: 0, hp: 1, max: 1, q: [] });
-  else if (n.kind === 'hole') { g.save(); g.translate(x, y); g.scale(.7, .7); drawBoss({ x: 0, y: 0, R: PR * 1.15, d: BOSSES[6], state: 'fight', st: 0, sq: 0, cast: 0, flash: 0, hp: 1, max: 1, q: [] }); g.restore(); }
-  else if (hasLook(n.zone)) drawLook(n.zone, x, y, PR, T);   // 후반 몇 곳은 지대를 나타내는 천체
+  else if (hasLook(n.zone)) drawLook(n.zone, x, y, PR, T);   // 후반 몇 곳과 최종(블랙홀)은 지대를 나타내는 천체
   else { const p = planetOf(n); p.x = x; p.y = y; drawPlanet2(p); }
   };
   if (open) body(); else veiled(x, y, near ? 'near' : 'far', body);   // 아직 못 가는 곳: 그림 자체를 어둡게, 통째로 반투명하게
