@@ -9,7 +9,8 @@ import { DEEP } from './star-deep.js';
 import { deepDraw, deepDrawTele } from './draw-star-deep.js';
 import { DANCE_SET } from './star-dance.js';
 import { danceDraw, danceDrawTele } from './draw-star-dance.js';
-import { BLUE, CAGE, DUET, EJECTA, FENCE, GOLD, LIGHT, STOMP, TAIL, TIDE, WHEEL, aroundR, base, cageR, cageV, heartBurns, heartR, live, tailW } from './star-skills.js';
+import { glintPath } from './draw-fx2.js';
+import { BLUE, CAGE, DUET, ECLIPSE_END, EJECTA, FENCE, GOLD, LIGHT, STOMP, TAIL, TIDE, WHEEL, aroundR, base, cageR, cageV, heartBurns, heartR, live, tailW } from './star-skills.js';
 
 /* ---------- 그리기: 발동 후 ---------- */
 export function starDraw(h) {
@@ -48,6 +49,23 @@ export function starDraw(h) {
       darkView(.84 * h.dark * (h.turns > 0 ? 1 : 0), 80, 200, '3,3,14');
       const og = g.createRadialGradient(h.x - 8 * fk, h.y - 8 * fk, 2, h.x, h.y, 28 * fk); og.addColorStop(0, '#3a3450'); og.addColorStop(1, '#07060f');
       g.fillStyle = og; disc(h.x, h.y, 28 * fk); g.strokeStyle = hexA(h.col, .55 + .3 * Math.sin(T * 5)); g.lineWidth = 2; ring(h.x, h.y, 29 * fk); break;
+    }
+    case 's_eclipse_end': {   // 식이 걷힌다: 어둠이 기체에서 바깥으로 밀려나고, 짝별 가장자리에 다이아몬드 반지 빛이 터진 뒤 짝별이 줄어들며 사라진다
+      const E = ECLIPSE_END, e = clamp(h.t / E.dur, 0, 1), pe = clamp(h.t / E.pop, 0, 1), sh = clamp((h.t - E.pop) / .35, 0, 1);
+      darkView(.84 * h.dark * (1 - e) * (1 - e), 80 + 700 * e * e, 200 + 1100 * e * e, '3,3,14');
+      const r = 28 * fk * (1 - sh), bx = h.x - 20 * fk, by = h.y - 20 * fk, bead = pe * (1 - clamp((h.t - E.pop) / .6, 0, 1));
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const halo = g.createRadialGradient(h.x, h.y, r, h.x, h.y, r + (30 + 60 * e) * fk); halo.addColorStop(0, 'rgba(230,235,255,' + .6 * (1 - e) + ')'); halo.addColorStop(1, hexA(h.col, 0));   // 가려졌던 빛이 짝별 둘레로 새어 나온다
+      g.fillStyle = halo; disc(h.x, h.y, r + (30 + 60 * e) * fk);
+      if (bead > 0) {   // 반지의 보석: 가장자리 한 점이 눈부시게 빛나고 네 갈래 빛살이 뻗는다
+        const bg = g.createRadialGradient(bx, by, 0, bx, by, 26 * fk * bead); bg.addColorStop(0, 'rgba(255,255,255,' + bead + ')'); bg.addColorStop(1, 'rgba(220,230,255,0)');
+        g.fillStyle = bg; disc(bx, by, 26 * fk * bead);
+        g.fillStyle = 'rgba(255,255,255,' + bead + ')'; g.beginPath(); glintPath(bx, by, 46 * fk * bead, 3 * fk * bead, .3); g.fill();
+      }
+      g.restore();
+      if (r > .5) { g.globalAlpha = 1 - sh; const og = g.createRadialGradient(h.x - 8 * fk, h.y - 8 * fk, 2, h.x, h.y, r); og.addColorStop(0, '#3a3450'); og.addColorStop(1, '#07060f'); g.fillStyle = og; disc(h.x, h.y, r); g.globalAlpha = 1; }
+      g.strokeStyle = 'rgba(240,244,255,' + .9 * (1 - e) + ')'; g.lineWidth = 2 + 2 * pe; ring(h.x, h.y, r + 1 + 50 * fk * sh);   // 밝아지는 테두리가 퍼지며 옅어진다
+      break;
     }
     case 's_soot': for (const c of h.cl) if (!c.landed && h.t >= c.at) sootPuff(c.x, c.y, 16 * fk, .85); break;
     case 's_sooted': { const p = h.p; if (p.dead) break; for (let i = 0; i < 5; i++) { const an = i / 5 * TAU + T * .4; sootPuff(p.x + Math.cos(an) * p.R * .7, p.y + Math.sin(an) * p.R * .7, p.R * .42, .75); } break; }
