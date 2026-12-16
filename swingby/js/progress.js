@@ -74,6 +74,7 @@ export function loadMap() {
       if (MS.done.includes('7') && !MS.used.includes('8A') && !MS.used.includes('8B')) MS.keys++;
       saveMap();
     }
+    MS.keys = Math.min(MS.keys, locksAhead());   // 예전 규칙으로 쌓인 열쇠: 보이는 잠긴 노드 수까지만(모자라면 갈래 앞 노드가 준다)
     return;
   }
   if (!MS.un.includes('ops') && (+load('swingby_ops_best', 0) > 0 || load('swingby_mode', '') === 'ops')) MS.un.push('ops');   // 블랙쉽을 해 본 플레이어는 그대로 연다
@@ -91,8 +92,10 @@ export function unlockNode(n) {
   if (!reached(n) || nodeOpen(n) || MS.keys < 1) return false;
   MS.keys--; MS.used.push(n.id); saveMap(); return true;
 }
-/** 처음 깼을 때 받는 열쇠 수: 아직 열지 않은 자물쇠 수보다 열쇠가 많아지지 않게 준다(쓸 데 없는 열쇠가 남지 않는다) */
-export const keyGain = n => Math.max(0, Math.min((n.reward || {}).key || 0, MAP.filter(m => m.lock && !MS.used.includes(m.id)).length - MS.keys));
+/** 지금 보이는(닿은) 아직 안 연 자물쇠 수. n 을 주면 n 을 깨서 새로 닿을 자물쇠도 센다 */
+const locksAhead = n => MAP.filter(m => m.lock && !MS.used.includes(m.id) && (reached(m) || (n && n.links.includes(m.id)))).length;
+/** 처음 깼을 때 받는 열쇠 수: 열쇠가 보이는 잠긴 노드 수보다 많아지지 않게 준다(갈래 앞 노드가 열쇠를 준다). 지도의 보상 아이콘도 이 값 */
+export const keyGain = n => Math.max(0, Math.min((n.reward || {}).key || 0, locksAhead(n) - MS.keys));
 /** 이번 판에서 오를 수 있는 마지막 진화 단계: 무한 모드는 4단까지, 스테이지는 TIER_MAX */
 export const tierMax = () => curNode().kind === 'fog' ? 4 : TIER_MAX;
 export const hasUnlock = k => MS.un.includes(k);
