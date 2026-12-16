@@ -22,13 +22,11 @@ export function drawTrail2(s, def, sp) {
     g.strokeStyle = 'hsla(' + c.h + ',' + c.s * .9 + '%,78%,' + k * .75 + ')'; g.lineWidth = 1 + k * wm;
     g.beginPath(); g.moveTo(tr[i - 2], tr[i - 1]); g.lineTo(tr[i], tr[i + 1]); g.stroke();
   }
-  if (st === 'dust') { // 별가루: 꼬리를 따라 반짝이는 십자
-    g.lineWidth = 1;
-    for (let i = 2; i < n; i += 2) {
-      const k = i / n, tw = .5 + .5 * Math.sin(G.T * 9 + i * 1.9), L = (1.5 + 3.5 * tw) * (.4 + k), c = duo ? colorAt(sp, 0, G.T, 1 - k) : c0;
-      g.strokeStyle = 'hsla(' + (c.h + i * 3) % 360 + ',100%,85%,' + k * tw + ')';
-      g.beginPath(); g.moveTo(tr[i] - L + Math.sin(i * 7) * 4, tr[i + 1] + Math.cos(i * 5) * 4); g.lineTo(tr[i] + L + Math.sin(i * 7) * 4, tr[i + 1] + Math.cos(i * 5) * 4);
-      g.moveTo(tr[i] + Math.sin(i * 7) * 4, tr[i + 1] - L + Math.cos(i * 5) * 4); g.lineTo(tr[i] + Math.sin(i * 7) * 4, tr[i + 1] + L + Math.cos(i * 5) * 4); g.stroke();
+  if (st === 'dust') { // 별가루: 꼬리를 따라 반짝이는 네 갈래 빛살(한 점 건너 하나)
+    for (let i = 4; i < n; i += 4) {
+      const k = i / n, tw = .5 + .5 * Math.sin(G.T * 9 + i * 1.9), L = (2 + 4.5 * tw) * (.4 + k), c = duo ? colorAt(sp, 0, G.T, 1 - k) : c0;
+      g.fillStyle = 'hsla(' + (c.h + i * 3) % 360 + ',100%,85%,' + k * tw + ')';
+      g.beginPath(); glintPath(tr[i] + Math.sin(i * 7) * 4, tr[i + 1] + Math.cos(i * 5) * 4, L, L * .16); g.fill();
     }
   }
   g.restore();
@@ -50,6 +48,13 @@ function taper(tr, n, hw, stops) {
   g.fillStyle = gr; g.beginPath(); L.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y));
   g.arc(hx, hy, hwH, ad + Math.PI / 2, ad - Math.PI / 2, true);   // 머리: 진행 방향으로 둥근 끝
   R.reverse().forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill();
+}
+/** 네 갈래 빛살(긴 둘·짧은 둘, 끝이 뾰족하다)을 지금 경로에 더한다. L 긴 갈래 길이 · w 밑동 반폭 · rot 회전 */
+export function glintPath(x, y, L, w, rot = 0) {
+  for (let i = 0; i < 4; i++) {
+    const an = rot + i * TAU / 4, l = i % 2 ? L * .62 : L, ca = Math.cos(an), sa = Math.sin(an);
+    g.moveTo(x - sa * w, y + ca * w); g.lineTo(x + ca * l, y + sa * l); g.lineTo(x + sa * w, y - ca * w); g.closePath();
+  }
 }
 const STYLES = {
   /** 리본: 폭이 사인으로 뒤집히며 꼬이는 넓은 띠. 앞면(밝음)·뒷면(어두움)이 번갈아 보인다 */
@@ -110,18 +115,12 @@ const STYLES = {
       g.stroke(); g.restore();
     }
   },
-  /** 꽃잎: 가는 꼬리를 따라 꽃잎(끝이 뾰족한 타원)이 팔랑이며 옆으로 떨어진다 */
-  petal(tr, n, col, wm) {
-    g.strokeStyle = hsl(col(1), 85, .45); g.lineWidth = 1.4; g.beginPath();
+  /** 꽃잎: 가는 줄기만 그린다. 꽃잎은 기체가 날며 뿜는 입자다(decor.js TRAIL_EMIT.petal → drawPetal) */
+  petal(tr, n, col) {
+    const gr = g.createLinearGradient(tr[0], tr[1], tr[n - 2], tr[n - 1]); gr.addColorStop(0, hsl(col(0), 85, 0)); gr.addColorStop(1, hsl(col(1), 85, .5));
+    g.strokeStyle = gr; g.lineWidth = 1.4; g.beginPath();
     for (let i = 0; i < n; i += 2) i ? g.lineTo(tr[i], tr[i + 1]) : g.moveTo(tr[i], tr[i + 1]);
     g.stroke();
-    for (let i = 4; i < n; i += 3 * 2) {
-      const k = i / n, [nx, ny] = normal(tr, i), side = rnd(i, 1) < .5 ? -1 : 1, d = (1 - k) * (8 + 14 * rnd(i, 2)) * side, s = (3.2 + 2.6 * rnd(i, 3)) * (.7 + k) * (1 + wm * .06);
-      const x = tr[i] + nx * d, y = tr[i + 1] + ny * d + (1 - k) * 6, a = G.T * (1.5 + rnd(i, 4) * 2) + i, fl = Math.abs(Math.cos(G.T * 4 + i));   // fl: 뒤집히며 납작해진다
-      g.save(); g.translate(x, y); g.rotate(a); g.scale(1, .35 + .65 * fl);
-      g.fillStyle = 'hsla(' + (335 + rnd(i, 5) * 30) % 360 + ',90%,' + (74 + 14 * fl) + '%,' + Math.min(1, .35 + k) + ')';
-      g.beginPath(); g.moveTo(-s * 1.6, 0); g.quadraticCurveTo(0, -s, s * 1.6, 0); g.quadraticCurveTo(0, s, -s * 1.6, 0); g.fill(); g.restore();
-    }
   },
   /** 오로라: 꼬리 위로 세로 빛 커튼이 일렁이고, 색이 초록 → 하늘 → 보라로 흐른다 */
   aurora(tr, n, col, wm) {
@@ -141,19 +140,19 @@ const STYLES = {
     taper(tr, n, k => W(k) * 1.9, [[0, 'hsla(' + (250 + hue * .1) + ',80%,40%,0)'], [.5, 'hsla(' + (265 + 20 * Math.sin(G.T)) + ',85%,45%,.28)'], [1, 'hsla(' + (215 + 20 * Math.sin(G.T * 1.3)) + ',90%,55%,.42)']]);
     taper(tr, n, k => W(k), [[0, 'hsla(300,90%,60%,0)'], [.6, 'hsla(' + (290 + 30 * Math.sin(G.T * .7)) + ',90%,62%,.35)'], [1, 'hsla(200,100%,75%,.6)']]);
     taper(tr, n, k => .6 + k * 1.6, [[0, 'rgba(255,230,160,0)'], [1, 'rgba(255,240,200,.95)']]);   // 금빛 심
-    for (let i = 2; i < n; i += 2) for (let j = 0; j < 2; j++) {   // 띠 속 별: 자리는 고정, 반짝임만 바뀐다
+    for (let i = 2; i < n; i += 2) for (let j = 0; j < 1; j++) {   // 띠 속 별: 자리는 고정, 반짝임만 바뀐다
       const k = i / n, [nx, ny] = normal(tr, i), o = (rnd(i, j + 1) - .5) * 2 * W(k) * 1.6, tw = .5 + .5 * Math.sin(G.T * (5 + rnd(i, j + 9) * 6) + i), x = tr[i] + nx * o, y = tr[i + 1] + ny * o, s = (.5 + rnd(i, j + 3) * 1.4) * (.5 + k) * (.6 + tw * .6);
       g.fillStyle = 'hsla(' + [48, 200, 320, 0][(rnd(i, j + 5) * 4) | 0] + ',' + (rnd(i, j + 5) > .75 ? 0 : 100) + '%,88%,' + k * (.4 + .6 * tw) + ')'; poly(x, y, s * 1.4, 4); g.fill();
-      if (tw > .93 && k > .3) { g.strokeStyle = 'rgba(255,255,255,' + k * .8 + ')'; g.lineWidth = .8; g.beginPath(); g.moveTo(x - s * 4, y); g.lineTo(x + s * 4, y); g.moveTo(x, y - s * 4); g.lineTo(x, y + s * 4); g.stroke(); }
+      if (tw > .9 && k > .3) { g.fillStyle = 'rgba(255,255,255,' + k * .8 + ')'; g.beginPath(); glintPath(x, y, s * 4, s * .5); g.fill(); }
     }
     for (let i = 6; i < n; i += 10) {   // 별똥: 띠 가장자리에서 바깥으로 그어 나간다
       const ph = (G.T * 1.2 + rnd(i, 21)) % 1, [nx, ny] = normal(tr, i), sd = rnd(i, 22) < .5 ? -1 : 1, d0 = W(i / n) * 1.6 + ph * 22, x = tr[i] + nx * d0 * sd, y = tr[i + 1] + ny * d0 * sd;
       g.strokeStyle = 'rgba(255,236,180,' + (1 - ph) * .8 + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - nx * sd * 7, y - ny * sd * 7); g.stroke();
     }
     const hx = tr[n - 2], hy = tr[n - 1];   // 머리의 금빛 두 팔 나선
-    for (let arm = 0; arm < 2; arm++) for (let q = 0; q < 14; q++) {
-      const t = q / 14, a = G.T * 4 + arm * Math.PI + t * 5, r = 4 + t * (14 + wm * 2);
-      g.fillStyle = 'hsla(' + (44 + t * 10) + ',100%,' + (88 - t * 25) + '%,' + (1 - t) * .9 + ')'; g.beginPath(); g.arc(hx + Math.cos(a) * r, hy + Math.sin(a) * r * .8, (1 - t) * 2.2 + .5, 0, TAU); g.fill();
+    for (let arm = 0; arm < 2; arm++) for (let q = 0; q < 9; q++) {
+      const t = q / 9, a = G.T * 4 + arm * Math.PI + t * 5, r = 4 + t * (14 + wm * 2);
+      g.fillStyle = 'hsla(' + (44 + t * 10) + ',100%,' + (88 - t * 25) + '%,' + (1 - t) * .9 + ')'; g.beginPath(); g.arc(hx + Math.cos(a) * r, hy + Math.sin(a) * r * .8, (1 - t) * 2.6 + .6, 0, TAU); g.fill();
     }
     const hg = g.createRadialGradient(hx, hy, 0, hx, hy, 12 + wm * 2); hg.addColorStop(0, 'rgba(255,250,230,.9)'); hg.addColorStop(.4, 'hsla(' + (260 + hue * .2) + ',90%,70%,.35)'); hg.addColorStop(1, 'hsla(260,90%,60%,0)');
     g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, 12 + wm * 2, 0, TAU); g.fill();
@@ -185,6 +184,14 @@ export function drawCoin(p, a) {
   g.beginPath(); g.ellipse(p.x, p.y, r * w, r, 0, 0, TAU); g.fill(); g.stroke();
 }
 
+/** 꽃잎 입자: 끝이 뾰족한 타원이 돌고 뒤집히며(납작해지며) 떨어진다 */
+export function drawPetal(p, a) {
+  const fl = Math.abs(Math.cos(p.t * 4 + p.ph)), s = p.s;
+  g.save(); g.translate(p.x, p.y); g.rotate(p.ph + p.t * p.spin); g.scale(1, .35 + .65 * fl);
+  g.globalAlpha = Math.min(1, a * 1.6); g.fillStyle = 'hsl(' + p.h + ',90%,' + (74 + 14 * fl) + '%)';
+  g.beginPath(); g.moveTo(-s * 1.6, 0); g.quadraticCurveTo(0, -s, s * 1.6, 0); g.quadraticCurveTo(0, s, -s * 1.6, 0); g.fill(); g.restore();
+}
+
 /** 링·파티클(글자는 제외). 상점 미리보기는 자기 목록을 넘긴다 */
 export function drawFxLayers2(fxr = G.fxr, parts = G.parts) {
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round';
@@ -199,6 +206,7 @@ export function drawFxLayers2(fxr = G.fxr, parts = G.parts) {
   for (const p of parts) {
     const a = 1 - p.t / p.l; g.fillStyle = p.c; g.strokeStyle = p.c;
     if (p.coin) { drawCoin(p, a); continue; }
+    if (p.petal) { drawPetal(p, a); continue; }
     if (p.line) { g.globalAlpha = a; g.lineWidth = p.s * .6; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .05, p.y - p.vy * .05); g.stroke(); continue; }
     const sz = p.s || 3;
     g.globalAlpha = a * .22; g.beginPath(); g.arc(p.x, p.y, sz * 1.7, 0, TAU); g.fill();
@@ -217,7 +225,5 @@ export function drawStar2(t) {
   // 빛살: 가운데가 밝고 끝으로 갈수록 가늘고 옅어지는 네 갈래(긴 둘·짧은 둘)
   const L = r * 2.3, w = r * .16, a = .45 + .25 * Math.sin(T * 7 + t.ph), rl = g.createRadialGradient(0, 0, 0, 0, 0, L);
   rl.addColorStop(0, 'rgba(255,250,225,' + a + ')'); rl.addColorStop(.35, 'rgba(255,235,170,' + a * .45 + ')'); rl.addColorStop(1, 'rgba(255,226,122,0)');
-  g.save(); g.translate(x, y); g.rotate(T * .9 + t.ph); g.globalCompositeOperation = 'lighter'; g.fillStyle = rl; g.beginPath();
-  for (let i = 0; i < 4; i++) { const an = i * TAU / 4, l = i % 2 ? L * .62 : L, ca = Math.cos(an), sa = Math.sin(an); g.moveTo(-sa * w, ca * w); g.lineTo(ca * l, sa * l); g.lineTo(sa * w, -ca * w); g.closePath(); }
-  g.fill(); g.restore();
+  g.save(); g.translate(x, y); g.globalCompositeOperation = 'lighter'; g.fillStyle = rl; g.beginPath(); glintPath(0, 0, L, w, T * .9 + t.ph); g.fill(); g.restore();
 }
