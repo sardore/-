@@ -6,7 +6,7 @@
 import { G, V, g } from './state.js';
 import { TAU, FONT, easeOut } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon, chip, chipWidth } from './gfx.js';
-import { GEAR_GRADES, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort, UPGRADES, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, SLOTS, TICKET_TRIES, TICKET_P } from './shop-data.js';
+import { GEAR_GRADES, GEAR_MERGE, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort, UPGRADES, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, SLOTS, TICKET_TRIES, TICKET_P } from './shop-data.js';
 import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearMain, openBox, cosMerge, upNext, upTry, upUse, ticketTry, ticketPick, cosSpares, equipped, equip, unequip } from './shop.js';
 import { pushed } from './press.js';
 import { beep } from './audio.js';
@@ -130,8 +130,8 @@ function gearSpec(it) {
     btns: [
       { top: gearOn(it) ? '해제' : '장착', ok: true, main: !gearOn(it), act: () => { if (gearOn(it)) gearUnequip(it); else gearEquip(it); gearShine(it); beep(700, .06); } },
       { top: cost == null ? '최대 단계' : '강화', price: cost, ok: cost != null && SHOP.shards >= cost, act: () => { if (gearLvUp(it) === 'ok') { gearShine(it); popBurst('up', gr.c); W.res = { ok: true, s: 'LV ' + it.lv, t: G.T }; } } },
-      { top: top ? '최고 등급' : '합성', sub: top ? '' : Math.min(3, same) + ' / 3', ok: !!mates, act: () => { const three = [it, ...mates], nu = gearMerge(it); if (nu) { W = { k: 'item', it: nu, res: { ok: true, s: '합성 ▲ ' + GEAR_GRADES[nu.g].n, t: G.T + MERGE_T } }; gearShine(nu);
-        popMerge(three.map(q => (x, y, s) => drawGearIcon(x, y, 46 * s, q.s, q.g, q.k)), gr.c, GEAR_GRADES[nu.g].c); } } }
+      { top: top ? '최고 등급' : '합성', sub: top ? '' : Math.min(GEAR_MERGE[it.g], same) + ' / ' + GEAR_MERGE[it.g], ok: !!mates, act: () => { const all = [it, ...mates], nu = gearMerge(it); if (nu) { W = { k: 'item', it: nu, res: { ok: true, s: '합성 ▲ ' + GEAR_GRADES[nu.g].n, t: G.T + MERGE_T } }; gearShine(nu);
+        popMerge(all.map(q => (x, y, s) => drawGearIcon(x, y, 46 * s, q.s, q.g, q.k)), gr.c, GEAR_GRADES[nu.g].c); } } }
     ]
   };
 }

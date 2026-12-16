@@ -4,7 +4,7 @@
  *    별 하나 = (5 + 체인 − 1) × 점수 배율, 별 조각 = 별 점수 × SHARD_RATE. 평균 플레이어는 별의 COLLECT 를 먹고 체인 평균 CHAIN.
  *    스테이지마다 TRIES 판(마지막 판만 클리어, 실패한 판은 FAIL_PART 만큼 진행)과 첫 클리어 보상(MAP reward.shards).
  * 2) 장비: 판마다 잡은 보스 수만큼 드롭(GEAR_DROP, 마지막 보스는 반드시, 등급은 GEAR_DROP_W). 별 조각은 BOX_SHARE 만큼 상자(살 수 있으면 고급, 아니면 보급),
- *    나머지는 장착한 장비 중 다음 단계가 가장 싼 것부터 강화. 칸마다 가장 좋은(등급 → 단계) 장비를 장착하고, 셋이 모이면 합성한다.
+ *    나머지는 장착한 장비 중 다음 단계가 가장 싼 것부터 강화. 칸마다 가장 좋은(등급 → 단계) 장비를 장착하고, GEAR_MERGE 개가 모이면 합성한다.
  * 3) 평균 플레이어가 스테이지 t 에 도전할 때(앞 스테이지를 다 깨고, t 의 실패한 판까지 마친 때)의 장비로
  *      버티는 힘 D = 1/(1 − 피해 감소) × 보스전 산소 풀 배율((1 + (산소−100)/200) × (1 + 보스전 산소))
  *      때리는 힘 R = 충돌 능력치(100 + 주·부가)/100
@@ -12,7 +12,7 @@
  *    → 평균만큼 장비를 모은 플레이어는 1단계 때와 같은 '맞아도 버티는 횟수·때려야 하는 횟수'를 느끼고, 덜 모았으면 그만큼 막힌다(방지턱).
  *    GATE 는 그 위의 추가 방지턱: 평균보다 조금 더 모아야 편해진다. */
 import { MAP } from '../js/data.js';
-import { GEAR_SLOTS, GEAR_GRADES, GEAR_SUBS, SUB_N, GEAR_BOXES, GEAR_DROP, GEAR_BAG, GEAR_SALVAGE, gearBonus, gearLvCost, GEAR_DROP_W, SHARD_RATE } from '../js/shop-data.js';
+import { GEAR_SLOTS, GEAR_GRADES, GEAR_SUBS, SUB_N, GEAR_BOXES, GEAR_DROP, GEAR_BAG, GEAR_SALVAGE, gearBonus, gearLvCost, GEAR_DROP_W, SHARD_RATE, GEAR_MERGE } from '../js/shop-data.js';
 
 const STAR_MUL = { 1: 87, 2: 183, 3: 167, 4: 162, 5: 245, 6: 255, 7: 343, 8: 295, 9: 260, 10: 341, 11: 505, 12: 267 };   // 단계 → 한 판의 Σ점수 배율(실측)
 const COLLECT = .6, CHAIN = 4, TRIES = 3, FAIL_PART = .5, BOX_SHARE = .3, PLAYERS = 400, GATE = .03, GUARD_CAP = 40;
@@ -34,8 +34,8 @@ function player() {
   const add = it => { if (P.bag.length < GEAR_BAG) P.bag.push(it); else P.shards += GEAR_SALVAGE[it.g]; };
   const best = () => GEAR_SLOTS.map(q => P.bag.filter(it => it.s === q.k).sort((a, b) => b.g - a.g || b.lv - a.lv)[0]).filter(Boolean);
   const merge = () => { for (let again = true; again;) { again = false;
-    for (const q of GEAR_SLOTS) for (let g = 0; g < 4; g++) { const same = P.bag.filter(it => it.s === q.k && it.g === g).sort((a, b) => b.lv - a.lv); if (same.length >= 3) {
-      const [a, b, c] = same; P.bag = P.bag.filter(it => it !== a && it !== b && it !== c); const nu = newGear(q.k, g + 1); nu.lv = a.lv; nu.sub = a.sub.concat(nu.sub.filter(x => !a.sub.includes(x))).slice(0, SUB_N[g + 1]); P.bag.push(nu); again = true; } } } };
+    for (const q of GEAR_SLOTS) for (let g = 0; g < 4; g++) { const same = P.bag.filter(it => it.s === q.k && it.g === g).sort((a, b) => b.lv - a.lv); if (same.length >= GEAR_MERGE[g]) {
+      const used = same.slice(0, GEAR_MERGE[g]), a = used[0]; P.bag = P.bag.filter(it => !used.includes(it)); const nu = newGear(q.k, g + 1); nu.lv = a.lv; nu.sub = a.sub.concat(nu.sub.filter(x => !a.sub.includes(x))).slice(0, SUB_N[g + 1]); P.bag.push(nu); again = true; } } } };
   const spend = () => {
     let box = Math.floor(P.shards * BOX_SHARE); P.shards -= box;
     for (;;) { const bx = box >= GEAR_BOXES[1].price ? GEAR_BOXES[1] : box >= GEAR_BOXES[0].price ? GEAR_BOXES[0] : null; if (!bx) break; box -= bx.price; add(roll(bx.w)); }
