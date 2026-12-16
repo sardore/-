@@ -1,6 +1,7 @@
 /* 화면 위 UI: HUD, 보스 체력·산소, 배너·시전 문구·토스트, 타이틀/사망/클리어 화면, 음소거 버튼 */
 import { G, V, g, hereZone } from './state.js';
 import { W0, PI, FONT, clamp, easeOut } from './util.js';
+import { CAST_ROW } from './fx.js';
 import { drawShip } from './ship-art.js';
 import { ATK, BIOMES, BOSSES, UNLOCKS, nodeById } from './data.js';
 import { SHIPS } from './ships.js';
@@ -144,7 +145,7 @@ export function drawMuteButton() {
 
 /** 토스트 · 큰 배너 · 보스 공격 시전 문구 */
 export function drawOverlays() {
-  const { VW, VH } = V, t = G.toastO, end = G.st === 'dead' || G.st === 'clear', bn = end ? null : G.banner, co = end ? null : G.castO;   // 끝 화면 뒤로 진화·작전 배너가 비치지 않게
+  const { VW, VH } = V, t = G.toastO, end = G.st === 'dead' || G.st === 'clear', bn = end ? null : G.banner;   // 끝 화면 뒤로 진화·작전 배너가 비치지 않게
   if (t) { const k = t.t; g.globalAlpha = clamp(1.6 - k, 0, 1) * clamp(k * 8, 0, 1); txt(t.s, VW / 2, VH * .5 - k * 6, 18, t.c, 'center', 800); g.globalAlpha = 1; }
   if (bn) {
     const k = bn.t / bn.dur, a = clamp(Math.min(k * 6, (1 - k) * 3), 0, 1), y = VH * .34;
@@ -154,8 +155,8 @@ export function drawOverlays() {
     if (bn.sub) txt(bn.sub, VW / 2, y + 52, 13, 'rgba(255,255,255,.75)', 'center', 500);
     g.globalAlpha = 1;
   }
-  if (co) {
-    const k = co.t / co.dur, a = clamp(Math.min(k * 9, (1 - k) * 3.5), 0, 1), pop = 1 + (1 - easeOut(Math.min(k * 6, 1))) * .7, y = VH * .43;
+  if (!end) for (const co of G.casts) {   // 시전 문구: 여럿이면 아래로 이어 쌓인다(fx.js castMsg)
+    const k = co.t / co.dur, a = clamp(Math.min(k * 9, (1 - k) * 3.5), 0, 1), pop = 1 + (1 - easeOut(Math.min(k * 6, 1))) * .7, y = VH * .43 + co.row * CAST_ROW;
     g.globalAlpha = a * .85; g.fillStyle = 'rgba(8,4,16,.6)'; const bh = 46 * easeOut(k * 8); g.fillRect(0, y - bh / 2 - 6, VW, bh);
     g.fillStyle = co.c; g.globalAlpha = a; g.fillRect(0, y - bh / 2 - 6, VW * easeOut(k * 5), 2); g.fillRect(VW - VW * easeOut(k * 5), y + bh / 2 + 4, VW * easeOut(k * 5), 2);
     g.save(); g.translate(VW / 2, y); g.scale(pop, pop); g.shadowColor = co.c; g.shadowBlur = 18; g.globalAlpha = a; txt(co.name, 0, 10, 30, co.c, 'center', 900); g.shadowBlur = 0; g.restore(); g.globalAlpha = 1;

@@ -4,7 +4,7 @@ import { PI, TAU, rnd, clamp, pickOf } from './util.js';
 import { ATK } from './data.js';
 import { spd, shipR, fs, arenaK, guardMul } from './stats.js';
 import { beep, thump, sweep, noise, vibe } from './audio.js';
-import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, popText, toast } from './fx.js';
+import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, popText, toast, castMsg } from './fx.js';
 import { die } from './death.js';
 import { heatReset } from './heat.js';
 import { regrow, aliveP } from './boss-arena.js';
@@ -107,7 +107,7 @@ export function bossTurn() {
 function startHorizon(b) {
   const at = ATK.horizon;
   b.horizon = true; G.haz.push({ k: 'horizon', t: 0, f: 0 });
-  G.castO = { t: 0, dur: 1.3, name: at.cast, c: at.c }; b.cast = 1;
+  castMsg(at.cast, at.c, 1.3); b.cast = 1;
   sweep(60, 300, 1.4, .13); thump(60, 25, 1.2, .4); noise(1.4, .2, 900, 60); shakeAdd(12); flashScreen(.3, at.c);
   toast('맵이 2배로 빨라진다 — 멈추면 떨어져!', at.c);
 }
@@ -124,7 +124,7 @@ function updateHorizon(h, dt) {
 function zone(o) { G.haz.push(Object.assign({ k: 'zone', t: 0, delay: 0, fuse: .9, blast: .3, fade: .8, fired: false }, o)); }
 function execAttack(a) {
   const b = G.boss, at = ATK[a.k], c = at.c, pow = at.pow;
-  G.castO = { t: 0, dur: 1.1, name: b.d.endless ? '???' : at.cast, c }; b.cast = .9;
+  castMsg(b.d.endless ? '???' : at.cast, c, 1.1); b.cast = .9;
   sweep(110, 460, .9, .11); beep(240, .08, 'square', .05); shakeAdd(3);
   switch (a.k) {
     case 'meteor': a.zs.forEach((z, i) => zone({ kind: 'meteor', shape: 'c', x: z.x, y: z.y, r: z.r, delay: i * .2, fuse: .95, blast: .3, col: c, pow })); break;

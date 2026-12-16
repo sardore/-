@@ -93,7 +93,7 @@ export function poleStep(p, m, dt) {
 /** 체력 절반: 보스가 떨다가 위로 솟아 사라진다. 공격은 모두 거둔다 */
 export function startFlee(b) {
   b.state = 'flee'; b.st = 0; b.q = []; b.fled = true; b.fx0 = b.x; b.fy0 = b.y; b.sv = 0;
-  G.haz = []; G.castO = null;
+  G.haz = []; G.casts = [];
   const second = b.enc > 0;
   G.banner = second
     ? { t: 0, dur: 2.6, a: '북극성이 하늘로 오른다', b: '북극광이 항로를 덮친다', c: '#fff3c0', sub: '가장자리의 빛기둥을 피해 가운데로' }
