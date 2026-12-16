@@ -26,6 +26,7 @@ import { escaping } from './escape.js';
 import { twinHit } from './boss-twin.js';
 import { collectCargo } from './cargo.js';
 import { satStep, satStarMul } from './sat.js';
+import { hitMaze } from './maze.js';
 
 const CHARGE_T = .8;      // 돌진 세기 1.0 인 기체의 차지가 가득 차는 시간(초). 세기에 반비례한다(강한 돌진일수록 빨리 찬다)
 const chargeTime = () => CHARGE_T / curDef().dash;
@@ -147,6 +148,7 @@ export function stepShip(dt) {
     const tw = bf && boss.tw && s.ramT <= 0 ? twinHit(boss, s, shipR() + 3) : null;   // 카펠라: 두 별 어느 쪽에든 부딪힌다
     if (tw || bf && !boss.tw && !escaping(boss) && s.ramT <= 0 && Math.hypot(s.x - boss.x, s.y - boss.y) < boss.hr + shipR() + 3) { ram(tw); G.ship.net = true; if (G.st !== 'play' || !G.boss || G.boss.state !== 'fight') return false; }
     if (!boss) hitMonsters();
+    if (!boss && G.maze) hitMaze();   // 베일 성운 미궁의 필라멘트 벽
     if (G.ops) hitOps();
     for (const p of G.planets) {
       if (p === s.last || p.dead || p.ghost || sooted(p) || (s.worm && p !== s.wormTo)) continue;   // 그을음이 앉은 행성은 붙잡을 수 없다(star-skills.js) · 웜홀로 나는 동안은 출구 행성만
