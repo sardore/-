@@ -228,7 +228,7 @@ function drawReward() {
   g.fillStyle = 'rgba(5,6,15,' + (.84 * a) + ')'; g.fillRect(0, 0, VW, VH); g.globalAlpha = a;
   const rows = [];
   rows.push(['shard', '별 조각', '+' + G.shardGain, GOLD, G.shardGain]);
-  if (r.bonus) rows.push(['shard', '첫 클리어 보너스', '+' + r.bonus, GOLD, r.bonus]);
+  if (r.bonus) rows.push(['shard', r.first ? '첫 클리어 보너스' : '클리어 보너스', '+' + r.bonus, GOLD, r.bonus]);
   if (G.gearGain.length) { const top = G.gearGain.reduce((a, d) => d.g > a.g ? d : a); rows.push(['gear', '장비 ' + G.gearGain.length + '개', G.gearGain.slice(0, 3).map(d => d.it ? gearFull(d) : '별 조각 +' + d.shards).join(' · ') + (G.gearGain.length > 3 ? ' 외 ' + (G.gearGain.length - 3) : ''), GEAR_GRADES[top.g].c, null, top]); }
   if (G.cargoGain) rows.push(['cargo', '화물 캡슐 ' + G.cargoGain + '개', '상점 ' + CARGO.box.n + ' 무료 열기 +' + G.cargoGain, CARGO.box.band]);
   if (r.key) rows.push(['key', '열쇠', '+' + r.key, GOLD]);
