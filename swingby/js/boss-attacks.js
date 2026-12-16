@@ -160,7 +160,7 @@ function execAttack(a) {
 }
 
 /* ---------- 존 판정 ---------- */
-function inZone(h, s) {
+export function inZone(h, s) {
   const pad = shipR() * .6;
   if (h.shape === 'c') return Math.hypot(s.x - h.x, s.y - h.y) < h.r + pad;
   if (h.shape === 'b') return Math.abs(s.x - h.x) < h.w + pad && Math.abs(s.y - h.y) < h.hh + pad;
