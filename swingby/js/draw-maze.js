@@ -36,8 +36,8 @@ function noiseOf(seed) {
 const PAD = 50;
 function artOf(M) {
   if (M.art) return M.art;
-  const fk = fs(), pad = PAD * fk, vz = W0 / M.view;
-  const TS = clamp(V.S * vz * V.DPR, .5, .8), ox = -pad, oy = M.top - pad, ww = M.w + pad * 2, hh = M.bot - M.top + pad * 2;
+  const fk = fs(), pad = PAD * fk, vz = Math.min(W0 / M.w, V.VH / (M.fh || (M.bot - M.top) * 1.4));
+  const TS = clamp(V.S * vz * V.DPR, .6, 1.15), ox = -pad, oy = M.top - pad, ww = M.w + pad * 2, hh = M.bot - M.top + pad * 2;
   const mk = () => { const cv = document.createElement('canvas'); cv.width = Math.ceil(ww * TS); cv.height = Math.ceil(hh * TS); const c = cv.getContext('2d'); return { cv, c, img: c.createImageData(cv.width, 1) }; };
   const art = M.art = { dust: mk(), glow: mk(), TS, ox, oy, ww, hh, row: 0, nz: noiseOf(M.seed), tw: [] };
   art.row = art.dust.cv.height - 1;
@@ -56,26 +56,22 @@ function bake(M, art, rows) {
       const wx = ox + (px + .5) / TS, o = px * 4;
       let r = 0, gg = 0, b = 0, a = 0;
       const sd = M.sd(wx, wy) * k, side = Math.min(wx, M.w - wx) * k;   // 미궁 띠 안쪽 거리 · 필드 옆 벽까지(fk 단위)
-      const e = sd > -60 && side > -60 ? Math.min(M.Ec(wx, wy) * k, 60) : 999;   // e: 회랑 가장자리에서 벽 속으로 들어간 거리(fk 단위)
-      if (e < 999) {
-        const n1 = nz.fbm(wx * .011 * k, wy * .011 * k), n2 = nz.n(wx * .043 * k + 7, wy * .043 * k);
-        const out = clamp((sd + 8 + 16 * n1) / 18, 0, 1) * clamp((side + 30 * n2 + 20) / 40, 0, 1), mask = out * out * (3 - 2 * out);   // 미궁 띠 바깥(판정이 없는 곳)에서 구름 끝처럼 들쭉날쭉 옅어진다
-        const wall = clamp((e + 2) / 12, 0, 1), ww = wall * wall * (3 - 2 * wall);
-        a = lerp(.6, .76 + .22 * n1, ww) * mask;   // 먼지는 뒤 하늘·발밑 행성을 거의 가리고, 회랑도 옅은 먼지 그늘이라 발밑 행성이 비치지 않는다
-      }
+      const e = sd > -60 && side > -60 ? M.Ec(wx, wy) * k : 999;   // e: 회랑 가장자리에서 벽 속으로 들어간 거리(fk 단위)
       if (e > -16 && e < 999) {
         const n1 = nz.fbm(wx * .011 * k, wy * .011 * k), n2 = nz.n(wx * .043 * k + 7, wy * .043 * k);
-        const out = clamp((sd + 8 + 16 * n1) / 18, 0, 1) * clamp((side + 30 * n2 + 20) / 40, 0, 1), mask = out * out * (3 - 2 * out);
+        const out = clamp((sd + 8 + 16 * n1) / 18, 0, 1) * clamp((side + 30 * n2 + 20) / 40, 0, 1), mask = out * out * (3 - 2 * out);   // 미궁 띠 바깥(판정이 없는 곳)에서 구름 끝처럼 들쭉날쭉 옅어진다
+        const wall = clamp((e + 2) / 12, 0, 1);
+        a = wall * wall * (3 - 2 * wall) * (.5 + .4 * n1) * mask;
         const halo = Math.exp(-(((e + 7) / 8) ** 2)) * .22 * n1 * mask;   // 회랑 쪽으로 번지는 옅은 빛
         r += 60 * halo; gg += 170 * halo; b += 165 * halo;
         const n3 = nz.n(wx * .02 * k - 3, wy * .02 * k + 5);   // 가장자리 밝기가 군데군데 끊기고 이어지는 무늬
-        const o3 = Math.exp(-(((e + 1) / 3) ** 2)) * (.1 + .9 * n1 * n3) * .8, ha = Math.exp(-(((e - 5) / 5.5) ** 2)) * (.08 + .92 * n2 * (1 - n3 * .5)) * .85;   // 가장자리: 앞쪽 청록 · 안쪽 분홍
+        const o3 = Math.exp(-(((e + 1.5) / 2.4) ** 2)) * (.15 + .85 * n1 * n3) * 1.1, ha = Math.exp(-(((e - 4) / 4.2) ** 2)) * (.1 + .9 * n2 * (1 - n3 * .5));   // 가장자리: 앞쪽 청록 · 안쪽 분홍
         r += (70 * o3 + 190 * ha) * mask; gg += (220 * o3 + 55 * ha) * mask; b += (205 * o3 + 105 * ha) * mask;
         if (e > 0) {
-          const st = Math.pow(.5 + .5 * Math.sin(e * .55 + n1 * 14 + n2 * 4), 10) * Math.exp(-e / 22) * Math.min(1, e / 3) * Math.pow(n3, 1.6) * .8, mix = clamp((n2 - .35) / .3, 0, 1);   // 결: 가장자리 가까이 나란히 흐르는 가는 필라멘트, 깊어지면 사라진다
+          const st = Math.pow(.5 + .5 * Math.sin(e * .85 + n1 * 11 + n2 * 3), 12) * Math.exp(-e / 10) * Math.min(1, e / 3) * (.2 + .8 * n3), mix = clamp((n2 - .35) / .3, 0, 1);   // 결: 가장자리 가까이 나란히 흐르는 가는 필라멘트, 깊어지면 사라진다
           r += st * lerp(240, 110, mix) * .6 * mask; gg += st * lerp(110, 235, mix) * .6 * mask; b += st * lerp(160, 220, mix) * .6 * mask;
-          const n4 = nz.fbm(wx * .006 * k + 11, wy * .006 * k - 4), deep = Math.min(1, e / 26) * Math.pow(n4, 2.2) * 1.5 * mask, dm = clamp((n1 - .4) / .3, 0, 1);   // 깊은 곳: 큰 결의 성운 구름(분홍 ↔ 보라)
-          r += deep * lerp(150, 90, dm); gg += deep * lerp(38, 46, dm); b += deep * lerp(92, 140, dm);
+          const deep = Math.min(1, e / 30) * n1 * n1 * .5 * mask;   // 깊은 곳의 옅은 구름
+          r += deep * 70; gg += deep * 26; b += deep * 54;
         }
       }
       D[o] = 5; D[o + 1] = 3; D[o + 2] = 12; D[o + 3] = a * 255;
@@ -89,7 +85,7 @@ function bake(M, art, rows) {
 export function drawMaze(top, bot) {
   const M = G.maze; if (!M) return;
   const art = artOf(M), T = G.T, fk = fs(), hw = M.hw;
-  if (art.row >= 0) bake(M, art, Math.ceil(52000 / art.dust.cv.width));
+  if (art.row >= 0) bake(M, art, Math.ceil(24000 / art.dust.cv.width));
   if (M.bot + PAD * fk < top || M.top - PAD * fk > bot) return;
   g.drawImage(art.dust.cv, art.ox, art.oy, art.ww, art.hh);
   g.save(); g.globalCompositeOperation = 'lighter';
