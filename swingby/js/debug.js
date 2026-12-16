@@ -10,6 +10,7 @@ import { pressStart, pressEnd } from './player.js';
 import { choose, evolveTo } from './progress.js';
 import { forceTele, bossTurn, inZone } from './boss-attacks.js';
 import { escapeNext } from './escape.js';
+import { mazeNext, clearLine } from './maze.js';
 import { sooted } from './star-skills.js';
 import { knock } from './ops-knock.js';
 import { SHOP, buy, equip, settleRun } from './shop.js';
@@ -45,17 +46,19 @@ function flyHit(hx, hy) {
   for (let t = .05; t <= T; t += .05) {
     const [x, y] = flyAt(hx, hy, t);
     for (const h of G.holes) if (Math.hypot(h.x - x, h.y - y) < h.r + 40) return null;
-    for (const q of G.planets) if (q !== s.p && !q.dead && !q.ghost && !sooted(q) && Math.hypot(q.x - x, q.y - y) < capOf(q) * .7) return q;
+    for (const q of G.planets) if (q !== s.p && !q.dead && !q.ghost && q.mz == null && !sooted(q) && Math.hypot(q.x - x, q.y - y) < capOf(q) * .7) return q;
   }
   return null;
 }
 
+/** 미궁: 지금 쏘면 벽에 걸리지 않고 목표 근처까지 가는가 */
+const mazeClearAim = (x0, y0, x1, y1) => clearLine(G.maze, x0, y0, x1, y1, shipR() * .6 + 2);
 /** 지금 발사하면 목표(탈출 행성·갈아탈 행성·보스, 아니면 처음 닿을 위쪽 행성)에 닿을 정렬인가 */
 function aimed() {
   const s = G.ship, p = s.p, hx = -Math.sin(s.a) * s.dir, hy = Math.cos(s.a) * s.dir;
   let tx, ty, tr;
-  const cl = climbTarget(), en = escapeNext();
-  if (en) { tx = en.x; ty = en.y; tr = capOf(en) * .5; }
+  const cl = climbTarget(), en = escapeNext() || mazeNext();
+  if (en) { tx = en.x; ty = en.y; tr = capOf(en) * .5; if (G.maze && !G.maze.done && Math.hypot(tx - s.x, ty - s.y) > 1) { const k = Math.max(0, Math.hypot(tx - s.x, ty - s.y) - capOf(en) * .6); if (!mazeClearAim(s.x, s.y, s.x + hx * k, s.y + hy * k)) return s.r < p.R + 6; } }
   else if (G.boss && G.boss.esc && G.boss.esc.ph === 'run') return false;
   else if (cl) { tx = cl.x; ty = cl.y; tr = capOf(cl) * .5; }
   else if (G.boss) { tx = G.boss.x; ty = G.boss.y; tr = G.boss.R + 2; }
