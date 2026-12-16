@@ -1,6 +1,7 @@
 /* 보스 강화 곡선(data.js BOSS_GEAR)을 별 조각 수입과 장비 비용으로 계산한다.  node swingby/tools/boss-curve.mjs
  *
- * 1) 수입: 별 조각 = 판 점수 × SHARD_RATE. 판 점수는 봇이 장비 없이 스테이지를 클리어한 점수의 평균(RUN_SCORE).
+ * 1) 수입: 스테이지 한 판에 나오는 별의 Σ(점수 배율)을 실측했다(STAR_MUL, 봇이 보스 셋을 잡으며 지나간 판 3번의 평균).
+ *    별 하나 = (5 + 체인 − 1) × 점수 배율, 별 조각 = 별 점수 × SHARD_RATE. 평균 플레이어는 별의 COLLECT 를 먹고 체인 평균 CHAIN.
  *    스테이지마다 TRIES 판(마지막 판만 클리어, 실패한 판은 FAIL_PART 만큼 진행)과 첫 클리어 보상(MAP reward.shards).
  * 2) 장비: 판마다 잡은 보스 수만큼 드롭(GEAR_DROP, 마지막 보스는 반드시, 등급은 GEAR_DROP_W). 별 조각은 BOX_SHARE 만큼 상자(살 수 있으면 고급, 아니면 보급),
  *    나머지는 장착한 장비 중 다음 단계가 가장 싼 것부터 강화. 칸마다 가장 좋은(등급 → 단계) 장비를 장착하고, 셋이 모이면 합성한다.
@@ -13,12 +14,12 @@
 import { MAP } from '../js/data.js';
 import { GEAR_SLOTS, GEAR_GRADES, GEAR_SUBS, SUB_N, GEAR_BOXES, GEAR_DROP, GEAR_BAG, GEAR_SALVAGE, gearBonus, gearLvCost, GEAR_DROP_W, SHARD_RATE } from '../js/shop-data.js';
 
-const RUN_SCORE = { 1: 12000, 2: 27000, 3: 43000, 4: 44000, 5: 67000, 6: 64000, 7: 95000, 8: 95000, 9: 99000, 10: 147000, 11: 147000, 12: 154000 };   // 단계 → 클리어한 판의 점수(봇 실측, 장비 없는 기체)
-const TRIES = 3, FAIL_PART = .5, BOX_SHARE = .3, PLAYERS = 400, GATE = .03, GUARD_CAP = 40;
+const STAR_MUL = { 1: 87, 2: 183, 3: 167, 4: 162, 5: 245, 6: 255, 7: 343, 8: 295, 9: 260, 10: 341, 11: 505, 12: 267 };   // 단계 → 한 판의 Σ점수 배율(실측)
+const COLLECT = .6, CHAIN = 4, TRIES = 3, FAIL_PART = .5, BOX_SHARE = .3, PLAYERS = 400, GATE = .03, GUARD_CAP = 40;
 
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const pick = a => a[Math.floor(rnd() * a.length)];
-const runShards = t => Math.floor(RUN_SCORE[t] * SHARD_RATE);
+const runShards = t => Math.floor(STAR_MUL[t] * COLLECT * (5 + CHAIN - 1) * SHARD_RATE);
 const reward = t => { const n = MAP.find(m => m.tier === t && m.reward); return (n && n.reward.shards) || 0; };
 
 function newGear(s, g) {
