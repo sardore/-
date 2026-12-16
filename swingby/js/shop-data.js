@@ -231,4 +231,4 @@ export const GEAR_SALVAGE = [20, 60, 180, 540, 1600, 4800];
 export const LEGACY_SPEC_PRICE = [300, 600, 1200, 2400, 4800], LEGACY_SHIELD_PRICE = 5000;
 
 /** 별 점수 중 별 조각으로 바뀌는 비율 */
-export const SHARD_RATE = 1;   // 별 점수 1 = 별 조각 1 (shop.js settleRun)
+export const SHARD_RATE = .5;   // 별 점수 2 = 별 조각 1 (shop.js settleRun)
