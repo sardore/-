@@ -1,6 +1,6 @@
 /* 성장: 기체 진화(테크트리), 강화 카드, 보스 격파 후 진행 규칙 */
 import { G, newRun } from './state.js';
-import { CARDS, STAT_INFO, TIER_MAX, TUTO_EVO, CARD_EVERY, MAP, nodeById, nodeBosses, repeatShards, MONSTER_ZONE, BOSS_GAP, GUEST, THEMES, BIOMES } from './data.js';
+import { CARDS, STAT_INFO, TIER_MAX, TUTO_EVO, CARD_EVERY, MAP, nodeById, nodeBosses, MONSTER_ZONE, BOSS_GAP, GUEST, THEMES, BIOMES } from './data.js';
 import { SHIPS } from './ships.js';
 import { GEAR_GRADES, gearFull } from './shop-data.js';
 import { ENDLESS } from './endless.js';
@@ -193,10 +193,8 @@ function clearNode() {
     if (r.unlock && !MS.un.includes(r.unlock)) MS.un.push(r.unlock);
     if (r.shards) grantShards(r.shards);
   }
-  const bonus = first ? r.shards || 0 : G.debug || n.kind === 'tuto' ? 0 : repeatShards(n);   // 다시 깨도 첫 보상의 일부
-  if (!first && bonus) grantShards(bonus);
   bankCargo(); recordNode(); settleRun();
   const opened = MAP.filter(m => reached(m) && !before.includes(m));
   if (opened.length) selectNode(opened[0].id);
-  G.reward = { node: n.id, next: opened.length ? opened[0].id : undefined, first, bonus, key, unlock: r.unlock || null, opened: opened.map(m => m.id) };
+  G.reward = { node: n.id, next: opened.length ? opened[0].id : undefined, first, bonus: r.shards || 0, key, unlock: r.unlock || null, opened: opened.map(m => m.id) };
 }
