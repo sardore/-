@@ -9,7 +9,8 @@ import { colorAt, hslOf } from './cos.js';
 import { drawShapeIcon } from './land-fx.js';
 import { drawCharge } from './charge-fx.js';
 import { faces } from './gear-art.js';
-import { drawTrail2 } from './draw-fx2.js';
+import { drawTrail2, drawPetal } from './draw-fx2.js';
+const PETAL_ICON = [[7, 2, 9, 3.6, 345], [12, -3, -9, 4.2, 335], [17, 4, 10, 4.6, 355], [22, -2, -9, 5.2, 340], [26, 6, 6, 4.4, 350]];   // 꼬리 점 · 옆으로 벗어난 정도 · 크기 · 색
 
 const ICON_DEF = { L: { h: 200 } };   // 상품 아이콘의 꼬리 기본 색(하늘색)
 
@@ -24,6 +25,9 @@ export function drawCosIcon(it, x, y, k = 1) {
   else if (it.slot === 'trail') {   // 꼬리 모양: 짧은 곡선 꼬리를 실제 꼬리 그림(drawTrail2)으로
     const tr = []; for (let i = 0; i <= 28; i++) { const t = i / 28; tr.push(-30 + t * 56, 16 - t * 30 + Math.sin(t * 3.1) * 8); }
     g.scale(.42, .42); drawTrail2({ trail: tr, mode: 'free', boost: 1, heat: 0 }, ICON_DEF, v);
+    if (v.style === 'petal') for (const [i, dx, dy, s, h] of PETAL_ICON) {   // 꽃잎은 날 때 뿜는 입자라 꼬리 그림에 없다: 줄기 둘레에 흩날리는 꽃잎을 같은 그림(drawPetal)으로
+      g.save(); g.globalCompositeOperation = 'lighter'; drawPetal({ x: tr[i * 2] + dx, y: tr[i * 2 + 1] + dy, t: G.T + i * .37, ph: i, spin: 1.2, s, h }, 1); g.restore();
+    }
   }
   else if (it.slot === 'pt' && v.duo) { // 다색: 두 색이 함께 있고 경계가 오간다
     const gr = g.createLinearGradient(-11, 0, 11, 0); for (let i = 0; i <= 6; i++) { const c = colorAt(v, 0, G.T, i / 6); gr.addColorStop(i / 6, 'hsl(' + c.h + ',' + c.s + '%,60%)'); }
