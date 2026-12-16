@@ -1,10 +1,9 @@
 /* 베일 성운 미궁(지대 기믹 maze, 지대 veilneb): 구간마다 한 번, 성운 먼지 벽 사이로 구불구불한 회랑이 갈라지는 미궁이 항로를 가로막는다.
  * 미궁 바로 앞 행성(관문)에 서면 화면이 물러나 미궁 전체를 담는다(camera.js): 넓은 시야로 길을 찾는다.
  * 아래 입구로 들어서면 입구가 필라멘트로 닫히고, 위 출구로 나가 그 위 행성에 앉아야 끝난다. 그동안 보스·진화·강화 선택은 미뤄진다(progress.js).
- * 만들기: 갈림점 격자에서 갈래 나무(가장 최근 칸을 주로 늘려 길고 구불구불)를 키우고 막힌 이음 몇 개를 다시 열어 돌아가는 길을 섞는다.
- *   갈림점은 크게 흔들어 놓고, 열린 이음마다 휜 회랑(곡선)을 깐다. 서로 이어지지 않은 회랑이 너무 붙으면 흔들림을 줄여 다시 놓는다.
+ * 만들기: 베텔게우스 외피 탈출의 회랑처럼 입구에서 출구까지 구불구불한 본 길 한 줄기에, 옆으로 갈라져 굽이를 돌다 막히는 곁길을 붙인다(아래 buildMaze).
  *   회랑 바깥(미궁 띠 안)은 모두 벽이다: 회랑 중심선까지의 거리 − 반폭 = 벽 깊이(E). 판정과 그림이 이 하나의 값을 함께 쓴다.
- * 행성: 갈림점마다 하나(자리·크기가 제각각), 긴 회랑에는 가운데에 하나 더. 포획 범위는 벽에 닿지 않게 묶이고(capLim) 궤도가 천천히 무너진다(decK).
+ * 행성: 길을 따라 고르지 않은 간격의 디딤돌(자리·크기가 제각각), 곁길 끝에 하나. 포획 범위는 벽에 닿지 않게 묶이고(capLim) 궤도가 천천히 무너진다(decK).
  *   지나온 행성으로 치지 않는다(행성 수·점수 없음). 막다른 곳에는 별이 둘러 있고 가장 깊은 곳에 가끔 화물이 있다.
  * 벽에 부딪히면 튕기고 산소를 조금 잃는다(피해는 없다). 수치 data.js GIM.maze, 그림 draw-maze.js */
 import { G } from './state.js';
@@ -30,48 +29,24 @@ export function mazeDue(prev) {
 /** 미궁이 끝나지 않았다: 보스·진화·강화 선택을 미룬다 */
 export const mazeHold = () => !!G.maze && !G.maze.done;
 
-/* ---------- 갈림길 망 ---------- */
-const ek = (a, b) => (a < b ? a * 1024 + b : b * 1024 + a);
-function tree(c, cols, rows, ent) {
-  const N = cols * rows, ci = k => k % cols, cj = k => (k / cols) | 0, id = (i, j) => j * cols + i;
-  const nb = k => { const i = ci(k), j = cj(k), r = []; if (i > 0) r.push(k - 1); if (i < cols - 1) r.push(k + 1); if (j > 0) r.push(k - cols); if (j < rows - 1) r.push(k + cols); return r; };
-  const open = new Set(), inT = new Uint8Array(N), act = [ent]; inT[ent] = 1;
-  while (act.length) {
-    const ai = Math.random() < c.newest ? act.length - 1 : Math.random() * act.length | 0, k = act[ai], nx = nb(k).filter(n => !inT[n]);
-    if (!nx.length) { act.splice(ai, 1); continue; }
-    const n = nx[Math.random() * nx.length | 0]; open.add(ek(k, n)); inT[n] = 1; act.push(n);
-  }
-  const isO = (a, b) => open.has(ek(a, b)), shut = [];
-  for (let k = 0; k < N; k++) for (const n of nb(k)) if (n > k && !isO(k, n)) shut.push([k, n]);
-  const square = (i, j) => i >= 0 && j >= 0 && i < cols - 1 && j < rows - 1 && isO(id(i, j), id(i + 1, j)) && isO(id(i, j + 1), id(i + 1, j + 1)) && isO(id(i, j), id(i, j + 1)) && isO(id(i + 1, j), id(i + 1, j + 1));
-  for (let m = Math.round(shut.length * c.loop); m > 0 && shut.length;) {   // 돌아가는 길: 네 칸이 통째로 뚫리는 곳은 열지 않는다
-    const [a, b] = shut.splice(Math.random() * shut.length | 0, 1)[0], i = Math.min(ci(a), ci(b)), j = Math.min(cj(a), cj(b)), vert = ci(a) === ci(b);
-    open.add(ek(a, b));
-    if (square(i, j) || square(i - (vert ? 1 : 0), j - (vert ? 0 : 1))) { open.delete(ek(a, b)); continue; }
-    m--;
-  }
-  return { N, nb, ci, cj, id, open, isO };
-}
-/** 노드 k0 에서 열린 이음으로 각 노드까지의 걸음 수 */
-function steps(T, k0) {
-  const d = new Int16Array(T.N).fill(-1), q = [k0]; d[k0] = 0;
-  while (q.length) { const k = q.shift(); for (const n of T.nb(k)) if (d[n] < 0 && T.isO(k, n)) { d[n] = d[k] + 1; q.push(n); } }
-  return d;
-}
-
-/* ---------- 만들기 ---------- */
+/* ---------- 만들기 ----------
+ * 베텔게우스 외피 탈출의 회랑처럼: 입구에서 출구까지 한 줄기 본 길이 굽이마다 옆으로 크게 옮겨 가며 코사인으로 이어진다.
+ * 본 길(또는 먼저 난 곁길)의 아무 데서나 곁길이 옆으로 갈라져 나가 굽이를 돌다 막힌다. 칸·격자는 없다.
+ * 새 길이 다른 길(이어진 곳 근처는 빼고)이나 제 자신의 먼 부분과 벽 두께 wmin 보다 붙으면 버리고 다시 뽑는다 */
 export function buildMaze(gate) {
-  const c = GIM.maze, fk = fs(), W = Math.max(G.w, c.cols * c.cell * fk), seg = G.kills - MAP[G.node].stage, hw = c.hw * fk;
-  const cols = c.cols, rows = c.rows[clamp(seg, 0, c.rows.length - 1)], sx = W / cols, sy = c.cell * fk;
-  const bot = gate.y - c.gap * fk, top = bot - rows * sy;
-  const ent = clamp(Math.floor(gate.x / sx), 0, cols - 1) + (rows - 1) * cols;
-  const T = tree(c, cols, rows, ent), dE = steps(T, ent);
-  let ex = 0; for (let i = 1; i < cols; i++) if (dE[i] > dE[ex] || (dE[i] === dE[ex] && Math.random() < .5)) ex = i;   // 출구: 입구에서 가장 먼 맨 윗줄
-  const lo = hw + 14 * fk, o = { cols, rows, sx, sy, top, bot, hw, lo, hi: W - lo, ent, ex, gate };
-  let L = null;
-  for (let tr = 0; tr < 14 && !L; tr++) L = lay(T, c, fk, Object.assign({ jit: c.jit * (1 - tr / 14) }, o));
-  if (!L) L = lay(T, c, fk, Object.assign({ jit: 0 }, o), true);
-  const M = Object.assign(L, { w: W, T, cols, rows, top, bot, hw, gate, ent, exit: ex, t: 0, sealT: -1, cam: false, done: false, seg, hits: [], seed: rnd(0, 1000) });
+  const c = GIM.maze, fk = fs(), W = Math.max(G.w, c.w * fk), seg = clamp(G.kills - MAP[G.node].stage, 0, c.len.length - 1), hw = c.hw * fk;
+  const bot = gate.y - c.gap * fk, top = bot - c.len[seg] * fk, lo = hw + 14 * fk;
+  const o = { top, bot, hw, lo, hi: W - lo, gate };
+  let main = null;
+  for (let tr = 0; tr < 30 && !main; tr++) { const P = mainPath(c, fk, o); if (fits(P, [], c, fk, 0)) main = P; }
+  if (!main) main = mainPath(c, fk, o);
+  const paths = [main];
+  for (let n = 0, tr = 0; n < c.br[seg] && tr < 60; tr++) {
+    const par = paths.length > 1 && Math.random() < c.sub ? paths[1 + Math.floor(rnd(0, paths.length - 1))] : main;
+    const B = branch(par, c, fk, o);
+    if (B && fits(B, paths, c, fk, hw * 3.4)) { paths.push(B); n++; }
+  }
+  const M = { w: W, edges: paths, main, vt: main.pts[main.pts.length - 1], top, bot, hw, gate, t: 0, sealT: -1, cam: false, done: false, seg, hits: [], seed: rnd(0, 1000) };
   field(M, fk);
   plant(M, c, fk);
   M.seal = sealCurve(M, fk);
@@ -79,42 +54,65 @@ export function buildMaze(gate) {
   G.genY = M.exitP.y; G.pat.left = 0;
   G.maze = M; G.mazeSeg = G.kills;
 }
-/** 갈림점과 회랑을 놓는다. 서로 이어지지 않은 회랑 사이 벽이 wmin 보다 얇으면 null(흔들림을 줄여 다시) */
-function lay(T, c, fk, o, force) {
-  const { sx, sy, top, bot, hw, lo, hi, ent, ex, gate, jit } = o;
-  const nodes = [];
-  for (let k = 0; k < T.N; k++) {
-    const i = T.ci(k), j = T.cj(k);
-    nodes.push({ x: clamp((i + .5) * sx + rnd(-jit, jit) * sx, lo, hi), y: clamp(top + (j + .5) * sy + rnd(-jit, jit) * sy, top + hw * .9, bot - hw * .9), hw: hw * rnd(.9, 1.1) });
-  }
-  // 회랑: 열린 이음마다 휜 곡선 하나. 입구는 아래 띠 밖(관문 쪽)으로, 출구는 위 띠 밖으로 뻗는다
-  const vb = { x: clamp(lerp(nodes[ent].x, gate.x, .6), lo, hi), y: bot + hw * 1.2, hw: hw * 1.05 }, vt = { x: clamp(nodes[ex].x + rnd(-.2, .2) * sx, lo, hi), y: top - hw * 1.2, hw: hw * 1.05 };
-  const edges = [];
-  for (let k = 0; k < T.N; k++) for (const n of T.nb(k)) if (n > k && T.isO(k, n)) edges.push(curveEdge(nodes[k], nodes[n], k, n, c, fk));
-  edges.push(curveEdge(vb, nodes[ent], -1, ent, c, fk), curveEdge(nodes[ex], vt, ex, -2, c, fk));
-  if (!force) {   // 이어지지 않은 두 회랑의 벽 두께
-    const need = c.wmin * fk;
-    for (let a = 0; a < edges.length; a++) for (let b = a + 1; b < edges.length; b++) {
-      const A = edges[a], B = edges[b], m = A.hm + B.hm + need;
-      if (A.a === B.a || A.a === B.b || A.b === B.a || A.b === B.b) continue;
-      if (A.x1 + m < B.x0 || B.x1 + m < A.x0 || A.y1 + m < B.y0 || B.y1 + m < A.y0) continue;
-      for (const p of A.pts) for (const q of B.pts) if (Math.hypot(p.x - q.x, p.y - q.y) < p.hw + q.hw + need) return null;
+/** 굽이 점들을 잇는다: 이웃 두 점 사이 세로는 고르게, 가로는 코사인으로(굽이 점에서 길이 세로로 선다). 4fk 마다 잰 점(x, y, 반폭 hw, 길이 s) */
+function wind(ctl, hw, fk) {
+  const pts = [], ph = rnd(0, 9), f = rnd(.004, .007) / fk;
+  let s = 0;
+  for (let i = 0; i < ctl.length - 1; i++) {
+    const a = ctl[i], b = ctl[i + 1], n = Math.max(2, Math.ceil((Math.abs(b.x - a.x) * 1.6 + Math.abs(b.y - a.y)) / (4 * fk)));
+    for (let k = i ? 1 : 0; k <= n; k++) {
+      const t = k / n, x = a.x + (b.x - a.x) * (1 - Math.cos(t * PI)) / 2, y = lerp(a.y, b.y, t), q = pts[pts.length - 1];
+      if (q) s += Math.hypot(x - q.x, y - q.y);
+      pts.push({ x, y, s, hw });
     }
   }
-  return { nodes, edges, vb, vt };
-}
-/** 두 점 사이 휜 회랑: 2차 베지어 중심선을 4fk 마다 잰 점(x, y, 반폭 hw, 길이 s) */
-function curveEdge(A, B, a, b, c, fk) {
-  const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy), k = rnd(-1, 1) * c.bend * len, cx = (A.x + B.x) / 2 - dy / len * k, cy = (A.y + B.y) / 2 + dx / len * k, bump = rnd(-.1, .1);
-  const n = Math.max(4, Math.ceil(len / (4 * fk))), pts = [];
-  let s = 0;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, u = 1 - t, x = u * u * A.x + 2 * u * t * cx + t * t * B.x, y = u * u * A.y + 2 * u * t * cy + t * t * B.y;
-    if (i) s += Math.hypot(x - pts[i - 1].x, y - pts[i - 1].y);
-    pts.push({ x, y, s, hw: lerp(A.hw, B.hw, t) * (1 + bump * Math.sin(PI * t)) });
-  }
+  for (const p of pts) p.hw = hw * (1 + .09 * Math.sin(p.s * f + ph));   // 폭이 조금씩 숨 쉰다
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
-  return { a, b, pts, L: s, hm: Math.max(A.hw, B.hw) * 1.1, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  return { pts, L: s, hm: hw * 1.1, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+/** 가로로 크게 옮길 다음 굽이 x */
+function swing(x, lo, hi, k) {
+  let nx = x;
+  for (let tr = 0; tr < 12; tr++) { nx = rnd(lo, hi); if (Math.abs(nx - x) > k * (hi - lo)) break; }
+  return nx;
+}
+/** 본 길: 관문 쪽 아래 띠 밖에서 들어와 굽이마다 옆으로 옮겨 가며 올라가 위 띠 밖으로 나간다 */
+function mainPath(c, fk, o) {
+  const { top, bot, hw, lo, hi, gate } = o;
+  let x = clamp(gate.x, lo, hi), y = bot - hw * .6;
+  const ctl = [{ x, y: bot + hw * 1.4 }, { x, y }];
+  for (y -= rnd(...c.wave) * fk; y > top + hw * .9; y -= rnd(...c.wave) * fk) { x = swing(x, lo, hi, .4); ctl.push({ x, y }); }
+  ctl.push({ x, y: top - hw * 1.4 });
+  return Object.assign(wind(ctl, hw, fk), { a: -1, par: null, js: 0 });
+}
+/** 곁길: 어미 길 한 점에서 옆으로 꺾어 나가(갈고리), 위로(가끔 아래로) 굽이를 0~2번 돌고 막힌다 */
+function branch(par, c, fk, o) {
+  const { top, bot, hw, lo, hi } = o, Js = par.pts.filter(p => p.y < bot - hw * 1.2 && p.y > top + hw * 1.2 && p.s > hw * 2), J = Js[Math.floor(rnd(0, Js.length))];
+  if (!J) return null;
+  const up = Math.random() < c.up ? -1 : 1, near = J.x - lo > hi - J.x ? -1 : 1, side = Math.random() < .75 ? near : -near;
+  let x = clamp(J.x + side * rnd(.35, .7) * (hi - lo), lo, hi), y = clamp(J.y + up * rnd(50, 100) * fk, top + hw, bot - hw);
+  const ctl = [{ x: J.x, y: J.y }, { x, y }], turns = Math.floor(rnd(0, 3));
+  for (let k = 0; k < turns; k++) { const ny = y + up * rnd(...c.wave) * fk; if (ny < top + hw || ny > bot - hw) break; y = ny; x = swing(x, lo, hi, .25); ctl.push({ x, y }); }
+  const B = Object.assign(wind(ctl, hw * rnd(.85, 1), fk), { a: 0, par, js: J.s });
+  if (B.L < hw * 3 || B.y0 < top + hw * .8 || B.y1 > bot - hw * .8) return null;
+  return B;
+}
+/** 길 P 가 다른 길들(이어진 곳에서 skip 안쪽은 빼고)·제 먼 부분과 벽 두께 wmin 이상 떨어졌나 */
+function fits(P, paths, c, fk, skip) {
+  const need = c.wmin * fk, A = P.pts, st = 3;
+  for (let i = 0; i < A.length; i += st) for (let j = i + st; j < A.length; j += st) {   // 제 자신: 길 따라 충분히 먼 두 점
+    const p = A[i], q = A[j], m = p.hw + q.hw + need;
+    if (q.s - p.s > m * 1.7 && Math.hypot(p.x - q.x, p.y - q.y) < m) return false;
+  }
+  for (const Q of paths) {
+    const m0 = P.hm + Q.hm + need;
+    if (P.x1 + m0 < Q.x0 || Q.x1 + m0 < P.x0 || P.y1 + m0 < Q.y0 || Q.y1 + m0 < P.y0) continue;
+    for (let i = 0; i < A.length; i += st) {
+      const p = A[i]; if (p.s < skip) continue;
+      for (let j = 0; j < Q.pts.length; j += st) { const q = Q.pts[j]; if (Math.hypot(p.x - q.x, p.y - q.y) < p.hw + q.hw + need) return false; }
+    }
+  }
+  return true;
 }
 /** 회랑 거리장: 격자에 '중심선까지 거리 − 반폭'의 최솟값을 찍는다. 미궁 띠의 위아래 가장자리(물결)까지와 견줘 작은 쪽이 벽 깊이 E */
 const GS = 4;
@@ -135,10 +133,11 @@ function field(M, fk) {
   };
   M.E = (x, y) => { const sd = M.sd(x, y); return sd < -40 ? sd : Math.min(M.Ec(x, y), sd); };   // 벽 깊이: + 벽 속 · − 회랑(또는 미궁 띠 밖)
 }
-/** 행성: 갈림점마다(자리·크기 제각각), 긴 회랑 가운데에 하나 더. 이웃 행성끼리 잇는 그래프(봇의 길 찾기·출구 점수) */
+/** 행성(디딤돌): 길마다 고르지 않은 간격으로, 옆으로 조금씩 비켜 놓는다. 곁길은 막힌 끝에 하나. 이웃 행성끼리 잇는 그래프(봇의 길 찾기·출구 점수) */
 function plant(M, c, fk) {
   const sr = shipR(), cells = [], link = [];
-  const add = (x, y, node) => {
+  const add = (x, y) => {
+    for (const q of cells) if (Math.hypot(q.x - x, q.y - y) < c.near * fk) return q;   // 이미 가까이 있으면 그 행성을 쓴다(둘이 붙어 보이지 않게)
     const p = mkPlanet(G.genI + (cells.length + 1) / 1000, x, y, G.biome, 'n');
     p.R = rnd(...c.R) * fk;
     let room = -M.E(p.x, p.y) - sr - 3 * fk;
@@ -146,51 +145,59 @@ function plant(M, c, fk) {
       const ctr = nearest(M, p.x, p.y); p.x = lerp(p.x, ctr.x, .85); p.y = lerp(p.y, ctr.y, .85); room = -M.E(p.x, p.y) - sr - 3 * fk;
       p.R = Math.min(p.R, Math.max(10 * fk, room - 24 * fk));
     }
-    p.capLim = room; p.cap = room; p.decK = c.dec; p.seen = true; p.mz = cells.length; p.node = node;
+    p.capLim = room; p.cap = room; p.decK = c.dec; p.seen = true; p.mz = cells.length;
     cells.push(p); link.push([]); return p;
   };
-  const tie = (a, b) => { link[a.mz].push(b.mz); link[b.mz].push(a.mz); };
-  /** a → b 를 이 회랑 위에서 잇는다: 곧게 날아 벽에 걸리면 그 사이 곡선 위(직선에서 가장 먼 곳)에 행성을 하나 더 둔다 */
-  const join = (a, b, e, depth = 0) => {
+  const tie = (a, b) => { if (a !== b && !link[a.mz].includes(b.mz)) { link[a.mz].push(b.mz); link[b.mz].push(a.mz); } };
+  /** a → b 를 회랑 점 pts 위에서 잇는다: 곧게 날아 벽에 걸리면 그 사이 곡선 위(직선에서 가장 먼 곳)에 행성을 하나 더 둔다 */
+  const join = (a, b, pts, depth = 0) => {
     if (depth > 2 || clearLine(M, a.x, a.y, b.x, b.y, sr + 4 * fk)) { tie(a, b); return; }
     const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
     let bp = null, bd = -1;
-    for (const q of e.pts) { const t = ((q.x - a.x) * dx + (q.y - a.y) * dy) / (l * l); if (t < .2 || t > .8) continue; const d = Math.abs((q.x - a.x) * dy - (q.y - a.y) * dx) / l; if (d > bd) { bd = d; bp = q; } }
+    for (const q of pts) { const t = ((q.x - a.x) * dx + (q.y - a.y) * dy) / (l * l); if (t < .2 || t > .8) continue; const d = Math.abs((q.x - a.x) * dy - (q.y - a.y) * dx) / l; if (d > bd) { bd = d; bp = q; } }
     if (!bp) { tie(a, b); return; }
-    const m = add(bp.x, bp.y, -1); join(a, m, e, depth + 1); join(m, b, e, depth + 1);
+    const m = add(bp.x, bp.y);
+    if (m === a || m === b) { tie(a, b); return; }
+    join(a, m, pts, depth + 1); join(m, b, pts, depth + 1);
   };
-  /** 회랑 e 위, a 쪽 끝에서 t(0~1) 만큼 간 곳에서 옆으로 o(반폭의 배수) 비킨 점 */
-  const along = (e, fromA, t, o) => {
-    const P = e.pts, n = P.length - 1, i = Math.round((fromA ? t : 1 - t) * n), q = P[i], d = P[Math.min(n, i + 1)], b = P[Math.max(0, i - 1)], l = Math.hypot(d.x - b.x, d.y - b.y) || 1;
+  /** 길 P 위 길이 s 에서 옆으로 o(반폭 배수) 비킨 점 */
+  const at = (P, s, o) => {
+    const A = P.pts, i = clamp(A.findIndex(p => p.s >= s), 1, A.length - 2), q = A[i], d = A[i + 1], b = A[i - 1], l = Math.hypot(d.x - b.x, d.y - b.y) || 1;
     return { x: q.x - (d.y - b.y) / l * o * q.hw, y: q.y + (d.x - b.x) / l * o * q.hw };
   };
-  // 갈림점 행성: 갈림점 자리에 두지 않고, 이어진 회랑 하나를 골라 그쪽으로 조금 들어간 곳에 둔다 — 격자 줄이 드러나지 않게
-  const np = M.nodes.map((n, k) => {
-    const es = M.edges.filter(e => e.a === k || e.b === k), e = es[Math.floor(rnd(0, es.length))];
-    const q = e && Math.random() < .8 ? along(e, e.a === k, rnd(.05, .32), rnd(-.4, .4)) : { x: n.x + rnd(-.4, .4) * n.hw, y: n.y + rnd(-.4, .4) * n.hw };
-    return add(q.x, q.y, k);
-  });
-  for (const e of M.edges) {
-    if (e.a < 0 || e.b < 0) continue;
-    let prev = np[e.a];
-    if (e.L > c.mid * fk && Math.hypot(np[e.a].x - np[e.b].x, np[e.a].y - np[e.b].y) > c.mid * fk) {   // 가운데 행성이 양끝 행성에 붙지 않을 만큼 길 때만
-      const q = along(e, true, rnd(.35, .65), rnd(-.3, .3)), m = add(q.x, q.y, -1); join(prev, m, e); prev = m;
+  const sub = (P, s0, s1) => P.pts.filter(p => p.s >= Math.min(s0, s1) && p.s <= Math.max(s0, s1));
+  const st = (c.step[0] + c.step[1]) / 2 * fk;
+  for (const P of M.edges) {
+    const main = P === M.main, s0 = main ? M.hw * 1.9 : rnd(110, 150) * fk, s1 = main ? P.L - M.hw * 2 : P.L - M.hw * .55;
+    const n = Math.max(1, Math.round((s1 - s0) / st)), list = [];
+    for (let i = main ? 0 : 1; i <= n; i++) {
+      const s = s0 + (s1 - s0) * (i + (i && i < n ? rnd(-.22, .22) : 0)) / n, q = at(P, s, i === n && !main ? rnd(-.15, .15) : rnd(-.32, .32));
+      const p = add(q.x, q.y); if (!list.length || list[list.length - 1].p !== p) list.push({ p, s });
     }
-    join(prev, np[e.b], e);
+    if (!main) {   // 곁길 첫 행성: 어미 길에서 갈린 곳에 가장 가까운 행성과 잇는다
+      let best = P.par.list[0]; for (const e of P.par.list) if (Math.abs(e.s - P.js) < Math.abs(best.s - P.js)) best = e;
+      list.unshift(best);
+      const f = list[1], seam = sub(P.par, best.s, P.js).concat(sub(P, 0, f.s));
+      join(best.p, f.p, seam);
+    }
+    for (let i = main ? 1 : 2; i < list.length; i++) join(list[i - 1].p, list[i].p, sub(P, list[i - 1].s, list[i].s));
+    P.list = list;
   }
+  const L = M.main.list;
+  M.first = L[0].p; M.last = L[L.length - 1].p;
   // 출구 위 행성: 여기 앉으면 끝. 다음 지형은 여기서 이어진다
   M.exitP = mkPlanet(G.genI++, M.vt.x, M.top - c.gap * fk, G.biome, 'n');
-  M.cells = cells; M.link = link; M.np = np;
-  const dX = new Int16Array(cells.length).fill(-1), q = [np[M.exit].mz]; dX[q[0]] = 1;   // 출구 갈림점이 1: 출구 위 행성까지의 걸음 수
+  M.cells = cells; M.link = link;
+  const dX = new Int16Array(cells.length).fill(-1), q = [M.last.mz]; dX[q[0]] = 1;   // 마지막 본 길 행성이 1: 출구 위 행성까지의 걸음 수
   while (q.length) { const k = q.shift(); for (const n of link[k]) if (dX[n] < 0) { dX[n] = dX[k] + 1; q.push(n); } }
-  M.dX = dX; M.len = dX[np[M.ent].mz] + 1;
+  M.dX = dX; M.len = dX[M.first.mz] + 1;
   // 막다른 곳: 궤도를 돌면 줍는 자리에 별을 두르고, 출구 길에서 가장 먼 곳에 가끔 화물
   const onPath = new Uint8Array(cells.length);
-  for (let k = np[M.ent].mz; ; k = link[k].find(n => dX[n] === dX[k] - 1)) { onPath[k] = 1; if (dX[k] === 1) break; }
+  for (let k = M.first.mz; ; k = link[k].find(n => dX[n] === dX[k] - 1)) { onPath[k] = 1; if (dX[k] === 1) break; }
   const far = new Int16Array(cells.length).fill(-1), fq = [];
   for (let k = 0; k < cells.length; k++) if (onPath[k]) { far[k] = 0; fq.push(k); }
   while (fq.length) { const k = fq.shift(); for (const n of link[k]) if (far[n] < 0) { far[n] = far[k] + 1; fq.push(n); } }
-  const dead = cells.filter(p => link[p.mz].length === 1 && p !== np[M.ent] && p !== np[M.exit]);
+  const dead = cells.filter(p => link[p.mz].length === 1 && p !== M.first && p !== M.last);
   for (const p of dead) { const r = (p.R + p.capLim) / 2 + 2 * fk, a0 = rnd(0, PI * 2); for (let i = 0; i < c.star; i++) { const a = a0 + i / c.star * PI * 2; G.stars.push({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, got: false, ph: rnd(0, 6.3) }); } }
   const deep = dead.sort((a, b) => far[b.mz] - far[a.mz])[0];
   if (deep && far[deep.mz] >= 2 && G.cargoN < CARGO.max && Math.random() < c.cargo) {
@@ -289,7 +296,7 @@ export function mazeNext() {
   const M = G.maze, s = G.ship;
   if (!M || M.done || s.mode !== 'orb') return null;
   const p = s.p;
-  if (p === M.gate) return M.np[M.ent];
+  if (p === M.gate) return M.first;
   if (p.mz == null) return null;
   if (M.dX[p.mz] === 1) return M.exitP;
   const k = M.link[p.mz].find(n => M.dX[n] === M.dX[p.mz] - 1);
