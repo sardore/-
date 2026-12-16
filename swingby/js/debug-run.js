@@ -21,8 +21,7 @@ export function applyDebugRun() {
   if (STAGE) { stageRun(); return; }
   if (!DEBUG) return;
   G.debug = true;
-  G.tier = 4; G.shipId = 'dbg';
-  G.stats = statsAfter(baseStats(), SHIPS.dbg);
+  if (!pickShip()) { G.tier = 4; G.shipId = 'dbg'; G.stats = statsAfter(baseStats(), SHIPS.dbg); }
   if (zone && BIOMES[zone] && !q.has('boss')) { G.biome = zone; G.stats.ram = 100; return; }   // 지형 구경: 보스 조건은 건드리지 않는다
   const sl = bossSlot(target); G.node = sl.node; G.kills = sl.kills; G.nextBi = target;   // 그 보스가 나오는 노드와 그 차례
   G.hops = 1; G.nextBoss = 0; G.nextOffer = Infinity;
@@ -31,9 +30,17 @@ export function applyDebugRun() {
 /** 체험판 기체: 첫 기체에서 첫 갈래로만 진화한 마지막 단계(TIER_MAX) 기체(그 무렵의 평범한 기체) */
 function plainShip() {
   G.debug = true;
+  if (pickShip()) return;
   let d = SHIPS[G.shipId], st = G.stats;
   while (d.t < TIER_MAX && d.kids.length) { d = SHIPS[d.kids[0]]; st = statsAfter(st, d); }
   G.tier = d.t; G.shipId = d.id; G.stats = st;
+}
+/** ?ship=id: 첫 기체에서 그 기체까지 진화 갈래를 따라간 능력치로 시작한다(디버그 보스·스테이지·탈출 공용). 그런 기체가 없으면 false */
+function pickShip() {
+  const id = q.get('ship'); if (!id || !SHIPS[id]) return false;
+  const path = (d, st) => { st = d.id === G.shipId ? st : statsAfter(st, d); if (d.id === id) return { d, st }; for (const k of d.kids) { const r = path(SHIPS[k], st); if (r) return r; } return null; };
+  const r = path(SHIPS[G.shipId], G.stats); if (!r) return false;
+  G.tier = r.d.t; G.shipId = id; G.stats = r.st; return true;
 }
 /** ?stage=id: 그 스테이지를 처음부터 */
 function stageRun() {
