@@ -207,13 +207,17 @@ export function drawFxLayers2(fxr = G.fxr, parts = G.parts) {
   g.restore(); g.globalAlpha = 1;
 }
 
-/** 별(수집품): 번지는 빛과 돌아가는 반짝임 */
+/** 별(수집품): 번지는 빛과 돌아가는 네 갈래 빛살(끝으로 갈수록 가늘고 옅어진다) */
 export function drawStar2(t) {
   const T = G.T, r = 5 + 1.5 * Math.sin(T * 5 + t.ph), x = t.x, y = t.y;
   const gl = g.createRadialGradient(x, y, 0, x, y, r * 3.2); gl.addColorStop(0, 'rgba(255,226,122,.5)'); gl.addColorStop(1, 'rgba(255,226,122,0)');
   g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 3.2, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-over';
   // 자전하는 쌍뿔 결정: 면마다 빛을 받아 금빛이 번쩍인다
   drawMesh(SOLIDS.gem, rotMat(T * 2.2 + t.ph, .25, .3), x, y, r * 1.05, () => GOLD, { amb: .35, rim: .6, edge: 'rgba(255,250,220,.75)', ew: .7 });
-  g.save(); g.translate(x, y); g.rotate(T * 1.6 + t.ph); g.strokeStyle = 'rgba(255,245,200,' + (.35 + .25 * Math.sin(T * 7 + t.ph)) + ')'; g.lineWidth = 1;
-  g.beginPath(); g.moveTo(-r * 1.9, 0); g.lineTo(r * 1.9, 0); g.moveTo(0, -r * 1.9); g.lineTo(0, r * 1.9); g.stroke(); g.restore();
+  // 빛살: 가운데가 밝고 끝으로 갈수록 가늘고 옅어지는 네 갈래(긴 둘·짧은 둘)
+  const L = r * 2.3, w = r * .16, a = .45 + .25 * Math.sin(T * 7 + t.ph), rl = g.createRadialGradient(0, 0, 0, 0, 0, L);
+  rl.addColorStop(0, 'rgba(255,250,225,' + a + ')'); rl.addColorStop(.35, 'rgba(255,235,170,' + a * .45 + ')'); rl.addColorStop(1, 'rgba(255,226,122,0)');
+  g.save(); g.translate(x, y); g.rotate(T * .9 + t.ph); g.globalCompositeOperation = 'lighter'; g.fillStyle = rl; g.beginPath();
+  for (let i = 0; i < 4; i++) { const an = i * TAU / 4, l = i % 2 ? L * .62 : L, ca = Math.cos(an), sa = Math.sin(an); g.moveTo(-sa * w, ca * w); g.lineTo(ca * l, sa * l); g.lineTo(sa * w, -ca * w); g.closePath(); }
+  g.fill(); g.restore();
 }
