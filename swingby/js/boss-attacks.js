@@ -85,6 +85,21 @@ export function queueAttack(kind) {
 export function forceTele(k, t) { if (k === 'horizon') { startHorizon(G.boss); return; } const a = mkTele(k); a.t = t; G.boss.q.push(a); telePing(a); }
 
 /* ---------- 턴 진행 ---------- */
+/** 턴이 다 된 위험 요소의 퇴장 시간(초): 한 프레임에 사라지지 않고 이만큼 옅어지며 사라진다(그동안은 해가 없고 멈춰 있다).
+ *  없는 종류는 바로 지운다 — 자기 연출로 터지거나 넘어가는 것(결정·컨테이너·식) · 그림이 없는 것(바람) */
+export const OUT = { hole: .7, s_fade: 1.2, s_fence: .45, s_sooted: .8, s_warden: .6, o_turret: .5 };
+/** 퇴장 진행 0(평소) ~ 1(다 사라짐) */
+export const outK = h => h.out == null ? 0 : clamp(h.out / OUT[h.k], 0, 1);
+function retire(h) {
+  h.turns = null; h.out = 0;
+  const fk = fs();
+  if (h.k === 'hole') { burst(h.x, h.y, '#d8b0ff', 22, 160 * fk); ringFx(h.x, h.y, '#e8d0ff', h.r * 5, h.r * .4, .5, 3); thump(70, 160, .3, .25); }   // 안으로 오므라들며 닫힌다
+  else if (h.k === 's_fence') { for (const [p, q] of h.pairs) if (!p.dead && !q.dead) sparks((p.x + q.x) / 2, (p.y + q.y) / 2, h.col, 8, 220 * fk, rnd(0, TAU), PI); noise(.25, .1, 4000, 800); }
+  else if (h.k === 's_sooted') { if (!h.p.dead) burst(h.p.x, h.p.y, '#6a6458', 16, 90 * fk); }
+  else if (h.k === 's_warden') { for (const m of h.moons) burst(m.x, m.y, h.col, 10, 150 * fk); beep(900, .2, 'sine', .05); }
+  else if (h.k === 'o_turret') { if (!h.p.dead) burst(h.p.x, h.p.y, '#9aa2ac', 12, 140 * fk); }
+  else if (h.k === 's_fade') beep(1100, .6, 'sine', .05);
+}
 /** 플레이어가 행성에 착지할 때마다 1턴 */
 export function bossTurn() {
   const b = G.boss; if (!b || b.state !== 'fight' || escaping(b)) return;   // 외피 탈출 중에는 턴이 돌지 않는다
@@ -94,7 +109,8 @@ export function bossTurn() {
   const due = b.q.filter(a => a.t <= 0); b.q = b.q.filter(a => a.t > 0);
   for (const a of due) execAttack(a);
   for (const h of G.haz) if (h.turns != null) { h.turns--; skillTurn(h); starTurn(h); }
-  G.haz = G.haz.filter(h => h.turns == null || h.turns > 0);
+  for (const h of G.haz) if (h.turns != null && h.turns <= 0) { if (OUT[h.k]) retire(h); else h.dead = true; }
+  G.haz = G.haz.filter(h => !h.dead);
   for (const p of G.planets) if (p.dead && --p.re <= 0) regrow(p);
   // 매 턴 쓰지 않는다: 가끔 새 공격을 예고하고, 오래 쉬면 확정 예고
   b.idle = (b.q.length || due.length) ? 0 : b.idle + 1;
@@ -246,6 +262,7 @@ export function updateHaz(dt, b) {
   const s = G.ship;
   for (const h of G.haz) {
     h.t = (h.t || 0) + dt;
+    if (h.out != null) { h.out += dt; if (h.out >= OUT[h.k]) h.dead = true; continue; }   // 퇴장 중: 멈춰서 옅어진다
     if (h.k === 'zone') updateZone(h, dt, b, s);
     else if (h.k === 'hole') updateHole(h, dt, s);
     else if (h.k === 'horizon') updateHorizon(h, dt);

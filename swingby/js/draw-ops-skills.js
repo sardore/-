@@ -29,7 +29,7 @@ export function skillDraw(h) {
     }
     case 'o_turret': { // 행성 위의 포대
       const p = h.p, R = p.R, a = h.ang, ap = h.born;
-      g.save(); g.globalAlpha = ap; g.strokeStyle = hexA(h.col, .55); g.lineWidth = 2; dashed(5, 6, -T * 20); ring(p.x, p.y, R + 9 * fk); solid();
+      g.save(); g.globalAlpha *= ap; g.strokeStyle = hexA(h.col, .55); g.lineWidth = 2; dashed(5, 6, -T * 20); ring(p.x, p.y, R + 9 * fk); solid();
       g.translate(p.x + Math.cos(a) * R * .85, p.y + Math.sin(a) * R * .85); g.rotate(a);
       g.fillStyle = '#2a2d34'; g.strokeStyle = '#9aa2ac'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 8 * fk, 0, TAU); g.fill(); g.stroke();
       g.fillStyle = '#4a4f58'; g.fillRect(0, -3 * fk, 17 * fk, 6 * fk); g.strokeRect(0, -3 * fk, 17 * fk, 6 * fk);
@@ -39,7 +39,7 @@ export function skillDraw(h) {
         const lock = h.aim <= .25, ox = p.x + Math.cos(a) * (R + 8), oy = p.y + Math.sin(a) * (R + 8);
         g.save(); g.strokeStyle = hexA(h.col, lock ? .95 : .35 + .3 * pul); g.lineWidth = lock ? 3 : 1.4; if (!lock) dashed(8, 8, -T * 40); line(ox, oy, ox + Math.cos(a) * 900, oy + Math.sin(a) * 900); solid(); g.restore();
       }
-      txt(String(h.turns), p.x, p.y - R - 14 * fk, 13, '#ffd0b0', 'center', 800); break;
+      if (h.turns != null) txt(String(h.turns), p.x, p.y - R - 14 * fk, 13, '#ffd0b0', 'center', 800); break;
     }
     case 'o_bolt': {
       const a = Math.atan2(h.vy, h.vx);
