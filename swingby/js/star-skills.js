@@ -33,6 +33,8 @@ import { TRICKS, trickTele, trickExec, trickUpdate } from './star-tricks.js';
 import { DEEP, deepTele, deepExec, deepUpdate } from './star-deep.js';
 import { DANCE_SET, danceTele, danceExec, danceUpdate } from './star-dance.js';
 
+/** 식이 끝날 때: 반지 빛이 터지는 때 · 다 걷히는 때(초) */
+export const ECLIPSE_END = { pop: .45, dur: 1.5 };
 export const STAR_SKILLS = new Set(['duet', 'tail', 'wings', 'eclipse', 'soot', 'pinwheel', 'facet', 'seven', 'tide', 'lighthouse', 'stream', 'storm', 'stomp', 'heart', 'cage', 'ejecta', ...TRICKS, ...DEEP, ...DANCE_SET]);   // TRICKS: star-tricks.js 의 2부 패턴 · DEEP: star-deep.js 의 3부 패턴 · DANCE_SET: star-dance.js 의 4부 패턴(쌍성의 춤)
 /** 장치를 고르는 원래 패턴 키와 변형 수치 */
 export const base = k => (ATK[k] && ATK[k].of) || k;
@@ -220,6 +222,11 @@ export function starUpdate(h, dt, b, s) {
       }
       break;
     }
+    case 's_eclipse_end': {   // 다이아몬드 반지처럼 짝별 가장자리에서 빛이 터지고, 짝별이 흩어지며 어둠이 걷힌다. 닿아도 다치지 않는다
+      if (!h.pop && h.t > ECLIPSE_END.pop) { h.pop = true; burst(h.x, h.y, '#dfe4ff', 26, 220 * fk); burst(h.x, h.y, h.col, 14, 140 * fk); ringFx(h.x, h.y, '#ffffff', 24 * fk, 110 * fk, .55, 3); thump(160, 60, .25, .25); }
+      if (h.t > ECLIPSE_END.dur) h.dead = true;
+      break;
+    }
     case 's_soot': {
       for (const c of h.cl) {
         if (c.landed) continue;
@@ -401,6 +408,9 @@ export function starUpdate(h, dt, b, s) {
 
 /** 턴이 지날 때(h.turns 가 하나 줄어든 뒤): 결정은 다 굳으면 깨진다 */
 export function starTurn(h) {
+  if (h.k === 's_eclipse' && h.turns <= 0) {   // 식이 끝난다: 사라지는 연출(s_eclipse_end)로 넘긴다
+    G.haz.push({ k: 's_eclipse_end', x: h.x, y: h.y, dark: h.dark, col: h.col, t: 0 }); beep(1320, .6, 'sine', .07); noise(1, .1, 700, 6000); return;
+  }
   if (h.k !== 's_crystal' || h.turns > 0) return;
   const p = h.p, fk = fs(); if (p.dead) return;
   const s = G.ship, on = dist(s, p) < aroundR(p, fk);
