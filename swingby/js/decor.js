@@ -47,3 +47,14 @@ export const DECOR = {
     art(c, tm) { for (let arm = 0; arm < 2; arm++) for (let i = 0; i < 9; i++) { const r = 3 + i * 1.5, w = tm * 2 + arm * Math.PI + i * .42; c.fillStyle = hsl(200 + i * 14, 100, 78, .85 - i * .06); c.beginPath(); c.arc(Math.cos(w) * r, Math.sin(w) * r * .8, 1 + (9 - i) * .08, 0, TAU); c.fill(); } },
     emit(o) { for (let n = count(o.dt, 20); n > 0; n--) { const [vx, vy] = back(o, 70); put(o, vx, vy, rnd(.5, .9), 'hsl(' + Math.floor(rnd(180, 320)) + ',100%,75%)', rnd(2, 3.2)); } } }
 };
+
+/** 꼬리 모양 상품(shop-data trail_*)이 비행 중 뿜는 입자. 꼬리 그림(draw-fx2 STYLES)과 짝 */
+export const TRAIL_EMIT = {
+  /** 꽃잎: 기체 뒤에서 옆으로 흩날려 천천히 떨어진다 */
+  petal(o) {
+    for (let n = count(o.dt, 16); n > 0; n--) {
+      const sd = Math.random() < .5 ? -1 : 1, v = rnd(18, 45), [vx, vy] = back(o, 30);
+      put(o, vx - o.by * v * sd, vy + o.bx * v * sd, rnd(1.1, 1.7), '', rnd(2.6, 4.2) * o.k, { petal: 1, fall: 26, h: (335 + rnd(0, 30)) % 360, ph: rnd(0, TAU), spin: rnd(-3, 3) });
+    }
+  }
+};

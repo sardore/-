@@ -4,7 +4,7 @@ import { G } from './state.js';
 import { SHIPS } from './ships.js';
 import { ITEMS, GLOW_LEVELS } from './shop-data.js';
 import { SHOP } from './shop.js';
-import { DECOR } from './decor.js';
+import { DECOR, TRAIL_EMIT } from './decor.js';
 import { drawShip, SHIP_SC } from './ship-art.js';
 
 /** 장착 맵(eq)과 기체로 꾸밈 설정을 만든다. 상점 미리보기는 장착 맵에 고른 상품을 얹어 부른다. glowLv: 글로우 강화 단계(없으면 지금 적용 중인 단계) */
@@ -121,11 +121,11 @@ export function drawShipCos(g, base, c, T, o) {
   drawDuo(g, 11 * SHIP_SC[base.t] * o.sc, T, one);
 }
 
-/** 비행 중 기체 장식 입자를 뿜는다 (out: 입자 배열) */
+/** 비행 중 기체 장식·꼬리 모양 입자를 뿜는다 (out: 입자 배열) */
 export function emitDecor(c, x, y, vx, vy, dt, k, out) {
-  if (!c.decor || !c.decor.emit) return;
-  const m = Math.hypot(vx, vy) || 1;
-  c.decor.emit({ x, y, bx: -vx / m, by: -vy / m, dt, k, out });
+  const te = c.trail && TRAIL_EMIT[c.trail.style], de = c.decor && c.decor.emit; if (!te && !de) return;
+  const m = Math.hypot(vx, vy) || 1, o = { x, y, bx: -vx / m, by: -vy / m, dt, k, out };
+  if (de) de(o); if (te) te(o);
 }
 
 /* ---------- 열기·별 색 ---------- */

@@ -33,6 +33,7 @@ export function addScore(n, x, y, c, label, big) {
 export function stepParts(parts, dt) {
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; p.t += dt; if (p.t > p.l) { parts.splice(i, 1); continue; }
+    if (p.fall) p.vy += p.fall * dt;   // 떨어지는 입자(꽃잎)
     p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy *= .97;
   }
 }
