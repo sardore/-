@@ -4,7 +4,7 @@
  *   Ab  capb 작은 별의 연사 — 빠르고 날카롭다. 기체를 겨눈 불꽃 바늘을 짧은 간격으로 연달아 쏜다
  * 한쪽이 먼저 쓰러지면 남은 별이 분노한다(죽을 때까지):
  *   Aa 분노  부풀어 오른 거성: 몸이 커지고 아레나 행성을 천천히 끌어당겨, 몸에 닿는 행성은 타 버린다. 홍염이 더 많고 넓다
- *   Ab 분노  광란: 궤도를 벗어나 아레나를 큰 8자로 휘젓고 다니며 불타는 꼬리를 남긴다. 꼬리에 닿으면 다친다. 연사가 더 빠르고 많다
+ *   Ab 분노  광란: 궤도를 벗어나 아레나를 큰 8자로 휘젓고 다니며 푸른 플라스마 꼬리를 남긴다. 꼬리에 닿으면 다친다. 연사가 더 빠르고 많다
  * 그림은 boss-art-dance.js capella, 꼬리는 draw-star-dance.js */
 import { G } from './state.js';
 import { TAU, rnd, clamp, lerp, smooth } from './util.js';
@@ -75,7 +75,7 @@ export function twinStep(b, dt) {
     } else {
       const F = TWIN.frenzy; t.u = (t.u ?? 0) + F.w * dt * clamp(t.rt / F.ease, .2, 1);
       t.tr.push({ x: t.x, y: t.y, t: G.T }); while (t.tr.length && G.T - t.tr[0].t > F.life) t.tr.shift();
-      if (t.rt > F.ease && s.inv <= 0) {   // 불타는 꼬리
+      if (t.rt > F.ease && s.inv <= 0) {   // 플라스마 꼬리
         for (let i = 1; i < t.tr.length - 3; i++) {
           const q = t.tr[i], w = F.band * fk * (1 - (G.T - q.t) / F.life);
           if (Math.hypot(s.x - q.x, s.y - q.y) < w + sr * .6) { hurt(q.x, q.y, F.pow); break; }
