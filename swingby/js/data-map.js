@@ -38,9 +38,6 @@ export const MAP = [
   { id: 'fog', kind: 'fog', n: '미지의 안개', r: 17.8, x: .5, tier: 13, stage: STAGE_N, links: [], evo: { at: [8] } }
 ];
 export const nodeById = id => MAP.find(n => n.id === id);
-/** 이미 깬 스테이지를 다시 깨면 첫 클리어 별 조각의 이만큼(반올림)을 준다 */
-export const REPEAT_SHARE = .3;
-export const repeatShards = n => Math.round(((n.reward || {}).shards || 0) * REPEAT_SHARE);
 /** 노드의 오늘 보스 차례: boss 칸이 후보 배열이면 요일(0 일요일 ~ 6 토요일)을 후보 수로 나눈 나머지 번째 */
 export const nodeBosses = (n, d = new Date()) => n.boss && n.boss.map(e => Array.isArray(e) ? e[d.getDay() % e.length] : e);
 /* ---------- 스테이지 테마: 스테이지마다 하늘·발밑 행성·하늘 연출·행성 색이 다르다 (그리기 draw-backdrop.js · draw-theme.js) ----------
