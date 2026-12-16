@@ -138,25 +138,6 @@ const LOOKS = {
     const st = [[ax, ay, R * .44, 0, [[36, 100, 60], [44, 100, 72], [50, 100, 86]], 40], [bx, by, R * .34, 1, [[214, 90, 62], [208, 95, 76], [200, 80, 92]], 212]].sort((u, v) => u[1] - v[1]);
     for (const [px, py, r, , tones, h] of st) { glow(px, py, r * 2.4, h, 100, 70, .45); starBall(px, py, r, T, .5, tones); }
   },
-  /** 베일 성운(백조자리 고리): 초신성 잔해의 둥근 껍질. 속은 비어 어둡고, 둘레를 분홍·청록 필라멘트 다발이 겹겹이 꼬여 감싼다(동쪽·서쪽 베일이 밝고 북쪽은 끊긴다).
-   *  움직임: 다발이 아주 천천히 돌며 빛이 필라멘트를 따라 흐르고, 껍질 전체가 숨 쉬듯 부푼다 */
-  veilneb(x, y, R, T) {
-    const br = 1 + .03 * Math.sin(T * .8);
-    ovalStops(x, y, R * 1.5 * br, R * 1.45 * br, 0, [[0, 'rgba(20,10,30,.55)'], [.62, 'rgba(60,20,60,.35)'], [.82, 'rgba(255,90,140,.12)'], [.92, 'rgba(90,230,215,.1)'], [1, 'rgba(0,0,0,0)']], 'source-over');
-    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-    for (const [a0, a1, rr, n, sd] of [[-.5, 1.4, 1.18, 11, 1], [2.05, 3.5, 1.14, 9, 30], [-1.35, -.75, 1.22, 5, 60], [.3, .9, .9, 4, 90]]) {
-      for (let i = 0; i < n; i++) {
-        const r = R * rr * br * (1 + (rnd(sd + i) - .5) * .09), b0 = a0 + (rnd(sd + i + 40) - .5) * .2 + T * .02, b1 = a1 + (rnd(sd + i + 80) - .5) * .2 + T * .02, pk = rnd(sd + i + 120) < .55, N = 16;
-        for (let j = 0; j < N; j++) {
-          const u = (j + .5) / N, f = Math.sin(PI * u), fl = .6 + .4 * Math.sin(T * 2 - u * 9 + i);   // 끝은 옅게, 빛이 다발을 따라 흐른다
-          g.strokeStyle = (pk ? 'rgba(255,115,165,' : 'rgba(110,242,226,') + (.16 + .2 * rnd(sd + i + 160)) * f * fl + ')'; g.lineWidth = R * (.025 + .05 * rnd(sd + i + 200));
-          g.beginPath(); g.arc(x, y, r * (1 + .015 * Math.sin(u * 7 + i)), b0 + (b1 - b0) * j / N, b0 + (b1 - b0) * (j + 1) / N); g.stroke();
-        }
-      }
-    }
-    for (let i = 0; i < 14; i++) { const a = rnd(i + 300) * TAU, r = R * (.2 + 1.2 * rnd(i + 310)), tw = .5 + .5 * Math.sin(T * (1.5 + rnd(i + 320) * 2) + i); g.fillStyle = 'rgba(255,240,250,' + .5 * tw + ')'; g.fillRect(x + Math.cos(a) * r - .7, y + Math.sin(a) * r - .7, 1.4, 1.4); }
-    g.globalCompositeOperation = 'source-over';
-  },
   /** 고리 성운 M57: 청록 속 → 노랑 → 주황 → 붉은 겉으로 짙어지는 두꺼운 가스 고리, 안쪽 가장자리의 검은 혜성 매듭,
    *  바깥의 희미한 꽃잎 껍질, 가운데 백색왜성.
    *  움직임: 고리 가스가 천천히 돌고(안쪽이 더 빠르다) 숨 쉬듯 부풀며, 백색왜성이 뿜은 껍질이 고리 밖으로 퍼져 사라진다 */

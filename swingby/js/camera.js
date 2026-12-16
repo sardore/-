@@ -28,8 +28,7 @@ export function updateCamera(dt) {
   let ty, rate = G.boss ? 3 : 4.5;
   if (G.boss) ty = G.arenaTop + (arenaH() - V.VH) / 2;      // 아레나 윗변이 화면 맨 위에 오도록
   else {
-    const ahead = G.maze && !G.maze.done ? .22 : .14;   // 베일 성운 미궁(maze.js) 안에서는 기체를 화면 아래쪽에 두어 앞길을 더 보여 준다
-    const want = (s.mode === 'orb' ? s.p.y : s.y) - V.VH / 2 - ahead * V.VH / G.vz;
+    const want = (s.mode === 'orb' ? s.p.y : s.y) - V.VH / 2 - .14 * V.VH / G.vz;
     ty = Math.min(G.camY, want);
     if (G.ops || G.kills >= SPECIAL.from) {   // 소형함·벽·넉백(블랙쉽), 승강기·위성에 실려 뒤로 가는 움직임(일반, 보스 1 격파 뒤)에 밀려 조금 내려가는 것은 허용한다. 지금까지 가장 높이 올라간 카메라보다 최대 fallSlack 만큼은 내려가서 아래 맵(이미 지나온 행성)이 남아 있다
       const slack = OPS.fallSlack * Math.sqrt(G.w / W0);

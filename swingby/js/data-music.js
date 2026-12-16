@@ -41,7 +41,6 @@ export const SONGS = {
            fight: { arp: [A16, [0, 2, 1], 1, 'pluck'] } },
   '7':   { key: 54, sc: 'phr', prog: [0, 1, 0, 6], bars: 2, bpm: 98, pad: 'dark', bass: ['x.xx.x.xx.xx.x.x', 'sawBass'], arp: [A16, [0, 1, 2, 1], 1, 'pluck'], lead: ['horn', 1], drum: 'pulse' },
   '8A':  { key: 58, sc: 'lyd', prog: [0, 1, 4, 5], bars: 2, bpm: 104, pad: 'choir', bass: ['x.x.x.x.x.x.x.x.', 'pulseBass'], arp: [A16, [0, 2, 1, 3, 2, 4, 3, 1], 1, 'mallet'], lead: ['horn', 1], bell: .3, drum: 'drive' },
-  '8C':  { key: 59, sc: 'dor', prog: [0, 5, 3, 4], bars: 2, bpm: 84, pad: 'hollow', bass: ['x.......x.....x.', 'sub'], arp: ['x..x..x.x..x..x.', [0, 2, 4, 2, 1, 3], 1, 'bell'], lead: ['horn', 1], bell: .35, wind: .04, drum: 'soft' },
   '8B':  { key: 61, sc: 'aeo', prog: [0, 5, 6, 4], bars: 2, bpm: 110, pad: 'hollow', bass: ['x..x..x.x..x..x.', 'pulseBass'], arp: [A16, [0, 1, 2, 3], 1, 'pluck'], lead: ['square', 1], drum: 'tick' },
   '9':   { key: 63, sc: 'mix', prog: [0, 3, 6, 4], bars: 2, bpm: 76, pad: 'choir', bass: ['x.......x...x...', 'sub'], arp: ['x...x...x.x.x...', [0, 2, 1, 3], 1, 'bell'], lead: ['horn', 1], bell: .4, wind: .03 },
   '10':  { vol: 1.15, key: 57, sc: 'mix', prog: [0, 6, 3, 4], bars: 2, bpm: 88, pad: 'choir', bass: ['x.....x.x.......', 'sub'], arp: [A8, [0, 1, 2, 3, 4, 3, 2, 1], 1, 'mallet'], lead: ['horn', 1], bell: .25, drum: 'soft' },
