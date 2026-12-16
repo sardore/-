@@ -18,6 +18,7 @@ import { SHIPS } from './ships.js';
 import { SHIP_SC } from './ship-art.js';
 import { cfgFor, drawShipCos } from './cos.js';
 import { drawAura } from './draw-world.js';
+import { popBurst, popMerge, popHidden, popPunch, popShake, drawPopFx, popFxEnd, MERGE_T } from './pop-fx.js';
 
 const GOLD = '#ffe27a', CW = 340;
 /** 떠 있는 창: null · {k:'item', it} · {k:'box', box, n, out, t0} */
@@ -28,11 +29,15 @@ export function openReveal(box, n, free) {
   const out = openBox(box, n, free); if (out === 'poor') return;   // 조각이 모자라면 눌리지 않는다(문구·소리 없음)
   reveal(box, out);
 }
-/** 이펙트 합성(이펙트 창의 합성 단추): 희귀도 gi 의 여분 셋을 합친 결과를 이펙트 상자 개봉 연출로 보여 준다 */
-export function openCosMerge(gi) { const r = cosMerge(gi); if (r) reveal(COS_BOX, [r]); }
-function reveal(box, out) { W = { k: 'box', box, n: out.length, out, t0: G.T, best: Math.max(...out.map(d => d.g)) }; openT = G.T; beep(300, .12, 'triangle'); }
-const close = () => { W = null; beep(380, .05); };
-export function closePop() { W = null; }
+/** 이펙트 합성(이펙트 창의 합성 단추): 희귀도 gi 의 여분 셋이 소용돌이치며 모여 터지고(pop-fx 합성), 결과 카드가 떠오른다 */
+export function openCosMerge(gi) {
+  const r = cosMerge(gi); if (!r) return;
+  reveal(COS_BOX, [r], true);
+  popMerge(r.from.map(id => (x, y, s) => { gradeGlow(x, y, 46 * s, gi); drawCosIcon(ITEMS[id], x, y, 3.6 * s); }), GEAR_GRADES[gi].c, GEAR_GRADES[r.g].c);
+}
+function reveal(box, out, merge = false) { W = { k: 'box', box, n: out.length, out, t0: G.T, best: Math.max(...out.map(d => d.g)), merge }; openT = G.T; if (!merge) beep(300, .12, 'triangle'); }
+const close = () => { W = null; popFxEnd(); beep(380, .05); };
+export function closePop() { W = null; popFxEnd(); }
 const inR = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
 /* ---------- 상세 창: 장비와 강화 트랙(글로우)이 같은 틀을 쓴다 ----------
@@ -50,8 +55,8 @@ function winLayout(n, extra = 0) {
 }
 const ROWS = SUB_N[SUB_N.length - 1];
 function drawWin(S) {
-  const RL = rowLines(S), L = winLayout(ROWS, rowsExtra(RL)), T = G.T, a = easeOut((T - openT) / .22), c = S.c, shake = W.res && !W.res.ok ? Math.max(0, .4 - (T - W.res.t)) * 18 * Math.sin(T * 70) : 0;
-  g.save(); g.translate(V.VW / 2 + shake, L.y + L.h / 2); g.scale(.92 + .08 * a, .92 + .08 * a); g.translate(-V.VW / 2, -(L.y + L.h / 2)); g.globalAlpha = a;
+  const RL = rowLines(S), L = winLayout(ROWS, rowsExtra(RL)), T = G.T, a = easeOut((T - openT) / .22), c = S.c, [shx, shy] = popShake();
+  g.save(); g.translate(V.VW / 2 + shx, L.y + L.h / 2 + shy); g.scale(.92 + .08 * a, .92 + .08 * a); g.translate(-V.VW / 2, -(L.y + L.h / 2)); g.globalAlpha = a;
   panel(L.x, L.y, L.w, L.h, 18, { tone: c, glow: '40', edge: c, lw: 1.6 });
   g.save(); cut(L.x, L.y, L.w, L.h, 18); g.clip();
   g.strokeStyle = c + '10'; g.lineWidth = 14; for (let k = -2; k < 8; k++) { g.beginPath(); g.moveTo(L.x + k * 48, L.y + 200); g.lineTo(L.x + k * 48 + 90, L.y); g.stroke(); }
@@ -67,7 +72,7 @@ function drawWin(S) {
   S.glow(ix, iy);
   g.strokeStyle = c + '66'; g.lineWidth = 1.5; poly(ix, iy, 62, 6, T * .3); g.stroke(); g.strokeStyle = c + '30'; poly(ix, iy, 74, 6, -T * .2); g.stroke();
   for (let i = 0; i < S.spark; i++) { const an = T * .8 + i * TAU / S.spark, rr = 70 + 6 * Math.sin(T * 3 + i); g.fillStyle = c; poly(ix + Math.cos(an) * rr, iy + Math.sin(an) * rr * .9, 2.6, 4); g.fill(); }
-  S.icon(ix, iy + 2 * Math.sin(T * 2));
+  if (!popHidden()) { const pk = popPunch(), iy2 = iy + 2 * Math.sin(T * 2); g.save(); g.translate(ix, iy2); g.scale(pk, pk); g.translate(-ix, -iy2); S.icon(ix, iy2); g.restore(); }   // 터질 때 튕긴다 · 합성으로 모이는 동안은 숨긴다
   // 이름 · 단계 막대
   txt(S.name, ix, L.y + 204, 20, '#fff', 'center', 900);
   const lvY = L.y + 228, bx = L.x + 104, bw2 = L.w - 124;
@@ -96,12 +101,13 @@ function drawWin(S) {
     }
   }
   S.btns.forEach((b, i) => button(L.btn(i, S.btns.length), !b.ok ? 'off' : b.main ? 'main' : 'sub', b.top, { price: b.price, sub: b.sub, poor: b.price != null && SHOP.shards < b.price, size: 15 }));
-  if (W.res && T - W.res.t < 1.3) { // 결과 띠: 성공 금빛 / 실패 붉게
+  if (W.res && T >= W.res.t && T - W.res.t < 1.3) { // 결과 띠: 성공 금빛 / 실패 붉게
     const R = W.res, e = T - R.t, k = 1 + .25 * Math.max(0, 1 - e / .2);
     g.save(); g.globalAlpha *= Math.min(1, (1.3 - e) / .3); g.translate(ix, iy + 58); g.scale(k, k);
     panel(-80, -18, 160, 36, 12, { tone: R.ok ? GOLD : '#ff7a6a', glow: '60', edge: R.ok ? GOLD : '#ff7a6a', lw: 1.6 });
     txt(R.s || (R.ok ? '성공' : '실패'), 0, 7, 18, R.ok ? GOLD : '#ff8a7a', 'center', 900); g.restore();
   }
+  drawPopFx(ix, iy);
   g.restore();
 }
 function winTap(S, x, y) {
@@ -123,8 +129,9 @@ function gearSpec(it) {
       const need = SUB_N.findIndex(n => n > i); return { lock: GEAR_GRADES[need].n + ' 등급에서 열림', lc: GEAR_GRADES[need].c + '99' }; }),
     btns: [
       { top: gearOn(it) ? '해제' : '장착', ok: true, main: !gearOn(it), act: () => { if (gearOn(it)) gearUnequip(it); else gearEquip(it); gearShine(it); beep(700, .06); } },
-      { top: cost == null ? '최대 단계' : '강화', price: cost, ok: cost != null && SHOP.shards >= cost, act: () => { if (gearLvUp(it) === 'ok') { gearShine(it); beep(760 + it.lv * 8, .06); } } },
-      { top: top ? '최고 등급' : '합성', sub: top ? '' : Math.min(3, same) + ' / 3', ok: !!mates, act: () => { const nu = gearMerge(it); if (nu) { W = { k: 'item', it: nu }; openT = G.T; gearShine(nu); beep(880, .1); beep(1320, .16); } } }
+      { top: cost == null ? '최대 단계' : '강화', price: cost, ok: cost != null && SHOP.shards >= cost, act: () => { if (gearLvUp(it) === 'ok') { gearShine(it); popBurst('up', gr.c); W.res = { ok: true, s: 'LV ' + it.lv, t: G.T }; } } },
+      { top: top ? '최고 등급' : '합성', sub: top ? '' : Math.min(3, same) + ' / 3', ok: !!mates, act: () => { const three = [it, ...mates], nu = gearMerge(it); if (nu) { W = { k: 'item', it: nu, res: { ok: true, s: '합성 ▲ ' + GEAR_GRADES[nu.g].n, t: G.T + MERGE_T } }; gearShine(nu);
+        popMerge(three.map(q => (x, y, s) => drawGearIcon(x, y, 46 * s, q.s, q.g, q.k)), gr.c, GEAR_GRADES[nu.g].c); } } }
     ]
   };
 }
@@ -152,7 +159,7 @@ function upSpec(k) {
     btns: [
       { top: '낮추기', sub: s.use > 0 ? 'Lv ' + (s.use - 1) : '-', ok: s.use > 0, act: () => { upUse(k, s.use - 1); beep(500 + s.use * 40, .05); } },
       { top: nx ? '강화' : '최대 단계', price: nx ? nx.cost : null, ok: !!nx && SHOP.shards >= nx.cost, main: true, act: () => {
-        const r = upTry(k); if (r === 'ok') { W.res = { ok: true, s: '성공  Lv ' + nx.lv, t: G.T }; beep(880, .1); beep(1320, .2); } else if (r === 'fail') { W.res = { ok: false, t: G.T }; beep(170, .3, 'sawtooth', .07); } } },
+        const r = upTry(k); if (r === 'ok') { W.res = { ok: true, s: '성공  Lv ' + nx.lv, t: G.T }; popBurst('up', UP_C); } else if (r === 'fail') { W.res = { ok: false, t: G.T }; popBurst('fail', UP_C); } } },
       { top: '높이기', sub: s.use < s.max ? 'Lv ' + (s.use + 1) : '-', ok: s.use < s.max, act: () => { upUse(k, s.use + 1); beep(560 + s.use * 45, .05); } }
     ]
   };
@@ -169,7 +176,7 @@ function ticketSpec() {
     rows: Array.from({ length: TICKET_TRIES }, (_, i) => i < R.log.length ? { n: (i + 1) + '번째', v: R.log[i] ? '성공 ▲' : '실패', vc: R.log[i] ? '#7dffaa' : '#ff9a8a' } : { lock: (i + 1) + '번째 기회' }),
     btns: [
       { top: '강화', sub: '남은 기회 ' + R.left, ok: R.left > 0 && !top, act: () => { const ok = ticketTry(); if (ok == null) return;
-        W.res = ok ? { ok: true, s: '성공 ▲ ' + GEAR_GRADES[SHOP.tkRun.g].n, t: G.T } : { ok: false, s: '실패', t: G.T }; if (ok) { beep(880, .1); beep(1320, .2); } else beep(170, .3, 'sawtooth', .07); } },
+        W.res = ok ? { ok: true, s: '성공 ▲ ' + GEAR_GRADES[SHOP.tkRun.g].n, t: G.T } : { ok: false, s: '실패', t: G.T }; if (ok) popBurst('grade', gr.c, GEAR_GRADES[SHOP.tkRun.g].c); else popBurst('fail', gr.c); } },
       { top: '고르기', sub: gr.n + ' ' + COS_POOL[R.g].length + '종 중 하나', ok: true, main: !R.left || top, act: () => { W = { k: 'pick', sel: null }; openT = G.T; beep(640, .05); } }
     ]
   };
@@ -232,10 +239,17 @@ function pickTap(x, y) {
 
 /* ---------- 개봉 연출 ---------- */
 const SHAKE = .75, OPEN = .35, STEP = .13;
-const revealDone = () => G.T - W.t0 > SHAKE + OPEN + (W.n > 1 ? W.n * STEP + .3 : .4);
+const revealDone = () => G.T - W.t0 > (W.merge ? MERGE_T + .6 : SHAKE + OPEN + (W.n > 1 ? W.n * STEP + .3 : .4));
 function drawBox() {
   const T = G.T, t = T - W.t0, cx = V.VW / 2, one = W.n === 1;
   const cy = one ? V.VH * .3 : V.VH * .24, open = easeOut((t - SHAKE) / OPEN);
+  if (W.merge) {   // 합성: 상자 대신 여분 셋이 모여 터지고(pop-fx), 그 자리에서 결과 카드가 떠오른다
+    const [sx, sy] = popShake(); g.save(); g.translate(sx, sy);
+    if (t > MERGE_T) drawOne(W.out[0], cx, cy, t - MERGE_T);
+    drawPopFx(cx, cy - 20); g.restore();
+    if (revealDone()) { g.globalAlpha = .6 + .4 * Math.sin(T * 4); txt('터치해서 닫기', cx, V.VH - 70, 14, '#fff', 'center', 700); g.globalAlpha = 1; }
+    return;
+  }
   // 상자: 흔들림 → 열림 (흔들릴 때 가장 좋은 등급 색이 틈으로 샌다)
   const shk = t < SHAKE ? Math.sin(t * 60) * 4 * (t / SHAKE) : 0;
   g.save(); g.translate(shk, 0); g.globalAlpha = one ? 1 : 1 - easeOut((t - SHAKE - OPEN) / .4) * .8;   // 10개는 칸이 나오면 상자가 물러난다

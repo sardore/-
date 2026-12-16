@@ -202,10 +202,10 @@ export const cosSpares = gi => COS_POOL[gi].reduce((n, it) => n + Math.max(0, (S
 export function cosMerge(gi) {
   if (gi >= COS_TOP || cosSpares(gi) < COS_MERGE) return null;
   const src = COS_POOL[gi].filter(it => SHOP.own[it.id] > 1).sort((a, b) => SHOP.own[b.id] - SHOP.own[a.id]);
-  let need = COS_MERGE;
-  for (const it of src) while (need && SHOP.own[it.id] > 1) { useOne(it); need--; }
+  let need = COS_MERGE; const from = [];   // from: 쓴 여분(합성 연출에서 모여드는 그림)
+  for (const it of src) while (need && SHOP.own[it.id] > 1) { useOne(it); from.push(it.id); need--; }
   const r = grantCos(gi + 1, new Set(src.map(it => it.id)));
-  persist(); return r;
+  persist(); return Object.assign(r, { from });
 }
 /** 디자인 탭에서 합성할 수 있는 희귀도가 있는지 (목록의 합성 줄 표시용) */
 export function gearEquip(it) { SHOP.gear.on[it.s] = it.id; persist(); }
