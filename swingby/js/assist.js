@@ -4,6 +4,14 @@ import { viewBot } from './camera.js';
 import { clamp, angDiff } from './util.js';
 import { capOf, fs, arenaK, o2max } from './stats.js';
 
+/** 두 보정 공용 꺾는 세기(rad/s): 기본 + 위험도 u(0~1)² × gain. 보스 충돌 뒤 추락사가 있어 1.3배로 올렸다(net .35→.45 · rescue .6→.8 · gain 4.2→5.5) */
+export const STEER = { net: .45, rescue: .8, gain: 5.5 };
+/** 속도는 그대로 두고 진행 방향만 want 쪽으로 base + gain·u² 만큼(초당) 꺾는다 */
+function steer(s, want, base, u, dt) {
+  const v = Math.hypot(s.vx, s.vy), cur = Math.atan2(s.vy, s.vx), r = (base + STEER.gain * u * u) * dt, a = cur + clamp(angDiff(want, cur), -r, r);
+  s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v;
+}
+
 /** 보스에 부딪히거나(보스전) 독 행성·소형함·넉백 공격에 부딪혀(`s.bumped`, 벽은 제외) 튕긴 비행에만 붙는 눈에 안 보이는 안전망: 아래로 내려가 화면 밑이 가까워질수록 비행 방향을 가장 가까운 행성 쪽으로 슬쩍 꺾는다.
  * 속도는 그대로고 방향만 돌리며, 바닥에서 멀 때는 거의 손대지 않는다. 꺾는 세기는 비행 산소를 쓴 비율에 따라 커진다. 행성에 붙거나 다시 발사하면 꺼진다(s.net) */
 export function netAssist(dt) {
@@ -16,9 +24,7 @@ export function netAssist(dt) {
     if (d < bd) { bd = d; best = p; }
   }
   if (!best) return;
-  const want = Math.atan2(best.y - s.y, best.x - s.x), cur = Math.atan2(s.vy, s.vx);
-  const turn = clamp(angDiff(want, cur), -(.35 + 4.2 * u * u) * dt, (.35 + 4.2 * u * u) * dt), v = Math.hypot(s.vx, s.vy), a = cur + turn;
-  s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v;
+  steer(s, Math.atan2(best.y - s.y, best.x - s.x), STEER.net, u, dt);
 }
 
 /** 눈에 안 보이는 구조(보스 격파 직후): 행성이 없는 곳으로 날아가 산소가 다 닳거나 화면 밖으로 사라지지 않도록,
@@ -37,6 +43,5 @@ export function rescueAssist(dt) {
     if (c < bc) { bc = c; best = p; }
   }
   if (!best) return;
-  const diff = angDiff(Math.atan2(best.y - s.y, best.x - s.x), cur), rate = (.6 + 4.2 * u * u) * dt, a = cur + clamp(diff, -rate, rate);
-  s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v;
+  steer(s, Math.atan2(best.y - s.y, best.x - s.x), STEER.rescue, u, dt);
 }
