@@ -3,7 +3,8 @@ import { G, g } from './state.js';
 import { PI, TAU, clamp, hexA } from './util.js';
 import { fs } from './stats.js';
 import { disc, ring, line, dashed, solid } from './gfx.js';
-import { BEADS, GALE, GW, RAGE, ROLL, SHELL, SSTAR, beadAt, lobes, sA } from './star-deep.js';
+import { BEADS, GALE, GW, RAGE, ROLL, SHELL, SSTAR, beadAt, lobes, sA, sPos } from './star-deep.js';
+import { glintPath } from './draw-fx2.js';
 
 /* ---------- 그리기: 발동 후 ---------- */
 export function deepDraw(h) {
@@ -70,10 +71,10 @@ export function deepDraw(h) {
         }
       }
       break;
-    case 's_sstars': if (b) for (const q of h.qs) drawS(q, b, h.col, fk, T, clamp(h.t / .5, 0, 1) * clamp((SSTAR.dur - h.t) / .4, 0, 1)); break;
+    case 's_sstars': if (b) for (const q of h.qs) drawS(q, b, h.col, fk, T, clamp(h.t / .5, 0, 1) * clamp((SSTAR.dur - h.t) / .4, 0, 1), h.t); break;
     case 's_rage':
       if (h.rage === 'ion' && b && h.r) drawIon(h, b, fk, T);
-      if (h.rage === 'orbit' && b && h.q && h.q.x != null) drawS(h.q, b, h.col, fk, T, clamp(h.t, 0, 1));
+      if (h.rage === 'orbit' && b && h.q) drawS(h.q, b, h.col, fk, T, clamp(h.t, 0, 1), h.t);
       if (h.rage === 'echo' && h.marks) for (const m of h.marks) {   // 조금 전 자리에 남은 빛의 메아리
         const R = RAGE.echo, f = clamp(m.t / R.warn, 0, 1);
         if (!m.boom) { g.strokeStyle = 'rgba(255,220,240,' + (.3 + .6 * f) + ')'; g.lineWidth = 2; dashed(5, 5, -T * 30); ring(m.x, m.y, R.r * fk); solid(); g.fillStyle = 'rgba(255,180,220,' + .18 * f + ')'; disc(m.x, m.y, R.r * fk * f); }
@@ -99,14 +100,41 @@ function drawRoller(h, fk, T) {
   }
 }
 
-/** S 별: 궤도 타원(점선)과 근점에서 늘어나는 꼬리 */
-function drawS(q, b, col, fk, T, al) {
-  const a = sA(q, b), bb = a * Math.sqrt(1 - q.e * q.e);
-  g.save(); g.translate(b.x, b.y); g.rotate(q.w); g.strokeStyle = hexA(col, .3 * al); g.lineWidth = 1.5; dashed(5, 8, -T * 20); g.beginPath(); g.ellipse(-a * q.e, 0, a, bb, 0, 0, TAU); g.stroke(); solid(); g.restore();
-  if (q.x == null) return;
-  const r = SSTAR.r * fk, gl = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * 2.6); gl.addColorStop(0, 'rgba(255,255,255,' + al + ')'); gl.addColorStop(.35, hexA(col, .85 * al)); gl.addColorStop(1, hexA(col, 0));
-  g.fillStyle = gl; disc(q.x, q.y, r * 2.6);
-  g.strokeStyle = 'rgba(255,255,255,' + .8 * al + ')'; g.lineWidth = 1.3; line(q.x - r * 1.8, q.y, q.x + r * 1.8, q.y); line(q.x, q.y - r * 1.8, q.x, q.y + r * 1.8);
+/* S 별: 궤도(보스가 초점인 타원) 위에서 별이 곧 지나갈 길을 밝게, 지나온 길은 꼬리로 그린다.
+   케플러 운동이라 같은 시간 동안 근점(보스 가까이)에서는 길게·원점에서는 짧게 그려져 빠르기가 그대로 보인다 */
+const S_LEAD = .45, S_TAIL = .3, S_N = 24;   // 앞길 · 꼬리 길이(초) · 나눔 수
+/** 궤도 위 t0 → t1(초) 구간을 폭 w0 → w1, 투명도 a0 → a1 로 이어 그린다(양끝이 가늘게 모여 뚝 끊기지 않는다) */
+function sArc(q, b, t0, t1, w0, w1, a0, a1, col) {
+  let p = sPos(q, b, t0);
+  for (let i = 1; i <= S_N; i++) {
+    const k = i / S_N, c = sPos(q, b, t0 + (t1 - t0) * k);
+    g.strokeStyle = hexA(col, a0 + (a1 - a0) * k); g.lineWidth = Math.max(.5, w0 + (w1 - w0) * k);
+    g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(c.x, c.y); g.stroke(); p = c;
+  }
+}
+/** S 별 하나. t 는 발동 뒤 시간(예고 중이면 null: 실제 빠르기로 도는 흐린 유령 별) · al 투명도 */
+function drawS(q, b, col, fk, T, al, t) {
+  const a = sA(q, b), bb = a * Math.sqrt(1 - q.e * q.e), r = SSTAR.r * fk, ghost = t == null, tt = ghost ? T % q.per : t;
+  g.save(); g.translate(b.x, b.y); g.rotate(q.w);   // 궤도 띠: 넓고 옅은 띠 + 가는 선
+  g.strokeStyle = hexA(col, .07 * al); g.lineWidth = r * 1.6; g.beginPath(); g.ellipse(-a * q.e, 0, a, bb, 0, 0, TAU); g.stroke();
+  g.strokeStyle = hexA(col, .45 * al); g.lineWidth = 1.2 * fk; g.beginPath(); g.ellipse(-a * q.e, 0, a, bb, 0, 0, TAU); g.stroke();
+  g.restore();
+  const c = sPos(q, b, tt), ga = ghost ? .5 : 1;
+  g.save(); g.lineCap = 'butt';   // 둥근 끝은 이음매마다 겹쳐 구슬처럼 보인다
+  sArc(q, b, tt, tt + S_LEAD, r * .9, 0, .55 * al * ga, 0, col);   // 곧 지나갈 길: 별에서 멀어질수록 가늘고 옅게
+  g.globalCompositeOperation = 'lighter';
+  sArc(q, b, tt - S_TAIL, tt, 0, r * 1.5, 0, .7 * al * ga, '#ffffff');   // 지나온 꼬리: 별 쪽으로 굵어진다
+  sArc(q, b, tt - S_TAIL * .6, tt, 0, r * 2.4, 0, .3 * al * ga, col);
+  const gl = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r * 2.6); gl.addColorStop(0, 'rgba(255,255,255,' + al * ga + ')'); gl.addColorStop(.35, hexA(col, .85 * al * ga)); gl.addColorStop(1, hexA(col, 0));
+  g.fillStyle = gl; disc(c.x, c.y, r * 2.6);
+  if (!ghost) { g.fillStyle = 'rgba(255,255,255,' + .9 * al + ')'; g.beginPath(); glintPath(c.x, c.y, r * 2.4, r * .2, T * 1.5 + q.m0); g.fill(); disc(c.x, c.y, r * .55); }
+  g.restore();
+}
+/** 예고: 별이 나타날 자리(발동 순간의 자리)에 차오르는 고리 */
+function drawSStart(q, b, col, fk, pul) {
+  const c = sPos(q, b, 0), r = SSTAR.r * fk;
+  g.strokeStyle = hexA(col, .5 + .4 * pul); g.lineWidth = 2 * fk; ring(c.x, c.y, r * (1.3 + .5 * pul));
+  g.fillStyle = hexA(col, .25 + .25 * pul); disc(c.x, c.y, r * .6);
 }
 
 /** 이온화 고리: 청록 안쪽·붉은 바깥 테의 가스 띠, 두 틈 양끝은 밝은 매듭 */
@@ -138,7 +166,7 @@ export function deepDrawTele(a, k, b, ui) {
     case 'shell': for (let i = 0; i < a.n; i++) { g.strokeStyle = (i ? 'rgba(255,110,90,' : 'rgba(90,255,220,') + (.4 + .3 * pul) + ')'; g.lineWidth = 6 - i * 2; dashed(14, 8, T * 30); ring(b.x, b.y, b.hr + (40 + i * 30) * fk + pul * 8 * fk); solid(); } cnt(b.x, b.y + b.hr + 130 * fk); break;
     case 'gwave': { const half = Math.acos(GW.lobe) / 2; for (let k = 0; k < 4; k++) { const c0 = a.psi + k * PI / 2; g.strokeStyle = hexA(c, .45 + .35 * pul); g.lineWidth = 4; g.beginPath(); g.arc(b.x, b.y, b.hr + 40 * fk, c0 - half, c0 + half); g.stroke(); } cnt(b.x, b.y + b.hr + 70 * fk); break; }
     case 'beads': for (const p of a.ps) { if (p.dead) continue; const rr = (p.R + p.cap) / 2; for (let i = 0; i < BEADS.n; i++) { const an = i * TAU / BEADS.n + T * .5; g.fillStyle = hexA(c, .35 + .3 * pul); disc(p.x + Math.cos(an) * rr, p.y + Math.sin(an) * rr, 3.5 * fk); } } cnt(b.x, b.y + b.hr + 60 * fk); break;
-    case 'sstars': for (const q of a.qs) drawS(q, b, c, fk, T, .4 + .4 * pul); cnt(b.x, b.y + b.hr + 60 * fk); break;
+    case 'sstars': for (const q of a.qs) { drawS(q, b, c, fk, T, .6 + .3 * pul, null); drawSStart(q, b, c, fk, pul); } cnt(b.x, b.y + b.hr + 60 * fk); break;
     case 'gale': a.as.forEach((an, i) => { const L = (220 - i * 30) * fk; g.strokeStyle = hexA(c, (.55 - i * .12) * (.6 + .4 * pul)); g.lineWidth = 2; dashed(6, 6, -T * 50); for (const sg of [-1, 1]) line(b.x, b.y, b.x + Math.cos(an + sg * GALE.half) * L, b.y + Math.sin(an + sg * GALE.half) * L); solid(); }); cnt(b.x, b.y + b.hr + 60 * fk); break;
   }
 }

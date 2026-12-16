@@ -44,7 +44,7 @@ export const RAGE = {
 /** S 별 q 의 장반경(초점 = 보스, 원점이 아레나 깊이의 q.reach 까지) */
 export const sA = (q, b) => q.reach * Math.max(120, G.arenaBot - b.y) / (1 + q.e);
 /** S 별 q 의 t 초 뒤 자리: 초점(보스) 기준 타원, 근점 방향 q.w */
-function sPos(q, b, t) {
+export function sPos(q, b, t) {
   const a = sA(q, b), E = kepler(TAU * t / q.per + q.m0, q.e), bb = a * Math.sqrt(1 - q.e * q.e), x = a * (Math.cos(E) - q.e), y = bb * Math.sin(E), c = Math.cos(q.w), s = Math.sin(q.w);
   return { x: b.x + x * c - y * s, y: b.y + x * s + y * c };
 }
