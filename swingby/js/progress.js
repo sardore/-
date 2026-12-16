@@ -1,6 +1,6 @@
 /* 성장: 기체 진화(테크트리), 강화 카드, 보스 격파 후 진행 규칙 */
 import { G, newRun } from './state.js';
-import { CARDS, STAT_INFO, TIER_MAX, TUTO_EVO, CARD_EVERY, MAP, nodeById, MONSTER_ZONE, BOSS_GAP, GUEST, THEMES, BIOMES } from './data.js';
+import { CARDS, STAT_INFO, TIER_MAX, TUTO_EVO, CARD_EVERY, MAP, nodeById, nodeBosses, MONSTER_ZONE, BOSS_GAP, GUEST, THEMES, BIOMES } from './data.js';
 import { SHIPS } from './ships.js';
 import { GEAR_GRADES, gearFull } from './shop-data.js';
 import { ENDLESS } from './endless.js';
@@ -105,11 +105,11 @@ export const curNode = () => MAP[G.node];
 /** 이번 판의 스테이지 테마(THEMES). 튜토리얼은 태양, 블랙쉽은 없음(바이옴 풍경) */
 export const stageTheme = () => G.ops ? null : THEMES[G.tuto ? 'sun' : curNode().id];
 /** 이번 스테이지에서 다음에 나올 보스(BOSSES 인덱스). 셋을 다 잡았거나 무한 모드(안개)면 undefined */
-export const stageBoss = () => { const n = curNode(); return n.boss && n.boss[G.kills - n.stage]; };
+export const stageBoss = () => { const n = curNode(); return n.boss && nodeBosses(n)[G.kills - n.stage]; };
 /** 이번 스테이지의 보스 셋을 다 잡았는가. 무한 모드(안개)는 끝이 없다 */
-export const nodeEnds = () => { const n = curNode(); return !!n.boss && G.kills - n.stage >= n.boss.length; };
+export const nodeEnds = () => { const n = curNode(); return !!n.boss && G.kills - n.stage >= nodeBosses(n).length; };
 /** 보스 차례 표기: STAGE 2A  BOSS 1/3 (블랙홀 스테이지는 FINAL) */
-export const bossTag = () => { const n = curNode(); return (n.kind === 'hole' ? 'FINAL' : 'STAGE ' + n.id) + '  BOSS ' + (G.kills - n.stage + 1) + '/' + n.boss.length; };
+export const bossTag = () => { const n = curNode(); return (n.kind === 'hole' ? 'FINAL' : 'STAGE ' + n.id) + '  BOSS ' + (G.kills - n.stage + 1) + '/' + nodeBosses(n).length; };
 /** 스테이지의 다음 보스를 건다: 보스를 잡은 뒤 BOSS_GAP 행성을 더 지나면 나온다 */
 export function nextStageBoss() {
   const n = curNode();

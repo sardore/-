@@ -9,14 +9,14 @@ import { STAGE_N } from './data-boss.js';
  *  tier   성도의 단계(1~12, 안개 13). 특수 행성 종류가 처음 나오는 단계(special.js SPECIAL.tier)와 견준다
  *  sp     이 스테이지에 나오는 특수 행성 종류(special.js): 같은 종류를 여러 스테이지가 돌려 쓰고 조합이 다르다
  *  spw    종류별 뽑힐 가중치(없으면 special.js SPECIAL.w) · spFrom 특수 행성이 나오기 시작하는 보스 격파 수 · spRate 나올 확률 배율
- *  boss   나오는 차례대로 보스 셋(BOSSES 인덱스)
+ *  boss   나오는 차례대로 보스(BOSSES 인덱스). 칸이 배열이면 후보 중 요일마다 하나가 나온다(nodeBosses)
  *  zone   스테이지의 지대(BIOMES 키): 행성 겉모습·종류·지형 패턴·기믹
  *  guest  첫·두 번째 보스를 잡은 뒤 구간 가운데에 차례로 끼어드는 공용 지대(GUEST)
  *  evo    진화 계획(대부분 3단으로 스테이지를 마친다): at 첫 보스 전에 진화하는 행성 차례(한 칸에 한 단) · boss 스테이지 보스마다 잡은 뒤 진화하는가(1) 강화 카드인가(0)
  *  reward 처음 깼을 때의 보상: shards 별 조각 · key 열쇠 · unlock 새 기능(UNLOCKS) */
 export const MAP = [
   { id: 'sun', kind: 'tuto', n: '태양', r: 0, x: .5, links: ['1'], reward: { shards: 20 } },
-  { id: '1', n: '가까운 별들', r: 1, x: .5, root: true, tier: 1, sp: ['lift', 'pulse'], stage: 0, boss: [0, 1, 2], zone: 'sea', guest: ['nebula', 'belt'], links: ['2A', '2B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 100 } },
+  { id: '1', n: '가까운 별들', r: 1, x: .5, root: true, tier: 1, sp: ['lift', 'pulse'], stage: 0, boss: [0, [1, 2]], zone: 'sea', guest: ['nebula', 'belt'], links: ['2A', '2B'], evo: { at: [8], boss: [1, 0] }, reward: { key: 1, shards: 100 } },
   { id: '2A', n: '목동자리', r: 2.4, x: .27, lock: true, tier: 2, sp: ['lift', 'sling'], stage: 2, boss: [12, 13, 7], zone: 'dune', guest: ['belt', 'monster'], links: ['3'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 150 } },
   { id: '2B', n: '북극성 항로', r: 2.4, x: .73, lock: true, tier: 2, sp: ['pulse', 'sling'], stage: 2, boss: [14, 15, 8], zone: 'ice', guest: ['void', 'belt'], links: ['3'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 150 } },
   { id: '3', n: '독 행성 지대', r: 3.8, x: .5, tier: 3, sp: ['moon', 'pulse', 'sling'], stage: 3, boss: [16, 17, 11], zone: 'bog', guest: ['nebula', 'redzone'], links: ['4'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, unlock: 'ops', shards: 200 } },
@@ -38,6 +38,8 @@ export const MAP = [
   { id: 'fog', kind: 'fog', n: '미지의 안개', r: 17.8, x: .5, tier: 13, stage: STAGE_N, links: [], evo: { at: [8] } }
 ];
 export const nodeById = id => MAP.find(n => n.id === id);
+/** 노드의 오늘 보스 차례: boss 칸이 후보 배열이면 요일(0 일요일 ~ 6 토요일)을 후보 수로 나눈 나머지 번째 */
+export const nodeBosses = (n, d = new Date()) => n.boss && n.boss.map(e => Array.isArray(e) ? e[d.getDay() % e.length] : e);
 /* ---------- 스테이지 테마: 스테이지마다 하늘·발밑 행성·하늘 연출·행성 색이 다르다 (그리기 draw-backdrop.js · draw-theme.js) ----------
  * 지대(BIOMES)는 행성·지형·기믹과 먼지·가장자리 색을, 테마는 풍경을 맡는다. 블랙쉽은 테마 없이 지대 풍경을 쓴다.
  *  sky     하늘 위/아래 색 · haze 대기·구름 색 [h,s,l] · cl 하늘 구름 세기
@@ -88,6 +90,7 @@ for (const k in THEMES) THEMES[k].id = k;
 export const UNLOCKS = { ops: { n: '블랙쉽 모드', sub: '타이틀 왼쪽 버튼' } };
 /** 디버그로 보스를 바로 부를 때: 그 보스가 나오는 노드의 MAP 인덱스와, 그 보스 차례의 난이도 칸 */
 export function bossSlot(bi) {
-  const i = Math.max(1, MAP.findIndex(n => n.boss && n.boss.includes(bi))), n = MAP[i];
-  return { node: i, kills: n.stage + Math.max(0, n.boss.indexOf(bi)) };
+  const has = e => e === bi || (Array.isArray(e) && e.includes(bi));
+  const i = Math.max(1, MAP.findIndex(n => n.boss && n.boss.some(has))), n = MAP[i];
+  return { node: i, kills: n.stage + Math.max(0, n.boss.findIndex(has)) };
 }

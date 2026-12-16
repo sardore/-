@@ -3,7 +3,7 @@
  * 새 파일인 이유: 이 화면을 맡는 기존 모듈이 없다(타이틀은 한 화면짜리). 스크롤은 상점과 같은 scroll.js 를 쓴다. */
 import { G, V, g } from './state.js';
 import { TAU, PI, clamp, easeOut } from './util.js';
-import { MAP, nodeById, BIOMES, BOSSES, UNLOCKS } from './data.js';
+import { MAP, nodeById, nodeBosses, BIOMES, BOSSES, UNLOCKS } from './data.js';
 import { MS, isDone, reached, nodeOpen, unlockNode, selectNode, startRun, keyGain } from './progress.js';
 import { startTutorial } from './tutorial.js';
 import { mkPlanet } from './planets.js';
@@ -327,7 +327,7 @@ function drawSheet(n) {
   let y = s.y + 84;
   if (n.boss) { // 지대 색 점 + 차례대로 나오는 보스 셋
     g.fillStyle = BIOMES[n.zone].c; poly(s.x + 25, y, 5, 4); g.fill();
-    txt(n.boss.map(bi => BOSSES[bi].n).join('  ›  '), s.x + 37, y + 5, 13, '#e8ecff', 'left', 800);
+    txt(nodeBosses(n).map(bi => BOSSES[bi].n).join('  ›  '), s.x + 37, y + 5, 13, '#e8ecff', 'left', 800);
   } else if (n.kind === 'fog') txt('1단 기체로 출발해 끝없이 강해지는 보스와 싸운다', s.x + 20, y + 5, 12, 'rgba(255,255,255,.7)', 'left', 600);
   else if (n.kind === 'tuto') txt('조작을 배우고 태양과 싸운다', s.x + 20, y + 5, 12, 'rgba(255,255,255,.7)', 'left', 600);
   y += 32;
