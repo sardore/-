@@ -21,14 +21,12 @@ export const viewTop = () => G.camY + V.VH / 2 - V.VH / 2 / G.vz;
 export const viewBot = () => G.camY + V.VH / 2 + V.VH / 2 / G.vz;
 
 export function updateCamera(dt) {
-  const s = G.ship, M = !G.boss && G.maze && G.maze.cam ? G.maze : null;   // 베일 성운 미궁(maze.js): 관문 행성부터 미궁 전체를 한 화면에 담는다
-  const tv = M ? Math.min(W0 / viewW(), V.VH / M.fh) : W0 / viewW();       // 필드가 넓어질수록 줌아웃
+  const s = G.ship, tv = W0 / viewW();       // 필드가 넓어질수록 줌아웃
   G.vz += (tv - G.vz) * Math.min(1, dt * 3.2);
   const tx = G.viewW ? clamp(s.x, G.viewW / 2, G.w - G.viewW / 2) : G.w / 2;   // 좁게 볼 때만 기체를 따라 옆으로
   G.camX = G.viewW ? G.camX + (tx - G.camX) * Math.min(1, dt * 4) : tx;
   let ty, rate = G.boss ? 3 : 4.5;
   if (G.boss) ty = G.arenaTop + (arenaH() - V.VH) / 2;      // 아레나 윗변이 화면 맨 위에 오도록
-  else if (M) { ty = M.cy - V.VH / 2; rate = 2.6; }         // 미궁 가운데가 화면 가운데(줌과 상관없이)
   else {
     const want = (s.mode === 'orb' ? s.p.y : s.y) - V.VH / 2 - .14 * V.VH / G.vz;
     ty = Math.min(G.camY, want);

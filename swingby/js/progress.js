@@ -14,7 +14,6 @@ import { applyGear, settleRun, grantShards, dropGear } from './shop.js';
 import { bankCargo } from './cargo.js';
 import { opsCheck, closeRescue } from './ops.js';
 import { tutoClears } from './sun.js';
-import { mazeHold } from './maze.js';
 
 /* ---------- 강화 카드 (4단 진화 이후) ---------- */
 const canTake = c => G.stats[c.k] < c.cap;
@@ -166,7 +165,6 @@ export function evoHint() {
 /** 오빗 중 매 프레임: 진화·강화·보스 등장 조건 확인 */
 export function checkProgress() {
   if (G.ops) { if (!opsCheck() && G.hops >= G.nextBoss && G.st === 'play') startBoss(); return; }   // 블랙쉽: 진화는 보스 격파·보급 부두, 카드 주기는 없다
-  if (mazeHold()) return;   // 베일 성운 미궁을 빠져나올 때까지 진화·강화 선택·보스를 미룬다(maze.js)
   const hop = preEvoHop();
   if (hop != null && G.hops >= hop) startEvo();          // 첫 보스 전 진화: 스테이지마다 한두 번(MAP 의 evo.at)
   else if (G.hops >= G.nextOffer) { G.nextOffer += CARD_EVERY; offer('강화 선택'); }
