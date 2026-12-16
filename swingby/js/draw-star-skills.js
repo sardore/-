@@ -1,6 +1,7 @@
 /* 항성 보스 장치형 패턴의 그리기: 발동 후(starDraw)와 예고(starDrawTele). 장치는 star-skills.js, draw-boss.js 가 부른다 */
 import { G, g } from './state.js';
 import { PI, TAU, clamp, hexA } from './util.js';
+import { outK } from './boss-attacks.js';
 import { disc, ring, line, dashed, solid } from './gfx.js';
 import { fs, arenaK } from './stats.js';
 import { viewTop, viewBot } from './camera.js';
@@ -68,7 +69,7 @@ export function starDraw(h) {
       break;
     }
     case 's_soot': for (const c of h.cl) if (!c.landed && h.t >= c.at) sootPuff(c.x, c.y, 16 * fk, .85); break;
-    case 's_sooted': { const p = h.p; if (p.dead) break; for (let i = 0; i < 5; i++) { const an = i / 5 * TAU + T * .4; sootPuff(p.x + Math.cos(an) * p.R * .7, p.y + Math.sin(an) * p.R * .7, p.R * .42, .75); } break; }
+    case 's_sooted': { const p = h.p; if (p.dead) break; for (let i = 0; i < 5; i++) { const an = i / 5 * TAU + T * .4; const o = 1 + outK(h) * .8; sootPuff(p.x + Math.cos(an) * p.R * .7 * o, p.y + Math.sin(an) * p.R * .7 * o, p.R * .42 * o, .75); } break; }   // 끝날 때는 부풀며 흩어진다
     case 's_wheel': { // 나선 먼지 팔: 넓게 번진 먼지 · 짙은 띠 · 가는 빛줄기 · 먼지 알갱이. 행성 둘레(틈)에서는 끊긴다
       const on = h.t > WHEEL.from - .1 && h.t < WHEEL.from + WHEEL.dur, fade = clamp((WHEEL.from + WHEEL.dur + .5 - h.t) / .5, 0, 1), c = Math.cos(h.rot), sn = Math.sin(h.rot);
       const W = q => ({ x: h.cx + q.x * c - q.y * sn, y: h.cy + q.x * sn + q.y * c });

@@ -1,6 +1,7 @@
 /* 항성 보스 패턴 2부(star-tricks.js)의 그리기: 발동 후(trickDraw)와 예고(trickDrawTele). draw-star-skills.js 가 부른다 */
 import { G, g } from './state.js';
 import { TAU, clamp, hexA, dist } from './util.js';
+import { outK } from './boss-attacks.js';
 import { fs } from './stats.js';
 import { shipPlanet, aroundR } from './star-skills.js';
 import { darkView } from './draw-star-skills.js';
@@ -12,7 +13,7 @@ import { FADE, GUIDE, STAR4, STRAIL, THROB, WARDEN } from './star-tricks.js';
 export function trickDraw(h) {
   const fk = fs(), T = G.T, b = G.boss;
   switch (h.k) {
-    case 's_fade': darkView(FADE.a * h.dark, FADE.r0, FADE.r1, '8,6,3'); break;   // 기체 바로 둘레만 보인다
+    case 's_fade': { const o = outK(h), w = 1 + 6 * o * o; darkView(FADE.a * h.dark, FADE.r0 * w, FADE.r1 * w, '8,6,3'); break; }   // 기체 바로 둘레만 보인다. 끝날 때는 보이는 둘레가 넓어지며 걷힌다
     case 's_throb': {
       if (!b) break;
       g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';

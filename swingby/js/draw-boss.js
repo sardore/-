@@ -2,6 +2,7 @@
 import { G, V, g } from './state.js';
 import { drawSideZone } from './draw-polar.js';
 import { PI, TAU, rnd, clamp, hexA, easeOut } from './util.js';
+import { outK } from './boss-attacks.js';
 import { lastCast } from './fx.js';
 import { fs, arenaK } from './stats.js';
 import { ATK } from './data.js';
@@ -271,7 +272,12 @@ function drawPool(h, e, dur) {
 }
 
 /* ---------- 위험 요소 (존 · 블랙홀 · 항성풍) ---------- */
+/** 위험 요소 하나. 퇴장 중이면(boss-attacks.js OUT) 통째로 옅어진다 */
 export function drawHaz(h) {
+  if (h.out == null) { hazBody(h); return; }
+  g.save(); g.globalAlpha *= 1 - outK(h); hazBody(h); g.restore();
+}
+function hazBody(h) {
   switch (h.k) {
     case 'rbeam': { // 핵 응축선의 광선: 반대쪽으로 뻗는 두 줄기가 느리게 돈다
       const b = G.boss; if (!b) break;
@@ -293,7 +299,7 @@ export function drawHaz(h) {
     case 'zone': drawZone(h); break;
     default: if (h.k.startsWith('o_')) skillDraw(h); else if (h.k.startsWith('s_')) starDraw(h); break;
     case 'hole': {
-      const rr0 = h.r * easeOut(h.born);
+      const rr0 = h.r * easeOut(h.born) * (1 - outK(h) * .85);   // 퇴장: 오므라들며 닫힌다
       g.strokeStyle = 'rgba(200,140,255,.28)'; g.lineWidth = 1.5; dashed(4, 8); ring(h.x, h.y, h.pull || 150 * fs()); solid();
       const hg = g.createRadialGradient(h.x, h.y, rr0 * .6, h.x, h.y, rr0 * 6);
       hg.addColorStop(0, 'rgba(170,90,255,.6)'); hg.addColorStop(1, 'rgba(170,90,255,0)');
@@ -301,7 +307,7 @@ export function drawHaz(h) {
       g.strokeStyle = 'rgba(220,170,255,.9)'; g.lineWidth = 2;
       for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(h.x, h.y, rr0 + 4 + k * 6, G.T * 3 + k * 1.3, G.T * 3 + k * 1.3 + 1.4); g.stroke(); }
       g.fillStyle = '#000'; disc(h.x, h.y, rr0);
-      txt(String(h.turns), h.x, h.y - rr0 - 12, 14, '#d8b0ff', 'center', 800); break;
+      if (h.turns != null) txt(String(h.turns), h.x, h.y - rr0 - 12, 14, '#d8b0ff', 'center', 800); break;
     }
     case 'horizon': drawHorizon(h); break;
     case 'wind': {

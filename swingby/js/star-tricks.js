@@ -133,7 +133,7 @@ export function trickUpdate(h, dt, b, s) {
       if (h.t > STRAIL.arm + STRAIL.dur + .5) h.dead = true;
       break;
     }
-    case 's_fade': h.dark = Math.min(1, h.dark + dt * FADE.rate); break;   // 턴이 끝나면 지워져 곧바로 밝아진다
+    case 's_fade': h.dark = Math.min(1, h.dark + dt * FADE.rate); break;   // 턴이 끝나면 퇴장(boss-attacks.js OUT)하며 걷힌다
     case 's_guide': {
       if (h.boom < 0) {
         if (h.p.dead) { const alt = live(G.planets).filter(inArena).sort((u, v) => dist(u, h.p) - dist(v, h.p))[0]; if (!alt) { h.dead = true; break; } h.p = alt; }
