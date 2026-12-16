@@ -4,7 +4,7 @@ import { G } from './state.js';
 import { load, save } from './util.js';
 import { shardMul } from './stats.js';
 import { STAT_INFO } from './data.js';
-import { ITEMS, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, GEAR_SLOTS, SAT, satText, GEAR_GRADES, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES, PAINT_PRICE, isPaint, TICKETS, TICKET_TRIES, TICKET_P } from './shop-data.js';
+import { ITEMS, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, GEAR_SLOTS, SAT, satText, GEAR_GRADES, GEAR_MERGE, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES, PAINT_PRICE, isPaint, TICKETS, TICKET_TRIES, TICKET_P } from './shop-data.js';
 
 /** 장비 칸 표 · 무작위 하나 (장비를 불러오는 restore() 보다 먼저 있어야 한다) */
 const GS = Object.fromEntries(GEAR_SLOTS.map(q => [q.k, q]));
@@ -218,19 +218,19 @@ export function gearLvUp(it) {
   if (SHOP.shards < c) return 'poor';
   SHOP.shards -= c; it.lv++; persist(); return 'ok';
 }
-/** 합성 재료: 이 장비와 같은 칸·같은 등급인 다른 장비 둘(장착 안 한 것·낮은 단계부터). 최고 등급(신화)이거나 모자라면 null */
+/** 합성 재료: 이 장비와 같은 칸·같은 등급인 다른 장비 GEAR_MERGE − 1 개(장착 안 한 것·낮은 단계부터). 최고 등급(신화)이거나 모자라면 null */
 export function mergeMates(it) {
   if (it.g >= GEAR_GRADES.length - 1) return null;
-  const m = SHOP.gear.bag.filter(q => q !== it && q.s === it.s && q.g === it.g).sort((a, b) => gearOn(a) - gearOn(b) || a.lv - b.lv).slice(0, 2);
-  return m.length === 2 ? m : null;
+  const m = SHOP.gear.bag.filter(q => q !== it && q.s === it.s && q.g === it.g).sort((a, b) => gearOn(a) - gearOn(b) || a.lv - b.lv).slice(0, GEAR_MERGE[it.g] - 1);
+  return m.length === GEAR_MERGE[it.g] - 1 ? m : null;
 }
-/** 셋을 합쳐 다음 등급 하나로: 종류·부가능력은 고른 장비를 잇고(값은 새 등급 값, 모자란 칸은 새로 붙는다), 단계는 셋 중 가장 높은 것.
- *  셋 중 하나를 장착하고 있었으면 새 장비를 장착한다 */
+/** 재료를 합쳐 다음 등급 하나로: 종류·부가능력은 고른 장비를 잇고(값은 새 등급 값, 모자란 칸은 새로 붙는다), 단계는 재료 중 가장 높은 것.
+ *  재료 중 하나를 장착하고 있었으면 새 장비를 장착한다 */
 export function gearMerge(it) {
   const m = mergeMates(it); if (!m) return null;
-  const three = [it, ...m], wasOn = three.some(gearOn);
-  SHOP.gear.bag = SHOP.gear.bag.filter(q => !three.includes(q));
-  const nu = fillSubs({ id: SHOP.gear.n++, s: it.s, k: it.k, g: it.g + 1, lv: Math.max(...three.map(q => q.lv)), sub: it.sub.map(q => ({ k: q.k })) });
+  const all = [it, ...m], wasOn = all.some(gearOn);
+  SHOP.gear.bag = SHOP.gear.bag.filter(q => !all.includes(q));
+  const nu = fillSubs({ id: SHOP.gear.n++, s: it.s, k: it.k, g: it.g + 1, lv: Math.max(...all.map(q => q.lv)), sub: it.sub.map(q => ({ k: q.k })) });
   SHOP.gear.bag.push(nu);
   if (wasOn) SHOP.gear.on[it.s] = nu.id;
   persist(); return nu;
