@@ -3,7 +3,7 @@
  * 새 파일인 이유: 이 화면을 맡는 기존 모듈이 없다(타이틀은 한 화면짜리). 스크롤은 상점과 같은 scroll.js 를 쓴다. */
 import { G, V, g } from './state.js';
 import { TAU, PI, clamp, easeOut } from './util.js';
-import { MAP, nodeById, nodeBosses, BIOMES, BOSSES, UNLOCKS } from './data.js';
+import { MAP, nodeById, nodeBosses, repeatShards, BIOMES, BOSSES, UNLOCKS } from './data.js';
 import { MS, isDone, reached, nodeOpen, unlockNode, selectNode, startRun, keyGain } from './progress.js';
 import { startTutorial } from './tutorial.js';
 import { mkPlanet } from './planets.js';
@@ -339,6 +339,9 @@ function drawSheet(n) {
     const kg = keyGain(n);
     if (kg) { drawKey(x + 8, y, 7, GOLD); x += telemetry('×' + kg, x + 20, y + 5, 13, GOLD, 'left') + 32; }
     if (r.unlock) { g.fillStyle = '#c8a8ff'; star(x + 7, y, 7); txt(UNLOCKS[r.unlock].n, x + 18, y + 5, 13, '#d8c8ff', 'left', 800); }
+  } else if (r && done && repeatShards(n) && n.kind !== 'tuto') { // 다시 깰 때의 보상
+    txt('보상', s.x + 20, y + 5, 11, 'rgba(255,255,255,.5)', 'left', 700);
+    shardIcon(s.x + 90, y, 7); telemetry('+' + repeatShards(n), s.x + 100, y + 5, 13, GOLD, 'left');
   }
   const b = btnRect(s), on = st === 'go' || st === 'tuto' || st === 'key';
   const label = { tuto: '튜토리얼 시작', go: n.kind === 'fog' ? '무한 모드 출발' : '출발', key: '열쇠 1개로 열기', nokey: '열쇠가 필요하다', far: n.kind === 'fog' ? '블랙홀을 넘어야 열린다' : '앞 스테이지를 먼저 깨야 한다' }[st];

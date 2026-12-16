@@ -231,4 +231,4 @@ export const GEAR_SALVAGE = [20, 60, 180, 540, 1600, 4800];
 export const LEGACY_SPEC_PRICE = [300, 600, 1200, 2400, 4800], LEGACY_SHIELD_PRICE = 5000;
 
 /** 별 점수 중 별 조각으로 바뀌는 비율 */
-export const SHARD_RATE = .2;
+export const SHARD_RATE = .4;
