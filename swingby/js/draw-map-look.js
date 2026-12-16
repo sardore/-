@@ -8,8 +8,9 @@ import { icosphere, rotMat, rot, drawMesh, hslRgb, noise3 } from './geo3d.js';
 import { hsl, circlePath } from './gfx.js';
 
 const BALL = icosphere(2);
-/** 겉장식이 이름 줄에 닿지 않게 이름을 이만큼 내린다(map-ui.js) */
-export const LOOK_DROP = 22;
+/** 겉장식이 이름 줄에 닿지 않게 이름을 이만큼 내린다(map-ui.js). 더 큰 천체는 따로 */
+const DROP = { horizon: 46 };
+export const lookDrop = zone => LOOKS[zone] ? DROP[zone] || 22 : 0;
 
 /** 점마다 고정된 0~1 값 */
 const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -371,12 +372,12 @@ const LOOKS = {
    *  원반의 뒤쪽은 그림자에 가려지는 대신 중력에 휘어 그림자 위로 둥글게 넘어 보이고, 아래로도 가는 상이 맺힌다. 원반에 수직으로 옅은 보랏빛 제트.
    *  고리·원반은 원뿔 그라디언트 한 번으로 칠해 조각 경계가 보이지 않는다 */
   horizon(x, y, R, T) {
-    const S = R * .6, tilt = .27, ang = -.14, ca = Math.cos(ang), sa = Math.sin(ang);
+    const S = R * .84, tilt = .27, ang = -.14, ca = Math.cos(ang), sa = Math.sin(ang);
     const dop = th => .3 + .7 * (.5 - .5 * Math.cos(th));   // 왼쪽(θ = π)이 다가와 밝다
     /** 원뿔 그라디언트: 각도 θ 마다 색 f(θ) */
     const conic = (cx, cy, f) => { const cg = g.createConicGradient(0, cx, cy); for (let i = 0; i <= 48; i++) cg.addColorStop(i / 48, f(i / 48 * TAU)); return cg; };
     /** 원반 띠: 원반 평면(기울여 납작하게)에서 r0~r1 고리. front 는 앞쪽 반(아래), 아니면 뒤쪽 반 */
-    const BANDS = [[1.22, 1.5, 46, 90, 1, 2.6], [1.5, 1.85, 36, 76, .9, 2.1], [1.85, 2.25, 20, 62, .75, 1.6], [2.25, 2.7, 340, 56, .5, 1.2], [2.7, 3.25, 285, 55, .32, .9]];   // r0 · r1(S 배) · 색상 · 밝기 · 세기 · 줄무늬 도는 빠르기
+    const BANDS = [[1.2, 1.45, 48, 92, 1, 2.6], [1.45, 1.75, 38, 78, .95, 2.2], [1.75, 2.1, 24, 64, .8, 1.8], [2.1, 2.5, 350, 58, .6, 1.4], [2.5, 3, 300, 56, .42, 1.1], [3, 3.7, 268, 55, .22, .8]];   // r0 · r1(S 배) · 색상 · 밝기 · 세기 · 줄무늬 도는 빠르기
     const disk = front => {
       g.save(); g.translate(x, y); g.rotate(ang); g.scale(1, tilt);
       g.beginPath(); g.rect(-S * 4, front ? 0 : -S * 4, S * 8, S * 4); g.clip();
@@ -387,10 +388,14 @@ const LOOKS = {
       }
       g.restore();
     };
-    glow(x, y, R * 2.4, 278, 80, 45, .3);
+    glow(x, y, R * 3.6, 272, 80, 40, .32); glow(x, y, R * 1.9, 30, 90, 55, .22);
+    // 아인슈타인 고리: 뒤편 별빛이 휘어 고리 자리에 모여 반짝인다
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 14; i++) { const a = rnd(i + 500) * TAU + T * .05, rr = S * (2.05 + (rnd(i + 520) - .5) * .12), tw = .5 + .5 * Math.sin(T * (2 + rnd(i + 540) * 3) + i); g.fillStyle = 'rgba(235,225,255,' + .7 * tw + ')'; circlePath(x + Math.cos(a) * rr, y + Math.sin(a) * rr, .7 + 1.1 * rnd(i + 560)); g.fill(); }
+    g.restore();
     g.save(); g.globalCompositeOperation = 'lighter';   // 제트: 원반에 수직, 끝으로 가늘어지며 사라진다
-    for (const sd of [-1, 1]) {
-      const L = R * 2.5, ex = x - sa * L * sd, ey = y + ca * L * sd, jg = g.createLinearGradient(x, y, ex, ey), w = S * .2;
+    for (const sd of [-1, 1]) {   // 아래 제트는 이름 줄에 닿지 않게 짧게
+      const L = R * (sd > 0 ? 2.5 : 3.4), ex = x - sa * L * sd, ey = y + ca * L * sd, jg = g.createLinearGradient(x, y, ex, ey), w = S * .2;
       jg.addColorStop(0, 'rgba(215,175,255,.55)'); jg.addColorStop(1, 'rgba(160,110,255,0)'); g.fillStyle = jg;
       g.beginPath(); g.moveTo(x - ca * w, y - sa * w); g.lineTo(ex, ey); g.lineTo(x + ca * w, y + sa * w); g.closePath(); g.fill();
     }
@@ -409,6 +414,15 @@ const LOOKS = {
     g.fillStyle = sh; circlePath(x, y, S * 1.04); g.fill();
     g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = conic(x, y, th => hsl(44, 100, 90, .95 * dop(th))); g.lineWidth = 1.6; circlePath(x, y, S * 1.05); g.stroke(); g.restore();
     disk(true);
+    // 빨려 드는 물질: 원반을 따라 돌며 안쪽으로 감겨 드는 밝은 점(앞쪽 반만, 뒤쪽은 그림자에 가린다)
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 22; i++) {
+      const ph = (T * (.12 + rnd(i + 600) * .1) + rnd(i + 620)) % 1, r = S * (3.4 - 2.2 * ph), th = rnd(i + 640) * TAU + ph * 9;
+      if (Math.sin(th) < 0) continue;
+      const u = Math.cos(th) * r, v = Math.sin(th) * r * tilt, px = x + u * ca - v * sa, py = y + u * sa + v * ca;
+      g.fillStyle = hsl(40 - ph * 20, 100, 80, (.3 + .6 * ph) * dop(th)); circlePath(px, py, .8 + ph * 1.4); g.fill();
+    }
+    g.restore();
   }
 };
 
