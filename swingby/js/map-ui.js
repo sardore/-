@@ -9,7 +9,7 @@ import { startTutorial } from './tutorial.js';
 import { mkPlanet } from './planets.js';
 import { drawPlanet2 } from './draw-planet2.js';
 import { drawBoss } from './draw-boss.js';
-import { hasLook, drawLook, LOOK_DROP } from './draw-map-look.js';
+import { hasLook, drawLook, lookDrop } from './draw-map-look.js';
 import { makeSunBoss } from './sun.js';
 import { SHIPS } from './ships.js';
 import { drawShip } from './ship-art.js';
@@ -185,7 +185,7 @@ function drawNode(n, T) {
   };
   if (open) body(); else veiled(x, y, near ? 'near' : 'far', body);   // 아직 못 가는 곳: 그림 자체를 어둡게, 통째로 반투명하게
   if (done) { const bx = x + PR * .92, by = y - PR * .83; g.fillStyle = '#5ee08a'; poly(bx, by, 9, 6); g.fill(); g.strokeStyle = '#06210f'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 3.8, by); g.lineTo(bx - 1, by + 2.8); g.lineTo(bx + 4, by - 2.8); g.stroke(); }
-  const c = colorOf(n), ly = y + PR + 20 + (hasLook(n.zone) ? LOOK_DROP : 0);   // 상징 천체는 커서 이름을 조금 내린다
+  const c = colorOf(n), ly = y + PR + 20 + lookDrop(n.zone);   // 상징 천체는 커서 이름을 조금 내린다
   telemetry(n.kind === 'tuto' ? 'TUTORIAL' : n.kind === 'hole' ? 'FINAL' : n.id, x, ly, 10, open ? c : 'rgba(255,255,255,.35)');
   txt(n.n, x, ly + 16, 13, open ? '#fff' : 'rgba(255,255,255,.45)', 'center', 800);
   if (done && MS.best[n.id]) telemetry(String(MS.best[n.id]), x, ly + 31, 10, 'rgba(255,255,255,.45)');
