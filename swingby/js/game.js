@@ -16,7 +16,7 @@ import { orbSpd } from './stats.js';
 import { updateTutorial } from './tutorial.js';
 import { updateOps, cullOps } from './ops.js';
 import { updatePre } from './eagle.js';
-import { stepTwin } from './twin.js';
+import { stepTwin, gatePlanet } from './twin.js';
 
 /** 플레이 중 한 틱 */
 function update(dt) {
@@ -34,7 +34,8 @@ function update(dt) {
 /** 화면 아래로 멀어진 오브젝트 정리 */
 function cull() {
   const lim = viewBot() + 260, s = G.ship;
-  if (G.planets.length > 14) G.planets = G.planets.filter(p => p.y < lim || p === s.p);
+  const gate = gatePlanet();
+  if (G.planets.length > 14) G.planets = G.planets.filter(p => p.y < lim || p === s.p || p === gate);
   if (G.stars.length > 40) G.stars = G.stars.filter(t => t.y < lim && !t.got);
   if (G.mons.length > 4) G.mons = G.mons.filter(m => m.y < lim);
   if (G.cargo.length) G.cargo = G.cargo.filter(c => c.y < lim && !c.got);

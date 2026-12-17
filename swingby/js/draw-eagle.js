@@ -1,33 +1,8 @@
-/* 독수리 성운 그리기(eagle.js): 둘로 나뉜 구간의 붉은 가운데 선, 보스의 방어막(shield.js) */
+/* 독수리 성운 그리기: 보스의 방어막(shield.js) */
 import { G, g } from './state.js';
-import { clamp, TAU } from './util.js';
+import { TAU } from './util.js';
 import { fs } from './stats.js';
-import { viewTop, viewBot } from './camera.js';
-import { midX } from './twin.js';
 import { shieldR } from './shield.js';
-
-/** 가운데 선: 이중 웜홀(y0)에서 합치는 웜홀(y1)까지. 두 끝은 뭉툭하게 끊기지 않고 빛이 옅어지며 사라진다. 위로 흐르는 빛 마디가 경계임을 알린다 */
-export function drawSplitLines() {
-  const top = viewTop() - 40, bot = viewBot() + 40, x = midX(), k = fs(), T = G.T, fade = 90 * k;
-  for (const L of G.eagle.lines) {
-    const y0 = L.y0, y1 = L.y1 == null ? top - fade : L.y1;   // 합치는 웜홀이 아직 없으면 화면 위 너머까지
-    if (y0 < top || y1 > bot) continue;
-    const a = Math.min(y0, bot), b = Math.max(y1, top);
-    const al = y => clamp((y0 - y) / fade, 0, 1) * clamp((y - y1) / fade, 0, 1);
-    const grad = (w, c) => {
-      const gr = g.createLinearGradient(0, a, 0, b), n = 8;
-      for (let i = 0; i <= n; i++) { const y = a + (b - a) * i / n; gr.addColorStop(i / n, c.replace('A', (al(y)).toFixed(3))); }
-      g.strokeStyle = gr; g.lineWidth = w; g.beginPath(); g.moveTo(x, a); g.lineTo(x, b); g.stroke();
-    };
-    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'butt';
-    g.globalAlpha = .18; grad(22 * k, 'rgba(255,40,50,A)'); g.globalAlpha = .45; grad(7 * k, 'rgba(255,70,70,A)'); g.globalAlpha = 1; grad(2 * k, 'rgba(255,190,180,A)');
-    for (let y = b - ((T * 120 * k) % (46 * k)); y < a; y += 46 * k) {   // 위로 흐르는 빛 마디
-      const v = al(y); if (v <= 0) continue;
-      g.fillStyle = 'rgba(255,120,110,' + .55 * v + ')'; g.beginPath(); g.ellipse(x, y, 2.6 * k, 9 * k, 0, 0, Math.PI * 2); g.fill();
-    }
-    g.restore();
-  }
-}
 
 /** 방어막(shield.js): 보스를 감싼 빛의 껍질. 가장자리가 진하고 안쪽은 비치며, 벌집 무늬 판이 천천히 돈다. 부딪히면 번쩍인다 */
 export function drawShield(b) {

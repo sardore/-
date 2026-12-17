@@ -29,14 +29,19 @@ export function shieldInit(b) {
 }
 /** 아레나 행성 p 를 c 색 웜홀로. 화살표는 매 프레임 보스를 겨눈다(shieldStep) */
 export function arenaWorm(p, c) {
+  const h0 = p.sp && p.sp.arena ? p.sp.h0 : p.hue;
   p.hue = c === 'r' ? 356 : 286;
-  p.sp = { k: 'worm', col: c, arena: true, trap: null, a: -Math.PI / 2, t: 0, w: 1, dec: SPECIAL.worm.dec * SHIELD.dec, orb: 1 };
+  p.sp = { k: 'worm', col: c, arena: true, h0, trap: null, a: -Math.PI / 2, t: 0, w: 1, dec: SPECIAL.worm.dec * SHIELD.dec, orb: 1 };
 }
 /** 새로 들어온 아레나 행성(boss-arena.js feedPlanets): 몇 개마다 하나를 웜홀로. 방어막 색 웜홀이 아레나에 없으면 그 색부터 */
 export function shieldFeed(b, q, n) {
   if (!b.sh || n % SHIELD.every) return;
   const have = c => G.planets.some(p => !p.dead && p.sp && p.sp.arena && p.sp.col === c);
   arenaWorm(q, have(b.sh.col) ? pickOf(COLS) : b.sh.col);
+}
+/** 보스전이 끝났다(boss.js finishBoss): 보스를 겨누던 아레나 웜홀은 평범한 행성으로 돌아간다(겨눌 보스가 없다) */
+export function shieldEnd() {
+  for (const p of G.planets) if (p.sp && p.sp.arena) { p.hue = p.sp.h0; p.sp = null; }
 }
 /** 매 프레임: 화살표가 보스를 겨누고, 방어막이 깜빡인다 */
 export function shieldStep(b, dt) {

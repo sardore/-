@@ -5,7 +5,7 @@ import { drawBackdrop2, drawWalls2 } from './draw-backdrop2.js';
 import { BIOMES } from './data.js';
 import { viewTop, viewBot } from './camera.js';
 import { drawWorld, drawPlayers, drawFx } from './draw-world.js';
-import { drawSplitLines, drawShield } from './draw-eagle.js';
+import { drawShield } from './draw-eagle.js';
 import { drawBoss, drawTele, drawHaz, drawFloorWarn } from './draw-boss.js';
 import { drawEscapeBack, drawEscapeFront } from './draw-escape.js';
 import { drawHud, drawLowO2, drawMuteButton, drawOverlays, drawScreens } from './draw-ui.js';
@@ -51,7 +51,6 @@ export function draw() {
   drawWalls2();
   const b = G.boss, f = b || G.pre;   // f: 보스전의 보스 또는 길 중간에 미리 나온 보스(eagle.js)
   if (b && b.esc) drawEscapeBack(b);   // 베텔게우스 외피 탈출: 외피·용암 회랑
-  if (G.eagle && !G.boss) drawSplitLines();   // 독수리 성운: 둘로 나뉜 구간의 가운데 선
   drawWorld();
   if (G.ops) drawOpsWorld();   // 블랙쉽: 벽·소형함·포탄
   if (f) { if (f.state === 'fight') for (const a of f.q) drawTele(a, f); drawBoss(f); if (f.sh) drawShield(f); for (const h of G.haz) drawHaz(h); if (b && b.esc) drawEscapeFront(b); }

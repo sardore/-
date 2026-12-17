@@ -20,7 +20,7 @@ import { startRage } from './star-deep.js';
 import { startFlee, stepFlee, poleAfterFlee } from './polar.js';
 import { twinStep, twinDamage, twinAlive } from './boss-twin.js';
 import { escaping } from './escape.js';
-import { shieldStep } from './shield.js';
+import { shieldStep, shieldEnd } from './shield.js';
 
 /* ---------- 프레임 갱신 ---------- */
 export function updateBoss(dt) {
@@ -146,7 +146,7 @@ function finishBoss() {
   if (G.tuto) { regrowAll(); solidifyAll(); G.boss = null; G.haz = []; tutorialClear(); return; }   // 튜토리얼의 태양: 보상을 주고 끝낸다
   addScore(400 * (stage + 1) + b.loop * 500, s.x, s.y - 30, '#ffe27a', b.d.n + (b.fled ? ' 퇴각!' : ' 격파!'), 24);
   if (b.fled) poleAfterFlee(b);   // 다음 구간: 흑백 극야 또는 항로 개입
-  regrowAll(); solidifyAll();
+  regrowAll(); solidifyAll(); shieldEnd();   // 아레나 웜홀(shield.js)도 평범한 행성으로
   G.boss = null; G.haz = [];
   if (G.ops) { // 블랙쉽: 무한 모드가 없다. 구출·기록·다음 구역은 ops.js
     if (opsAfterBoss(b)) return;   // 마지막 보스: 클리어

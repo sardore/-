@@ -1,5 +1,5 @@
 /* 디버그/자동 테스트용 훅 (window.__dbg) + 단순 봇. 게임 로직은 건드리지 않고 공개 함수만 쓴다. */
-import { G } from './state.js';
+import { G, foe } from './state.js';
 import { BOSSES, bossSlot } from './data.js';
 import { SHIPS } from './ships.js';
 import { curDef, capOf, orbSpd, timeMul, spd, shipR, o2max } from './stats.js';
@@ -12,6 +12,7 @@ import { forceTele, bossTurn, inZone } from './boss-attacks.js';
 import { escapeNext } from './escape.js';
 import { sooted } from './star-skills.js';
 import { twinBlocked } from './twin.js';
+import { place } from './boss-zones.js';
 import { knock } from './ops-knock.js';
 import { SHOP, buy, equip, settleRun } from './shop.js';
 import { ITEMS } from './shop-data.js';
@@ -60,18 +61,37 @@ function aimed() {
   else if (G.boss && G.boss.esc && G.boss.esc.ph === 'run') return false;
   else if (cl) { tx = cl.x; ty = cl.y; tr = capOf(cl) * .5; }
   else if (G.boss) { tx = G.boss.x; ty = G.boss.y; tr = G.boss.R + 2; }
-  else { const q = flyHit(hx, hy); return !!q && q.y < p.y - 20; }   // 위로 나아가는 행성이면 본 행성이어도 간다(못 닿을 미방문 행성만 노리다 갇히지 않게)
+  else { const q = flyHit(hx, hy); return !!q && q.y < p.y - 20 && !nextBlast(q); }   // 위로 나아가는 행성이면 본 행성이어도 간다(못 닿을 미방문 행성만 노리다 갇히지 않게). 내리자마자 터질 예고가 걸린 행성은 피한다
   const dx = tx - s.x, dy = ty - s.y, tp = dx * hx + dy * hy, perp = Math.abs(dx * hy - dy * hx);
   return (tp > 0 && perp < tr) || s.r < p.R + 13;
+}
+
+/** 행성 q(둘로 나뉘었으면 그 거울 짝도)의 궤도가 다음 착지에 터질 예고(남은 턴 1) 안에 드는가: 사람은 그런 행성에 내리지 않는다 */
+function nextBlast(q) {
+  const f = foe(); if (!f || f.state !== 'fight') return false;
+  const ro = capOf(q) * .6, pts = [];
+  for (const sx of G.twin ? [q.x, G.w - q.x] : [q.x]) { pts.push({ x: sx, y: q.y }); for (let i = 0; i < 8; i++) pts.push({ x: sx + Math.cos(i * Math.PI / 4) * ro, y: q.y + Math.sin(i * Math.PI / 4) * ro }); }
+  for (const a of f.q) {
+    if (a.t > 1) continue;
+    const shapes = a.zones ? a.zones.map(z => place(z, f)) : a.zs ? a.zs.map(z => ({ shape: 'c', x: z.x, y: z.y, r: z.r })) : [];
+    if (shapes.some(h => pts.some(pt => inZone(h, pt)))) return true;
+  }
+  return false;
 }
 
 /* ---------- 봇의 피하기: 지금 머무를 때와 지금 떠날 때의 앞으로 1.2초 자리를 예고 범위(존)·날아오는 것과 맞대 본다 ---------- */
 const LOOK = 1.2, LOOK_DT = .1, STUCK = 6;   // 내다보는 시간 · 간격 · 한 행성에 이만큼 머물면 위로 아무렇게나 떠난다
 /** τ 초 뒤 (x, y) 가 맞는 자리인가: 터지는 시간대의 존, 곧게 날아오는 것(속도가 있는 위험) */
 function danger(x, y, tau) {
+  if (G.twin && dangerAt(G.w - x, y, tau)) return true;   // 둘로 나뉘었으면 거울 쪽 기체도 본다(twin.js)
+  return dangerAt(x, y, tau);
+}
+/** 사람 반응 시간 흉내(BOT.rt 초): 막 나타난 예고는 아직 못 본 것으로 친다 */
+export const BOT = { rt: 0 };
+function dangerAt(x, y, tau) {
   const pad = shipR() * .6 + 6;
   for (const h of G.haz) {
-    if (h.out != null) continue;
+    if (h.out != null || h.t < BOT.rt) continue;
     if (h.k === 'zone') { const t1 = h.delay + h.fuse, t2 = t1 + h.blast, at = h.t + tau; if (at >= t1 - .08 && at <= t2 && inZone(h, { x, y })) return true; }
     else if (h.x != null && (h.vx || h.vy)) { if (Math.hypot(h.x + h.vx * tau - x, h.y + h.vy * tau - y) < (h.r || 10) + pad) return true; }
   }
@@ -132,6 +152,6 @@ export function installDebug() {
     down: () => pressStart(), up: () => pressEnd(), tapDown: () => pointerDown(0, 0, true), tapUp: () => pointerUp(),
     /** 상점 테스트: give(n) 별 조각 지급 · own(id) 공짜로 보유+장착 · open() 상점 열기 · settle() 정산 */
     shop: { SHOP, give: n => { SHOP.shards += n; }, own: (id, t) => { SHOP.own[id] = 1; equip(ITEMS[id], t); }, buy: id => buy(ITEMS[id]), open: openShop, preview: previewItem, settle: settleRun },
-    bot: botAct, BOSSES
+    bot: botAct, BOT, BOSSES
   };
 }
