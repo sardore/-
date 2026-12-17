@@ -19,6 +19,7 @@ import { OPS_BOSSES } from './ops-data.js';
 import { curNode, MS, bossTag, evoHint } from './progress.js';
 import { drawKey, drawUnlockIcon } from './map-ui.js';
 import { hudHide, escaping, escProgress } from './escape.js';
+import { eagleLeft } from './eagle.js';
 
 export const MUTE_HIT = 58;      // 오른쪽 아래 음소거 버튼의 터치 영역(월드 단위)
 
@@ -47,10 +48,11 @@ export function drawHud() {
   if (!b) {
     const nx = G.ops ? '' : evoHint();
     txt(nx, OX + 14, 48, 12, 'rgba(255,255,255,.55)', 'left', 500);
-    const bl = G.nextBoss - G.hops;   // 독수리 성운은 항로가 정해져 있어 행성 수로 세지 않는다(eagle.js)
+    const bl = G.eagle ? eagleLeft() : G.nextBoss - G.hops;   // 독수리 성운은 항로가 정해져 있어 항로로 센다(eagle.js)
     txt(bl > 0 && isFinite(bl) ? '보스까지 ' + bl : '', OX + 14, 66, 12, 'rgba(255,150,130,.75)', 'left', 600);
     if (hereZone() !== 'normal') { const bm = BIOMES[hereZone()]; g.fillStyle = bm.c; poly(OX + 18, 82, 5, 4); g.fill(); txt(bm.n, OX + 28, 86, 12, bm.c, 'left', 700); }
   } else txt(G.tuto ? '튜토리얼' : G.ops ? '보스 ' + (b.stage + 1) + ' / ' + OPS_BOSSES.length : b.d.endless ? 'ENDLESS ' + b.d.endless : bossTag(), OX + 14, 48, 12, 'rgba(255,255,255,.6)', 'left', 600);
+  if (b && b.pre) { const bl = eagleLeft(); if (bl > 0) txt('보스까지 ' + bl, OX + 14, 88, 12, 'rgba(255,150,130,.75)', 'left', 600); }   // 미리 나온 보스: 보스 HUD 의 점수 아래
   g.restore();
   if (G.ops) drawOpsHud();
   else if (!G.tuto) {

@@ -19,8 +19,10 @@ import { shipViews, toPrime } from './twin.js';
 import { shieldTurn } from './shield.js';
 
 /* ---------- 공격 예고 ---------- */
+/** 공격 자리를 고를 때 쓰는 값: 크기 배율 · 아레나 배율 · 고를 높이 범위 · 살아 있는 행성 */
+function zoneArgs(b) { const fk = fs(), K = arenaK(); return { fk, K, ymin: b.y + b.hr + 40 * fk, ymax: G.arenaBot - 125 * K, al: aliveP() }; }
 function mkTele(k) {
-  const b = foe(), o = { k, t: 2, age: 0 }, fk = fs(), K = arenaK(), ymin = b.y + b.hr + 40 * fk, ymax = G.arenaBot - 125 * K, al = aliveP();
+  const b = foe(), o = { k, t: 2, age: 0 }, { fk, K, ymin, ymax, al } = zoneArgs(b);
   if (k === 'meteor') {
     const n = 2 + (b.phase > 0 ? 1 : 0) + (Math.random() < .4 ? 1 : 0), r = (58 + (b.phase > 0 ? 6 : 0)) * fk; o.zs = [];
     for (let tr = 0; o.zs.length < n && tr < 80; tr++) {
@@ -47,6 +49,7 @@ function mkTele(k) {
   } else if (k === 'dump') Object.assign(o, dumpLanes(al.length ? al : G.planets, fk));   // 블랙쉽: 쓰레기가 쏟아지고 비워 둔 길(gaps)만 안전하다(화면에는 쏟아질 길만 표시)
   else if (isSkill(k)) Object.assign(o, skillTele(k, b, al, fk, K, ymin, ymax));   // 블랙쉽 보스 전용 스킬(ops-skills.js)
   else if (isStar(k)) { const up = al.filter(p => p.y < ymax); Object.assign(o, starTele(k, b, up.length ? up : al)); }   // 항성 보스의 장치형 패턴(star-skills.js). 곧 화면 아래로 밀려나 사라질 행성은 고르지 않는다
+  else if (b.pre) { o.zones = []; o.late = true; }   // 가는 길(미리 나온 보스): 기체가 계속 나아가므로 자리는 터질 때 정한다(그때 선 행성 기준, eagle-zones.js)
   else { o.zones = uniqueZones(k, b, al, fk, K, ymin, ymax); if (k === 'nova') o.t = 3; }
   return o;
 }
@@ -66,6 +69,7 @@ function telePing(a) {
   const c = ATK[a.k].c, b = foe();
   const fk = fs();
   if (a.zs) for (const z of a.zs) ringFx(z.x, z.y, c, z.r * .3, z.r * 1.1, .5, 3);
+  else if (a.late) ringFx(b.x, b.y, c, b.hr, b.hr + 75 * fk, .5, 3);
   else if (a.zones) { let any = false; for (const z of a.zones) { const p = place(z, b); if (p.shape === 'c' && p.r < 200) ringFx(p.x, p.y, c, p.r * .3, p.r * 1.1, .5, 3); else if (!any) { any = true; ringFx(b.x, b.y, c, b.hr, b.hr + 75 * fk, .5, 3); } } }
   else if (a.gaps) ringFx(b.x, b.y, c, b.hr, b.hr + 75 * fk, .5, 3);   // 무단 투하: 안전한 길은 표시하지 않는다
   else if (a.k === 'beam' || a.k === 'jet') ringFx(b.x, b.y, c, b.hr, b.hr + 75 * fk, .5, 3);
@@ -158,7 +162,11 @@ function execAttack(a) {
     case 'dump': spawnJunk(a.xs, G.arenaTop - 30 * fs(), 300 * fs(), 70); thump(70, 30, .7, .4, 'sawtooth'); noise(.7, .2, 1500, 200); break;
     case 'scan': case 'turret': case 'crate': case 'arc': case 'homing': case 'ricochet': case 'quake': skillExec(a, b, c, pow); break;
     default: if (isStar(a.k)) starExec(a, b, c, pow);   // 항성 보스의 장치형 패턴과 그 변형(star-skills.js)
-      else if (a.zones) a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow }, place(z, b), { anchor: !!(z.rel || z.vert) }))); break;
+      else if (a.zones) {
+        if (a.late) { const z = zoneArgs(b); a.zones = uniqueZones(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); }
+        a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow }, place(z, b), { anchor: !!(z.rel || z.vert) })));
+      }
+      break;
   }
 }
 
@@ -168,6 +176,11 @@ export function inZone(h, s) {
   if (h.shape === 'c') return Math.hypot(s.x - h.x, s.y - h.y) < h.r + pad;
   if (h.shape === 'b') return Math.abs(s.x - h.x) < h.w + pad && Math.abs(s.y - h.y) < h.hh + pad;
   if (h.shape === 'o') { const d = Math.hypot(s.x - h.x, s.y - h.y); return d > h.r1 - pad && d < h.r2 + pad; }
+  if (h.shape === 'a') {   // 고리 조각: 가운데 반지름 r · 반두께 th · 방향 a ± half, 양 끝은 둥글다
+    const dx = s.x - h.x, dy = s.y - h.y, d = Math.hypot(dx, dy); let df = Math.atan2(dy, dx) - h.a; df = Math.atan2(Math.sin(df), Math.cos(df));
+    if (Math.abs(df) <= h.half) return Math.abs(d - h.r) < h.th + pad;
+    const e = h.a + Math.sign(df) * h.half; return Math.hypot(s.x - h.x - Math.cos(e) * h.r, s.y - h.y - Math.sin(e) * h.r) < h.th + pad;
+  }
   const dx = s.x - h.x, dy = s.y - h.y, d = Math.hypot(dx, dy); if (d > h.len) return false;
   let df = Math.atan2(dy, dx) - h.a; df = Math.atan2(Math.sin(df), Math.cos(df));
   return Math.abs(df) < h.half + Math.atan2(pad, Math.max(d, 30));
@@ -195,7 +208,7 @@ function zoneBlast(h) {
 /** 존에 맞았다. mir: 맞은 것이 둘째 기체(거울상, twin.js)면 맞은 자리를 비춰 첫째에게 일으킨다(둘은 늘 대칭으로 남는다) */
 function hurtZone(h, s, mir) {
   const at = (x, y) => hurt(toPrime(x, mir), y, h.pow);
-  if (h.shape === 'c' || h.shape === 'o') { at(h.x, h.y); return; }
+  if (h.shape === 'c' || h.shape === 'o' || h.shape === 'a') { at(h.x, h.y); return; }   // 고리는 가운데(보스)에서 바깥으로
   if (h.shape === 'b') { if (h.w > h.hh) at(s.x, s.y + 30); else at(h.x, s.y); return; }   // 가로 띠는 위로, 세로 띠는 옆으로 튕겨 낸다
   const dx = s.x - h.x, dy = s.y - h.y, sg = (-dx * Math.sin(h.a) + dy * Math.cos(h.a)) >= 0 ? 1 : -1;
   at(s.x + Math.sin(h.a) * sg * 30, s.y - Math.cos(h.a) * sg * 30);

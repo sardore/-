@@ -51,6 +51,16 @@ export function eagleRoute(k) {
   return true;
 }
 
+/** 보스까지 남은 행성 수(HUD). 항로가 정해져 있어 G.nextBoss 로 세지 않고, 앞에 만들어 둔 행성(짝은 한 줄로)과 아직 만들지 않은 단계를 센다 */
+export function eagleLeft() {
+  const E = G.eagle; if (!E) return 0;
+  const s = G.ship, y0 = s.mode === 'orb' && s.p ? s.p.y : s.y, m = midX(), bc = E.cues.find(c => c.k === 'boss');
+  let n = 0;
+  for (const p of G.planets) if (!p.seen && !p.dead && !p.ghost && p.y < y0 - 1 && !(p.mir && p.mir !== p && p.x > m) && (!bc || p.i <= bc.i)) n++;
+  if (!bc) for (const st of E.steps) n += st[0] === 'norm' ? st[1] : st[0] === 'split' ? st[1] - (st.i || 0) + (st.i == null ? 1 : 0) : st[0] === 'merge' ? 2 : 1;
+  return n;
+}
+
 /* ---------- 항로 만들기(world.js gen 이 부른다) ---------- */
 /** 다음 행성 자리를 항로 순서대로 만든다. 평범한 행성 차례면 false(지형 패턴에 맡긴다) */
 export function eagleGen(prev) {

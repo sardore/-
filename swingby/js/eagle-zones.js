@@ -1,10 +1,14 @@
 /* 독수리 성운 보스(NGC 6611 · 창조의 기둥)의 패턴: 존 구성(boss-zones.js uniqueZones 가 부른다).
  * 모두 맵 왼쪽 절반과 오른쪽 절반에 따로 놓고, 두 절반의 자리를 일부러 엇갈리게 한다. 쌍둥이 기체(twin.js)는 거울로 움직이므로
  * 오른쪽 절반의 공격은 왼쪽 기체에게 "거울에 비춘 자리"의 공격과 같다 — 한쪽 절반에 위험이 두 배로 생기고, 양쪽을 다 봐야 한다.
- * 기체가 하나일 때(보스전)도 좌우가 엇갈린 공격이라 그대로 쓴다 */
+ * 기체가 하나일 때(보스전)도 좌우가 엇갈린 공격이라 그대로 쓴다.
+ * 대부분은 보스(별)에서 뻗어 나와 필드를 가르고(성단 광선 · 광압 고리 · 교차 광선) 정해진 때에 터진다 — 무작정 다음 행성으로 뛰면 길을 가로지르다 맞으므로 언제 뛸지를 골라야 한다 */
 import { G } from './state.js';
-import { rnd, clamp, pickOf, shuffle } from './util.js';
+import { PI, rnd, clamp, pickOf, shuffle } from './util.js';
 import { twinBlocked } from './twin.js';
+import { capOf } from './stats.js';
+import { place } from './boss-zones.js';
+import { inZone } from './boss-attacks.js';
 
 /** 왼쪽 절반 · 오른쪽 절반에서 하나씩, 두 행성의 key(쪽 'L'|'R') 값이 gap 넘게 떨어지게 고른다 */
 function offPair(L, R, gap, key) {
@@ -21,11 +25,19 @@ function halves(pl, K) {
 }
 const mx = x => G.w - x;
 function split(list) { const m = G.w / 2, L = list.filter(p => p.x < m), R = list.filter(p => p.x > m); return { L: L.length ? L : list, R: R.length ? R : list }; }
-/** 가는 길(미리 나온 보스)에서는 공격이 두 번 내려앉은 뒤에 터지므로, 지나온 행성이 아니라 기체가 앞으로 내려앉을 행성(바로 위 몇 줄)을 노린다 */
-function ahead(K) {
-  const s = G.ship, sy = s.mode === 'orb' && s.p ? s.p.y : s.y;
+/** 가는 길(미리 나온 보스)의 줄: 기체 위쪽 행성을 높이가 같은 것끼리(나뉘었으면 거울 짝이 한 줄) 가까운 줄부터 */
+function rows(K) {
+  const s = G.ship, sy = s.mode === 'orb' && s.p ? s.p.y : s.y, out = [];
   const up = G.planets.filter(p => !p.dead && p.y < sy - 20 * K && !twinBlocked(p)).sort((p, q) => q.y - p.y);
-  return up.slice(0, G.twin ? 6 : 4);
+  for (const p of up) { const r = out[out.length - 1]; if (r && Math.abs(r[0].y - p.y) < 2) r.push(p); else out.push([p]); }
+  return out;
+}
+/** 존 z 가 행성 p 를 도는 기체(궤도 어디든)를 맞히는가 */
+function orbitHit(z, p, b) {
+  const h = place(z, b), ro = capOf(p);
+  if (inZone(h, p)) return true;
+  for (let i = 0; i < 16; i++) if (inZone(h, { x: p.x + Math.cos(i * PI / 8) * ro, y: p.y + Math.sin(i * PI / 8) * ro })) return true;
+  return false;
 }
 /** 보스 자리에서 뻗는 광선 길이: 필드 가장자리(좌우 벽·화면 아래)까지 가서 중간에 뚝 끊기지 않는다 */
 function reach(b, a) {
@@ -38,29 +50,28 @@ function reach(b, a) {
 const per = (b, twin, solo) => (G.twin ? twin : solo) + (b.phase > 0 ? 1 : 0);
 
 export function eagleZones(k, b, pl, tg, fk, K) {
-  if (b.pre) { const up = ahead(K); if (up.length >= 2) { pl = up; tg = pickOf(up.slice(0, 2)); } }
+  // 가는 길: 자리는 터질 때(착지한 순간) 정한다(boss-attacks.js late). 지금 선 행성(나뉘었으면 그 짝도)의 궤도는 비워 두고, 앞 두 줄(내려앉을 곳)과
+  // 가는 길을 친다 — 무작정 뛰면 맞고, 서서 터지기를 기다렸다가 뛰면 산다
+  let safe = [];
+  if (b.pre) {
+    const s = G.ship, rs = rows(K);
+    if (s.mode === 'orb' && s.p) safe = s.p.mir ? [s.p, s.p.mir] : [s.p];
+    if (rs.length) { pl = rs.slice(0, 2).flat(); tg = pickOf(rs[0]); }
+  }
+  const ok = z => safe.every(p => !orbitHit(z, p, b));
   const zs = [], m = G.w / 2, { L, R } = b.pre ? split(pl) : halves(pl, K);
   switch (k) {
     case 'evap': { // 광증발(NGC 6611): 젊은 별의 빛이 행성 둘레 가스를 태워 날린다. 양쪽 절반에서 엇갈린 행성들이 차례로 터진다
       const n = per(b, 1, 2), ls = shuffle(L.slice()).slice(0, n), rs = shuffle(R.filter(q => !ls.some(p => p === q.mir))).slice(0, n);
       if (tg && !ls.includes(tg) && !rs.includes(tg)) (tg.x < m ? ls : rs)[0] = tg;   // 기체가 노리는 행성 하나는 꼭 넣는다
       const all = []; for (let i = 0; i < n; i++) { if (ls[i]) all.push(ls[i]); if (rs[i]) all.push(rs[i]); }
-      all.forEach((p, i) => zs.push({ shape: 'c', x: p.x, y: p.y, r: p.R + 50 * fk, delay: i * .22, fuse: .9, blast: .35 }));
+      all.map(p => ({ shape: 'c', x: p.x, y: p.y, r: p.R + 50 * fk })).filter(ok).forEach((z, i) => zs.push(Object.assign(z, { delay: i * .22, fuse: .9, blast: .35 })));
       break;
     }
     case 'crossfire': { // 교차 광선(NGC 6611): 보스가 있던 자리에서 왼쪽 행성 하나·오른쪽 행성 하나로 광선. 오른쪽 과녁은 왼쪽 과녁의 거울 자리가 아니다
       const [a, c] = offPair(L, R, 70 * fk, (p, s) => s === 'L' ? p.x : mx(p.x)), rest = shuffle(L.concat(R).filter(p => p !== a && p !== c));
       const ts = [a, c].concat(rest.slice(0, per(b, 0, 1)));   // 가는 광선(멀어져도 넓어지지 않게 각을 좁게)
-      ts.forEach((p, i) => { const a = clamp(Math.atan2(p.y - b.y, p.x - b.x), .3, Math.PI - .3); zs.push({ shape: 'w', x: b.x, y: b.y, a, half: .05, len: reach(b, a), delay: i * .3, fuse: 1.0, blast: .7 }); });   // 예고한 자리에 그대로 박힌다(보스를 따라 쓸지 않는다) · 필드 끝까지
-      break;
-    }
-    case 'veil': { // 가스 장막: 왼쪽 절반과 오른쪽 절반을 서로 다른 높이에서 가로로 막는 가스 띠
-      const hh = 17 * fk, w = m / 2, ys = [];   // 모든 띠의 높이가 서로 엇갈린다(거울로 비친 띠와도)
-      for (const [side, list] of [[0, L], [1, R]]) for (let i = 0, n = per(b, 1, 2), tr = 0; i < n && tr < 40; tr++) {
-        const y = pickOf(list).y + rnd(-24, 24) * K;
-        if (ys.every(o => Math.abs(o.y - y) > 120 * K)) { ys.push({ y, side }); i++; }
-      }
-      ys.forEach((o, i) => zs.push({ shape: 'b', x: o.side ? m + w : w, y: o.y, w, hh, delay: i * .15, fuse: 1.0, blast: 1.2 }));
+      ts.map(p => { const a = clamp(Math.atan2(p.y - b.y, p.x - b.x), .3, PI - .3); return { shape: 'w', rel: true, x: 0, y: 0, a, half: .05, len: reach(b, a) + 200 * fk }; }).filter(ok).forEach((z, i) => zs.push(Object.assign(z, { delay: i * .3, fuse: 1.0, blast: .7 })));   // 보스에서 나와 필드 끝까지(방향은 예고 때 정해지고, 터지는 동안 보스는 멈춘다)
       break;
     }
     case 'gasfall': { // 기둥 붕락(창조의 기둥): 기둥에서 떨어진 가스가 행성을 세로로 덮쳐 쏟아진다. 왼쪽·오른쪽 기둥은 거울 자리를 비껴 선다
@@ -70,20 +81,28 @@ export function eagleZones(k, b, pl, tg, fk, K) {
         const q = pickOf(L.concat(R));
         if (ps.every(o => Math.abs(o.x - q.x) > cw * 3 && Math.abs(mx(o.x) - q.x) > cw * 3)) { ps.push(q); more--; }
       }
-      ps.forEach((q, i) => zs.push({ shape: 'b', x: clamp(q.x, cw, G.w - cw), y: q.y + 40 * K, w: cw, hh, delay: i * .25, fuse: 1.05, blast: .9 }));
+      ps.map(q => ({ shape: 'b', x: clamp(q.x, cw, G.w - cw), y: q.y + 40 * K, w: cw, hh })).filter(ok).forEach((z, i) => zs.push(Object.assign(z, { delay: i * .25, fuse: 1.05, blast: .9 })));
       break;
     }
-    case 'eggs': { // 증발 가스 구상체(EGG): 기둥 끝에서 떨어져 나온 작은 알들이 양쪽 절반에 따로따로 흩어져 터진다
-      const r = 30 * fk, n = per(b, 3, 4), zsL = [], zsR = [];
-      const ys = pl.map(p => p.y), y0 = b.pre ? Math.min(...ys) - 60 * K : G.arenaTop + 150 * K, y1 = b.pre ? Math.max(...ys) + 40 * K : G.arenaBot - 90 * K;   // 가는 길: 앞으로 내려앉을 줄들 사이에
-      const drop = (arr, lo, hi, other) => {
-        for (let tr = 0; arr.length < n && tr < 80; tr++) {
-          const x = rnd(lo + r, hi - r), y = rnd(y0, y1);
-          if (arr.every(z => Math.hypot(z.x - x, z.y - y) > r * 2.4) && other.every(z => Math.hypot(mx(z.x) - x, z.y - y) > r * 1.6)) arr.push({ x, y });
+    case 'rays': { // 성단 광선: 보스에서 필드 끝까지 뻗는 가는 광선이 왼쪽 아래 · 오른쪽 아래로 번갈아 박힌다. 오른쪽 광선의 거울 방향은 왼쪽 광선을 비낀다
+      const n = per(b, 1, 2), as = [[], []];
+      for (const side of [0, 1]) for (let tr = 0; as[side].length < n && tr < 60; tr++) {
+        const a = side ? rnd(.32, PI / 2 - .1) : rnd(PI / 2 + .1, PI - .32), all = as[0].concat(as[1]);
+        if (all.every(o => Math.abs(o - a) > .2 && Math.abs(PI - o - a) > .12) && ok({ shape: 'w', x: 0, y: 0, rel: true, a, half: .04, len: reach(b, a) + 200 * fk })) as[side].push(a);
+      }
+      const seq = []; for (let i = 0; i < n; i++) for (const side of Math.random() < .5 ? [0, 1] : [1, 0]) if (as[side][i] != null) seq.push(as[side][i]);
+      seq.forEach((a, i) => zs.push({ shape: 'w', rel: true, x: 0, y: 0, a, half: .04, len: reach(b, a) + 200 * fk, delay: i * .45, fuse: 1.0, blast: .35 }));
+      break;
+    }
+    case 'ring': { // 광압 고리: 보스를 둘러싼 고리 조각이 안쪽부터 차례로 터진다. 왼쪽 아래와 오른쪽 아래는 반지름이 반 칸 엇갈리고 때도 다르다
+      const th = 18 * fk, gap = 250 * K, r1 = b.hr + 110 * fk, rmax = Math.max(r1 + gap, G.arenaBot - b.y), n = per(b, 1, 2), lag = rnd(.3, .5), D = (G.arenaBot - b.y) * .6;
+      for (const side of [0, 1]) {   // 각 조각은 맵의 왼쪽 절반 · 오른쪽 절반 가운데를 향한다(보스가 한쪽으로 가 있어도 화면 안을 덮게)
+        const r0 = r1 + (side ? gap / 2 : 0) + rnd(0, gap * .25), a = Math.atan2(D, G.w * (side ? .75 : .25) - b.x);
+        for (let i = 0, r = r0; i < n && r <= rmax; r += gap * .2) {   // 서 있을 줄을 지나는 반지름은 비껴 바깥으로 민다
+          const z = { shape: 'a', rel: true, x: 0, y: 0, r, th, a, half: .38 };
+          if (ok(z)) { zs.push(Object.assign(z, { delay: i * .55 + side * lag, fuse: 1.0, blast: .3 })); i++; r += gap * .8; }
         }
-      };
-      drop(zsL, 0, m, []); drop(zsR, m, G.w, zsL);
-      zsL.concat(zsR).sort((p, q) => q.y - p.y).forEach((z, i) => zs.push({ shape: 'c', x: z.x, y: z.y, r, delay: i * .12, fuse: .8, blast: .25, fade: .6 }));
+      }
       break;
     }
     default: return null;
