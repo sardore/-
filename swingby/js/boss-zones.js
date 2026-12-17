@@ -4,6 +4,7 @@ import { G } from './state.js';
 import { PI, TAU, rnd, clamp, pickOf, shuffle } from './util.js';
 import { arenaH } from './camera.js';
 import { opsZones } from './ops-zones.js';
+import { eagleZones } from './eagle-zones.js';
 
 /** rel 이면 좌표가 보스 기준(보스와 함께 올라감), vert 이면 아레나 전체 높이를 덮는 세로 띠 */
 export function place(z, b) {
@@ -93,7 +94,7 @@ export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
       const ps = [tg, ...pl.filter(p => p !== tg).sort((p, q) => Math.hypot(p.x - tg.x, p.y - tg.y) - Math.hypot(q.x - tg.x, q.y - tg.y)).slice(0, 3)];
       ps.forEach((p, i) => zs.push({ shape: 'c', x: p.x, y: p.y, r: 50 * fk, delay: i * .4, fuse: .8, blast: .25 })); break;
     }
-    default: return opsZones(k, b, pl, tg, fk, K, ymin, ymax);   // 블랙쉽 모드의 적 함선 전용 패턴
+    default: return eagleZones(k, b, pl, tg, fk, K) || opsZones(k, b, pl, tg, fk, K, ymin, ymax);   // 독수리 성운 보스(eagle-zones.js) · 블랙쉽 모드의 적 함선 전용 패턴
   }
   return zs;
 }

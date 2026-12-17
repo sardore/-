@@ -26,8 +26,8 @@ import { escaping } from './escape.js';
 import { twinHit } from './boss-twin.js';
 import { collectCargo } from './cargo.js';
 import { satStep, satStarMul } from './sat.js';
-import { midX, shipViews, twinBlocked } from './twin.js';
-import { eagleLand, preTouch } from './eagle.js';
+import { shipViews, twinBlocked } from './twin.js';
+import { eagleLand, preBody } from './eagle.js';
 import { shieldTouch } from './shield.js';
 
 const CHARGE_T = .8;      // 돌진 세기 1.0 인 기체의 차지가 가득 차는 시간(초). 세기에 반비례한다(강한 돌진일수록 빨리 찬다)
@@ -137,9 +137,7 @@ export function stepShip(dt) {
     if (s.net && bf) netAssist(dt);
     else if (!boss && s.net) rescueAssist(dt);
     if (!boss && s.bumped) netAssist(dt);   // 독 행성·소형함·넉백에 튕겼으면 보스를 때렸을 때처럼 바닥이 가까워질수록 행성 쪽으로 서서히 끌려간다   // 격파 직후
-    const side = Math.sign(s.x - midX());
     s.x += s.vx * dt; s.y += s.vy * dt; s.air += dt;
-    if (G.twin && side && Math.sign(s.x - midX()) !== side) { s.x = midX() + side * .5; s.vx = -s.vx; centerHit(s); }   // 나뉜 동안은 가운데 선이 벽이다(둘째 기체도 거울로 같이 튕긴다)
     if (s.gd > 0) s.gd -= Math.hypot(s.vx, s.vy) * dt;
     if (Math.random() < dt * 60 * .7) G.parts.push({ x: s.x, y: s.y, vx: rnd(-12, 12), vy: rnd(-12, 12), t: 0, l: .28, c: 'rgba(160,220,255,.9)', s: 2 });
     const cf = cfg();
@@ -153,7 +151,8 @@ export function stepShip(dt) {
     const tw = bf && boss.tw && s.ramT <= 0 ? twinHit(boss, s, shipR() + 3) : null;   // 카펠라: 두 별 어느 쪽에든 부딪힌다
     if (bf && boss.sh && s.ramT <= 0 && shieldTouch(boss)) { if (G.st !== 'play' || !G.boss || G.boss.state !== 'fight') return false; }   // 방어막(shield.js): 같은 색 웜홀로 돌진해야 깨진다
     else if (tw || bf && !boss.tw && !escaping(boss) && s.ramT <= 0 && Math.hypot(s.x - boss.x, s.y - boss.y) < boss.hr + shipR() + 3) { ram(tw); G.ship.net = true; if (G.st !== 'play' || !G.boss || G.boss.state !== 'fight') return false; }
-    if (G.pre && preTouch() && G.st !== 'play') return false;   // 길 중간에 미리 나온 보스(eagle.js)
+    const pb = !boss && preBody();   // 길 중간에 미리 나온 보스(eagle.js)도 보스전과 같은 충돌
+    if (pb) { ram(null, pb); s.worm = false; s.net = true; }
     if (!boss) hitMonsters();
     if (G.ops) hitOps();
     for (const p of G.planets) {
@@ -220,10 +219,6 @@ export function pushTrail(s) { s.trail.push(s.x, s.y); if (s.trail.length > TRAI
 function collectStars() {
   const mr = magRange();
   for (const { s } of shipViews()) for (const t of G.stars) if (!t.got && Math.hypot(s.x - t.x, s.y - t.y) < mr) grabStar(t);   // 나뉘었으면 두 기체 다 줍는다
-}
-/** 나뉜 두 기체가 가운데 선에서 마주 튕긴다 */
-function centerHit(s) {
-  s.gd = 0; beep(240, .05, 'square', .05); sparks(s.x, s.y, '#ff6a6a', 7, 220, s.vx > 0 ? 0 : PI, .8); shakeAdd(2);
 }
 /** 별 하나를 줍는다(기체 · 수집 드론 위성 sat.js 공용): 연쇄 점수와 연출 */
 export function grabStar(t) {

@@ -7,6 +7,7 @@ import { TAU, h01 } from './util.js';
 export const PILLARS = [{ x: -.4, h: 1, w: .3, lean: -.05 }, { x: .04, h: .64, w: .25, lean: .05 }, { x: .4, h: .44, w: .21, lean: .1 }];
 
 /** 기둥 하나. (x, base) 밑동, h 높이, w 밑동 폭. tone: { body [h,s,l], rim [h,s,l], a 진하기, knots 매듭 수 }
+ *  tone.lit: 빛이 오는 쪽(-1 왼쪽 기본, 1 오른쪽).
  *  몸은 위로 갈수록 가늘어지는 하나의 윤곽(가장자리가 뭉게뭉게 울퉁불퉁)이고, 밑동은 아래로 옅어진다. 머리와 빛 받는 왼쪽 가장자리가 밝다 */
 export function pillar(x, base, h, w, lean, seed, tone) {
   const T = G.T, n = 28, [bh, bs, bl] = tone.body, [rh, rs, rl] = tone.rim, A = tone.a;
@@ -24,7 +25,7 @@ export function pillar(x, base, h, w, lean, seed, tone) {
   body.addColorStop(.85, 'hsla(' + bh + ',' + bs + '%,' + (bl + 6) + '%,' + A + ')'); body.addColorStop(1, 'hsla(' + (bh + 10) + ',' + bs + '%,' + (bl + 14) + '%,' + A + ')');
   g.fillStyle = body; path(); g.fill();
   g.save(); path(); g.clip();   // 안쪽 결: 세로로 흐르는 먼지 줄기와 빛 받는 왼쪽 가장자리
-  const side = g.createLinearGradient(x - w * .6, 0, x + w * .6, 0);
+  const lit = tone.lit || -1, side = g.createLinearGradient(x + lit * w * .6, 0, x - lit * w * .6, 0);   // lit: 빛이 오는 쪽(-1 왼쪽, 1 오른쪽)
   side.addColorStop(0, 'hsla(' + rh + ',' + rs + '%,' + rl + '%,' + .28 * A + ')'); side.addColorStop(.35, 'hsla(' + rh + ',' + rs + '%,' + rl + '%,0)');
   g.fillStyle = side; g.fillRect(x - w + lean * h * .5 - w, base - h - w, w * 4, h + w * 2);
   g.strokeStyle = 'hsla(' + bh + ',' + bs + '%,' + Math.max(0, bl - 6) + '%,' + .5 * A + ')'; g.lineWidth = Math.max(1, w * .04);
@@ -36,7 +37,7 @@ export function pillar(x, base, h, w, lean, seed, tone) {
   rim.addColorStop(0, 'hsla(' + rh + ',' + rs + '%,' + rl + '%,' + .5 * A + ')'); rim.addColorStop(1, 'hsla(' + rh + ',' + rs + '%,' + rl + '%,0)');
   g.fillStyle = rim; g.beginPath(); g.arc(hx, hy, hr * 3, 0, TAU); g.fill();
   g.strokeStyle = 'hsla(' + rh + ',' + rs + '%,' + (rl + 15) + '%,' + .75 * A + ')'; g.lineWidth = Math.max(1, w * .05); g.lineCap = 'round';
-  g.beginPath(); for (let i = 0; i <= 10; i++) { const u = .82 + i / 10 * .18; g.lineTo(cx(u) - hw(u, 1), base - h * u); } g.stroke();
+  g.beginPath(); for (let i = 0; i <= 10; i++) { const u = .82 + i / 10 * .18; g.lineTo(cx(u) + (lit < 0 ? -hw(u, 1) : hw(u, -1)), base - h * u); } g.stroke();
   for (let k = 0; k < (tone.knots || 0); k++) {   // 머리에서 증발하는 가스 매듭(별이 태어나는 곳)
     const kx = hx + (h01(seed * 7 + k) - .5) * w * .5, ky = hy - hr * (.4 + 1.2 * h01(seed * 7 + k + 3)), tw = .5 + .5 * Math.sin(T * 2.4 + k + seed);
     g.fillStyle = 'hsla(' + rh + ',90%,' + (rl + 18) + '%,' + (.35 + .45 * tw) * A + ')'; g.beginPath(); g.arc(kx, ky, Math.max(.8, w * .04 * (1 + tw * .5)), 0, TAU); g.fill();

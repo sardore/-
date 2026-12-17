@@ -3,11 +3,10 @@
  * 멀리 있는 천체(거성·성단·초거성·강착원반)는 위로 올라갈수록 아주 조금 가라앉는다(sink). */
 import { G, g } from './state.js';
 import { TAU, h01 } from './util.js';
-import { spires, FAR_SPIRES, NEAR } from './draw-theme-near.js';
+import { spires, FAR_SPIRES, NEAR, pillarField, FAR_PILLARS } from './draw-theme-near.js';
 import { harborSky, pier } from './draw-polar.js';
 import { binarySky, abyss } from './draw-theme-deep.js';
 import { sprite, FR, CELL, KBO_FROM } from './debris-art.js';
-import { pillars } from './eagle-art.js';
 
 
 /** 먼 천체가 가라앉는 양 */
@@ -306,24 +305,35 @@ const FX = {
     }
     g.restore();
   },
-  /** 독수리 성운: 붉고 금빛인 가스 구름이 하늘을 덮고, 가운데에 창조의 기둥 셋이 어둡게 서 있다. 오른쪽 위의 젊은 별 무리(NGC 6611)가 기둥 머리를 비춘다 */
-  eagle(VW, VH, T) {
-    const M = Math.max(VW, VH), sk = sink(VH);
-    for (let i = 0; i < 9; i++) {   // 가스 구름
-      const x = VW * (.1 + .8 * h01(i + 700)), y = VH * (.1 + .6 * h01(i + 701)) + sk, r = M * (.25 + .25 * h01(i + 702)), hue = 6 + 34 * h01(i + 703);
-      const gl = g.createRadialGradient(x, y, 0, x, y, r); gl.addColorStop(0, 'hsla(' + hue + ',85%,55%,' + (.1 + .05 * Math.sin(T * .3 + i)) + ')'); gl.addColorStop(1, 'hsla(' + hue + ',85%,50%,0)');
-      g.fillStyle = gl; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-    }
-    const cx = VW * .78, cy = VH * .16 + sk;   // NGC 6611
+  /** 독수리 성운: 오른쪽 위의 젊은 별 무리(NGC 6611)가 화면을 금빛으로 채우고, 별바람이 바깥으로 흘러나와 가스를 깎는다.
+   *  멀리 붉은 가스 바다에서 창조의 기둥들이 솟아 있다(가까운 기둥은 near 'eaglePillars', draw-theme-near.js) */
+  eagle(VW, VH, T, hz) {
+    const x = VW * .8, y = VH * .1 + sink(VH), M = Math.max(VW, VH);
+    const gl = g.createRadialGradient(x, y, 0, x, y, M * .75); gl.addColorStop(0, 'rgba(255,236,200,.36)'); gl.addColorStop(.22, 'rgba(255,160,90,.16)'); gl.addColorStop(.6, 'rgba(220,70,40,.06)'); gl.addColorStop(1, 'rgba(200,60,40,0)');
+    g.fillStyle = gl; g.fillRect(0, 0, VW, VH);
     g.save(); g.globalCompositeOperation = 'lighter';
-    const cl = g.createRadialGradient(cx, cy, 0, cx, cy, M * .22); cl.addColorStop(0, 'rgba(190,220,255,.2)'); cl.addColorStop(1, 'rgba(150,190,255,0)');
-    g.fillStyle = cl; g.beginPath(); g.arc(cx, cy, M * .22, 0, TAU); g.fill();
-    for (let i = 0; i < 26; i++) {
-      const a = h01(i + 720) * TAU, d = M * .09 * Math.sqrt(h01(i + 721)), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * .8, tw = .5 + .5 * Math.sin(T * (1 + 2 * h01(i + 722)) + i), r = .8 + 1.6 * h01(i + 723);
-      g.fillStyle = 'rgba(225,240,255,' + (.35 + .55 * tw) + ')'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    for (let i = 0; i < 7; i++) {   // 깎여 나가는 가스 덩이: 별 무리 쪽이 밝다
+      const an = 1.7 + 1.6 * h01(i + 700), d = M * (.25 + .35 * h01(i + 701)), cx = x + Math.cos(an) * d, cy = y + Math.sin(an) * d * .9, r = M * (.12 + .12 * h01(i + 702));
+      const cg = g.createRadialGradient(cx + (x - cx) * .15, cy + (y - cy) * .15, 0, cx, cy, r); cg.addColorStop(0, 'hsla(' + (14 + 22 * h01(i + 703)) + ',90%,58%,' + (.08 + .03 * Math.sin(T * .3 + i)) + ')'); cg.addColorStop(1, 'hsla(10,90%,50%,0)');
+      g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
     }
+    g.lineCap = 'round';
+    for (let i = 0; i < 30; i++) {   // 별바람: 바깥으로 흐르는 빛살
+      const an = h01(i + 710) * TAU, k = (T * (.05 + .04 * h01(i + 711)) + h01(i + 712)) % 1, r0 = 26 + k * M * .85, L = 40 + 100 * h01(i + 713);
+      g.strokeStyle = 'rgba(255,214,160,' + .12 * (1 - k) + ')'; g.lineWidth = 1 + 2 * (1 - k);
+      g.beginPath(); g.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); g.lineTo(x + Math.cos(an) * (r0 + L), y + Math.sin(an) * (r0 + L)); g.stroke();
+    }
+    for (let i = 0; i < 26; i++) {   // NGC 6611: 푸르고 흰 젊은 별들
+      const a = h01(i + 720) * TAU, d = 44 + 120 * Math.sqrt(h01(i + 721)), sx = x + Math.cos(a) * d, sy = y + Math.sin(a) * d * .8, tw = .5 + .5 * Math.sin(T * (1 + h01(i + 722) * 2) + i), s = .8 + 1.5 * h01(i + 723);
+      g.fillStyle = i % 4 ? 'rgba(220,235,255,' + (.3 + .5 * tw) + ')' : 'rgba(255,236,200,' + (.3 + .5 * tw) + ')'; g.fillRect(sx - s / 2, sy - s / 2, s, s);
+    }
+    const core = g.createRadialGradient(x, y, 0, x, y, 42); core.addColorStop(0, 'rgba(255,255,255,.95)'); core.addColorStop(.3, 'rgba(255,226,190,.5)'); core.addColorStop(1, 'rgba(255,190,140,0)');
+    g.fillStyle = core; g.beginPath(); g.arc(x, y, 42, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(255,240,220,.45)'; g.lineWidth = 1.2; const L = 70 + 8 * Math.sin(T * 1.3);
+    g.beginPath(); g.moveTo(x - L, y); g.lineTo(x + L, y); g.moveTo(x, y - L); g.lineTo(x, y + L); g.stroke();
     g.restore();
-    pillars(VW * .44, VH * .98 + sk * 2, VH * .5, { body: [8, 40, 9], rim: [32, 100, 62], a: .8, knots: 4 });
+    pillarField(VW, VH, T, hz, FAR_PILLARS);   // 멀리 가스 바다에서 솟은 기둥들
+    g.fillStyle = 'rgba(16,4,2,.25)'; g.fillRect(0, 0, VW, VH);   // 무대가 묻히지 않게 한 겹 낮춘다
   },
   /** 잿빛 안개: 가로로 길게 흘러가는 두꺼운 안개 띠 */
   mist(VW, VH, T, hz) {

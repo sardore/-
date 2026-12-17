@@ -1,4 +1,4 @@
-/* 독수리 성운 그리기(eagle.js): 둘로 나뉜 구간의 붉은 가운데 선, 길 중간에 미리 나온 보스의 체력 */
+/* 독수리 성운 그리기(eagle.js): 둘로 나뉜 구간의 붉은 가운데 선, 보스의 방어막(shield.js) */
 import { G, g } from './state.js';
 import { clamp, TAU } from './util.js';
 import { fs } from './stats.js';
@@ -27,14 +27,6 @@ export function drawSplitLines() {
     }
     g.restore();
   }
-}
-
-/** 미리 나온 보스의 남은 체력: 몸 아래 얇은 막대(보스전에 그대로 이어진다) */
-export function drawPreBar(b) {
-  if (b.state === 'leave') return;
-  const w = b.R * 1.6, x = b.x - w / 2, y = b.y + b.R + 16 * fs(), f = b.hp / b.max;
-  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x - 1, y - 1, w + 2, 6);
-  g.fillStyle = 'hsl(' + b.d.hue + ',95%,62%)'; g.fillRect(x, y, w * f, 4);
 }
 
 /** 방어막(shield.js): 보스를 감싼 빛의 껍질. 가장자리가 진하고 안쪽은 비치며, 벌집 무늬 판이 천천히 돈다. 부딪히면 번쩍인다 */

@@ -43,6 +43,14 @@ const arenaGrow = stage => 1 + ARENA_GROW * clamp(stage, 0, STAGE_N - 1) / (STAG
 /** 보스 체력: 바탕 체력 × 회차 × 장비 단계 배율, 십의 자리로 맞춘다 */
 export const bossHp = (d, loop, gt) => Math.max(10, Math.round(d.hp * (1 + .6 * loop) * bossGear('hp', gt) / 10) * 10);
 
+/** 보스 한 마리의 상태(보스전의 G.boss · 길 중간에 미리 나온 G.pre 공용). more 로 덧붙인다 */
+export function bossState(bi, d, hp, max, more) {
+  return Object.assign({
+    bi, stage: 0, loop: 0, d, hp, max, R: d.R, hr: d.kind === 'quasar' ? d.R * 1.35 : d.R, mt: 0, mv: 1,
+    idle: 0, cast: 0, st: 0, state: 'intro', flash: 0, sq: 0, q: [], turn: 0, phase: 0, hitT: 0, last: '', ph: rnd(0, TAU)
+  }, more);
+}
+
 /** 지금 서 있는 행성을 기준으로 보스 아레나를 만든다 */
 export function startBoss() {
   G.planets.forEach(freezeSpecial); clearGim(); poleBossStart();   // 움직이는 특수 행성·지대 기믹은 보스전에 가져가지 않는다: 서 있던 행성도 평범한 행성으로 굳는다
@@ -64,12 +72,10 @@ export function startBoss() {
   if (am !== 1) d.atk = Math.round(d.atk * am);
   const max = bossHp(d, loop, gt), hp = bi >= 0 ? Math.max(1, max - (G.preDmg[bi] || 0)) : max;   // 길 중간에 미리 나왔을 때 깎인 체력은 돌아오지 않는다(eagle.js)
   G.pre = null;
-  G.boss = {
-    bi, stage, loop, d, hp, max, R: d.R, hr: d.kind === 'quasar' ? d.R * 1.35 : d.R, mt: 0, mv: 1,
-    idle: 0, cast: 0, st: 0, state: 'intro', flash: 0, sq: 0, q: [], turn: 0, phase: 0, hitT: 0, last: '', ph: rnd(0, TAU),
+  G.boss = bossState(bi, d, hp, max, { stage, loop,
     sv: 0, made: 0,    // 현재 스크롤 속도
     enc                // 같은 보스를 몇 번째 만나는가(0부터)
-  };
+  });
   placeBoss(G.boss, by, sway);
   if (d.twin) twinInit(G.boss);   // 카펠라: 표적이 둘(boss-twin.js)
   shieldInit(G.boss);   // 독수리 성운의 보스: 방어막과 두 색 웜홀(shield.js)
