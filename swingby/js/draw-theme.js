@@ -317,11 +317,12 @@ const FX = {
       const cg = g.createRadialGradient(cx + (x - cx) * .15, cy + (y - cy) * .15, 0, cx, cy, r); cg.addColorStop(0, 'hsla(' + (14 + 22 * h01(i + 703)) + ',90%,58%,' + (.08 + .03 * Math.sin(T * .3 + i)) + ')'); cg.addColorStop(1, 'hsla(10,90%,50%,0)');
       g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
     }
-    g.lineCap = 'round';
-    for (let i = 0; i < 30; i++) {   // 별바람: 바깥으로 흐르는 빛살
-      const an = h01(i + 710) * TAU, k = (T * (.05 + .04 * h01(i + 711)) + h01(i + 712)) % 1, r0 = 26 + k * M * .85, L = 40 + 100 * h01(i + 713);
-      g.strokeStyle = 'rgba(255,214,160,' + .12 * (1 - k) + ')'; g.lineWidth = 1 + 2 * (1 - k);
-      g.beginPath(); g.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); g.lineTo(x + Math.cos(an) * (r0 + L), y + Math.sin(an) * (r0 + L)); g.stroke();
+    for (let i = 0; i < 18; i++) {   // 별바람: 별 무리에서 밀려 나가는 가스 자락(길쭉한 빛 구름이 바깥으로 흐르며 옅어진다)
+      const an = h01(i + 710) * TAU, k = (T * (.03 + .02 * h01(i + 711)) + h01(i + 712)) % 1, d = 40 + k * M * .8, L = M * (.08 + .07 * h01(i + 713)) * (.6 + k);
+      const al = .1 * Math.sin(k * Math.PI);
+      g.save(); g.translate(x + Math.cos(an) * d, y + Math.sin(an) * d); g.rotate(an); g.scale(1, .32);
+      const wg = g.createRadialGradient(0, 0, 0, 0, 0, L); wg.addColorStop(0, 'rgba(255,214,160,' + al + ')'); wg.addColorStop(1, 'rgba(255,170,110,0)');
+      g.fillStyle = wg; g.beginPath(); g.arc(0, 0, L, 0, TAU); g.fill(); g.restore();
     }
     for (let i = 0; i < 26; i++) {   // NGC 6611: 푸르고 흰 젊은 별들
       const a = h01(i + 720) * TAU, d = 44 + 120 * Math.sqrt(h01(i + 721)), sx = x + Math.cos(a) * d, sy = y + Math.sin(a) * d * .8, tw = .5 + .5 * Math.sin(T * (1 + h01(i + 722) * 2) + i), s = .8 + 1.5 * h01(i + 723);

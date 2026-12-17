@@ -1,48 +1,97 @@
-/* 독수리 성운(M16)의 공용 그림: 창조의 기둥 실루엣. 하늘 연출(draw-theme.js) · 성도 천체(draw-map-look.js) · 보스 '창조의 기둥'(boss-art.js)이 같은 모양을 쓴다.
- * 기둥 셋은 왼쪽이 가장 높고 오른쪽이 가장 낮다. 별빛을 받는 머리 쪽 가장자리가 밝게 이온화되어 있다 */
-import { G, g } from './state.js';
+/* 독수리 성운(M16)의 공용 그림: 창조의 기둥. 하늘 연출(draw-theme.js) · 가까운 연출(draw-theme-near.js) · 성도 천체(draw-map-look.js) ·
+ * 보스 '창조의 기둥'(boss-art-eagle.js)이 같은 그림을 쓴다.
+ * 기둥은 선으로 긋지 않고 면으로 칠한다: 덩어리진 먼지 구름이 쌓인 몸, 빛이 오는 쪽 가장자리가 금빛으로 이온화되어 번지는 후광,
+ * 몸 안의 밝고 어두운 구름 덩이, 머리에서 빛 쪽으로 피어오르는 증발 가스. 한 번 칠한 기둥은 스프라이트로 구워 두고 그대로 찍는다 */
+import { G, g, V } from './state.js';
 import { TAU, h01 } from './util.js';
 
-/** 기둥 셋: 가로 자리 · 높이 · 폭 · 기울기(모두 h 에 대한 비율) */
+/** 기둥 셋: 가로 자리 · 높이 · 폭 · 기울기(모두 h 에 대한 비율). 왼쪽이 가장 높고 오른쪽이 가장 낮다 */
 export const PILLARS = [{ x: -.4, h: 1, w: .3, lean: -.05 }, { x: .04, h: .64, w: .25, lean: .05 }, { x: .4, h: .44, w: .21, lean: .1 }];
 
-/** 기둥 하나. (x, base) 밑동, h 높이, w 밑동 폭. tone: { body [h,s,l], rim [h,s,l], a 진하기, knots 매듭 수 }
- *  tone.lit: 빛이 오는 쪽(-1 왼쪽 기본, 1 오른쪽).
- *  몸은 위로 갈수록 가늘어지는 하나의 윤곽(가장자리가 뭉게뭉게 울퉁불퉁)이고, 밑동은 아래로 옅어진다. 머리와 빛 받는 왼쪽 가장자리가 밝다 */
-export function pillar(x, base, h, w, lean, seed, tone) {
-  const T = G.T, n = 28, [bh, bs, bl] = tone.body, [rh, rs, rl] = tone.rim, A = tone.a;
-  const cx = u => x + lean * h * u + Math.sin(u * 5 + seed) * w * .08;
-  const hw = (u, sd) => w * .5 * (1 - .4 * u) * (1 + .16 * Math.sin(u * 23 + seed * 3 + sd) + .1 * Math.sin(u * 41 + seed * 7 - sd * 2)) * (u > .9 ? Math.sqrt(Math.max(0, (1 - u) / .1)) * .5 + .5 : 1);
-  const path = () => {
-    g.beginPath();
-    for (let i = 0; i <= n; i++) { const u = i / n; g.lineTo(cx(u) - hw(u, 1), base - h * u); }
-    const tx = cx(1), ty = base - h; g.bezierCurveTo(cx(1) - hw(1, 1) * 1.3, ty - w * .38, tx + hw(1, -1) * 1.3, ty - w * .38, cx(1) + hw(1, -1), ty);   // 둥근 머리
-    for (let i = n; i >= 0; i--) { const u = i / n; g.lineTo(cx(u) + hw(u, -1), base - h * u); }
-    g.closePath();
+const CACHE = new Map(), CACHE_MAX = 90;
+const hsla = (c, dl, a) => 'hsla(' + c[0] + ',' + c[1] + '%,' + Math.max(0, Math.min(100, c[2] + dl)) + '%,' + a + ')';
+
+/** 기둥의 윤곽(스프라이트 좌표, 밑동 가운데 (bx, by)). 위로 갈수록 가늘고, 가장자리가 구름처럼 울퉁불퉁하다(울퉁불퉁함의 크기는 폭에 맞춘다) */
+function outline(c, bx, by, h, w, lean, seed) {
+  const n = Math.max(24, Math.round(h / w * 10)), q = h / w;
+  const cx = u => bx + lean * h * u + Math.sin(u * q * .7 + seed) * w * .07;
+  const hw = (u, sd) => {
+    const bump = .14 * Math.sin(u * q * 2.3 + seed * 3 + sd) + .09 * Math.sin(u * q * 5.1 + seed * 7 - sd * 2) + .05 * Math.sin(u * q * 9.7 + seed + sd * 5);
+    return w * .5 * (1 - .38 * u) * (1 + bump) * (u > .92 ? Math.sqrt(Math.max(0, (1 - u) / .08)) * .45 + .55 : 1);
   };
-  const body = g.createLinearGradient(0, base, 0, base - h);
-  body.addColorStop(0, 'hsla(' + bh + ',' + bs + '%,' + bl + '%,0)'); body.addColorStop(.12, 'hsla(' + bh + ',' + bs + '%,' + bl + '%,' + A + ')');
-  body.addColorStop(.85, 'hsla(' + bh + ',' + bs + '%,' + (bl + 6) + '%,' + A + ')'); body.addColorStop(1, 'hsla(' + (bh + 10) + ',' + bs + '%,' + (bl + 14) + '%,' + A + ')');
-  g.fillStyle = body; path(); g.fill();
-  g.save(); path(); g.clip();   // 안쪽 결: 세로로 흐르는 먼지 줄기와 빛 받는 왼쪽 가장자리
-  const lit = tone.lit || -1, side = g.createLinearGradient(x + lit * w * .6, 0, x - lit * w * .6, 0);   // lit: 빛이 오는 쪽(-1 왼쪽, 1 오른쪽)
-  side.addColorStop(0, 'hsla(' + rh + ',' + rs + '%,' + rl + '%,' + .28 * A + ')'); side.addColorStop(.35, 'hsla(' + rh + ',' + rs + '%,' + rl + '%,0)');
-  g.fillStyle = side; g.fillRect(x - w + lean * h * .5 - w, base - h - w, w * 4, h + w * 2);
-  g.strokeStyle = 'hsla(' + bh + ',' + bs + '%,' + Math.max(0, bl - 6) + '%,' + .5 * A + ')'; g.lineWidth = Math.max(1, w * .04);
-  for (let k = 0; k < 4; k++) { const off = (h01(seed * 5 + k) - .5) * .6; g.beginPath(); for (let i = 0; i <= 12; i++) { const u = i / 12 * .9; g.lineTo(cx(u) + off * hw(u, 0) * 2, base - h * u); } g.stroke(); }
-  g.restore();
-  const hx = cx(1), hy = base - h, hr = w * .3;   // 머리: 별빛을 받아 이온화되어 증발하는 가장자리
-  g.save(); g.globalCompositeOperation = 'lighter';
-  const rim = g.createRadialGradient(hx, hy, hr * .3, hx, hy, hr * 3);
-  rim.addColorStop(0, 'hsla(' + rh + ',' + rs + '%,' + rl + '%,' + .5 * A + ')'); rim.addColorStop(1, 'hsla(' + rh + ',' + rs + '%,' + rl + '%,0)');
-  g.fillStyle = rim; g.beginPath(); g.arc(hx, hy, hr * 3, 0, TAU); g.fill();
-  g.strokeStyle = 'hsla(' + rh + ',' + rs + '%,' + (rl + 15) + '%,' + .75 * A + ')'; g.lineWidth = Math.max(1, w * .05); g.lineCap = 'round';
-  g.beginPath(); for (let i = 0; i <= 10; i++) { const u = .82 + i / 10 * .18; g.lineTo(cx(u) + (lit < 0 ? -hw(u, 1) : hw(u, -1)), base - h * u); } g.stroke();
-  for (let k = 0; k < (tone.knots || 0); k++) {   // 머리에서 증발하는 가스 매듭(별이 태어나는 곳)
-    const kx = hx + (h01(seed * 7 + k) - .5) * w * .5, ky = hy - hr * (.4 + 1.2 * h01(seed * 7 + k + 3)), tw = .5 + .5 * Math.sin(T * 2.4 + k + seed);
-    g.fillStyle = 'hsla(' + rh + ',90%,' + (rl + 18) + '%,' + (.35 + .45 * tw) * A + ')'; g.beginPath(); g.arc(kx, ky, Math.max(.8, w * .04 * (1 + tw * .5)), 0, TAU); g.fill();
+  c.beginPath();
+  for (let i = 0; i <= n; i++) { const u = i / n; c.lineTo(cx(u) - hw(u, 1), by - h * u); }
+  const ty = by - h; c.bezierCurveTo(cx(1) - hw(1, 1) * 1.4, ty - w * .42, cx(1) + hw(1, -1) * 1.4, ty - w * .42, cx(1) + hw(1, -1), ty);   // 둥근 머리
+  for (let i = n; i >= 0; i--) { const u = i / n; c.lineTo(cx(u) + hw(u, -1), by - h * u); }
+  c.closePath();
+  return { cx, hw };
+}
+
+/** 기둥 하나를 스프라이트에 칠한다 */
+function paint(c, bx, by, h, w, lean, seed, tone) {
+  const body = tone.body, rim = tone.rim, lit = tone.lit || -1;
+  // 후광: 이온화된 가장자리 빛이 몸 둘레로 번진다
+  c.save(); c.shadowColor = hsla(rim, -6, .75); c.shadowBlur = w * .45; c.fillStyle = hsla(body, 0, 1); outline(c, bx, by, h, w, lean, seed); c.fill(); c.restore();
+  const { cx, hw } = outline(c, bx, by, h, w, lean, seed);
+  const vg = c.createLinearGradient(0, by, 0, by - h);   // 몸: 아래는 어둡고 머리 쪽이 녹슨 빛
+  vg.addColorStop(0, hsla(body, -2, 1)); vg.addColorStop(.6, hsla(body, 3, 1)); vg.addColorStop(1, hsla(body, 10, 1));
+  c.fillStyle = vg; c.fill();
+  c.save(); c.clip();
+  const span = w * 1.6 + Math.abs(lean) * h, x0 = bx - span, x1 = bx + span + lean * h;
+  const sg = c.createLinearGradient(lit < 0 ? x0 : x1, 0, lit < 0 ? x1 : x0, 0);   // 빛 받는 쪽은 밝고 반대쪽은 그늘
+  sg.addColorStop(.28, hsla(rim, -18, .55)); sg.addColorStop(.42, hsla(rim, -30, .12)); sg.addColorStop(.6, hsla(body, -6, 0)); sg.addColorStop(.75, hsla(body, -8, .45));
+  c.fillStyle = sg; c.fillRect(x0 - w, by - h - w, x1 - x0 + w * 2, h + w * 2);
+  const nb = Math.round(h / w * 5);   // 몸 안의 구름 덩이: 그늘진 덩이와 빛을 받은 덩이
+  for (let i = 0; i < nb; i++) {
+    const u = h01(seed * 31 + i) * .97, side = h01(seed * 37 + i) * 2 - 1, px = cx(u) + side * hw(u, 0) * .8, py = by - h * u, r = w * (.12 + .22 * h01(seed * 41 + i));
+    const bright = side * lit > .1 && h01(seed * 43 + i) < .55;
+    const rg = c.createRadialGradient(px + lit * r * .3, py - r * .3, 0, px, py, r);
+    if (bright) { rg.addColorStop(0, hsla(rim, -14, .32)); rg.addColorStop(1, hsla(rim, -20, 0)); }
+    else { rg.addColorStop(0, hsla(body, -5, .5)); rg.addColorStop(1, hsla(body, -5, 0)); }
+    c.fillStyle = rg; c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill();
   }
-  g.restore();
+  const hx = cx(1), hy = by - h, hr = hw(.9, 0) * 1.6;   // 머리: 별빛이 정면으로 닿아 가장 밝다
+  const hg = c.createRadialGradient(hx + lit * hr * .3, hy - hr * .2, 0, hx, hy + hr * .3, hr * 1.4);
+  hg.addColorStop(0, hsla(rim, 4, .75)); hg.addColorStop(.5, hsla(rim, -14, .28)); hg.addColorStop(1, hsla(rim, -20, 0));
+  c.fillStyle = hg; c.fillRect(hx - hr * 2, hy - hr * 2, hr * 4, hr * 4);
+  const fade = c.createLinearGradient(0, by, 0, by - h * .14);   // 밑동은 아래로 옅어진다
+  fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+  c.globalCompositeOperation = 'destination-out'; c.fillStyle = fade; c.fillRect(x0 - w, by - h * .14, x1 - x0 + w * 2, h * .14 + 2);
+  c.restore();
+  c.save(); c.globalCompositeOperation = 'lighter';   // 증발 가스: 머리에서 빛 쪽 위로 피어오르는 옅은 가스 자락
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + lit * (.25 + .5 * h01(seed * 53 + i)), d = w * (.25 + .55 * h01(seed * 59 + i)), px = hx + Math.cos(a) * d, py = hy + Math.sin(a) * d, r = w * (.18 + .18 * h01(seed * 61 + i));
+    const eg = c.createRadialGradient(px, py, 0, px, py, r); eg.addColorStop(0, hsla(rim, -6, .22)); eg.addColorStop(1, hsla(rim, -10, 0));
+    c.fillStyle = eg; c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill();
+  }
+  c.restore();
+}
+
+/** 기둥 하나. (x, base) 밑동 가운데, h 높이, w 밑동 폭, lean 기울기(h 에 대한 비율), seed 모양.
+ *  tone: { body [h,s,l] 몸 색, rim [h,s,l] 이온화된 가장자리 색, a 진하기, knots 머리의 반짝이는 별 탄생 매듭 수, lit 빛이 오는 쪽(-1 왼쪽 기본, 1 오른쪽) }.
+ *  모양은 스프라이트로 구워 두고(크기가 같으면 다시 쓴다) 지금 변환 그대로 찍는다 */
+export function pillar(x, base, h, w, lean, seed, tone) {
+  if (h < 2 || w < 1) return;
+  const k = Math.min(3, V.S * V.DPR * (tone.res || 1)), pad = w * 1.2, left = pad + Math.max(0, -lean * h), cw = left + pad + Math.max(0, lean * h), ch = h + w * 1.3;
+  const key = [Math.round(h), Math.round(w * 2), Math.round(lean * 100), seed, tone.body, tone.rim, tone.lit || -1, Math.round(k * 4)].join('|');
+  let sp = CACHE.get(key);
+  if (!sp) {
+    sp = document.createElement('canvas'); sp.width = Math.ceil(cw * k); sp.height = Math.ceil(ch * k);
+    const c = sp.getContext('2d'); c.scale(k, k); paint(c, left, ch, h, w, lean, seed, tone);
+    CACHE.set(key, sp); if (CACHE.size > CACHE_MAX) CACHE.delete(CACHE.keys().next().value);
+  }
+  const a0 = g.globalAlpha; g.globalAlpha = a0 * (tone.a == null ? 1 : tone.a);
+  g.drawImage(sp, x - left, base - ch, cw, ch);
+  g.globalAlpha = a0;
+  if (tone.knots) {   // 별 탄생 매듭: 머리 둘레에서 반짝인다(굽지 않고 매번)
+    const hx = x + lean * h, hy = base - h, T = G.T;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < tone.knots; i++) {
+      const kx = hx + (h01(seed * 7 + i) - .5) * w * .5, ky = hy + w * (.1 + .9 * h01(seed * 7 + i + 3)), tw = .5 + .5 * Math.sin(T * 2.4 + i + seed);
+      g.fillStyle = hsla(tone.rim, 22, (.35 + .5 * tw) * (tone.a == null ? 1 : tone.a)); g.beginPath(); g.arc(kx, ky, Math.max(.7, w * .03 * (1 + tw * .5)), 0, TAU); g.fill();
+    }
+    g.restore();
+  }
 }
 /** 창조의 기둥 셋을 (x, base) 밑동 기준, 가장 높은 기둥의 높이 h 로 */
 export function pillars(x, base, h, tone) {

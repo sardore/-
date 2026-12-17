@@ -66,8 +66,8 @@ export function pillarField(VW, VH, T, hz, L) {
     if (top > VH) continue;
     const a = L.a * Math.min(1, Math.max(0, 1 + top / (VH * .6)));   // 아직 높은 기둥은 가스에 묻혀 옅다
     if (a < .02) continue;
-    const x = L.side ? (j % 2 ? VW * (.02 + .1 * r(1)) : VW * (.98 - .1 * r(1))) : VW * r(1), w = L.w[0] + (L.w[1] - L.w[0]) * r(2), base = VH + 60;
-    pillar(x, base, base - top, w, (r(3) - .5) * .12 + (L.side ? (j % 2 ? .04 : -.04) : 0), j + L.seed, Object.assign({}, L.tone, { a }));
+    const x = L.side ? (j % 2 ? VW * (.02 + .1 * r(1)) : VW * (.98 - .1 * r(1))) : VW * r(1), w = L.w[0] + (L.w[1] - L.w[0]) * r(2), h = VH * 1.3;   // 높이를 고정해 구운 그림을 다시 쓴다(밑동은 화면 밖)
+    pillar(x, top + h, h, w, (r(3) - .5) * .08 + (L.side ? (j % 2 ? .03 : -.03) : 0), j + L.seed, Object.assign({}, L.tone, { a }));
   }
 }
 const nearPillars = (VW, VH, T, hz) => pillarField(VW, VH, T, hz, NEAR_PILLARS);

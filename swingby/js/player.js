@@ -139,6 +139,7 @@ export function stepShip(dt) {
     if (!boss && s.bumped) netAssist(dt);   // 독 행성·소형함·넉백에 튕겼으면 보스를 때렸을 때처럼 바닥이 가까워질수록 행성 쪽으로 서서히 끌려간다   // 격파 직후
     s.x += s.vx * dt; s.y += s.vy * dt; s.air += dt;
     if (s.gd > 0) s.gd -= Math.hypot(s.vx, s.vy) * dt;
+    const wt = s.wormTo; if (s.worm && wt && (wt.dead || s.y < wt.y - capOf(wt) || !G.planets.includes(wt))) { s.worm = false; s.wormTo = null; }   // 웜홀의 출구 행성을 지나쳤거나 사라졌으면 다른 행성도 붙잡는다
     if (Math.random() < dt * 60 * .7) G.parts.push({ x: s.x, y: s.y, vx: rnd(-12, 12), vy: rnd(-12, 12), t: 0, l: .28, c: 'rgba(160,220,255,.9)', s: 2 });
     const cf = cfg();
     if (s.boost > 1.2 || s.worm || (cf.trail && cf.trail.style === 'ghost')) dashTrail(dt);

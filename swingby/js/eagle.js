@@ -46,7 +46,7 @@ const eagleNode = () => !G.ops && !G.tuto && !!MAP[G.node].eagle;
 export function eagleRoute(k) {
   if (!eagleNode()) { G.eagle = null; return false; }
   const steps = (EAGLE.route[k] || EAGLE.route[EAGLE.route.length - 1]).map(a => a.slice());
-  G.eagle = Object.assign(G.eagle || { lock: 0, lines: [], gates: [] }, { steps, prevL: null, cues: [] });
+  G.eagle = Object.assign(G.eagle || { lock: 0, gates: [] }, { steps, prevL: null, cues: [] });
   G.nextBoss = Infinity;
   return true;
 }
@@ -69,7 +69,6 @@ export function eagleGen(prev) {
         w.sp.split = true; w.mir = w; E.gates.push(w.i);   // 이 웜홀을 타기 전에는 그 너머를 붙잡지 못한다(twin.js twinBlocked)
         const D = rnd(...EAGLE.wormD) * k, L = pair(clamp(mid + Math.cos(a) * D, lo(), hi()), w.y + Math.sin(a) * D, z);
         aimAt(w, L, -1); if (st[2] === 0) cue(L, 'pre');
-        E.lines.push({ y0: w.y, y1: null });
         push(w, prev); push(L, w); E.prevL = L; st.i = 1;
         return true;
       }
@@ -86,7 +85,6 @@ export function eagleGen(prev) {
       const q = mkPlanet(G.genI++, mid, w.y - rnd(...EAGLE.wormD) * k, z, 'n'), side = Math.random() < .5 ? -1 : 1;
       q.x = mid + side * (q.R + (q.cap - q.R) * .55); cue(q, 'joined');
       w.sp.a = -PI / 2; w.sp.to = q; w.sp.ax = mid; w.sp.ay = q.y;
-      E.lines[E.lines.length - 1].y1 = w.y;
       push(w, P); push(q, w); E.prevL = null; E.steps.shift();
       return true;
     }
