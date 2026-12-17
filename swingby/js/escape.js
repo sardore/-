@@ -16,7 +16,7 @@ import { fs, shipR } from './stats.js';
 import { arenaH } from './camera.js';
 import { mkPlanet } from './planets.js';
 import { hurt, ejectFrom } from './boss-attacks.js';
-import { bounceShip, bounceSpeed, standoff } from './impact.js';
+import { bumpOff, standoff } from './impact.js';
 import { relayArena } from './boss-arena.js';
 import { burst, sparks, ringFx, shakeAdd, flashScreen, punch, castMsg } from './fx.js';
 import { beep, thump, noise, sweep, vibe } from './audio.js';
@@ -212,8 +212,7 @@ function run(e, b, dt) {
     const dx = s.x - ch.x, dy = s.y - ch.y, d = Math.hypot(dx, dy);
     if (ch.dead || d >= ch.r + sr * .6) continue;
     const nx = d ? dx / d : 0, ny = d ? dy / d : -1;
-    s.bumped = true; s.last = null;
-    bounceShip(ch.x, ch.y, nx, ny, standoff(ch.r, 2), bounceSpeed());
+    bumpOff(ch.x, ch.y, nx, ny, standoff(ch.r, 2));
     sparks(ch.x + nx * ch.r, ch.y + ny * ch.r, '#ffb060', 12, 260, Math.atan2(ny, nx), 1); thump(120, 40, .16, .3);
     hurt(ch.x, ch.y, ESC.wallPow);
     break wall;

@@ -7,17 +7,18 @@ import { drawOpsBoss } from './ops-boss-art.js';
 import { icosphere, rotMat, drawMesh, noise3, hslRgb } from './geo3d.js';
 import { drawPolestar } from './draw-polar.js';
 import { drawCapella, drawSheliak, drawRednova } from './boss-art-dance.js';
+import { drawNgc6611, drawPillars } from './boss-art-eagle.js';
 import { hsl } from './gfx.js';
 
 
 /** 몸통 그라데이션을 채운다. path() 가 현재 경로를 만든다 */
-function fillBody(R, col, path) {
+export function fillBody(R, col, path) {
   const bd = g.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R);
   bd.addColorStop(0, col[0]); bd.addColorStop(.55, col[1]); bd.addColorStop(1, col[2]);
   g.fillStyle = bd; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2;
   g.beginPath(); path(); g.fill(); g.stroke();
 }
-const circle = R => () => g.arc(0, 0, R, 0, TAU);
+export const circle = R => () => g.arc(0, 0, R, 0, TAU);
 
 /** 표면: 몸통 안쪽에 천천히 자전하는 다면체 별. 면마다 빛을 받아 은은하게 각이 지고, 몇 군데만 뜨겁게 빛난다. cells 가 클수록 빨리 돈다 */
 const STAR_N = icosphere(2).c.map(([x, y, z]) => noise3(x, y, z, 1.7, .3));
@@ -247,6 +248,7 @@ const ART = {
   polestar: drawPolestar,
   /** 쌍성의 춤(6B): 카펠라(두 별) · 셸리악 · V1309 전갈자리(boss-art-dance.js) */
   capella: drawCapella, sheliak: drawSheliak, rednova: drawRednova,
+  ngc6611: drawNgc6611, pillars: drawPillars,   // 독수리 성운(boss-art-eagle.js)
 
   /** 리겔: 푸른 결정. 육각 몸통과 꼭짓점에서 뻗는 여섯 광선 */
   hex(b, R, h) {

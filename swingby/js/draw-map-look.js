@@ -6,6 +6,7 @@ import { g } from './state.js';
 import { TAU, PI } from './util.js';
 import { icosphere, rotMat, rot, drawMesh, hslRgb, noise3 } from './geo3d.js';
 import { hsl, circlePath } from './gfx.js';
+import { pillars } from './eagle-art.js';
 
 const BALL = icosphere(2);
 /** 겉장식이 이름 줄에 닿지 않게 이름을 이만큼 내린다(map-ui.js). 더 큰 천체는 따로 */
@@ -344,6 +345,13 @@ const LOOKS = {
   },
 
   /** 은하 중심: 노드 행성만 한 금빛 팽대부, 그 앞을 지나는 먼지띠, 빽빽한 두 나선팔과 팔 위의 푸른 별 무리·분홍 별 탄생 구역 */
+  /** 독수리 성운: 금빛·붉은 가스 덩이 속에 창조의 기둥 셋, 위쪽에 푸른 별 무리 */
+  eagle(x, y, R, T) {
+    ovalStops(x, y, R * 1.9, R * 1.5, -.2, [[0, 'rgba(255,190,110,.5)'], [.5, 'rgba(240,90,60,.25)'], [1, 'rgba(200,40,40,0)']]);
+    for (let i = 0; i < 6; i++) glow(x + bell(i + 800) * R * 1.1, y + bell(i + 810) * R * .8, R * (.5 + .4 * rnd(i + 820)), 12 + 30 * rnd(i + 830), 90, 58, .22);
+    pillars(x - R * .05, y + R * .95, R * 1.7, { body: [10, 45, 13], rim: [34, 100, 66], a: .95, knots: 2 });
+    for (let i = 0; i < 7; i++) { const tw = .5 + .5 * Math.sin(T * 2 + i); g.fillStyle = 'rgba(225,240,255,' + (.5 + .5 * tw) + ')'; circlePath(x + R * (.75 + .35 * rnd(i + 840)), y - R * (.85 + .3 * rnd(i + 850)), .8 + rnd(i + 860)); g.fill(); }
+  },
   galcenter(x, y, R, T) {
     const M = rotMat(T * .12, .28, 1.08), ax = rot(M, [1, 0, 0]), ang = Math.atan2(ax[1], ax[0]);
     // 원반의 빛

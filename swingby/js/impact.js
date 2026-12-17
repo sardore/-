@@ -23,6 +23,11 @@ export function bounceShip(cx, cy, nx, ny, reach, minSpeed) {
   const len = Math.hypot(vx, vy) || 1, v = Math.max(minSpeed, len * .85);
   s.vx = vx / len * v; s.vy = vy / len * v; s.x = cx + nx * reach; s.y = cy + ny * reach;
 }
+/** 단단한 몸(외피 회랑의 벽·보스의 방어막)에 날다 닿았다: 튕겨 나오고, 바닥 쪽으로 서서히 끌려가는 안전망이 켜진다(assist.js) */
+export function bumpOff(cx, cy, nx, ny, reach) {
+  const s = G.ship; s.bumped = true; s.last = null;
+  bounceShip(cx, cy, nx, ny, reach, bounceSpeed());
+}
 /** 몸 표면에서 기체가 놓일 거리 */
 export const standoff = (bodyR, gap) => bodyR + shipR() + gap;
 export const bounceSpeed = (mul = 1) => spd() * .75 * mul;

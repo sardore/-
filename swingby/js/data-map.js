@@ -6,7 +6,7 @@ import { STAGE_N } from './data-boss.js';
  *  r, x   지도 위치: r 아래에서부터의 줄, x 가로(0~1)
  *  links  다음 노드. 다음 노드는 앞 노드 하나만 깨도 닿는다. lock 이 있는 노드는 닿은 뒤 열쇠 1개로 연다
  *  stage  첫 보스의 난이도 칸(STAGE_N 눈금). 두 번째·세 번째 보스는 한 칸씩 위
- *  tier   성도의 단계(1~12, 안개 13). 특수 행성 종류가 처음 나오는 단계(special.js SPECIAL.tier)와 견준다
+ *  tier   성도의 단계(1~13, 안개 14). 특수 행성 종류가 처음 나오는 단계(special.js SPECIAL.tier)와 견준다
  *  sp     이 스테이지에 나오는 특수 행성 종류(special.js): 같은 종류를 여러 스테이지가 돌려 쓰고 조합이 다르다
  *  spw    종류별 뽑힐 가중치(없으면 special.js SPECIAL.w) · spFrom 특수 행성이 나오기 시작하는 보스 격파 수 · spRate 나올 확률 배율
  *  boss   나오는 차례대로 보스(BOSSES 인덱스). 칸이 배열이면 후보 중 요일마다 하나가 나온다(nodeBosses)
@@ -33,9 +33,12 @@ export const MAP = [
   // 북극성 항구: 보스는 북극성 하나뿐이고 세 번 만난다(polar.js). 1·2번째는 체력 절반에서 위로 달아나고, 그 뒤 구간이 바뀐다(1→흑백 극야, 2→항로 개입). 지대 사이 공용 지대는 없다
   { id: '9', n: '북극성 항구', r: 12.2, x: .5, tier: 9, sp: ['pulse', 'lift'], stage: 5, boss: [30, 30, 30], zone: 'harbor', links: ['10'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 550 } },
   { id: '10', n: '대마젤란 은하', r: 13.6, x: .5, tier: 10, sp: ['mirage', 'moon', 'lift', 'bomb', 'binary'], stage: 6, boss: [18, 20, 28], zone: 'magellan', guest: ['nebula', 'belt'], links: ['11'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 600 } },
-  { id: '11', n: '은하 중심', r: 15, x: .5, tier: 11, sp: ['spin', 'mirage', 'sling', 'bomb', 'binary'], stage: 6, boss: [10, 3, 29], zone: 'galcenter', guest: ['void', 'redzone'], links: ['hole'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 700 } },
-  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 16.4, x: .5, tier: 12, sp: ['mirage', 'bomb', 'spin', 'sling', 'moon', 'binary', 'worm'], spw: { worm: 2.5 }, stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 1000 } },
-  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 17.8, x: .5, tier: 13, stage: STAGE_N, links: [], evo: { at: [8] } }
+  { id: '11', n: '은하 중심', r: 15, x: .5, tier: 11, sp: ['spin', 'mirage', 'sling', 'bomb', 'binary'], stage: 6, boss: [10, 3, 29], zone: 'galcenter', guest: ['void', 'redzone'], links: ['12'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 700 } },
+  // 독수리 성운: 항로가 정해져 있다(eagle.js). 붉은 이중 웜홀로 기체가 가운데 선을 경계로 둘로 나뉘고, 보라 웜홀에서 다시 합쳐진다.
+  // 나뉜 길 중간에 다음 보스가 미리 나와 공격한다. 보스는 둘이고 둘 다 방어막을 두른다(shield.js). 특수 행성은 섞지 않는다
+  { id: '12', n: '독수리 성운', r: 16.4, x: .5, tier: 12, eagle: true, sp: [], stage: 6, boss: [34, 35], zone: 'eagle', links: ['hole'], evo: { at: [5], boss: [1, 0] }, reward: { shards: 850 } },
+  { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 17.8, x: .5, tier: 13, sp: ['mirage', 'bomb', 'spin', 'sling', 'moon', 'binary', 'worm'], spw: { worm: 2.5 }, stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 1000 } },
+  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 19.2, x: .5, tier: 14, stage: STAGE_N, links: [], evo: { at: [8] } }
 ];
 export const nodeById = id => MAP.find(n => n.id === id);
 /** 노드의 오늘 보스 차례: boss 칸이 후보 배열이면 요일(0 일요일 ~ 6 토요일)을 후보 수로 나눈 나머지 번째 */
@@ -80,6 +83,9 @@ export const THEMES = {
     ground: { style: 'land', pal: [[300, 45, 14], [315, 50, 22], [330, 55, 32], [342, 60, 44], [350, 70, 58], [20, 60, 76]], glow: [4] } },
   '11': { sky: ['#0a0502', '#241206'], haze: [32, 80, 54], cl: .12, fx: 'galcenter', near: 'streams',
     ground: { style: 'shard', pal: [[20, 30, 8], [24, 34, 12], [28, 38, 18], [32, 50, 26], [36, 80, 44], [42, 95, 60]], glow: [4, 5] } },
+  // 독수리 성운: 붉고 금빛인 가스 속에 창조의 기둥이 서 있고, 오른쪽 위에서 젊은 별 무리(NGC 6611)가 비춘다
+  '12': { sky: ['#0a0306', '#2e0e0a'], haze: [20, 82, 54], cl: .2, fx: 'eagle',
+    ground: { style: 'gas', pal: [[350, 45, 12], [6, 55, 20], [16, 65, 30], [26, 75, 42], [36, 85, 54], [44, 70, 72]], glow: [5] } },
   hole: { sky: ['#000002', '#06021a'], haze: [265, 70, 40], cl: .05, fx: 'disk', near: 'warp',
     ground: { style: 'shard', pal: [[260, 20, 6], [255, 25, 10], [250, 30, 14], [265, 40, 20], [275, 60, 32], [285, 70, 46]], glow: [5] } },
   fog:  { sky: ['#606e92', '#a8b0c8'], haze: [214, 26, 68], cl: .4, fx: 'abyss', deep: true,   // deep: 하늘·대기가 깊이에 따라 칠흑으로 가라앉는다(draw-theme-deep.js abyssLook)

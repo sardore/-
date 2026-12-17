@@ -16,6 +16,7 @@ import { OPS_BOSSES, OPS } from './ops-data.js';
 import { opsPrepare } from './ops.js';
 import { bossTag, curNode } from './progress.js';
 import { twinInit } from './boss-twin.js';
+import { shieldInit, shieldFeed } from './shield.js';
 
 const ARENA_RING = .78;               // 보스전에서 서 있던 행성의 포획 링 폭 비율 (아레나 행성은 처음부터 좁게 만든다)
 export const SWAY_FROM = 1, SWAY_Y = 26;   // 보스가 움직이기 시작하는 스테이지(0부터)와 위아래 흔들림 폭
@@ -39,6 +40,9 @@ const scrollSpeed = b => SCROLL.base * scrollTempo(b) * arenaK() * (b.horizon ? 
 const ARENA_GROW = .3;
 const arenaGrow = stage => 1 + ARENA_GROW * clamp(stage, 0, STAGE_N - 1) / (STAGE_N - 1);
 
+/** 보스 체력: 바탕 체력 × 회차 × 장비 단계 배율, 십의 자리로 맞춘다 */
+export const bossHp = (d, loop, gt) => Math.max(10, Math.round(d.hp * (1 + .6 * loop) * bossGear('hp', gt) / 10) * 10);
+
 /** 지금 서 있는 행성을 기준으로 보스 아레나를 만든다 */
 export function startBoss() {
   G.planets.forEach(freezeSpecial); clearGim(); poleBossStart();   // 움직이는 특수 행성·지대 기믹은 보스전에 가져가지 않는다: 서 있던 행성도 평범한 행성으로 굳는다
@@ -58,15 +62,17 @@ export function startBoss() {
   const gt = gearTier();   // 장비를 감안한 강화 단계
   const am = (bi >= 0 && bossSlot(bi).node !== G.node ? RETURN_ATK : 1) * bossGear('atk', gt);   // 앞 스테이지에서 나왔던 보스가 뒤 스테이지에 다시 나왔으면 ×RETURN_ATK
   if (am !== 1) d.atk = Math.round(d.atk * am);
-  const hp = Math.max(10, Math.round(d.hp * (1 + .6 * loop) * bossGear('hp', gt) / 10) * 10);   // 체력은 십의 자리로 맞춘다
+  const max = bossHp(d, loop, gt), hp = bi >= 0 ? Math.max(1, max - (G.preDmg[bi] || 0)) : max;   // 길 중간에 미리 나왔을 때 깎인 체력은 돌아오지 않는다(eagle.js)
+  G.pre = null;
   G.boss = {
-    bi, stage, loop, d, hp, max: hp, R: d.R, hr: d.kind === 'quasar' ? d.R * 1.35 : d.R, mt: 0, mv: 1,
+    bi, stage, loop, d, hp, max, R: d.R, hr: d.kind === 'quasar' ? d.R * 1.35 : d.R, mt: 0, mv: 1,
     idle: 0, cast: 0, st: 0, state: 'intro', flash: 0, sq: 0, q: [], turn: 0, phase: 0, hitT: 0, last: '', ph: rnd(0, TAU),
     sv: 0, made: 0,    // 현재 스크롤 속도
     enc                // 같은 보스를 몇 번째 만나는가(0부터)
   };
   placeBoss(G.boss, by, sway);
   if (d.twin) twinInit(G.boss);   // 카펠라: 표적이 둘(boss-twin.js)
+  shieldInit(G.boss);   // 독수리 성운의 보스: 방어막과 두 색 웜홀(shield.js)
   G.bo2max = G.bo2 = endless ? bossO2(STAGE_N - 1, 0) : bossO2(stage, loop) + (tuto ? 8 : 0);   // 보스 순서에 따른 산소 보정은 기존 8보스(마지막 보스까지)에서 끝난다: 무한 모드는 보스를 깨도 더 늘지 않는다
   if (tuto) G.stats.shield = 1;   // 튜토리얼 앞부분에서는 몇 번을 떨어져도 되살려 줬지만 보스전에는 한 번만
   G.bcombo = 0; s.hitF = false; s.charging = false; G.haz = [];
@@ -151,7 +157,7 @@ function feedPlanets(b) {
   for (let tries = 0; tries < 24; tries++) {
     const x = rnd(58 * fk, G.w - 58 * fk), y = line + rnd(0, 20 * K);
     if (!G.planets.every(q => Math.hypot(q.x - x, q.y - y) > 118 * fk)) continue;
-    const q = arenaPlanet(x, y, ++b.made % 4 === 0); q.born = 0;
+    const q = arenaPlanet(x, y, ++b.made % 4 === 0); q.born = 0; shieldFeed(b, q, b.made);
     G.planets.push(q); b.lastY = y; b.gap = rnd(...SCROLL.gap) * K;
     ringFx(x, y, 'rgba(160,220,255,.7)', 4, q.R + 18 * fk, .5, 2);
     return;

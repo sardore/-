@@ -45,6 +45,8 @@ export const SONGS = {
   '9':   { key: 63, sc: 'mix', prog: [0, 3, 6, 4], bars: 2, bpm: 76, pad: 'choir', bass: ['x.......x...x...', 'sub'], arp: ['x...x...x.x.x...', [0, 2, 1, 3], 1, 'bell'], lead: ['horn', 1], bell: .4, wind: .03 },
   '10':  { vol: 1.15, key: 57, sc: 'mix', prog: [0, 6, 3, 4], bars: 2, bpm: 88, pad: 'choir', bass: ['x.....x.x.......', 'sub'], arp: [A8, [0, 1, 2, 3, 4, 3, 2, 1], 1, 'mallet'], lead: ['horn', 1], bell: .25, drum: 'soft' },
   '11':  { key: 62, sc: 'hmin', prog: [0, 3, 5, 4], bars: 2, bpm: 100, pad: 'dark', bass: ['x.xx.x.xx.x.x.xx', 'sawBass'], arp: [A16, [0, 1, 2, 3, 2, 1], 1, 'pluck'], lead: ['square', 1], drum: 'drive' },
+  // 독수리 성운: 도리아 음계의 합창 위로 두 줄 펼침이 마주 오간다(둘로 나뉜 기체)
+  '12':  { key: 58, sc: 'dor', prog: [0, 5, 3, 4], bars: 2, bpm: 98, pad: 'choir', bass: ['x..x....x..x.x..', 'pulseBass'], arp: [A16, [0, 2, 1, 3, 2, 1], 1, 'mallet'], lead: ['horn', 1], bell: .25, drum: 'drive' },
   hole:  { key: 47, sc: 'phr', prog: [0, 1], bars: 4, bpm: 60, pad: 'murk', bass: ['x...............', 'sub'], arp: ['x.......x.......', [0, 1, 2], 2, 'bell'], lead: ['hollow', 1], bell: .25, wind: .06 },
   fog:   { vol: .8, key: 60, sc: 'whole', prog: [0, 1, 0, 2], bars: 2, bpm: 66, pad: 'glass', bass: ['x...........x...', 'sub'], arp: ['x..x....x..x....', [0, 1, 2], 1, 'mallet'], lead: ['hollow', 1], bell: .3, wind: .08 },
   ops:   { key: 55, sc: 'aeo', prog: [0, 5, 2, 6], bars: 1, bpm: 120, pad: 'hollow', bass: ['x.xx.xx.x.xx.xx.', 'sawBass'], arp: [A16, [0, 1, 2, 3, 2, 1], 1, 'pluck'], lead: ['square', 1], drum: 'drive',
