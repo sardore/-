@@ -124,54 +124,85 @@ export function drawSpecialFront(p) {
 }
 
 /* ---------- 웜홀 ---------- */
-/** 본체 뒤: 행성 둘레로 빨려드는 보랏빛 소용돌이 팔과 빛무리 */
+/** 웜홀 빛깔(special.js 의 sp.col): 빛무리 · 빛무리 바깥 · 팔 안쪽→바깥 · 구멍 속 어둠 · 구멍 가장자리 · 나선 · 심지 · 화살표 몸통·머리 · 빛번짐 */
+const WP = {
+  v: { glow: [190, 110, 255], glow2: [120, 70, 255], arm0: [150, 110, 255], arm1: [240, 190, 255], dark: [40, 10, 80], rim: [120, 60, 220], spin: [200, 140, 255], core: [210, 150, 255], core2: [160, 90, 255], shaft: [200, 140, 255], head: [210, 160, 255], out: [10, 0, 24], sh: '#c890ff' },
+  r: { glow: [255, 90, 90], glow2: [230, 40, 60], arm0: [255, 110, 100], arm1: [255, 205, 190], dark: [70, 6, 12], rim: [210, 40, 50], spin: [255, 140, 130], core: [255, 160, 150], core2: [255, 70, 80], shaft: [255, 130, 120], head: [255, 160, 150], out: [26, 0, 4], sh: '#ff6a6a' }
+};
+const ca = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+const wpal = p => WP[p.sp.col || 'v'];
+/** 본체 뒤: 행성 둘레로 빨려드는 소용돌이 팔과 빛무리 */
 function drawWormAura(p) {
-  const T = G.T, x = p.x, y = p.y, R = p.R;
+  const T = G.T, x = p.x, y = p.y, R = p.R, P = wpal(p);
   g.save(); g.globalCompositeOperation = 'lighter';
-  const hg = g.createRadialGradient(x, y, R * .8, x, y, R * 2.4); hg.addColorStop(0, 'rgba(190,110,255,.42)'); hg.addColorStop(.5, 'rgba(120,70,255,.14)'); hg.addColorStop(1, 'rgba(90,60,255,0)');
+  const hg = g.createRadialGradient(x, y, R * .8, x, y, R * 2.4); hg.addColorStop(0, ca(P.glow, .42)); hg.addColorStop(.5, ca(P.glow2, .14)); hg.addColorStop(1, ca(P.glow2, 0));
   g.fillStyle = hg; g.beginPath(); g.arc(x, y, R * 2.4, 0, TAU); g.fill();
   g.lineCap = 'round';
   for (let i = 0; i < 5; i++) {   // 바깥에서 안으로 감겨 드는 나선 팔
     const a0 = -T * 1.6 + i * TAU / 5 + p.ph;
     for (let j = 0; j < 14; j++) {
       const u = j / 14, r0 = R * (2.2 - u * 1.15), r1 = R * (2.2 - (u + 1 / 14) * 1.15), b0 = a0 + u * 2.4, b1 = a0 + (u + 1 / 14) * 2.4;
-      g.strokeStyle = 'rgba(' + Math.round(150 + 90 * u) + ',' + Math.round(110 + 80 * u) + ',255,' + (.05 + .3 * u) + ')'; g.lineWidth = 1 + 2.2 * u;
+      g.strokeStyle = ca(P.arm0.map((c, k) => Math.round(c + (P.arm1[k] - c) * u)), .05 + .3 * u); g.lineWidth = 1 + 2.2 * u;
       g.beginPath(); g.moveTo(x + Math.cos(b0) * r0, y + Math.sin(b0) * r0); g.lineTo(x + Math.cos(b1) * r1, y + Math.sin(b1) * r1); g.stroke();
     }
   }
   g.restore();
 }
 /** 본체 위: 안쪽이 어두운 소용돌이 구멍이 되고, 그 위에 쏘아질 방향을 가리키는 빛 화살표(흐르는 갈매기 표).
- *  함정도 보통과 똑같이 그린다(방향은 화살표로만 읽는다) */
+ *  함정도 보통과 똑같이 그린다(방향은 화살표로만 읽는다). 붉은 이중 웜홀은 가운데 선에 대해 대칭인 화살표 둘 */
 function drawWormFront(p, on) {
-  const T = G.T, x = p.x, y = p.y, R = p.R, a = p.sp.a, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+  const T = G.T, x = p.x, y = p.y, R = p.R, P = wpal(p);
   g.save(); g.beginPath(); g.arc(x, y, R * .97, 0, TAU); g.clip();
-  const hole = g.createRadialGradient(x, y, 0, x, y, R); hole.addColorStop(0, 'rgba(6,0,16,.96)'); hole.addColorStop(.55, 'rgba(40,10,80,.82)'); hole.addColorStop(1, 'rgba(120,60,220,.35)');
+  const hole = g.createRadialGradient(x, y, 0, x, y, R); hole.addColorStop(0, ca(P.out, .96)); hole.addColorStop(.55, ca(P.dark, .82)); hole.addColorStop(1, ca(P.rim, .35));
   g.fillStyle = hole; g.fillRect(x - R, y - R, R * 2, R * 2);
   g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
   for (let i = 0; i < 4; i++) {   // 구멍 속 나선(안쪽일수록 빨리 돈다)
     const a0 = -T * 2.6 + i * TAU / 4;
     g.beginPath();
     for (let j = 0; j <= 24; j++) { const u = j / 24, r = R * (.95 - .85 * u), b = a0 + u * 4.2; j ? g.lineTo(x + Math.cos(b) * r, y + Math.sin(b) * r) : g.moveTo(x + Math.cos(b) * r, y + Math.sin(b) * r); }
-    g.strokeStyle = 'rgba(200,140,255,.35)'; g.lineWidth = R * .06; g.stroke();
+    g.strokeStyle = ca(P.spin, .35); g.lineWidth = R * .06; g.stroke();
   }
-  const core = g.createRadialGradient(x, y, 0, x, y, R * .35); core.addColorStop(0, 'rgba(255,240,255,.9)'); core.addColorStop(.35, 'rgba(210,150,255,.5)'); core.addColorStop(1, 'rgba(160,90,255,0)');
+  const core = g.createRadialGradient(x, y, 0, x, y, R * .35); core.addColorStop(0, 'rgba(255,240,255,.9)'); core.addColorStop(.35, ca(P.core, .5)); core.addColorStop(1, ca(P.core2, 0));
   g.fillStyle = core; g.beginPath(); g.arc(x, y, R * .35, 0, TAU); g.fill();
   g.restore();
-  // 화살표: 어두운 테두리 → 빛 몸통 → 흰 심지 순으로 겹쳐 어떤 배경에서도 읽힌다
-  const L0 = -R * .7, L1 = R * .48, hw = R * .5, hl = R * .5, beat = .6 + .4 * Math.sin(T * (on ? 14 : 4));
+  const a = p.sp.a;
+  if (p.sp.split) { wormArrow(x, y, R * .82, a, on, P, -R * .15); wormArrow(x, y, R * .82, PI - a, on, P, -R * .15); }
+  else wormArrow(x, y, R, a, on, P, -R * .7);
+}
+/** 화살표 하나: 어두운 테두리 → 빛 몸통 → 흰 심지 순으로 겹쳐 어떤 배경에서도 읽힌다. L0 꼬리 자리 */
+function wormArrow(x, y, R, a, on, P, L0) {
+  const T = G.T, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+  const L1 = R * .48, hw = R * .5, hl = R * .5, beat = .6 + .4 * Math.sin(T * (on ? 14 : 4));
   const shaft = (w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x + ux * L0, y + uy * L0); g.lineTo(x + ux * L1, y + uy * L1); g.stroke(); };
   const head = () => { const tx = x + ux * (L1 + hl * .6), ty = y + uy * (L1 + hl * .6), bx = x + ux * (L1 - hl * .4), by = y + uy * (L1 - hl * .4);
     g.beginPath(); g.moveTo(tx, ty); g.lineTo(bx + nx * hw, by + ny * hw); g.lineTo(x + ux * (L1 - hl * .1), y + uy * (L1 - hl * .1)); g.lineTo(bx - nx * hw, by - ny * hw); g.closePath(); };
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-  shaft(R * .3, 'rgba(10,0,24,.75)'); head(); g.lineWidth = R * .14; g.strokeStyle = 'rgba(10,0,24,.75)'; g.stroke();
-  g.globalCompositeOperation = 'lighter'; g.shadowColor = '#c890ff'; g.shadowBlur = 14 * fs();
-  shaft(R * .16, 'rgba(200,140,255,' + (.75 * beat + .2) + ')'); head(); g.fillStyle = 'rgba(210,160,255,' + (.8 * beat + .2) + ')'; g.fill();
+  shaft(R * .3, ca(P.out, .75)); head(); g.lineWidth = R * .14; g.strokeStyle = ca(P.out, .75); g.stroke();
+  g.globalCompositeOperation = 'lighter'; g.shadowColor = P.sh; g.shadowBlur = 14 * fs();
+  shaft(R * .16, ca(P.shaft, .75 * beat + .2)); head(); g.fillStyle = ca(P.head, .8 * beat + .2); g.fill();
   g.shadowBlur = 0; shaft(R * .055, 'rgba(255,250,255,.95)');
   for (let i = 0; i < 3; i++) {   // 화살표를 따라 흐르는 갈매기 표
     const f = ((T * (on ? 2.6 : 1.2) + i / 3) % 1), d = L0 + (L1 - L0) * f, cx = x + ux * d, cy = y + uy * d, w = R * .2, al = Math.sin(f * PI);
     g.strokeStyle = 'rgba(255,240,255,' + .9 * al + ')'; g.lineWidth = R * .07;
     g.beginPath(); g.moveTo(cx - ux * w * .7 + nx * w, cy - uy * w * .7 + ny * w); g.lineTo(cx, cy); g.lineTo(cx - ux * w * .7 - nx * w, cy - uy * w * .7 - ny * w); g.stroke();
+  }
+  g.restore();
+}
+/** 웜홀로 쏘아져 나는 동안 기체를 감싸는 그 웜홀 빛깔의 불꽃: 앞머리는 둥근 열기막, 뒤로는 길게 일렁이는 불꽃 혀(끝은 가늘게 사라진다).
+ *  (hx, hy) 나는 방향. 기체 좌표계가 아니라 월드 좌표에서 그린다 */
+export function drawWormFlame(s, hx, hy) {
+  const P = WP[s.wormC || 'v'], T = G.T, k = fs(), R = 15 * k;
+  g.save(); g.translate(s.x, s.y); g.rotate(Math.atan2(-hy, -hx)); g.globalCompositeOperation = 'lighter';   // +x 가 뒤쪽
+  const env = g.createRadialGradient(0, 0, R * .3, 0, 0, R * 1.9);
+  env.addColorStop(0, 'rgba(255,255,255,.5)'); env.addColorStop(.35, ca(P.glow, .45)); env.addColorStop(1, ca(P.glow2, 0));
+  g.fillStyle = env; g.beginPath(); g.arc(0, 0, R * 1.9, 0, TAU); g.fill();
+  for (let i = 0; i < 7; i++) {   // 몸을 감싸고 뒤로 흘러가는 불꽃 혀: 앞쪽 둘레에서 시작해 뒤로 모인다
+    const f = i / 6 - .5, fl = .75 + .25 * Math.sin(T * 30 + i * 1.9), a0 = f * 2.6, L = R * (2.6 + 1.6 * fl) * (1 - Math.abs(f) * .5), w = R * (.42 - Math.abs(f) * .2);
+    const sx = Math.cos(PI + a0) * R * .9, sy = Math.sin(PI + a0) * R * .9, ex = L, ey = f * R * 1.1;
+    const gr = g.createLinearGradient(sx, sy, ex, ey);
+    gr.addColorStop(0, 'rgba(255,250,255,.75)'); gr.addColorStop(.3, ca(P.head, .6)); gr.addColorStop(.75, ca(P.glow, .28)); gr.addColorStop(1, ca(P.glow2, 0));
+    const mx = (sx + ex) / 2, my = (sy + ey) / 2 + Math.sin(T * 18 + i) * R * .25;
+    g.fillStyle = gr; g.beginPath(); g.moveTo(sx, sy - w * Math.cos(a0)); g.quadraticCurveTo(mx, my - w, ex, ey); g.quadraticCurveTo(mx, my + w, sx, sy + w * Math.cos(a0)); g.closePath(); g.fill();
   }
   g.restore();
 }

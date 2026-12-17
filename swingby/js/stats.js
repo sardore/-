@@ -20,8 +20,10 @@ export const minOrbit = p => p.R + 20 * fs();
 export const arenaK = () => G.w / W0;
 export const shipR = () => (7 + (G.tier - 1) * 1.6) * fs();                 // 기체 충돌 반경
 
-/** 장비를 감안한 강화 단계: 성도 노드 단계(튜토리얼·블랙쉽은 장비를 쓰지 않으니 1, 안개는 TON 618 과 같은 12) */
-export const gearTier = () => G.tuto || G.ops ? 1 : Math.min(MAP[G.node].tier, 12);
+/** 장비를 감안한 강화 단계: 성도 노드 단계(튜토리얼·블랙쉽은 장비를 쓰지 않으니 1, 안개는 TON 618 과 같은 단계).
+ *  보스 강화 배율(BOSS_GEAR)은 표 끝(12)에서 멈추고, 스테이지 견제(STAGE_PRESS)는 단계마다 그대로 이어진다 */
+const TIER_TOP = MAP.find(n => n.kind === 'hole').tier;
+export const gearTier = () => G.tuto || G.ops ? 1 : Math.min(MAP[G.node].tier, TIER_TOP);
 /** 스테이지 견제 배율(data-boss.js STAGE_PRESS): 보스전 밖에서 단계마다 조금씩 */
 const press = k => G.boss ? 1 : 1 + STAGE_PRESS[k] * (gearTier() - 1);
 /** 진행에 따라 오르는 난이도(궤도 속도·붕괴 속도)의 반영 비율.

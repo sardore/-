@@ -20,6 +20,7 @@ import { startRage } from './star-deep.js';
 import { startFlee, stepFlee, poleAfterFlee } from './polar.js';
 import { twinStep, twinDamage, twinAlive } from './boss-twin.js';
 import { escaping } from './escape.js';
+import { shieldStep } from './shield.js';
 
 /* ---------- 프레임 갱신 ---------- */
 export function updateBoss(dt) {
@@ -49,6 +50,7 @@ export function updateBoss(dt) {
   scrollArena(b, dt);
   moveBoss(dt, b);
   if (b.tw) twinStep(b, dt);   // 카펠라: 두 별이 보스 자리를 가운데 두고 돈다(boss-twin.js)
+  if (b.sh) shieldStep(b, dt);   // 방어막과 보스를 겨누는 웜홀(shield.js)
   if (b.cast > 0) {
     b.cast = Math.max(0, b.cast - dt);
     if (Math.random() < dt * 70) { const an = rnd(0, TAU), r = b.R * rnd(2, 3); G.parts.push({ x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r, vx: -Math.cos(an) * r * 2.6, vy: -Math.sin(an) * r * 2.6, t: 0, l: .4, c: lastCast() ? lastCast().c : '#fff', s: 3 }); }

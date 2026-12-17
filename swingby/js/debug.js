@@ -11,6 +11,7 @@ import { choose, evolveTo } from './progress.js';
 import { forceTele, bossTurn, inZone } from './boss-attacks.js';
 import { escapeNext } from './escape.js';
 import { sooted } from './star-skills.js';
+import { twinBlocked } from './twin.js';
 import { knock } from './ops-knock.js';
 import { SHOP, buy, equip, settleRun } from './shop.js';
 import { ITEMS } from './shop-data.js';
@@ -45,7 +46,7 @@ function flyHit(hx, hy) {
   for (let t = .05; t <= T; t += .05) {
     const [x, y] = flyAt(hx, hy, t);
     for (const h of G.holes) if (Math.hypot(h.x - x, h.y - y) < h.r + 40) return null;
-    for (const q of G.planets) if (q !== s.p && !q.dead && !q.ghost && !sooted(q) && Math.hypot(q.x - x, q.y - y) < capOf(q) * .7) return q;
+    for (const q of G.planets) if (q !== s.p && !q.dead && !q.ghost && !sooted(q) && !twinBlocked(q) && Math.hypot(q.x - x, q.y - y) < capOf(q) * .7) return q;
   }
   return null;
 }

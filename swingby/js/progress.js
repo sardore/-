@@ -14,6 +14,7 @@ import { applyGear, settleRun, grantShards, dropGear } from './shop.js';
 import { bankCargo } from './cargo.js';
 import { opsCheck, closeRescue } from './ops.js';
 import { tutoClears } from './sun.js';
+import { eagleRoute } from './eagle.js';
 
 /* ---------- 강화 카드 (4단 진화 이후) ---------- */
 const canTake = c => G.stats[c.k] < c.cap;
@@ -114,6 +115,7 @@ export const bossTag = () => { const n = curNode(); return (n.kind === 'hole' ? 
 export function nextStageBoss() {
   const n = curNode();
   G.nextBi = stageBoss(); G.nextBoss = G.hops + BOSS_GAP;
+  eagleRoute(G.kills - n.stage);   // 독수리 성운: 보스까지 정해진 항로(eagle.js)
   G.guest = n.guest ? n.guest[G.kills - n.stage - 1] || null : null; G.guestAt = G.genI + GUEST.from;   // 이 구간 가운데에 끼어드는 공용 지대
 }
 /** 판이 끝났다(사망·클리어): 이번 노드의 최고 점수를 적는다 */
@@ -129,13 +131,16 @@ export function startRun() {
   newRun(); applyGear(G.stats); G.sat = satRun();   // 장착한 동료 위성(sat.js)
   let n = nodeById(MS.sel);
   if (!n || n.kind === 'tuto' || !nodeOpen(n)) n = nodeById('1');
-  G.node = MAP.indexOf(n); G.kills = n.stage;
-  if (n.kind === 'fog') { G.nextBi = -1; G.endHop = null; }
-  else {
-    G.nextBi = stageBoss();
-    G.biome = n.zone; if (BIOMES[n.zone].mons) G.nextBoss = MONSTER_ZONE.len;   // 독 행성이 떠다니는 지대는 지대를 다 지나야 보스
-  }
+  enterNode(n);
   applyDebugRun();
+}
+/** 노드 n 의 처음에 선다: 첫 보스 차례·지대·첫 보스까지의 길(판 시작, ?stage 체험 공용) */
+export function enterNode(n) {
+  G.node = MAP.indexOf(n); G.kills = n.stage;
+  if (n.kind === 'fog') { G.nextBi = -1; G.endHop = null; return; }
+  G.nextBi = stageBoss();
+  G.biome = n.zone; if (BIOMES[n.zone].mons) G.nextBoss = MONSTER_ZONE.len;   // 독 행성이 떠다니는 지대는 지대를 다 지나야 보스
+  eagleRoute(0);   // 독수리 성운: 정해진 항로(eagle.js)
 }
 
 export function choose(i) {

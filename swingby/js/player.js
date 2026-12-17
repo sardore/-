@@ -26,6 +26,9 @@ import { escaping } from './escape.js';
 import { twinHit } from './boss-twin.js';
 import { collectCargo } from './cargo.js';
 import { satStep, satStarMul } from './sat.js';
+import { midX, shipViews, twinBlocked } from './twin.js';
+import { eagleLand, preTouch } from './eagle.js';
+import { shieldTouch } from './shield.js';
 
 const CHARGE_T = .8;      // 돌진 세기 1.0 인 기체의 차지가 가득 차는 시간(초). 세기에 반비례한다(강한 돌진일수록 빨리 찬다)
 const chargeTime = () => CHARGE_T / curDef().dash;
@@ -91,7 +94,8 @@ function latch(p, dx, dy, d) {
   if (cfg().landshape) burst(s.x, s.y, 'hsl(' + shipHue() + ',90%,70%)', 10, 160);
   thump(170, 60, .16, .2);
   if (G.ops && p.gim) onLand(p);
-  if (!G.boss) landGim(p);   // 앞쪽 얼음 조각 구름이 모인다(zone-gim.js)   // 거대 행성 기믹(보급 부두의 보상)
+  if (!G.boss) landGim(p);
+  eagleLand(p);   // 독수리 성운: 거울 짝 행성 · 항로 신호 · 미리 나온 보스의 턴(eagle.js)   // 앞쪽 얼음 조각 구름이 모인다(zone-gim.js)   // 거대 행성 기믹(보급 부두의 보상)
   if (G.boss) {
     if (G.boss.state === 'fight') { G.bcombo = s.hitF ? G.bcombo + 1 : 0; s.hitF = false; beep(330, .07); bossTurn(); }
     return;
@@ -118,7 +122,7 @@ export function stepShip(dt) {
 
   if (s.mode === 'orb') {
     const p = s.p;
-    if (!boss && !(s.grace > 0)) s.r -= decRate(p) * dt;
+    if ((!boss || (p.sp && p.sp.arena)) && !(s.grace > 0)) s.r -= decRate(p) * dt;   // 보스전에도 아레나의 웜홀은 궤도가 줄어든다(shield.js)
     const mo = maxOrbit(p); if (s.r > mo) s.r += (mo - s.r) * Math.min(1, dt * 5);   // 너무 먼 궤도로 붙었으면 부드럽게 끌려 들어온다
     const da = (boss ? orbSpd() * .58 : orbSpd()) * ((p.sp && p.sp.orb) || 1) * timeMul(p) / Math.max(s.r, 8) * dt;   // 특수 행성의 도는 속도 배(고속 자전·웜홀 함정, special.js) · 중력 시간 지연(timeMul)
     s.a += s.dir * da; s.swept += da;
@@ -133,7 +137,9 @@ export function stepShip(dt) {
     if (s.net && bf) netAssist(dt);
     else if (!boss && s.net) rescueAssist(dt);
     if (!boss && s.bumped) netAssist(dt);   // 독 행성·소형함·넉백에 튕겼으면 보스를 때렸을 때처럼 바닥이 가까워질수록 행성 쪽으로 서서히 끌려간다   // 격파 직후
+    const side = Math.sign(s.x - midX());
     s.x += s.vx * dt; s.y += s.vy * dt; s.air += dt;
+    if (G.twin && side && Math.sign(s.x - midX()) !== side) { s.x = midX() + side * .5; s.vx = -s.vx; centerHit(s); }   // 나뉜 동안은 가운데 선이 벽이다(둘째 기체도 거울로 같이 튕긴다)
     if (s.gd > 0) s.gd -= Math.hypot(s.vx, s.vy) * dt;
     if (Math.random() < dt * 60 * .7) G.parts.push({ x: s.x, y: s.y, vx: rnd(-12, 12), vy: rnd(-12, 12), t: 0, l: .28, c: 'rgba(160,220,255,.9)', s: 2 });
     const cf = cfg();
@@ -142,14 +148,16 @@ export function stepShip(dt) {
     if (bf) emitFlames(dt);
     if (s.x < 6 && s.vx < 0) { s.x = 6; s.vx *= -1; wallHit(6, s.y, 0, bf); }
     if (s.x > G.w - 6 && s.vx > 0) { s.x = G.w - 6; s.vx *= -1; wallHit(G.w - 6, s.y, PI, bf); }
-    if (boss && s.y < G.arenaTop + 10 && s.vy < 0) { s.y = G.arenaTop + 10; s.vy *= -1; s.gd = 0; if (bf) heatUp(s.x, s.y, PI / 2); }
+    if (boss && s.y < G.arenaTop + 10 && s.vy < 0) { s.y = G.arenaTop + 10; s.vy *= -1; s.gd = 0; s.worm = false; if (bf) heatUp(s.x, s.y, PI / 2); }
     if (s.last && Math.hypot(s.x - s.last.x, s.y - s.last.y) > capOf(s.last) + 8) s.last = null;
     const tw = bf && boss.tw && s.ramT <= 0 ? twinHit(boss, s, shipR() + 3) : null;   // 카펠라: 두 별 어느 쪽에든 부딪힌다
-    if (tw || bf && !boss.tw && !escaping(boss) && s.ramT <= 0 && Math.hypot(s.x - boss.x, s.y - boss.y) < boss.hr + shipR() + 3) { ram(tw); G.ship.net = true; if (G.st !== 'play' || !G.boss || G.boss.state !== 'fight') return false; }
+    if (bf && boss.sh && s.ramT <= 0 && shieldTouch(boss)) { if (G.st !== 'play' || !G.boss || G.boss.state !== 'fight') return false; }   // 방어막(shield.js): 같은 색 웜홀로 돌진해야 깨진다
+    else if (tw || bf && !boss.tw && !escaping(boss) && s.ramT <= 0 && Math.hypot(s.x - boss.x, s.y - boss.y) < boss.hr + shipR() + 3) { ram(tw); G.ship.net = true; if (G.st !== 'play' || !G.boss || G.boss.state !== 'fight') return false; }
+    if (G.pre && preTouch() && G.st !== 'play') return false;   // 길 중간에 미리 나온 보스(eagle.js)
     if (!boss) hitMonsters();
     if (G.ops) hitOps();
     for (const p of G.planets) {
-      if (p === s.last || p.dead || p.ghost || sooted(p) || (s.worm && p !== s.wormTo)) continue;   // 그을음이 앉은 행성은 붙잡을 수 없다(star-skills.js) · 웜홀로 나는 동안은 출구 행성만
+      if (p === s.last || p.dead || p.ghost || sooted(p) || (s.worm && p !== s.wormTo) || twinBlocked(p)) continue;   // 그을음이 앉은 행성은 붙잡을 수 없다(star-skills.js) · 웜홀로 나는 동안은 출구 행성만
       const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy);
       if (d >= capOf(p)) continue;
       if (d < p.R * .4) { burst(s.x, s.y, '#ffb070', 16, 200); die('행성에 정면충돌'); break; }
@@ -177,7 +185,7 @@ export function stepShip(dt) {
 /** 옆 벽에 튕김. 보스전에서는 열기가 쌓인다 */
 function wallHit(x, y, dir, bf) {
   G.ship.gd = 0;
-  if (bf) { heatUp(x, y, dir); return; }
+  if (bf) { G.ship.worm = false; heatUp(x, y, dir); return; }
   beep(170, .05); sparks(x, y, '#bfeaff', 7, 220, dir, .8); shakeAdd(2.5);
 }
 
@@ -187,7 +195,7 @@ function regulateSpeed(dt, base) {
   if (s.boost > 1.003) {
     s.boost = 1 + (s.boost - 1) * Math.exp(-dt / DASH_TAU);
     if (m > 0) { const k = base * s.boost * heatMul() / m; s.vx *= k; s.vy *= k; }
-  } else if (G.boss) {
+  } else if (G.boss && !s.worm) {   // 보스전에서 웜홀로 쏘아진 동안은 그 속도 그대로(shield.js)
     const mx = base * 1.25 * heatMul(); if (m > mx) { s.vx *= mx / m; s.vy *= mx / m; }
   }
 }
@@ -210,8 +218,12 @@ function chargeFx(dt) {
 /** 지금 자리를 꼬리에 더하고, 길이를 넘친 꼬리 끝을 버린다 */
 export function pushTrail(s) { s.trail.push(s.x, s.y); if (s.trail.length > TRAIL_PTS * 2) s.trail.splice(0, 2); }
 function collectStars() {
-  const s = G.ship, mr = magRange();
-  for (const t of G.stars) if (!t.got && Math.hypot(s.x - t.x, s.y - t.y) < mr) grabStar(t);
+  const mr = magRange();
+  for (const { s } of shipViews()) for (const t of G.stars) if (!t.got && Math.hypot(s.x - t.x, s.y - t.y) < mr) grabStar(t);   // 나뉘었으면 두 기체 다 줍는다
+}
+/** 나뉜 두 기체가 가운데 선에서 마주 튕긴다 */
+function centerHit(s) {
+  s.gd = 0; beep(240, .05, 'square', .05); sparks(s.x, s.y, '#ff6a6a', 7, 220, s.vx > 0 ? 0 : PI, .8); shakeAdd(2);
 }
 /** 별 하나를 줍는다(기체 · 수집 드론 위성 sat.js 공용): 연쇄 점수와 연출 */
 export function grabStar(t) {

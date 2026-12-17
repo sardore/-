@@ -26,6 +26,7 @@ import { shatter } from './planets.js';
 import { flingShip } from './impact.js';
 import { burst, sparks, ringFx, shakeAdd, flashScreen, punch } from './fx.js';
 import { beep, thump, noise, vibe } from './audio.js';
+import { splitShip, mergeShip } from './twin.js';
 
 export const SPECIAL = {
   from: 1,                 // 이 보스 수 이상 격파해야 나온다
@@ -134,9 +135,8 @@ export function wormLink(p, q) {
   const k = fs(), w = p.sp, M = SPECIAL.mega, r = M.r * k, wall = r + 24 * k, inX = x => clamp(x, wall, G.w - wall);
   let hole = null;
   if (!w.trap) {
-    const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), nx = -dy / d, ny = dx / d, side = Math.random() < .5 ? -1 : 1;
-    const off = q.R + (q.cap - q.R) * .55;   // 겨누는 곳: q 중심에서 옆으로 이만큼
-    const ax = q.x + nx * side * off, ay = q.y + ny * side * off; w.a = Math.atan2(ay - p.y, ax - p.x); w.to = q; w.ax = ax; w.ay = ay;
+    const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), side = Math.random() < .5 ? -1 : 1;
+    aimAt(p, q, side);
     // 메가 블랙홀: 길 가운데쯤, 겨눈 쪽 반대 옆으로 몸 가장자리에서 pass 만큼 떨어져(인력 범위 안이라 웜홀 없이는 끌려간다)
     const ux = Math.cos(w.a), uy = Math.sin(w.a), m = d * rnd(.42, .55), sd = -side, gap = r + M.pass * k;
     let hx = p.x + ux * m - uy * sd * gap, hy = p.y + uy * m + ux * sd * gap;
@@ -151,15 +151,26 @@ export function wormLink(p, q) {
   return hole.y - r - 40 * k;   // 다음 행성들은 이보다 위에서 이어 만든다(궤도가 블랙홀 몸에 걸리지 않게)
 }
 
+/** 웜홀 p 의 화살표가 다음 행성 q 의 포획 범위 안쪽(몸에서 옆으로 조금 떨어진 자리)을 겨누게 한다: 정면충돌 없이 붙잡힌다. side(±1)는 q 의 어느 옆인가 */
+export function aimAt(p, q, side) {
+  const w = p.sp, dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, off = q.R + (q.cap - q.R) * .55;
+  const ax = q.x + nx * side * off, ay = q.y + ny * side * off; w.a = Math.atan2(ay - p.y, ax - p.x); w.to = q; w.ax = ax; w.ay = ay;
+}
+/** 웜홀 색: v 보라(기본) · r 빨강. 붉은 이중 웜홀(split)은 화살표가 둘이다 */
+export const WORM_HEX = { v: '#c890ff', r: '#ff6a6a' };
+
 /** 궤도가 바닥에 닿았을 때: 웜홀이면 화살표 방향으로 쏘아 보내고 true(추락하지 않는다).
  *  기체는 행성 중심으로 빨려 들어가 그 자리에서 화살표 방향(w.a: 중심에서 겨눈 자리로)으로 나간다. 나는 동안은 출구(to)만 붙잡는다(player.js) */
 export function wormGo(p) {
   if (!p.sp || p.sp.k !== 'worm') return false;
-  const s = G.ship, w = p.sp, a = w.a, v = spd() * SPECIAL.worm.v;
-  s.x = p.x; s.y = p.y; s.mode = 'free'; s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.last = p; s.air = 0; s.fallT = .4; s.boost = 1; s.worm = true; s.wormTo = w.to || null;
+  const s = G.ship, w = p.sp, b = G.boss, a = w.arena && b ? Math.atan2(b.y - p.y, b.x - p.x) : w.a, v = spd() * SPECIAL.worm.v, hex = WORM_HEX[w.col || 'v'];   // 보스전의 웜홀은 보스를 겨눈다(shield.js)
+  if (w.split) splitShip();                                // 붉은 이중 웜홀: 둘로 나뉜다(twin.js)
+  else if (G.twin && p.mir === p) { mergeShip(); burst(p.x, p.y, '#fff', 26, 300); ringFx(p.x, p.y, '#fff', p.R * 2.4, p.R * .6, .45, 4); }   // 가운데 선 위의 웜홀에 둘이 같이 빨려 들었다: 하나로
+  s.x = p.x; s.y = p.y; s.mode = 'free'; s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.last = p; s.air = 0; s.fallT = .4; s.boost = 1; s.worm = true; s.wormTo = w.to || null; s.wormC = w.col || 'v';
   s.charging = false; s.charge = 0; s.gd = 0; s.gSkip = null; s.net = false; s.bumped = false;
-  burst(p.x, p.y, '#e0b0ff', 30, 360); sparks(s.x, s.y, '#fff', 16, 520, a, .3); ringFx(p.x, p.y, '#d8a0ff', p.R, p.R * 2.4, .4, 4);
-  sweepUp(); shakeAdd(6); punch(.03); flashScreen(.12, '#c890ff'); vibe(30); p.pulse = 1;
+  burst(p.x, p.y, hex, 30, 360); sparks(s.x, s.y, '#fff', 16, 520, a, .3); ringFx(p.x, p.y, hex, p.R, p.R * 2.4, .4, 4);
+  if (w.split) sparks(s.x, s.y, '#fff', 16, 520, PI - a, .3);
+  sweepUp(); shakeAdd(6); punch(.03); flashScreen(.12, hex); vibe(30); p.pulse = 1;
   return true;
 }
 const sweepUp = () => { thump(120, 60, .3, .3); noise(.4, .25, 6000, 600); beep(1200, .12, 'sine', .08); };
@@ -177,7 +188,7 @@ export function megaPull(s, dt) {
 /** 매 프레임: 특수 행성을 움직인다 */
 export function animateSpecial(p, dt) {
   const q = p.sp; if (!q) return;
-  if (G.boss) { freezeSpecial(p); return; }
+  if (G.boss && !q.arena) { freezeSpecial(p); return; }   // 보스전에 쓰려고 아레나에 놓은 웜홀(shield.js)만 남는다
   q.t += dt * (q.w || 0);
   switch (q.k) {
     case 'lift': p.y = q.y0 + Math.sin(q.t) * q.A; break;

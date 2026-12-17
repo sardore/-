@@ -7,6 +7,7 @@ import { spires, FAR_SPIRES, NEAR } from './draw-theme-near.js';
 import { harborSky, pier } from './draw-polar.js';
 import { binarySky, abyss } from './draw-theme-deep.js';
 import { sprite, FR, CELL, KBO_FROM } from './debris-art.js';
+import { pillars } from './eagle-art.js';
 
 
 /** 먼 천체가 가라앉는 양 */
@@ -304,6 +305,25 @@ const FX = {
       g.ellipse(ox, oy, w, VH * (.008 + .012 * h01(i + 8)), (h01(i + 10) - .5) * .1, 0, TAU); g.fill();
     }
     g.restore();
+  },
+  /** 독수리 성운: 붉고 금빛인 가스 구름이 하늘을 덮고, 가운데에 창조의 기둥 셋이 어둡게 서 있다. 오른쪽 위의 젊은 별 무리(NGC 6611)가 기둥 머리를 비춘다 */
+  eagle(VW, VH, T) {
+    const M = Math.max(VW, VH), sk = sink(VH);
+    for (let i = 0; i < 9; i++) {   // 가스 구름
+      const x = VW * (.1 + .8 * h01(i + 700)), y = VH * (.1 + .6 * h01(i + 701)) + sk, r = M * (.25 + .25 * h01(i + 702)), hue = 6 + 34 * h01(i + 703);
+      const gl = g.createRadialGradient(x, y, 0, x, y, r); gl.addColorStop(0, 'hsla(' + hue + ',85%,55%,' + (.1 + .05 * Math.sin(T * .3 + i)) + ')'); gl.addColorStop(1, 'hsla(' + hue + ',85%,50%,0)');
+      g.fillStyle = gl; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    }
+    const cx = VW * .78, cy = VH * .16 + sk;   // NGC 6611
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const cl = g.createRadialGradient(cx, cy, 0, cx, cy, M * .22); cl.addColorStop(0, 'rgba(190,220,255,.2)'); cl.addColorStop(1, 'rgba(150,190,255,0)');
+    g.fillStyle = cl; g.beginPath(); g.arc(cx, cy, M * .22, 0, TAU); g.fill();
+    for (let i = 0; i < 26; i++) {
+      const a = h01(i + 720) * TAU, d = M * .09 * Math.sqrt(h01(i + 721)), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * .8, tw = .5 + .5 * Math.sin(T * (1 + 2 * h01(i + 722)) + i), r = .8 + 1.6 * h01(i + 723);
+      g.fillStyle = 'rgba(225,240,255,' + (.35 + .55 * tw) + ')'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    }
+    g.restore();
+    pillars(VW * .44, VH * .98 + sk * 2, VH * .5, { body: [8, 40, 9], rim: [32, 100, 62], a: .8, knots: 4 });
   },
   /** 잿빛 안개: 가로로 길게 흘러가는 두꺼운 안개 띠 */
   mist(VW, VH, T, hz) {

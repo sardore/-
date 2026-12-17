@@ -6,8 +6,9 @@
  *   ?stage=8          그 스테이지(MAP id)를 잠금과 상관없이 처음부터 체험한다: 같은 평범한 마지막 단계 기체로 시작
  * 이 판의 기록은 저장하지 않는다. 죽으면 같은 조건으로 다시 시작한다. */
 import { G } from './state.js';
-import { BOSSES, BIOMES, TIER_MAX, baseStats, bossSlot, MAP, nodeBosses } from './data.js';
+import { BOSSES, BIOMES, TIER_MAX, baseStats, bossSlot, MAP } from './data.js';
 import { SHIPS, statsAfter } from './ships.js';
+import { enterNode } from './progress.js';
 
 const q = new URLSearchParams(location.search);
 const DEBUG = q.has('debug'), ESCAPE = q.has('escape'), STAGE = MAP.find(n => n.id === q.get('stage') && n.boss);
@@ -45,7 +46,7 @@ function pickShip() {
 /** ?stage=id: 그 스테이지를 처음부터 */
 function stageRun() {
   plainShip();
-  G.node = MAP.indexOf(STAGE); G.kills = STAGE.stage; G.nextBi = nodeBosses(STAGE)[0]; G.biome = STAGE.zone;
+  enterNode(STAGE);
 }
 /** ?escape: 평범한 마지막 단계 기체로 베텔게우스 앞에 선다 */
 function escapeRun() {

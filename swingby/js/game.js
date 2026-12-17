@@ -15,6 +15,8 @@ import { escaping } from './escape.js';
 import { orbSpd } from './stats.js';
 import { updateTutorial } from './tutorial.js';
 import { updateOps, cullOps } from './ops.js';
+import { updatePre } from './eagle.js';
+import { stepTwin } from './twin.js';
 
 /** 플레이 중 한 틱 */
 function update(dt) {
@@ -23,7 +25,8 @@ function update(dt) {
   if (!stepShip(dt)) return;
   updateCamera(dt);
   if (G.ops) updateOps(dt);
-  if (!G.boss) { growField(dt); gen(); updateMonsters(dt); updateGim(dt); cull(); }
+  if (!G.boss) { growField(dt); gen(); updateMonsters(dt); updateGim(dt); updatePre(dt); cull(); }
+  stepTwin(dt);
   if (G.pole) poleUpdate(dt);   // 북극성 항구: 흑백 극야·항로 개입(polar.js)
   if (!G.boss && G.ship.mode === 'orb') checkProgress();
 }

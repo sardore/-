@@ -9,11 +9,12 @@ import { settleRun } from './shop.js';
 import { recordNode } from './progress.js';
 import { succeed, resetTrail } from './ops-fleet.js';
 import { OPSREC } from './ops.js';
+import { twinBlocked } from './twin.js';
 
-/** 가장 가까운 행성 궤도로 되돌린다(비상 추진기·승계 공통). 보스전이면 산소를 조금 채워 준다 */
+/** 가장 가까운 행성 궤도로 되돌린다(비상 추진기·승계 공통). 보스전이면 산소를 조금 채워 준다. 지금 붙잡을 수 있는 행성으로(twin.js twinBlocked) */
 function relocate(label, col) {
   const s = G.ship; let bp = null;
-  for (const p of G.planets) { if (p.dead || p.ghost) continue; if (p.y < viewBot() - (G.boss ? 130 : 70) / G.vz && p.y > viewTop() + 50 / G.vz && (!bp || Math.hypot(p.x - s.x, p.y - s.y) < Math.hypot(bp.x - s.x, bp.y - s.y))) bp = p; }
+  for (const p of G.planets) { if (p.dead || p.ghost || twinBlocked(p)) continue; if (p.y < viewBot() - (G.boss ? 130 : 70) / G.vz && p.y > viewTop() + 50 / G.vz && (!bp || Math.hypot(p.x - s.x, p.y - s.y) < Math.hypot(bp.x - s.x, bp.y - s.y))) bp = p; }
   bp = bp || s.p;
   let a = Math.atan2(s.y - bp.y, s.x - bp.x); if (!isFinite(a)) a = 0;
   s.mode = 'orb'; s.p = bp; s.r = maxOrbit(bp) - 4; s.a = a; s.swept = 0; s.air = 0; s.last = null; s.trail.length = 0; s.inv = 1.5; s.boost = 1; s.gd = 0; s.charging = false; s.heat = 0; s.worm = false; s.wormTo = null;
@@ -29,7 +30,7 @@ export function die(why) {
   if (st.shield > 0) { st.shield--; relocate('비상 추진!', '#ff9d7a'); return; }   // 비상 추진기
   if (G.ops && succeed()) { relocate('승계!', '#e6e0c8'); if (G.boss) G.bo2 = Math.max(G.bo2, G.bo2max * .5); resetTrail(); return; }   // 블랙쉽: 동행하던 가장 센 함선이 뒤를 잇는다
   G.st = 'dead'; G.deadT = 0; G.deadWhy = why; G.shake = 18; hitstop(.14); flashScreen(.5, '#fff'); slowmo(.35, .9);
-  burst(s.x, s.y, '#fff', 34, 280); burst(s.x, s.y, '#ff6a6a', 24, 200); ringFx(s.x, s.y, '#fff', 6, 140, .6, 4); ringFx(s.x, s.y, '#ff6a6a', 6, 100, .5, 3);
+  for (const x of G.twin ? [s.x, G.w - s.x] : [s.x]) { burst(x, s.y, '#fff', 34, 280); burst(x, s.y, '#ff6a6a', 24, 200); }   // 둘로 나뉘었으면 둘 다 터진다 ringFx(s.x, s.y, '#fff', 6, 140, .6, 4); ringFx(s.x, s.y, '#ff6a6a', 6, 100, .5, 3);
   beep(110, .5, 'sawtooth', .14); thump(120, 30, .6, .4); noise(.7, .3, 4000, 100); vibe([60, 40, 120]);
   if (G.ops) { if (!G.debug) { if (G.score > OPSREC.best) { OPSREC.best = G.score; G.ops.newBest = true; save('swingby_ops_best', G.score); } } }   // 블랙쉽은 일반 항해의 최고 기록과 따로 센다
   else if (G.score > G.best && !G.debug && !G.tuto) { G.best = G.score; G.newBest = true; save('swingby_best', G.best); }

@@ -41,6 +41,7 @@ function freshRun() {
     // 보스전
     pole: null,                        // 북극성 항구의 밝음·어둠 행성과 구간 효과(polar.js)
     boss: null, tryEscape: false, haz: [], bo2: 0, bo2max: 0, arenaTop: 0, arenaBot: 0, bcombo: 0,
+    twin: null, eagle: null, pre: null, preDmg: {},   // 독수리 성운: 둘로 나뉜 기체(twin.js) · 정해진 항로 · 길 중간에 미리 나온 보스 · 그 보스에게 미리 깎은 체력(eagle.js)
     // 연출
     parts: [], texts: [], fxr: [], shake: 0, freeze: 0, ts: 1, tsT: 0, zoom: 0,
     scoreCue: null, flashA: 0, flashC: '#fff', banner: null, toastO: null, casts: [], lowO2: 0
@@ -66,6 +67,9 @@ export function newRun() {
     charging: false, charge: 0, boost: 1, heat: 0, ghosts: [], worm: false, wormTo: null
   };
 }
+
+/** 공격하는 적: 보스전의 보스, 아니면 길 중간에 미리 나온 보스(eagle.js). 공격 예고·턴·피격(boss-attacks.js)이 함께 쓴다 */
+export const foe = () => G.boss || G.pre;
 
 /** 기체가 지금 있는 지대: 마지막으로 붙잡은 행성의 지대(공용 지대 구간이면 그 지대). 먼지·벽 색·지대 표시·점수 배율이 따른다 */
 export const hereZone = () => (G.ship && G.ship.p && G.ship.p.z) || G.biome;

@@ -1,5 +1,5 @@
 /* 보스의 공격: 예고(텔레그래프) 만들기·턴 진행, 발동, 존·블랙홀·항성풍 판정, 기체 피격 */
-import { G } from './state.js';
+import { G, foe } from './state.js';
 import { PI, TAU, rnd, clamp, pickOf } from './util.js';
 import { ATK } from './data.js';
 import { spd, shipR, fs, arenaK, guardMul } from './stats.js';
@@ -15,10 +15,12 @@ import { isSkill, skillTele, skillExec, skillUpdate, skillTurn, skillPing } from
 import { isStar, starTele, starExec, starUpdate, starTurn, starPing } from './star-skills.js';
 import { escaping } from './escape.js';
 import { satBlock } from './sat.js';
+import { shipViews, toPrime } from './twin.js';
+import { shieldTurn } from './shield.js';
 
 /* ---------- 공격 예고 ---------- */
 function mkTele(k) {
-  const b = G.boss, o = { k, t: 2, age: 0 }, fk = fs(), K = arenaK(), ymin = b.y + b.hr + 40 * fk, ymax = G.arenaBot - 125 * K, al = aliveP();
+  const b = foe(), o = { k, t: 2, age: 0 }, fk = fs(), K = arenaK(), ymin = b.y + b.hr + 40 * fk, ymax = G.arenaBot - 125 * K, al = aliveP();
   if (k === 'meteor') {
     const n = 2 + (b.phase > 0 ? 1 : 0) + (Math.random() < .4 ? 1 : 0), r = (58 + (b.phase > 0 ? 6 : 0)) * fk; o.zs = [];
     for (let tr = 0; o.zs.length < n && tr < 80; tr++) {
@@ -61,7 +63,7 @@ export const beamAngle = (o, b) => clamp(Math.atan2(o.ty - b.y, o.tx - b.x) + o.
 
 /** 직전 턴에 한 번 더 강하게 알리는 링 */
 function telePing(a) {
-  const c = ATK[a.k].c, b = G.boss;
+  const c = ATK[a.k].c, b = foe();
   const fk = fs();
   if (a.zs) for (const z of a.zs) ringFx(z.x, z.y, c, z.r * .3, z.r * 1.1, .5, 3);
   else if (a.zones) { let any = false; for (const z of a.zones) { const p = place(z, b); if (p.shape === 'c' && p.r < 200) ringFx(p.x, p.y, c, p.r * .3, p.r * 1.1, .5, 3); else if (!any) { any = true; ringFx(b.x, b.y, c, b.hr, b.hr + 75 * fk, .5, 3); } } }
@@ -74,7 +76,7 @@ function telePing(a) {
   else if (isStar(a.k)) starPing(a, b);
 }
 export function queueAttack(kind) {
-  const b = G.boss;
+  const b = foe();
   let pool = b.d.pat.filter(k => k !== b.last && !(k === 'collapse' && aliveP().length < 4) && !(k === 'hole' && G.haz.filter(h => h.k === 'hole').length >= 2) && !(k === 'sing' && G.haz.some(h => h.k === 'hole')) && !b.q.some(a => a.k === k));
   if (!pool.length) pool = b.d.pat.filter(k => !(k === 'collapse' && aliveP().length < 4));
   const fav = b.d.favor; if (fav) pool = pool.concat(pool.filter(k => fav.includes(k)));   // 우대 패턴은 뽑힐 확률이 두 배
@@ -82,7 +84,7 @@ export function queueAttack(kind) {
   const a = mkTele(k); b.q.push(a); return a;
 }
 /** 디버그/테스트용: 지정한 공격을 t 턴 뒤 발동으로 예고 */
-export function forceTele(k, t) { if (k === 'horizon') { startHorizon(G.boss); return; } const a = mkTele(k); a.t = t; G.boss.q.push(a); telePing(a); }
+export function forceTele(k, t) { if (k === 'horizon') { startHorizon(G.boss); return; } const a = mkTele(k); a.t = t; foe().q.push(a); telePing(a); }
 
 /* ---------- 턴 진행 ---------- */
 /** 턴이 다 된 위험 요소의 퇴장 시간(초): 한 프레임에 사라지지 않고 이만큼 옅어지며 사라진다(그동안은 해가 없고 멈춰 있다).
@@ -102,10 +104,11 @@ function retire(h) {
 }
 /** 플레이어가 행성에 착지할 때마다 1턴 */
 export function bossTurn() {
-  const b = G.boss; if (!b || b.state !== 'fight' || escaping(b)) return;   // 외피 탈출 중에는 턴이 돌지 않는다
+  const b = foe(); if (!b || b.state !== 'fight' || escaping(b)) return;   // 외피 탈출 중에는 턴이 돌지 않는다
   b.turn++;
   if (b.d.kind === 'quasar' && !b.horizon && b.hp <= b.max / 3) startHorizon(b);   // 체력이 1/3 이하가 된 다음 턴
   for (const a of b.q) a.t--;
+  shieldTurn(b);   // 깨진 방어막이 다시 선다(shield.js)
   const due = b.q.filter(a => a.t <= 0); b.q = b.q.filter(a => a.t > 0);
   for (const a of due) execAttack(a);
   for (const h of G.haz) if (h.turns != null) { h.turns--; skillTurn(h); starTurn(h); }
@@ -139,7 +142,7 @@ function updateHorizon(h, dt) {
 /* ---------- 공격 발동 ---------- */
 function zone(o) { G.haz.push(Object.assign({ k: 'zone', t: 0, delay: 0, fuse: .9, blast: .3, fade: .8, fired: false }, o)); }
 function execAttack(a) {
-  const b = G.boss, at = ATK[a.k], c = at.c, pow = at.pow;
+  const b = foe(), at = ATK[a.k], c = at.c, pow = at.pow;
   castMsg(b.d.endless ? '???' : at.cast, c, 1.1); b.cast = .9;
   sweep(110, 460, .9, .11); beep(240, .08, 'square', .05); shakeAdd(3);
   switch (a.k) {
@@ -189,11 +192,13 @@ function zoneBlast(h) {
     ejectFrom(p);
   }
 }
-function hurtZone(h, s) {
-  if (h.shape === 'c' || h.shape === 'o') { hurt(h.x, h.y, h.pow); return; }
-  if (h.shape === 'b') { if (h.w > h.hh) hurt(s.x, s.y + 30, h.pow); else hurt(h.x, s.y, h.pow); return; }   // 가로 띠는 위로, 세로 띠는 옆으로 튕겨 낸다
+/** 존에 맞았다. mir: 맞은 것이 둘째 기체(거울상, twin.js)면 맞은 자리를 비춰 첫째에게 일으킨다(둘은 늘 대칭으로 남는다) */
+function hurtZone(h, s, mir) {
+  const at = (x, y) => hurt(toPrime(x, mir), y, h.pow);
+  if (h.shape === 'c' || h.shape === 'o') { at(h.x, h.y); return; }
+  if (h.shape === 'b') { if (h.w > h.hh) at(s.x, s.y + 30); else at(h.x, s.y); return; }   // 가로 띠는 위로, 세로 띠는 옆으로 튕겨 낸다
   const dx = s.x - h.x, dy = s.y - h.y, sg = (-dx * Math.sin(h.a) + dy * Math.cos(h.a)) >= 0 ? 1 : -1;
-  hurt(s.x + Math.sin(h.a) * sg * 30, s.y - Math.cos(h.a) * sg * 30, h.pow);
+  at(s.x + Math.sin(h.a) * sg * 30, s.y - Math.cos(h.a) * sg * 30);
 }
 
 /** 행성이 사라지거나 쓸 수 없게 될 때, 그 행성을 돌던 기체를 바깥으로 튕겨 낸다(피해는 없다) */
@@ -205,7 +210,7 @@ export function ejectFrom(p) {
 /* ---------- 피격 / 충돌 ---------- */
 /** 보스 공격에 맞았다: 보스마다 다른 atk(초) × 패턴 배율만큼 산소를 잃는다(장비의 피해 감소만큼 덜) */
 export function hurt(x, y, pow = 1) {
-  const s = G.ship, b = G.boss; if (s.inv > 0 || G.st !== 'play' || !b) return;
+  const s = G.ship, b = foe(); if (s.inv > 0 || G.st !== 'play' || !b) return;
   if (satBlock(x, y)) return;   // 방패 위성이 충전돼 있으면 한 번 막는다
   const dm = b.d.atk * pow * (1 + .15 * b.loop) * guardMul();
   s.inv = 1.3; s.gd = 0; G.bo2 -= dm; G.bcombo = 0; G.combo = 0; s.charging = false; heatReset();
@@ -219,7 +224,7 @@ export function hurt(x, y, pow = 1) {
   if (G.bo2 <= 0) { G.bo2 = 0; die('산소 고갈 — 보스의 공격'); }
 }
 
-function updateZone(h, dt, b, s) {
+function updateZone(h, dt, b) {
   const t0 = h.delay, t1 = t0 + h.fuse, t2 = t1 + h.blast;
   if (h.t < t0) return;
   if (h.t < t1) {
@@ -237,7 +242,7 @@ function updateZone(h, dt, b, s) {
   } else if (h.t < t2) {
     if (!h.fired) { h.fired = true; zoneBlast(h); }
     if (h.kind === 'pool' && Math.random() < dt * 18) { const p = randIn(h); G.parts.push({ x: p.x, y: p.y, vx: rnd(-10, 10), vy: -rnd(30, 70), t: 0, l: .9, c: '#9bff8a', s: 3 }); }
-    if (inZone(h, s)) hurtZone(h, s);
+    for (const v of shipViews()) if (inZone(h, v.s)) { hurtZone(h, v.s, v.mir); break; }   // 나뉘었으면 두 기체 다 맞는다
   } else if (h.t > t2 + h.fade) h.dead = true;
 }
 function updateHole(h, dt, s) {
@@ -263,7 +268,7 @@ export function updateHaz(dt, b) {
   for (const h of G.haz) {
     h.t = (h.t || 0) + dt;
     if (h.out != null) { h.out += dt; if (h.out >= OUT[h.k]) h.dead = true; continue; }   // 퇴장 중: 멈춰서 옅어진다
-    if (h.k === 'zone') updateZone(h, dt, b, s);
+    if (h.k === 'zone') updateZone(h, dt, b);
     else if (h.k === 'hole') updateHole(h, dt, s);
     else if (h.k === 'horizon') updateHorizon(h, dt);
     else if (h.k === 'rbeam') updateRBeam(h, dt, b, s);

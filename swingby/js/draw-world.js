@@ -10,13 +10,14 @@ import { SHIPS } from './ships.js';
 import { cfg, shipDef, shipOpts, heatHsl, drawShipCos } from './cos.js';
 import { drawCharge } from './charge-fx.js';
 import { drawMonster } from './draw-monster.js';
-import { drawSpecialGuide, drawSpecialFront } from './draw-special.js';
+import { drawSpecialGuide, drawSpecialFront, drawWormFlame } from './draw-special.js';
 import { drawMegaHole } from './draw-megahole.js';
 import { drawPlanet2 } from './draw-planet2.js';
 import { drawGimBack, drawGimFront } from './draw-zone-gim.js';
 import { drawTrail2, drawFxLayers2, drawStar2 } from './draw-fx2.js';
 import { drawCargo } from './cargo.js';
 import { drawSatWorld } from './sat.js';
+import { twinBlocked } from './twin.js';
 
 
 function drawHole(h) {
@@ -32,7 +33,7 @@ export function drawWorld() {
   const top = viewTop(), bot = viewBot();
   for (const p of G.planets) if (p.sp && p.y > top - 260 && p.y < bot + 260) drawSpecialGuide(p);
   drawGimBack(top, bot);
-  for (const p of G.planets) { if (p.y < top - 140 || p.y > bot + 140) continue; if (p.fa < 1) g.globalAlpha = p.fa; drawPlanet2(p); g.globalAlpha = 1; if (p.sp) drawSpecialFront(p); }
+  for (const p of G.planets) { if (p.y < top - 140 || p.y > bot + 140) continue; const fa = (p.fa ?? 1) * (twinBlocked(p) ? .3 : 1); if (fa < 1) g.globalAlpha = fa; drawPlanet2(p); g.globalAlpha = 1; if (p.sp) drawSpecialFront(p); }
   for (const m of G.mons) { if (m.y < top - 100 || m.y > bot + 100) continue; drawMonster(m); }
   for (const h of G.holes) { const m = h.mega ? h.pull : 60; if (h.y < top - m || h.y > bot + m) continue; if (h.mega) drawMegaHole(h); else drawHole(h); }
   drawGimFront(top, bot);
@@ -63,6 +64,7 @@ export function drawPlayer() {
   }
   g.globalAlpha = 1;
   if (s.heat) drawFlames(s, hx, hy);
+  if (s.worm && s.mode === 'free') drawWormFlame(s, hx, hy);   // 웜홀로 나는 동안 그 웜홀 빛깔의 불꽃이 감싼다
   if (!(s.inv > 0 && Math.floor(T * 20) % 2)) {
     const em = (1 + .9 * s.evoT * s.evoT) * fs(), jit = s.charging ? s.charge * 1.6 : 0;
     g.save(); g.translate(s.x + (jit ? (Math.random() - .5) * jit * 2 : 0), s.y + (jit ? (Math.random() - .5) * jit * 2 : 0)); g.rotate(Math.atan2(hy, hx));
@@ -78,6 +80,12 @@ export function drawPlayer() {
     g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(s.x - 16, s.y + 16, 32, 3);
     g.fillStyle = f < .3 ? '#ff6a6a' : '#b8a8ff'; g.fillRect(s.x - 16, s.y + 16, 32 * f, 3);
   }
+}
+
+/** 기체를 그린다. 둘로 나뉘었으면(twin.js) 둘째 기체는 첫째를 가운데 선에 비춰 그린다 */
+export function drawPlayers() {
+  drawPlayer();
+  if (G.twin) { g.save(); g.translate(G.w, 0); g.scale(-1, 1); drawPlayer(); g.restore(); }
 }
 
 /** 글로우 강화 8단계부터: 기체를 감싸는 맥동 후광 (기체 좌표계 안에서 그린다). k 는 세기(1 = 예전 '글로우 강') — 진하기와 크기가 같이 커진다 */

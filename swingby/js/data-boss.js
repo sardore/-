@@ -63,7 +63,10 @@ export const BOSSES = [
   // 쌍성의 춤(6B): 쌍성 보스 셋. 패턴은 star-dance.js, 그림은 boss-art-dance.js
   { n: '카펠라',           e: 'CAPELLA',          R: 50, hp: 380,  atk: 8,    hue: 44,  kind: 'capella', col: ['#fffbe8', '#ffd36a', '#a8661a'], pat: ['capa', 'capb'], q: 2, twin: true, line: '서로 다른 두 거성, 하나가 쓰러지면 남은 하나가 미쳐 날뛴다' },   // 표적이 둘: boss-twin.js
   { n: '셸리악',           e: 'SHELIAK · β Lyr',  R: 48, hp: 260,  atk: 7,    hue: 196, kind: 'sheliak', col: ['#ffffff', '#bfe8ff', '#2a6aa8'], pat: ['roche', 'comet', 'collapse'], favor: ['roche'], q: 1, line: '짝별에게 제 몸을 흘려보내는 거문고자리의 쌍성' },
-  { n: 'V1309 전갈자리',   e: 'V1309 SCORPII',    R: 52, hp: 560,  atk: 12,   hue: 14,  kind: 'rednova', col: ['#fff0e0', '#ffa070', '#8a1a10'], pat: ['dance', 'ejecta', 'collapse'], favor: ['dance'], q: 2, rage: 'redfire', line: '서로를 끌어안고 돌다 하나로 터진 붉은 신성' }
+  { n: 'V1309 전갈자리',   e: 'V1309 SCORPII',    R: 52, hp: 560,  atk: 12,   hue: 14,  kind: 'rednova', col: ['#fff0e0', '#ffa070', '#8a1a10'], pat: ['dance', 'ejecta', 'collapse'], favor: ['dance'], q: 2, rage: 'redfire', line: '서로를 끌어안고 돌다 하나로 터진 붉은 신성' },
+  // 독수리 성운(12): 둘 다 방어막을 두른다(shield: 같은 색 웜홀로 돌진해야 깨진다, shield.js)
+  { n: 'NGC 6611',         e: 'NGC 6611',         R: 52, hp: 560,  atk: 12,   hue: 205, kind: 'ngc6611', col: ['#ffffff', '#c4e2ff', '#3a6ad0'], pat: ['comet', 'beam', 'flare', 'meteor'], q: 2, shield: true, line: '독수리 성운을 밝히는 젊고 뜨거운 별 무리' },
+  { n: '창조의 기둥',      e: 'PILLARS OF CREATION', R: 60, hp: 680, atk: 13,  hue: 24,  kind: 'pillars', col: ['#ffe0b8', '#ff8a3a', '#5a1a08'], pat: ['meteor', 'jet', 'beam', 'comet', 'collapse'], favor: ['jet'], q: 3, shield: true, line: '별빛에 깎여 나가며 별을 낳는 가스 기둥' }
 ];
 /** 보스 난이도 눈금의 칸 수: G.kills(이번 판에서 지나온 보스 자리)가 보스 강도·아레나·산소 보정의 기준이다.
  * 스테이지는 node.stage 칸에서 시작해 보스마다 한 칸씩 오르고, 이 칸 수를 넘으면 무한 모드(endless.js)다 */
