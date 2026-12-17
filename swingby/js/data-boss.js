@@ -65,8 +65,8 @@ export const BOSSES = [
   { n: '셸리악',           e: 'SHELIAK · β Lyr',  R: 48, hp: 260,  atk: 7,    hue: 196, kind: 'sheliak', col: ['#ffffff', '#bfe8ff', '#2a6aa8'], pat: ['roche', 'comet', 'collapse'], favor: ['roche'], q: 1, line: '짝별에게 제 몸을 흘려보내는 거문고자리의 쌍성' },
   { n: 'V1309 전갈자리',   e: 'V1309 SCORPII',    R: 52, hp: 560,  atk: 12,   hue: 14,  kind: 'rednova', col: ['#fff0e0', '#ffa070', '#8a1a10'], pat: ['dance', 'ejecta', 'collapse'], favor: ['dance'], q: 2, rage: 'redfire', line: '서로를 끌어안고 돌다 하나로 터진 붉은 신성' },
   // 독수리 성운(12): 둘 다 방어막을 두른다(shield: 같은 색 웜홀로 돌진해야 깨진다, shield.js)
-  { n: 'NGC 6611',         e: 'NGC 6611',         R: 52, hp: 560,  atk: 12,   hue: 205, kind: 'ngc6611', col: ['#ffffff', '#c4e2ff', '#3a6ad0'], pat: ['evap', 'crossfire', 'veil'], q: 2, shield: true, line: '독수리 성운을 밝히는 젊고 뜨거운 별 무리' },
-  { n: '창조의 기둥',      e: 'PILLARS OF CREATION', R: 60, hp: 680, atk: 13,  hue: 24,  kind: 'pillars', col: ['#ffe0b8', '#ff8a3a', '#5a1a08'], pat: ['gasfall', 'eggs', 'veil', 'crossfire'], favor: ['gasfall'], q: 3, shield: true, line: '별빛에 깎여 나가며 별을 낳는 가스 기둥' }
+  { n: 'NGC 6611',         e: 'NGC 6611',         R: 52, hp: 560,  atk: 12,   hue: 205, kind: 'ngc6611', col: ['#ffffff', '#c4e2ff', '#3a6ad0'], pat: ['rays', 'ring', 'crossfire', 'evap'], q: 2, shield: true, line: '독수리 성운을 밝히는 젊고 뜨거운 별 무리' },
+  { n: '창조의 기둥',      e: 'PILLARS OF CREATION', R: 60, hp: 680, atk: 13,  hue: 24,  kind: 'pillars', col: ['#ffe0b8', '#ff8a3a', '#5a1a08'], pat: ['ring', 'rays', 'gasfall', 'crossfire'], favor: ['ring'], q: 3, shield: true, line: '별빛에 깎여 나가며 별을 낳는 가스 기둥' }
 ];
 /** 보스 난이도 눈금의 칸 수: G.kills(이번 판에서 지나온 보스 자리)가 보스 강도·아레나·산소 보정의 기준이다.
  * 스테이지는 node.stage 칸에서 시작해 보스마다 한 칸씩 오르고, 이 칸 수를 넘으면 무한 모드(endless.js)다 */
@@ -127,9 +127,9 @@ export const ATK = Object.assign({
   roche:    { n: '로슈 흐름', c: '#8ad8ff', cast: '로슈 흐름',      pow: 1.1 },   // 셸리악: 보스에서 행성으로 흐르는 플라스마, 끝에 강착 원반이 터진다
   evap:     { n: '광증발',   c: '#bfe4ff', cast: '광증발',         pow: 1.1 },   // NGC 6611: 양쪽 절반의 엇갈린 행성 둘레가 차례로 터진다 (eagle-zones.js)
   crossfire: { n: '교차 광선', c: '#9fd0ff', cast: '교차 광선',     pow: 1.2 },   // NGC 6611: 왼쪽·오른쪽 거울 자리를 비낀 광선
-  veil:     { n: '가스 장막', c: '#ff9a6a', cast: '가스 장막',      pow: 1 },     // 독수리 성운 보스: 절반마다 다른 높이를 가로로 막는 띠
   gasfall:  { n: '기둥 붕락', c: '#ffb070', cast: '기둥 붕락',      pow: 1.2 },   // 창조의 기둥: 거울 자리를 비낀 세로 가스 기둥
-  eggs:     { n: 'EGG',      c: '#ffc89a', cast: '증발 가스 구상체', pow: .9 },   // 창조의 기둥: 양쪽 절반에 따로 흩어져 터지는 작은 알
+  rays:     { n: '성단 광선', c: '#d8ecff', cast: '성단 광선',      pow: 1.1 },   // 독수리 성운 보스: 보스에서 필드 끝까지 뻗는 가는 광선이 왼쪽 아래·오른쪽 아래로 번갈아
+  ring:     { n: '광압 고리', c: '#ffd29a', cast: '광압 고리',      pow: 1.1 },   // 독수리 성운 보스: 보스를 둘러싼 고리 조각이 안쪽부터 차례로, 왼쪽·오른쪽 반 칸 엇갈려
   dance:    { n: '죽음의 춤', c: '#ff8a5a', cast: '쌍성 병합',      pow: 1.3 },   // V1309 전갈자리: 두 행성이 마주 돌며 조여 들다 합쳐져 터진다
   // 변형(of): 다른 보스의 장치를 이 보스의 컨셉에 맞춘 이름·색·피해와 일부 수치(opt)로 쓴다(star-skills.js)
   hyades:   { n: '히아데스', c: '#ffb070', cast: '히아데스 돌진',  pow: 1.1, of: 'seven', opt: { n: [3, 4], r: 15, v: 460 } },   // 알데바란: 앞에 겹쳐 보이는 히아데스 성단의 큰 별들이 돌진 (일곱 자매의 변형)

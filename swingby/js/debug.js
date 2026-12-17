@@ -66,16 +66,17 @@ function aimed() {
   return (tp > 0 && perp < tr) || s.r < p.R + 13;
 }
 
-/** 행성 q(둘로 나뉘었으면 그 거울 짝도)의 궤도가 다음 착지에 터질 예고(남은 턴 1) 안에 드는가: 사람은 그런 행성에 내리지 않는다 */
+/** 행성 q(둘로 나뉘었으면 그 거울 짝도)의 궤도가 다음 착지에 터질 예고(남은 턴 1)나 지금 차오르는 존 안에 드는가: 사람은 그런 행성에 내리지 않는다 */
 function nextBlast(q) {
   const f = foe(); if (!f || f.state !== 'fight') return false;
   const ro = capOf(q) * .6, pts = [];
-  for (const sx of G.twin ? [q.x, G.w - q.x] : [q.x]) { pts.push({ x: sx, y: q.y }); for (let i = 0; i < 8; i++) pts.push({ x: sx + Math.cos(i * Math.PI / 4) * ro, y: q.y + Math.sin(i * Math.PI / 4) * ro }); }
+  for (const sx of G.twin ? [q.x, G.w - q.x] : [q.x]) { pts.push({ x: sx, y: q.y }); for (const rr of [ro, capOf(q)]) for (let i = 0; i < 12; i++) pts.push({ x: sx + Math.cos(i * Math.PI / 6) * rr, y: q.y + Math.sin(i * Math.PI / 6) * rr }); }   // 궤도 안쪽·바깥쪽 둘 다
   for (const a of f.q) {
     if (a.t > 1) continue;
     const shapes = a.zones ? a.zones.map(z => place(z, f)) : a.zs ? a.zs.map(z => ({ shape: 'c', x: z.x, y: z.y, r: z.r })) : [];
     if (shapes.some(h => pts.some(pt => inZone(h, pt)))) return true;
   }
+  for (const h of G.haz) if (h.k === 'zone' && h.t < h.delay + h.fuse + h.blast && pts.some(pt => inZone(h, pt))) return true;   // 이미 차오르는 예고가 덮은 행성에도 내리지 않는다
   return false;
 }
 

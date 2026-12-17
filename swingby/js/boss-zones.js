@@ -1,5 +1,5 @@
 /* 고유 패턴이 쓰는 범용 존: 패턴별 존 구성(uniqueZones), 정의(z)를 지금 보스 위치에 맞춰 놓고(place), 존 안의 임의의 점을 뽑는다.
- * 모양: c 원(x,y,r) · w 부채꼴(x,y,a,half,len) · b 띠(x,y,w,hh: 가로·세로 반폭) · o 도넛(x,y,r1,r2) */
+ * 모양: c 원(x,y,r) · w 부채꼴(x,y,a,half,len) · b 띠(x,y,w,hh: 가로·세로 반폭) · o 도넛(x,y,r1,r2) · a 고리 조각(x,y,r,th,a,half: 끝이 둥근 호) */
 import { G } from './state.js';
 import { PI, TAU, rnd, clamp, pickOf, shuffle } from './util.js';
 import { arenaH } from './camera.js';
@@ -18,6 +18,7 @@ export function place(z, b) {
 export function randIn(h) {
   if (h.shape === 'b') return { x: clamp(h.x + rnd(-h.w, h.w), 0, G.w), y: clamp(h.y + rnd(-h.hh, h.hh), G.arenaTop, G.arenaBot) };
   if (h.shape === 'o') { const a = rnd(0, TAU), r = rnd(h.r1, h.r2); return { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r }; }
+  if (h.shape === 'a') { const a = h.a + rnd(-h.half, h.half), r = h.r + rnd(-h.th, h.th); return { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r }; }
   const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * (h.r || 0); return { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r };
 }
 

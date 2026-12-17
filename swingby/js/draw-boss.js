@@ -131,7 +131,8 @@ export function drawTele(a, b) {
       const ps = a.zones.map(z => place(z, b));
       ps.forEach(p => { shape(() => zonePath(p, gr)); if (p.shape === 'c' && p.r < 200) warn(p.x, p.y - 2, 22); });
       const p0 = ps[0], fk = fs();
-      if (p0.shape === 'c' && p0.r < 200) cnt(p0.x, p0.y - p0.r - 12);
+      if (!p0) cnt(b.x, b.y + b.hr + 48 * fk);   // 다 비껴 나가 남은 존이 없을 때
+      else if (p0.shape === 'c' && p0.r < 200) cnt(p0.x, p0.y - p0.r - 12);
       else if (p0.p) { warn(p0.x, p0.y - p0.p.R - 18 * fk, 20); cnt(p0.x, p0.y + p0.p.R + 22 * fk); }   // 행성에서 나오는 광선(육각 폭발)
       else if (p0.shape === 'b' && p0.w > p0.hh) cnt(G.w - 24 * fk, p0.y);
       else if (p0.shape === 'b') cnt(clamp(p0.x, 22, G.w - 22), b.y + b.hr + 60 * fk);
@@ -148,11 +149,15 @@ function band(h, w, hh, hz) {
   const a = hz ? x0 > 2 : y0 > G.arenaTop + 2, z = hz ? x1 < G.w - 2 : y1 < G.arenaBot - 2;   // 시작 쪽(왼·위) · 끝 쪽(오른·아래)이 필드 안에서 끝나나
   g.roundRect(x0, y0, w * 2, hh * 2, hz ? [a ? r : 0, z ? r : 0, z ? r : 0, a ? r : 0] : [a ? r : 0, a ? r : 0, z ? r : 0, z ? r : 0]);
 }
-/** 존의 모양: 원(c) · 보스에서 뻗는 부채꼴(w) · 띠(b) · 도넛(o). k 는 크기 배율 */
+/** 존의 모양: 원(c) · 보스에서 뻗는 부채꼴(w) · 띠(b) · 도넛(o) · 고리 조각(a). k 는 크기 배율 */
 function zonePath(h, k) {
   g.beginPath();
   if (h.shape === 'c') g.arc(h.x, h.y, Math.max(1, h.r * k), 0, TAU);
   else if (h.shape === 'b') { const hz = h.w > h.hh; band(h, hz ? h.w : h.w * k, hz ? h.hh * k : h.hh, hz); }   // 띠: 가는 쪽만 줄어든다
+  else if (h.shape === 'a') {   // 고리 조각: 가는 쪽(두께)만 줄어들고 양 끝은 둥글게 맺는다
+    const th = Math.max(.5, h.th * k), a0 = h.a - h.half, a1 = h.a + h.half, ex = a => h.x + Math.cos(a) * h.r, ey = a => h.y + Math.sin(a) * h.r;
+    g.arc(h.x, h.y, h.r + th, a0, a1); g.arc(ex(a1), ey(a1), th, a1, a1 + PI); g.arc(h.x, h.y, Math.max(.5, h.r - th), a1, a0, true); g.arc(ex(a0), ey(a0), th, a0 + PI, a0 + TAU); g.closePath();
+  }
   else if (h.shape === 'o') { g.arc(h.x, h.y, Math.max(1, h.r2 * k), 0, TAU); g.moveTo(h.x + h.r1 * k, h.y); g.arc(h.x, h.y, Math.max(.5, h.r1 * k), 0, TAU, true); }
   else { g.moveTo(h.x, h.y); g.arc(h.x, h.y, h.len * k, h.a - h.half, h.a + h.half); g.closePath(); }
 }
@@ -232,7 +237,7 @@ export function drawZone(h) {
       rg.addColorStop(0, 'rgba(255,255,255,' + (1 - k * .5) + ')'); rg.addColorStop(.45, hexA(col, .85 * (1 - k * .5))); rg.addColorStop(1, hexA(col, 0));
       g.fillStyle = rg; disc(h.x, h.y, h.r * (.85 + .3 * k));
       g.strokeStyle = hexA('#ffffff', 1 - k); g.lineWidth = 5 * (1 - k) + 1; ring(h.x, h.y, h.r * (.7 + .4 * k));
-    } else if (h.shape !== 'w') { // 띠·도넛: 켜질 때·꺼질 때 서서히, 한가운데는 하얗게
+    } else if (h.shape !== 'w') { // 띠·도넛·고리 조각: 켜질 때·꺼질 때 서서히, 한가운데는 하얗게
       const ap = clamp(Math.min(t < t1 + .08 ? (t - t1) / .08 : 1, (t2 - t) / .2), 0, 1);
       if (h.shape === 'b') {   // 띠 광선: 가장자리 밖으로 빛이 번져 사라진다
         const hz = h.w > h.hh, th = hz ? h.hh : h.w, sp = th * 1.6 + 14, gl = hz ? g.createLinearGradient(0, h.y - th - sp, 0, h.y + th + sp) : g.createLinearGradient(h.x - th - sp, 0, h.x + th + sp, 0), e = sp / (2 * (th + sp));
@@ -240,7 +245,7 @@ export function drawZone(h) {
         g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; g.beginPath(); hz ? band(h, h.w + sp, th + sp, true) : band(h, th + sp, h.hh + sp, false); g.fill(); g.restore();   // 번짐도 띠처럼 끝이 둥글다
       }
       g.save(); zonePath(h, 1); g.clip(); g.globalAlpha = ap;
-      g.fillStyle = hexA(col, .8); g.fillRect(h.x - (h.w || h.r2), h.y - (h.hh || h.r2), (h.w || h.r2) * 2, (h.hh || h.r2) * 2);
+      const ex = h.w || h.r2 || h.r + h.th, ey = h.hh || h.r2 || h.r + h.th; g.fillStyle = hexA(col, .8); g.fillRect(h.x - ex, h.y - ey, ex * 2, ey * 2);
       g.fillStyle = 'rgba(255,255,255,' + (.75 * (1 - k * .5)) + ')'; zonePath(h, .5); g.fill();
       g.restore(); g.globalAlpha = ap; g.strokeStyle = '#fff'; g.lineWidth = 3; zonePath(h, 1); g.stroke(); g.globalAlpha = 1;
     } else {
