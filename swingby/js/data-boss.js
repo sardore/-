@@ -126,7 +126,7 @@ export const ATK = Object.assign({
   capb:     { n: '플레어 연사', c: '#bfe0ff', cast: '플레어 연사',   pow: .8 },    // 카펠라 Ab: 기체를 겨눈 불꽃 바늘을 연달아 쏜다
   roche:    { n: '로슈 흐름', c: '#8ad8ff', cast: '로슈 흐름',      pow: 1.1 },   // 셸리악: 보스에서 행성으로 흐르는 플라스마, 끝에 강착 원반이 터진다
   evap:     { n: '광증발',   c: '#bfe4ff', cast: '광증발',         pow: 1.1 },   // NGC 6611: 양쪽 절반의 엇갈린 행성 둘레가 차례로 터진다 (eagle-zones.js)
-  crossfire: { n: '교차 광선', c: '#9fd0ff', cast: '항성풍 교차',   pow: 1.2 },   // NGC 6611: 왼쪽·오른쪽 거울 자리를 비낀 광선
+  crossfire: { n: '교차 광선', c: '#9fd0ff', cast: '교차 광선',     pow: 1.2 },   // NGC 6611: 왼쪽·오른쪽 거울 자리를 비낀 광선
   veil:     { n: '가스 장막', c: '#ff9a6a', cast: '가스 장막',      pow: 1 },     // 독수리 성운 보스: 절반마다 다른 높이를 가로로 막는 띠
   gasfall:  { n: '기둥 붕락', c: '#ffb070', cast: '기둥 붕락',      pow: 1.2 },   // 창조의 기둥: 거울 자리를 비낀 세로 가스 기둥
   eggs:     { n: 'EGG',      c: '#ffc89a', cast: '증발 가스 구상체', pow: .9 },   // 창조의 기둥: 양쪽 절반에 따로 흩어져 터지는 작은 알
