@@ -46,7 +46,7 @@ const eagleNode = () => !G.ops && !G.tuto && !!MAP[G.node].eagle;
 export function eagleRoute(k) {
   if (!eagleNode()) { G.eagle = null; return false; }
   const steps = (EAGLE.route[k] || EAGLE.route[EAGLE.route.length - 1]).map(a => a.slice());
-  G.eagle = Object.assign(G.eagle || { lock: 0, gates: [] }, { steps, prevL: null, cues: [] });
+  G.eagle = Object.assign(G.eagle || { lock: 0, gates: [], merges: [] }, { steps, prevL: null, cues: [] });
   G.nextBoss = Infinity;
   return true;
 }
@@ -81,7 +81,7 @@ export function eagleGen(prev) {
       return true;
     }
     case 'merge': {   // 가운데 선 위의 보라 웜홀(거울 짝이 자기 자신) → 곧장 위로. 다음 행성은 화살표가 포획 범위 안쪽을 지나도록 옆으로 비켜 둔다
-      const P = E.prevL, w = wormPlanet(mid, P.y - rnd(...EAGLE.dy) * 1.15 * k, 'v'); w.mir = w; cue(w, 'preEnd');
+      const P = E.prevL, w = wormPlanet(mid, P.y - rnd(...EAGLE.dy) * 1.15 * k, 'v'); w.mir = w; E.merges.push(w.i); cue(w, 'preEnd');   // 나뉜 채로는 이 웜홀 너머를 붙잡지 못한다(twin.js twinBlocked)
       const q = mkPlanet(G.genI++, mid, w.y - rnd(...EAGLE.wormD) * k, z, 'n'), side = Math.random() < .5 ? -1 : 1;
       q.x = mid + side * (q.R + (q.cap - q.R) * .55); cue(q, 'joined');
       w.sp.a = -PI / 2; w.sp.to = q; w.sp.ax = mid; w.sp.ay = q.y;

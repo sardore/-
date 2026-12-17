@@ -15,7 +15,11 @@ import { twinBlocked, gatePlanet } from './twin.js';
 function relocate(label, col) {
   const s = G.ship; let bp = null;
   for (const p of G.planets) { if (p.dead || p.ghost || twinBlocked(p)) continue; if (p.y < viewBot() - (G.boss ? 130 : 70) / G.vz && p.y > viewTop() + 50 / G.vz && (!bp || Math.hypot(p.x - s.x, p.y - s.y) < Math.hypot(bp.x - s.x, bp.y - s.y))) bp = p; }
-  const gate = gatePlanet(); if (gate && (!bp || gate.y > bp.y)) bp = gate;   // 독수리 성운: 이중 웜홀을 놓치고 지나쳤으면 그 웜홀로(너머의 짝 행성은 붙잡을 수 없다)
+  const gate = gatePlanet(); if (gate && (!bp || gate.y > bp.y)) bp = gate;   // 독수리 성운: 타야 할 웜홀(이중·합치는)을 놓치고 지나쳤으면 그 웜홀로(너머는 붙잡을 수 없다)
+  if (!bp) {   // 화면 안에 붙잡을 행성이 없으면(나뉜 채 짝 행성이 다 화면 아래로 지나갔을 때 등) 화면 가운데에서 가장 가까운, 붙잡을 수 있는 행성으로
+    const cy = (viewTop() + viewBot()) / 2;
+    for (const p of G.planets) if (!p.dead && !p.ghost && !twinBlocked(p) && (!bp || Math.abs(p.y - cy) < Math.abs(bp.y - cy))) bp = p;
+  }
   bp = bp || s.p;
   let a = Math.atan2(s.y - bp.y, s.x - bp.x); if (!isFinite(a)) a = 0;
   s.mode = 'orb'; s.p = bp; s.r = maxOrbit(bp) - 4; s.a = a; s.swept = 0; s.air = 0; s.last = null; s.trail.length = 0; s.inv = 1.5; s.boost = 1; s.gd = 0; s.charging = false; s.heat = 0; s.worm = false; s.wormTo = null;

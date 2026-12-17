@@ -142,11 +142,17 @@ export function drawTele(a, b) {
 }
 
 /* ---------- 존(범위 공격) ---------- */
+/** 띠(반폭 w·hh): 필드 안에서 끝나는 쪽은 둥글게 맺는다(화면 끝·벽까지 가는 쪽만 곧게) */
+function band(h, w, hh, hz) {
+  const x0 = h.x - w, x1 = h.x + w, y0 = h.y - hh, y1 = h.y + hh, r = Math.min(w, hh);
+  const a = hz ? x0 > 2 : y0 > G.arenaTop + 2, z = hz ? x1 < G.w - 2 : y1 < G.arenaBot - 2;   // 시작 쪽(왼·위) · 끝 쪽(오른·아래)이 필드 안에서 끝나나
+  g.roundRect(x0, y0, w * 2, hh * 2, hz ? [a ? r : 0, z ? r : 0, z ? r : 0, a ? r : 0] : [a ? r : 0, a ? r : 0, z ? r : 0, z ? r : 0]);
+}
 /** 존의 모양: 원(c) · 보스에서 뻗는 부채꼴(w) · 띠(b) · 도넛(o). k 는 크기 배율 */
 function zonePath(h, k) {
   g.beginPath();
   if (h.shape === 'c') g.arc(h.x, h.y, Math.max(1, h.r * k), 0, TAU);
-  else if (h.shape === 'b') { const hz = h.w > h.hh, w = hz ? h.w : h.w * k, hh = hz ? h.hh * k : h.hh; g.rect(h.x - w, h.y - hh, w * 2, hh * 2); }   // 띠: 가는 쪽만 줄어든다
+  else if (h.shape === 'b') { const hz = h.w > h.hh; band(h, hz ? h.w : h.w * k, hz ? h.hh * k : h.hh, hz); }   // 띠: 가는 쪽만 줄어든다
   else if (h.shape === 'o') { g.arc(h.x, h.y, Math.max(1, h.r2 * k), 0, TAU); g.moveTo(h.x + h.r1 * k, h.y); g.arc(h.x, h.y, Math.max(.5, h.r1 * k), 0, TAU, true); }
   else { g.moveTo(h.x, h.y); g.arc(h.x, h.y, h.len * k, h.a - h.half, h.a + h.half); g.closePath(); }
 }
@@ -231,7 +237,7 @@ export function drawZone(h) {
       if (h.shape === 'b') {   // 띠 광선: 가장자리 밖으로 빛이 번져 사라진다
         const hz = h.w > h.hh, th = hz ? h.hh : h.w, sp = th * 1.6 + 14, gl = hz ? g.createLinearGradient(0, h.y - th - sp, 0, h.y + th + sp) : g.createLinearGradient(h.x - th - sp, 0, h.x + th + sp, 0), e = sp / (2 * (th + sp));
         gl.addColorStop(0, hexA(col, 0)); gl.addColorStop(e, hexA(col, .45 * ap)); gl.addColorStop(1 - e, hexA(col, .45 * ap)); gl.addColorStop(1, hexA(col, 0));
-        g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; hz ? g.fillRect(h.x - h.w, h.y - th - sp, h.w * 2, (th + sp) * 2) : g.fillRect(h.x - th - sp, h.y - h.hh, (th + sp) * 2, h.hh * 2); g.restore();
+        g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; g.beginPath(); hz ? band(h, h.w + sp, th + sp, true) : band(h, th + sp, h.hh + sp, false); g.fill(); g.restore();   // 번짐도 띠처럼 끝이 둥글다
       }
       g.save(); zonePath(h, 1); g.clip(); g.globalAlpha = ap;
       g.fillStyle = hexA(col, .8); g.fillRect(h.x - (h.w || h.r2), h.y - (h.hh || h.r2), (h.w || h.r2) * 2, (h.hh || h.r2) * 2);
