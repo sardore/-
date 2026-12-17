@@ -152,11 +152,11 @@ export function wormLink(p, q) {
 }
 
 /** 궤도가 바닥에 닿았을 때: 웜홀이면 화살표 방향으로 쏘아 보내고 true(추락하지 않는다).
- *  겨눈 자리(ax, ay)가 있으면 기체가 지금 있는 궤도 바닥에서 그 자리로 곧게 간다(행성 중심에서 쏘는 게 아니라서). 나는 동안은 출구(to)만 붙잡는다(player.js) */
+ *  기체는 행성 중심으로 빨려 들어가 그 자리에서 화살표 방향(w.a: 중심에서 겨눈 자리로)으로 나간다. 나는 동안은 출구(to)만 붙잡는다(player.js) */
 export function wormGo(p) {
   if (!p.sp || p.sp.k !== 'worm') return false;
-  const s = G.ship, w = p.sp, a = w.ax != null ? Math.atan2(w.ay - s.y, w.ax - s.x) : w.a, v = spd() * SPECIAL.worm.v;
-  s.mode = 'free'; s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.last = p; s.air = 0; s.fallT = .4; s.boost = 1; s.worm = true; s.wormTo = w.to || null;
+  const s = G.ship, w = p.sp, a = w.a, v = spd() * SPECIAL.worm.v;
+  s.x = p.x; s.y = p.y; s.mode = 'free'; s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.last = p; s.air = 0; s.fallT = .4; s.boost = 1; s.worm = true; s.wormTo = w.to || null;
   s.charging = false; s.charge = 0; s.gd = 0; s.gSkip = null; s.net = false; s.bumped = false;
   burst(p.x, p.y, '#e0b0ff', 30, 360); sparks(s.x, s.y, '#fff', 16, 520, a, .3); ringFx(p.x, p.y, '#d8a0ff', p.R, p.R * 2.4, .4, 4);
   sweepUp(); shakeAdd(6); punch(.03); flashScreen(.12, '#c890ff'); vibe(30); p.pulse = 1;
