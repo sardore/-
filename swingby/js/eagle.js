@@ -8,7 +8,7 @@
  * 거의 없어(EAGLE.pre.o2) 맞으면 사실상 끝이다 — 둘 중 하나만 맞아 넉백으로 대칭이 깨지는 일을 막는 장치이기도 하다.
  * 공격은 두 기체 어느 쪽이든 맞히므로(대칭이 아니다) 양쪽을 다 봐야 한다. 이때 깎은 체력은 보스전에 그대로 남는다(G.preDmg). */
 import { G } from './state.js';
-import { rnd, clamp, PI, TAU } from './util.js';
+import { rnd, clamp, PI } from './util.js';
 import { fs, shipR, gearTier } from './stats.js';
 import { MAP, BOSSES, nodeBosses } from './data.js';
 import { viewTop, viewBot } from './camera.js';
@@ -17,16 +17,16 @@ import { aimAt, SPECIAL } from './special.js';
 import { addStars } from './scatter.js';
 import { midX, mirX, shipViews, toPrime } from './twin.js';
 import { queueAttack, bossTurn, updateHaz } from './boss-attacks.js';
-import { bossHp } from './boss-arena.js';
-import { impactDamage, bounceShip, standoff, bounceSpeed } from './impact.js';
-import { beep, thump, noise, vibe } from './audio.js';
-import { burst, sparks, ringFx, hitstop, shakeAdd, flashScreen, punch } from './fx.js';
+import { bossHp, bossState } from './boss-arena.js';
+import { tickBoss } from './boss.js';
+import { thump, noise, vibe } from './audio.js';
+import { flashScreen } from './fx.js';
 
 export const EAGLE = {
   /** 보스마다(그 스테이지의 몇 번째 보스인가) 앞 구간의 순서. split 의 셋째 값은 보스가 미리 나오는 짝 번호(0부터) */
   route: [
-    [['norm', 5], ['split', 9, 3], ['merge'], ['norm', 2], ['boss']],
-    [['norm', 4], ['split', 7, 2], ['merge'], ['norm', 3], ['split', 10, 2], ['merge'], ['norm', 2], ['boss']]
+    [['norm', 4], ['split', 22, 2], ['merge'], ['norm', 2], ['boss']],
+    [['norm', 3], ['split', 18, 2], ['merge'], ['norm', 2], ['split', 26, 2], ['merge'], ['norm', 2], ['boss']]
   ],
   half: { lo: 64, hi: 78 },          // 거울 짝 행성의 x: 바깥 벽에서 lo, 가운데 선에서 hi 만큼 떨어진 사이
   dy: [150, 196],                    // 짝 사이 세로 간격
@@ -34,7 +34,6 @@ export const EAGLE = {
   splitA: .5,                        // 이중 웜홀 화살표가 위에서 벌어진 각
   pre: {
     o2: .5,                          // 미리 나온 보스에게 맞을 때 남은 산소(초): 어떤 공격이든 이보다 세다
-    pats: ['meteor', 'comet', 'beam', 'jet', 'flare'],   // 보스의 패턴 중 길 위에서 쓰는 것(아레나 행성·스크롤에 기대지 않는 것)
     top: 118,                        // 화면 위에서 보스 중심까지(화면 픽셀)
     intro: 1.4, sway: .38
   }
@@ -142,10 +141,8 @@ function startPre() {
   if (G.pre) return;
   const n = MAP[G.node], bi = nodeBosses(n)[G.kills - n.stage]; if (bi == null) return;
   const d0 = BOSSES[bi], fk = fs(), max = bossHp(d0, 0, gearTier());
-  const d = Object.assign({}, d0, { R: d0.R * fk, pat: d0.pat.filter(k => EAGLE.pre.pats.includes(k)) });
-  if (!d.pat.length) d.pat = ['meteor'];
-  G.pre = { bi, d, R: d.R, hr: d.R, x: midX(), y: viewTop() - d.R * 2, max, hp: Math.max(1, max - (G.preDmg[bi] || 0)), loop: 0, stage: 0,
-    state: 'intro', st: 0, q: [], turn: 0, phase: 0, idle: 0, last: '', cast: 0, flash: 0, sq: 0, mt: 0, mv: 1, ph: rnd(0, TAU), pre: true };
+  const d = Object.assign({}, d0, { R: d0.R * fk });   // 패턴은 보스전과 같다(eagle-zones.js: 양쪽 절반이 엇갈려 둘 다 봐야 한다)
+  G.pre = bossState(bi, d, Math.max(1, max - (G.preDmg[bi] || 0)), max, { x: midX(), y: viewTop() - d.R * 2, pre: true });
   G.bo2 = EAGLE.pre.o2;
   G.banner = { t: 0, dur: 2.4, a: 'WARNING', b: d.n, c: 'hsl(' + d.hue + ',100%,70%)', sub: d.line };
   thump(70, 28, 1.2, .4); noise(1.2, .2, 900, 60); vibe([40, 30, 80]); flashScreen(.25, 'hsl(' + d.hue + ',100%,70%)');
@@ -156,8 +153,7 @@ export function endPre() { const b = G.pre; if (b && b.state !== 'leave') { b.st
 /** 매 프레임(보스전이 아닐 때, game.js) */
 export function updatePre(dt) {
   const b = G.pre; if (!b) return;
-  b.st += dt; for (const a of b.q) a.age += dt;
-  if (b.flash > 0) b.flash -= dt; if (b.sq > 0) b.sq = Math.max(0, b.sq - dt * 5); if (b.cast > 0) b.cast = Math.max(0, b.cast - dt);
+  tickBoss(b, dt);
   const fk = fs(), x0 = b.x, y0 = b.y, ty = viewTop() + EAGLE.pre.top / G.vz;
   const planted = G.haz.some(h => h.anchor && !h.dead && h.t < h.delay + h.fuse + h.blast);
   b.mv += ((planted ? 0 : 1) - b.mv) * Math.min(1, dt * 5); b.mt += dt * b.mv;
@@ -174,21 +170,10 @@ export function updatePre(dt) {
   updateHaz(dt, b);
 }
 
-/** 기체(둘 중 어느 쪽이든)가 미리 나온 보스에 부딪혔다: 체력을 깎고(보스전에 그대로 남는다) 튕겨 나온다. 부딪혔으면 true */
-export function preTouch() {
-  const b = G.pre, s = G.ship; if (!b || b.state !== 'fight' || s.ramT > 0) return false;
-  for (const v of shipViews()) {
-    const dx = v.s.x - b.x, dy = v.s.y - b.y, d = Math.hypot(dx, dy) || 1;
-    if (d >= b.hr + shipR() + 3) continue;
-    const dmg = Math.min(impactDamage(), b.hp - 1); b.hp -= dmg; G.preDmg[b.bi] = (G.preDmg[b.bi] || 0) + dmg;
-    const ox = toPrime(b.x, v.mir), nx = (s.x - ox) / d, ny = dy / d;   // 둘째 기체가 부딪혔으면 거울에 비춘 보스에서 첫째를 튕긴다
-    bounceShip(ox, b.y, nx, ny, standoff(b.hr, 5), bounceSpeed()); s.ramT = .35; s.worm = false; s.net = true;
-    b.flash = .18; b.sq = 1;
-    const col = 'hsl(' + b.d.hue + ',100%,70%)', hx = b.x + dx / d * b.hr, hy = b.y + dy / d * b.hr;
-    hitstop(.07); shakeAdd(9); punch(.04); burst(hx, hy, col, 16, 220); sparks(hx, hy, '#fff', 12, 420, Math.atan2(dy, dx), .9); ringFx(b.x, b.y, col, b.hr, b.hr + 50, .45, 3);
-    thump(190, 38, .3, .4); beep(820, .05, 'square', .07);
-    if (dmg > 0) G.texts.push({ x: hx + dx / d * 22, y: hy + dy / d * 22, t: 0, s: '-' + dmg, c: '#ffe27a', sz: 20 });
-    return true;
-  }
-  return false;
+/** 기체(둘 중 어느 쪽이든)가 미리 나온 보스에 닿았으면 첫째 기체가 부딪힐 몸의 자리(둘째가 닿았으면 거울에 비춘 보스), 아니면 null.
+ *  부딪힘 자체는 보스전과 같은 ram(boss.js)이 처리한다(깎인 체력은 보스전에 남는다) */
+export function preBody() {
+  const b = G.pre; if (!b || b.state !== 'fight' || G.ship.ramT > 0) return null;
+  for (const v of shipViews()) if (Math.hypot(v.s.x - b.x, v.s.y - b.y) < b.hr + shipR() + 3) return { x: toPrime(b.x, v.mir), y: b.y, r: b.hr };
+  return null;
 }

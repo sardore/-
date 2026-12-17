@@ -6,7 +6,7 @@ import { g } from './state.js';
 import { TAU, PI } from './util.js';
 import { icosphere, rotMat, rot, drawMesh, hslRgb, noise3 } from './geo3d.js';
 import { hsl, circlePath } from './gfx.js';
-import { pillars } from './eagle-art.js';
+import { pillars, PILLARS } from './eagle-art.js';
 
 const BALL = icosphere(2);
 /** 겉장식이 이름 줄에 닿지 않게 이름을 이만큼 내린다(map-ui.js). 더 큰 천체는 따로 */
@@ -115,6 +115,9 @@ const BARRED = Array.from({ length: 1700 }, (_, i) => {
 });
 // 고리 성운: 고리를 이루는 가스 덩어리(r 반지름 비, a 각도)
 const RING = Array.from({ length: 800 }, (_, i) => ({ r: .78 + bell(i + 7000) * .3, a: rnd(i + 7100) * TAU, s: 1.2 + rnd(i + 7200) * 2.6 }));
+// 독수리 성운: 가스 덩이(x, y 노드 반지름 비 · r 크기 · h 색 · l 밝기 · a 세기)와 그 덩이에 몰린 가스 알갱이(k 색 띠: 0 금빛 1 주황 2 붉은)
+const EAGLE_BLOB = Array.from({ length: 11 }, (_, i) => { const a = rnd(i + 8000) * TAU, d = .25 + 1.05 * rnd(i + 8010); return { x: Math.cos(a) * d * 1.15, y: Math.sin(a) * d * .85, r: .55 + .45 * rnd(i + 8020), h: 8 + 32 * (1 - d / 1.3), l: 52 + 14 * (1 - d / 1.3), a: .16 + .12 * rnd(i + 8030), ph: rnd(i + 8040) * TAU }; });
+const EAGLE_GAS = Array.from({ length: 900 }, (_, i) => { const b = EAGLE_BLOB[i % EAGLE_BLOB.length], x = b.x + bell(i + 8100) * b.r * .9, y = b.y + bell(i + 8200) * b.r * .8, d = Math.hypot(x, y); return { x, y, s: .6 + rnd(i + 8300) * 1.4, k: d < .7 ? 0 : d < 1.2 ? 1 : 2 }; });
 const KNOTS = Array.from({ length: 46 }, (_, i) => ({ r: .58 + rnd(i + 7300) * .14, a: rnd(i + 7400) * TAU, s: .8 + rnd(i + 7500) * .9 }));
 
 const LOOKS = {
@@ -344,14 +347,38 @@ const LOOKS = {
     g.globalCompositeOperation = 'source-over';
   },
 
-  /** 은하 중심: 노드 행성만 한 금빛 팽대부, 그 앞을 지나는 먼지띠, 빽빽한 두 나선팔과 팔 위의 푸른 별 무리·분홍 별 탄생 구역 */
-  /** 독수리 성운: 금빛·붉은 가스 덩이 속에 창조의 기둥 셋, 위쪽에 푸른 별 무리 */
+  /** 독수리 성운 M16: 젊은 별 무리(NGC 6611, 오른쪽 위)의 빛을 받아 금빛으로 타는 덩어리진 가스 구름. 그 한가운데 밝은 공동 앞에
+   *  창조의 기둥 셋이 검게 서 있고 별 무리 쪽 가장자리가 빛난다. 기둥 머리에서 증발한 가스가 위로 흩날린다.
+   *  움직임: 가스 덩이가 천천히 일렁이고, 별 무리가 반짝인다 */
   eagle(x, y, R, T) {
-    ovalStops(x, y, R * 1.9, R * 1.5, -.2, [[0, 'rgba(255,190,110,.5)'], [.5, 'rgba(240,90,60,.25)'], [1, 'rgba(200,40,40,0)']]);
-    for (let i = 0; i < 6; i++) glow(x + bell(i + 800) * R * 1.1, y + bell(i + 810) * R * .8, R * (.5 + .4 * rnd(i + 820)), 12 + 30 * rnd(i + 830), 90, 58, .22);
-    pillars(x - R * .05, y + R * .95, R * 1.7, { body: [10, 45, 13], rim: [34, 100, 66], a: .95, knots: 2 });
-    for (let i = 0; i < 7; i++) { const tw = .5 + .5 * Math.sin(T * 2 + i); g.fillStyle = 'rgba(225,240,255,' + (.5 + .5 * tw) + ')'; circlePath(x + R * (.75 + .35 * rnd(i + 840)), y - R * (.85 + .3 * rnd(i + 850)), .8 + rnd(i + 860)); g.fill(); }
+    const sx = x + R * .95, sy = y - R * .95;   // 별 무리
+    for (const b of EAGLE_BLOB) glow(x + b.x * R + Math.sin(T * .3 + b.ph) * R * .04, y + b.y * R, b.r * R, b.h, 90, b.l, b.a);   // 덩어리진 가스 구름
+    const band = [[], [], []];
+    EAGLE_GAS.forEach((p, i) => band[p.k].push([x + (p.x + .02 * Math.sin(T * .4 + i)) * R, y + p.y * R, p.s * (.8 + .2 * Math.sin(T * 1.6 + i))]));
+    g.globalCompositeOperation = 'lighter';
+    dots(band[0], 'rgba(255,225,160,.14)'); dots(band[1], 'rgba(255,140,70,.12)'); dots(band[2], 'rgba(220,60,50,.1)');
+    g.globalCompositeOperation = 'source-over';
+    glow(x + R * .05, y - R * .15, R * .9, 36, 100, 80, .5);   // 기둥 뒤의 밝은 공동
+    pillars(x - R * .1, y + R * 1.15, R * 1.9, { body: [10, 55, 8], rim: [38, 100, 70], a: .97, knots: 3, lit: 1 });
+    g.globalCompositeOperation = 'lighter';
+    const ev = [], h = R * 1.9;   // 기둥 머리에서 증발하는 가스: 위로 흩날리며 꺼진다
+    PILLARS.forEach((q, k) => {
+      const tx = x - R * .1 + q.x * h + q.lean * q.h * h, ty = y + R * 1.15 - q.h * h;
+      for (let i = 0; i < 8; i++) { const u = (T * .3 + rnd(k * 20 + i)) % 1, a = -PI / 2 - .4 + bell(k * 20 + i + 3) * .5; ev.push([tx + Math.cos(a) * u * R * .45, ty + Math.sin(a) * u * R * .45, 1.1 * (1 - u) + .2]); }
+    });
+    dots(ev, 'rgba(255,220,170,.45)');
+    glow(sx, sy, R * .8, 205, 80, 80, .35);   // NGC 6611
+    const st = [[], []];
+    for (let i = 0; i < 40; i++) { const a = rnd(i + 870) * TAU, d = Math.sqrt(rnd(i + 880)) * R * .5, tw = .6 + .4 * Math.sin(T * (1.5 + rnd(i + 890) * 2) + i); st[i % 5 ? 0 : 1].push([sx + Math.cos(a) * d, sy + Math.sin(a) * d * .8, (.5 + .7 * rnd(i + 900)) * tw]); }
+    dots(st[0], 'rgba(200,225,255,.75)'); dots(st[1], 'rgba(255,245,225,.85)');
+    for (let i = 0; i < 3; i++) {
+      const px = sx + bell(i + 910) * R * .28, py = sy + bell(i + 920) * R * .22, tw = .6 + .4 * Math.sin(T * 2.2 + i * 2);
+      glow(px, py, R * .25, 210, 80, 90, .6 * tw);
+      for (let j = 0; j < 2; j++) spike(px, py, j * PI / 2, R * (.3 + .08 * tw), R * .022, 'rgba(225,238,255,' + .6 * tw + ')');
+    }
+    g.globalCompositeOperation = 'source-over';
   },
+  /** 은하 중심: 노드 행성만 한 금빛 팽대부, 그 앞을 지나는 먼지띠, 빽빽한 두 나선팔과 팔 위의 푸른 별 무리·분홍 별 탄생 구역 */
   galcenter(x, y, R, T) {
     const M = rotMat(T * .12, .28, 1.08), ax = rot(M, [1, 0, 0]), ang = Math.atan2(ax[1], ax[0]);
     // 원반의 빛

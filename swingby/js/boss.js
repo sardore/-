@@ -1,5 +1,5 @@
 /* 항성 보스전의 진행: 프레임 갱신·이동, 기체의 충돌(피해), 격파와 다음 구간으로의 전환. 아레나는 boss-arena.js, 공격은 boss-attacks.js */
-import { G } from './state.js';
+import { G, foe } from './state.js';
 import { TAU, rnd, clamp, pickOf } from './util.js';
 import { STAGE_N } from './data.js';
 import { capOf, fs } from './stats.js';
@@ -25,9 +25,8 @@ import { shieldStep } from './shield.js';
 /* ---------- 프레임 갱신 ---------- */
 export function updateBoss(dt) {
   const b = G.boss;
-  b.st += dt; for (const a of b.q) a.age += dt;
+  tickBoss(b, dt);
   if (b.core) b.coreT += dt;
-  if (b.flash > 0) b.flash -= dt; if (b.sq > 0) b.sq = Math.max(0, b.sq - dt * 5); if (b.hitT > 0) b.hitT -= dt;
   if (b.state === 'intro') {
     if (b.st > 2.6) {
       b.state = 'fight'; b.st = 0;
@@ -51,10 +50,6 @@ export function updateBoss(dt) {
   moveBoss(dt, b);
   if (b.tw) twinStep(b, dt);   // 카펠라: 두 별이 보스 자리를 가운데 두고 돈다(boss-twin.js)
   if (b.sh) shieldStep(b, dt);   // 방어막과 보스를 겨누는 웜홀(shield.js)
-  if (b.cast > 0) {
-    b.cast = Math.max(0, b.cast - dt);
-    if (Math.random() < dt * 70) { const an = rnd(0, TAU), r = b.R * rnd(2, 3); G.parts.push({ x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r, vx: -Math.cos(an) * r * 2.6, vy: -Math.sin(an) * r * 2.6, t: 0, l: .4, c: lastCast() ? lastCast().c : '#fff', s: 3 }); }
-  }
   updateHaz(dt, b);
 }
 /** 2스테이지부터 보스가 아레나 안을 천천히 떠다닌다. 보스 위치에서 뻗는 공격(빔·제트·플레어)이 나가는 동안은 멈춰 선다 */
@@ -71,12 +66,22 @@ function moveBoss(dt, b) {
   for (const a of b.q) if (a.k === 'beam') a.a = beamAngle(a, b);
 }
 
-/** 기체가 보스에 부딪혔다: 반사 + 피해. 돌격 중이면 더 아프다. tw: 카펠라의 두 별 중 부딪힌 별(boss-twin.js) */
-export function ram(tw) {
-  const b = G.boss, s = G.ship, o = tw || { x: b.x, y: b.y, r: b.hr };
+/** 보스 공용 시계: 경과·예고 나이·번쩍임·찌그러짐·피격 표시·시전(보스전 · 미리 나온 보스) */
+export function tickBoss(b, dt) {
+  b.st += dt; for (const a of b.q) a.age += dt;
+  if (b.flash > 0) b.flash -= dt; if (b.sq > 0) b.sq = Math.max(0, b.sq - dt * 5); if (b.hitT > 0) b.hitT -= dt;
+  if (b.cast > 0) {   // 시전: 빨려 드는 빛 알갱이
+    b.cast = Math.max(0, b.cast - dt);
+    if (Math.random() < dt * 70) { const an = rnd(0, TAU), r = b.R * rnd(2, 3); G.parts.push({ x: b.x + Math.cos(an) * r, y: b.y + Math.sin(an) * r, vx: -Math.cos(an) * r * 2.6, vy: -Math.sin(an) * r * 2.6, t: 0, l: .4, c: lastCast() ? lastCast().c : '#fff', s: 3 }); }
+  }
+}
+
+/** 기체가 보스(foe: 보스전 또는 길 중간에 미리 나온 보스)에 부딪혔다: 반사 + 피해. 돌격 중이면 더 아프다.
+ *  tw: 카펠라의 두 별 중 부딪힌 별(boss-twin.js) · at: 부딪힌 몸의 자리(쌍둥이 기체의 둘째가 부딪혔으면 거울에 비춘 보스, twin.js) */
+export function ram(tw, at) {
+  const b = foe(), s = G.ship, o = tw || at || { x: b.x, y: b.y, r: b.hr };
   const nx0 = s.x - o.x, ny0 = s.y - o.y, L = Math.hypot(nx0, ny0) || 1, nx = nx0 / L, ny = ny0 / L;
-  const dashing = isDashing(), dmg = impactDamage((1 + .12 * Math.min(G.bcombo, 6)) * heatRam());
-  hitBoss(b, tw, dmg);
+  const dashing = isDashing(), dmg = hitBoss(b, tw, impactDamage((1 + .12 * Math.min(G.bcombo, 6)) * heatRam()));
   b.flash = tw ? 0 : .18; b.sq = tw ? 0 : 1; b.hitT = .5; s.ramT = .35; s.hitF = true;
   bounceShip(o.x, o.y, nx, ny, standoff(o.r, 5), bounceSpeed(heatMul()));
   const col = 'hsl(' + b.d.hue + ',100%,70%)', ang = Math.atan2(ny, nx);
@@ -89,14 +94,19 @@ export function ram(tw) {
   addScore(dmg * 3, s.x, s.y - 14, '#ffe27a', dashing ? '돌격!' : '충돌', 16);
   afterHit(b);
 }
-/** 보스(카펠라면 맞은 별 tw)의 체력을 깎는다(충돌 · 위성 레이저 공용). 두 별이 다 쓰러지면 보스 자리를 마지막 별로 */
-function hitBoss(b, tw, dmg) { if (tw) { if (twinDamage(b, tw, dmg) && !twinAlive(b).length) { b.x = tw.x; b.y = tw.y; } } else b.hp -= dmg; }
+/** 보스(카펠라면 맞은 별 tw)의 체력을 깎고 실제로 깎인 양을 돌려준다(충돌 · 위성 레이저 공용). 두 별이 다 쓰러지면 보스 자리를 마지막 별로.
+ *  미리 나온 보스는 1 밑으로 깎이지 않고, 깎인 만큼이 보스전 체력에서 빠진다(G.preDmg, boss-arena.js startBoss) */
+function hitBoss(b, tw, dmg) {
+  if (b.pre) { dmg = Math.max(0, Math.min(dmg, Math.ceil(b.hp) - 1)); G.preDmg[b.bi] = (G.preDmg[b.bi] || 0) + dmg; }
+  if (tw) { if (twinDamage(b, tw, dmg) && !twinAlive(b).length) { b.x = tw.x; b.y = tw.y; } } else b.hp -= dmg;
+  return dmg;
+}
 /** 포탑 위성(sat.js)의 레이저: 싸우는 중인 보스(카펠라는 가까운 별)에 피해. 맞은 자리를 돌려주고, 쏠 수 없으면 null */
 export function zapBoss(dmg) {
   const b = G.boss, s = G.ship; if (!b || b.state !== 'fight' || escaping(b) || G.st !== 'play') return null;
   const tw = b.tw ? twinAlive(b).sort((p, q) => Math.hypot(s.x - p.x, s.y - p.y) - Math.hypot(s.x - q.x, s.y - q.y))[0] : null, o = tw || { x: b.x, y: b.y, r: b.hr };
   if (b.tw && !tw) return null;
-  hitBoss(b, tw, dmg); b.hitT = .25; if (tw) tw.flash = .12; else b.flash = .1;
+  dmg = hitBoss(b, tw, dmg); b.hitT = .25; if (tw) tw.flash = .12; else b.flash = .1;
   const a = Math.atan2(s.y - o.y, s.x - o.x), hx = o.x + Math.cos(a) * o.r, hy = o.y + Math.sin(a) * o.r;
   sparks(hx, hy, '#ffb090', 8, 260, a, .9); ringFx(hx, hy, '#fff', 3, 26, .25, 2);
   G.texts.push({ x: hx + Math.cos(a) * 18, y: hy + Math.sin(a) * 18, t: 0, s: '-' + dmg, c: '#ffb090', sz: 15 });
@@ -105,6 +115,7 @@ export function zapBoss(dmg) {
 }
 /** 피해를 받은 뒤: 분노 단계 진입 · 체력 0 이면 격파(블랙쉽의 기함은 핵 응축선으로 한 번 더) */
 function afterHit(b) {
+  if (b.pre) return;   // 미리 나온 보스는 분노·격파하지 않는다
   if (b.d.flee && b.hp <= b.max / 2) { b.hp = Math.max(1, Math.ceil(b.max / 2)); startFlee(b); return; }   // 북극성 1·2번째: 절반에서 달아난다
   const phases = b.tw ? [] : b.d.kind === 'quasar' ? [.66, .33] : [.5];   // 카펠라는 체력 절반 분노 대신 한 별이 쓰러질 때 남은 별이 분노한다(boss-twin.js)
   if (b.phase < phases.length && b.hp <= b.max * phases[b.phase] && b.hp > 0) {

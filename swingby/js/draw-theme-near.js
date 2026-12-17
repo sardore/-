@@ -6,6 +6,7 @@ import { TAU, h01, mod } from './util.js';
 import { SOLIDS, rotMat, drawMesh, hslRgb } from './geo3d.js';
 import { FIELD } from './data.js';
 import { sprite, FR, CELL } from './debris-art.js';
+import { pillar } from './eagle-art.js';
 
 /** 올라간 높이(화면 px) */
 const climb = () => Math.max(0, -G.camY);
@@ -54,6 +55,23 @@ function spire(x, y, w, a, VH, T, hz, l, j) {
   g.fillStyle = bg; g.beginPath(); g.arc(x, y, w * 1.4, 0, TAU); g.fill();
   g.restore();
 }
+/* ---------- 창조의 기둥 숲(독수리 성운): 첨탑과 같은 시차 규칙으로 솟은 가스 기둥(eagle-art.js 의 기둥 그림). 오른쪽 위 NGC 6611 의 빛을 받는다 ---------- */
+const PILLAR_TONE = { body: [10, 48, 9], rim: [34, 100, 64], knots: 3, lit: 1 };
+export const FAR_PILLARS = { z: .08, n: 60, gap: .3, w: [14, 30], a: .5, side: false, seed: 140, tone: PILLAR_TONE };
+const NEAR_PILLARS = { z: .3, n: 60, gap: .55, w: [70, 110], a: .8, side: true, seed: 190, tone: Object.assign({}, PILLAR_TONE, { body: [8, 50, 6], knots: 5 }) };
+export function pillarField(VW, VH, T, hz, L) {
+  const up = climb() * L.z;
+  for (let j = 0; j < L.n; j++) {
+    const r = k => h01(j * 7 + L.seed + k), top = VH * (.12 + .4 * r(0)) - j * L.gap * VH + up;
+    if (top > VH) continue;
+    const a = L.a * Math.min(1, Math.max(0, 1 + top / (VH * .6)));   // 아직 높은 기둥은 가스에 묻혀 옅다
+    if (a < .02) continue;
+    const x = L.side ? (j % 2 ? VW * (.02 + .1 * r(1)) : VW * (.98 - .1 * r(1))) : VW * r(1), w = L.w[0] + (L.w[1] - L.w[0]) * r(2), base = VH + 60;
+    pillar(x, base, base - top, w, (r(3) - .5) * .12 + (L.side ? (j % 2 ? .04 : -.04) : 0), j + L.seed, Object.assign({}, L.tone, { a }));
+  }
+}
+const nearPillars = (VW, VH, T, hz) => pillarField(VW, VH, T, hz, NEAR_PILLARS);
+
 /** 층운: 납작하고 긴 구름 띠가 올라가는 만큼 빠르게 아래로 지나간다 */
 function strata(VW, VH, T, hz) {
   const up = climb() * .6, span = VH * 2.2;
@@ -203,4 +221,4 @@ function nearSpires(VW, VH, T, hz) {
   g.fillStyle = fog; g.fillRect(0, VH * .55, VW, VH * .45);
 }
 
-export const NEAR = { spires: nearSpires, arches, debris, pillars, streams, warp };
+export const NEAR = { spires: nearSpires, arches, debris, pillars, streams, warp, eaglePillars: nearPillars };

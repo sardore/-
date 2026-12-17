@@ -23,7 +23,7 @@ import { hudHide, escaping, escProgress } from './escape.js';
 export const MUTE_HIT = 58;      // 오른쪽 아래 음소거 버튼의 터치 영역(월드 단위)
 
 export function drawHud() {
-  const { VW, OX } = V, b = G.boss;
+  const { VW, OX } = V, b = G.boss || G.pre;   // 길 중간에 미리 나온 보스(eagle.js)도 보스전과 같은 HUD
   if (G.st !== 'play' && G.st !== 'pick') return;
   const age = G.scoreCue ? G.T - G.scoreCue.at : Infinity, motion = !reducedMotion();
   if (b) telemetry(String(G.score), OX + 14, 74, 18, age < .22 ? '#ffb46f' : '#f1f1e9', 'left', 72);
@@ -58,14 +58,14 @@ export function drawHud() {
     if (G.stats.shield > 0) txt('추진기 ×' + G.stats.shield, OX + W0 - 14, 50, 12, '#ff9d7a', 'right', 600);
     if (G.cargoHeld) { const y = G.stats.shield > 0 ? 70 : 50; txt('화물 ×' + G.cargoHeld, OX + W0 - 14, y, 12, CARGO.box.band, 'right', 700); drawCrate(OX + W0 - 72, y - 3, 6, CARGO.box, 0, .5); }
   }
-  if (b && b.state !== 'intro') drawBossHud();
+  if (b && b.state !== 'intro') drawBossHud(b);
 }
 
-function drawBossHud() {
-  const b = G.boss, hide = Math.max(hudHide(b), b.state === 'flee' ? clamp(b.st / .6, 0, 1) : 0);   // 북극성이 달아날 때도 위로 사라진다
+function drawBossHud(b) {
+  const hide = Math.max(hudHide(b), b.state === 'flee' || b.state === 'leave' ? clamp(b.st / .6, 0, 1) : 0);   // 북극성이 달아날 때·미리 나온 보스가 물러날 때도 위로 사라진다
   if (hide < 1) { g.save(); g.globalAlpha = 1 - hide; g.translate(0, -120 * hide * hide); drawBossTop(b); g.restore(); }   // 베텔게우스 외피 탈출 동안은 위로 올라가 사라진다
   if (escaping(b) && b.esc.ph === 'run') drawEscapeBar(b);
-  drawBossO2();
+  if (!b.pre) drawBossO2();
 }
 /** 외피 탈출: 위쪽에 목적지까지 올라온 정도 */
 function drawEscapeBar(b) {
