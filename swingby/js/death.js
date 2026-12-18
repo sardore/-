@@ -14,11 +14,11 @@ import { twinBlocked, gatePlanet } from './twin.js';
 /** 가장 가까운 행성 궤도로 되돌린다(비상 추진기·승계 공통). 보스전이면 산소를 조금 채워 준다. 지금 붙잡을 수 있는 행성으로(twin.js twinBlocked) */
 function relocate(label, col) {
   const s = G.ship; let bp = null;
-  for (const p of G.planets) { if (p.dead || p.ghost || twinBlocked(p)) continue; if (p.y < viewBot() - (G.boss ? 130 : 70) / G.vz && p.y > viewTop() + 50 / G.vz && (!bp || Math.hypot(p.x - s.x, p.y - s.y) < Math.hypot(bp.x - s.x, bp.y - s.y))) bp = p; }
+  for (const p of G.planets) { if (p.dead || p.ghost || p.noCap || twinBlocked(p)) continue; if (p.y < viewBot() - (G.boss ? 130 : 70) / G.vz && p.y > viewTop() + 50 / G.vz && (!bp || Math.hypot(p.x - s.x, p.y - s.y) < Math.hypot(bp.x - s.x, bp.y - s.y))) bp = p; }
   const gate = gatePlanet(); if (gate && (!bp || gate.y > bp.y)) bp = gate;   // 독수리 성운: 타야 할 웜홀(이중·합치는)을 놓치고 지나쳤으면 그 웜홀로(너머는 붙잡을 수 없다)
   if (!bp) {   // 화면 안에 붙잡을 행성이 없으면(나뉜 채 짝 행성이 다 화면 아래로 지나갔을 때 등) 화면 가운데에서 가장 가까운, 붙잡을 수 있는 행성으로
     const cy = (viewTop() + viewBot()) / 2;
-    for (const p of G.planets) if (!p.dead && !p.ghost && !twinBlocked(p) && (!bp || Math.abs(p.y - cy) < Math.abs(bp.y - cy))) bp = p;
+    for (const p of G.planets) if (!p.dead && !p.ghost && !p.noCap && !twinBlocked(p) && (!bp || Math.abs(p.y - cy) < Math.abs(bp.y - cy))) bp = p;
   }
   bp = bp || s.p;
   let a = Math.atan2(s.y - bp.y, s.x - bp.x); if (!isFinite(a)) a = 0;
