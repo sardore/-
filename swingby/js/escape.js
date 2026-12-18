@@ -57,7 +57,7 @@ export function startEscape(b) {
   b.q = []; G.haz = []; b.sv = 0;
   b.esc = { ph: 'intro', t: 0, w0: G.w, goal, gx: goal.x, gy: goal.y, bx: b.x, by: b.y, ay: s.mode === 'orb' ? s.p.y : s.y, env: b.hr };
   b.esc.af = (b.esc.ay - G.arenaTop) / arenaH();
-  goal.dead = false; goal.brittle = false; goal.escGoal = true;
+  goal.dead = false; goal.brittle = false; goal.escGoal = true; goal.noCap = true;   // 회랑이 열리기 전에 목적지에 붙으면 탈출이 시작도 전에 끝난다: 도입 동안은 붙잡을 수 없다
   const c = ATK.swell.c;
   castMsg(ATK.swell.cast, c, 1.6); b.cast = 1.2;
   G.banner = { t: 0, dur: 2.6, a: '분노!  외피 팽창', b: '목적지까지 탈출하라', c, sub: '붉게 빛나는 행성까지 용암 회랑을 올라가라' };
@@ -175,7 +175,7 @@ function build(e, b) {
   for (let y = y0 - rnd(...ESC.step) * fk; y > yG + 100 * fk; y -= rnd(...ESC.step) * fk) ps.push(stone(X(y) + rnd(-.12, .12) * hw, y, ++n % 3 === 0));
   for (const d of decoys) for (let y = d.yF - 230 * fk; y > d.yE + 60 * fk; y -= rnd(...ESC.step) * fk) { const q = stone(d.D(y) + rnd(-.1, .1) * hw, y, false); d.ps.push(q); ps.push(q); }
   // 목적지
-  goal.x = gx; goal.y = yG; goal.cap = goal.R + 64 * fk; goal.ghost = false; goal.dead = false;
+  goal.x = gx; goal.y = yG; goal.cap = goal.R + 64 * fk; goal.ghost = false; goal.dead = false; goal.noCap = false;
   for (const p of G.planets) if (p !== S && p !== goal && !p.dead) burst(p.x, p.y, '#ff6a2a', 14, 180);   // 아레나 행성은 외피에 삼켜진다
   G.planets = [S, ...ps, goal];
   const line = [];
