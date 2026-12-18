@@ -14,11 +14,11 @@ export const impactDamage = (extra = 1) => Math.round(26 * ramMul() * dashMul() 
 export function flingShip(vx, vy) {
   const s = G.ship;
   s.mode = 'free'; s.vx = vx; s.vy = vy; s.last = s.p; s.air = 0; s.fallT = .4; s.boost = 1;
-  s.charging = false; s.charge = 0; s.gd = 0; s.gSkip = null; s.net = false; s.bumped = true; s.inv = .4;
+  s.charging = false; s.charge = 0; s.pierce = 0; s.net = false; s.bumped = true; s.inv = .4;
 }
 /** 법선 (nx, ny) 으로 기체를 반사시키고 몸 바깥(중심 (cx, cy)에서 reach 만큼)으로 옮긴다. 속도는 minSpeed 밑으로 떨어지지 않는다 */
 export function bounceShip(cx, cy, nx, ny, reach, minSpeed) {
-  const s = G.ship; s.gd = 0;
+  const s = G.ship; s.pierce = 0;
   const dot = s.vx * nx + s.vy * ny, vx = s.vx - 2 * dot * nx, vy = s.vy - 2 * dot * ny;
   const len = Math.hypot(vx, vy) || 1, v = Math.max(minSpeed, len * .85);
   s.vx = vx / len * v; s.vy = vy / len * v; s.x = cx + nx * reach; s.y = cy + ny * reach;

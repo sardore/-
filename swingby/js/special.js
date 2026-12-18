@@ -167,7 +167,7 @@ export function wormGo(p) {
   if (w.split) splitShip();                                // 붉은 이중 웜홀: 둘로 나뉜다(twin.js)
   else if (G.twin && p.mir === p) { mergeShip(); burst(p.x, p.y, '#fff', 26, 300); ringFx(p.x, p.y, '#fff', p.R * 2.4, p.R * .6, .45, 4); }   // 가운데 선 위의 웜홀에 둘이 같이 빨려 들었다: 하나로
   s.x = p.x; s.y = p.y; s.mode = 'free'; s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.last = p; s.air = 0; s.fallT = .4; s.boost = 1; s.worm = true; s.wormTo = w.to || null; s.wormC = w.col || 'v';
-  s.charging = false; s.charge = 0; s.gd = 0; s.gSkip = null; s.net = false; s.bumped = false;
+  s.charging = false; s.charge = 0; s.pierce = 0; s.net = false; s.bumped = false;
   burst(p.x, p.y, hex, 30, 360); sparks(s.x, s.y, '#fff', 16, 520, a, .3); ringFx(p.x, p.y, hex, p.R, p.R * 2.4, .4, 4);
   if (w.split) sparks(s.x, s.y, '#fff', 16, 520, PI - a, .3);
   sweepUp(); shakeAdd(6); punch(.03); flashScreen(.12, hex); vibe(30); p.pulse = 1;
