@@ -32,7 +32,6 @@ import { shieldTouch } from './shield.js';
 
 const CHARGE_T = .6;      // 돌진 세기 1.0 인 기체의 차지가 가득 차는 시간(초). 세기에 반비례한다(강한 돌진일수록 빨리 찬다)
 const chargeTime = () => CHARGE_T / curDef().dash;
-const PIERCE = 240;            // 가득 차지한 돌진이 포획을 무시하고 나는 거리(출발 행성 포획 범위 바깥으로 더, 차지에 비례)
 const DASH_TAU = .55;            // 돌격 속도가 원래 속도로 돌아오는 시간 상수
 
 /* ---------- 입력 동작 ---------- */
@@ -65,11 +64,13 @@ function release(charge) {
   const back = Math.atan2(-s.vy, -s.vx);
   beep(620, .04); noise(.22, .16, 5000, 400);
   sparks(s.x, s.y, '#bfeaff', 9, 260, back, .5); ringFx(s.x, s.y, 'rgba(190,235,255,.8)', 4, 26, .3, 2); shakeAdd(2.2);
-  s.pierce = 0; s.net = false; s.bumped = false;
+  s.gd = 0; s.gSkip = null; s.net = false; s.bumped = false;
   if (boost > DASH_MIN) { // 돌격!
     const f = boost - 1;
     if (G.ops) batteryStart();   // 블랙쉽: 돌진 포대가 있는 기체는 비행 중 포탄을 쏜다
-    s.pierce = capOf(from) + PIERCE * charge * fs();   // 차지한 만큼 이 거리를 나는 동안은 어느 행성의 포획 범위든 뚫고 지나간다. 튕기거나 맞으면 풀린다
+    // 발사 직후 잠깐은 출발 행성과 포획 범위가 겹친 이웃에 다시 붙지 않게 한다(돌진 세기에 비례, 출발 행성의 포획 범위보다는 멀리)
+    s.gd = Math.max(capOf(from) * 1.1 + 20 * fs(), f * 300 * fs());
+    s.gSkip = G.planets.filter(q => q !== from && Math.hypot(q.x - from.x, q.y - from.y) < capOf(from) + capOf(q));
     thump(260, 50, .25, .3); sweep(300, 1400, .3, .1, 'square'); noise(.3, .22, 7000, 500);
     sparks(s.x, s.y, '#fff', 16, 520, back, .35); sparks(s.x, s.y, 'hsl(' + shipHue() + ',100%,70%)', 14, 420, back, .5);
     ringFx(s.x, s.y, '#fff', 6, 60 + f * 40, .35, 4); shakeAdd(4 + f * 5); punch(.02 + f * .02); flashScreen(.1 + f * .08, '#fff'); vibe(25);
@@ -87,7 +88,7 @@ function latch(p, dx, dy, d) {
   const was = s.p && s.p.z;
   s.mode = 'orb'; s.p = p; s.r = Math.max(d, minOrbit(p)); s.a = Math.atan2(dy, dx); s.dir = (dx * s.vy - dy * s.vx) >= 0 ? 1 : -1;
   const quick = s.swept < TAU * 1.05;
-  s.swept = 0; s.air = 0; s.last = null; s.boost = 1; s.worm = false; s.wormTo = null; s.charging = false; s.charge = 0; s.pierce = 0; s.net = false; s.bumped = false; heatReset();
+  s.swept = 0; s.air = 0; s.last = null; s.boost = 1; s.worm = false; s.wormTo = null; s.charging = false; s.charge = 0; s.gd = 0; s.net = false; s.bumped = false; heatReset();
   p.pulse = 1; p.sq = .55;
   spawnLand(G.fxr, G.parts, p.x, p.y, p.R, capOf(p), shipHue(), cfg().landshape);   // 착지 링: 색은 늘 기체 색, 모양은 상점 상품
   if (cfg().landshape) burst(s.x, s.y, 'hsl(' + shipHue() + ',90%,70%)', 10, 160);
@@ -137,7 +138,7 @@ export function stepShip(dt) {
     else if (!boss && s.net) rescueAssist(dt);
     if (!boss && s.bumped) netAssist(dt);   // 독 행성·소형함·넉백에 튕겼으면 보스를 때렸을 때처럼 바닥이 가까워질수록 행성 쪽으로 서서히 끌려간다   // 격파 직후
     s.x += s.vx * dt; s.y += s.vy * dt; s.air += dt;
-    if (s.pierce > 0) s.pierce -= Math.hypot(s.vx, s.vy) * dt;
+    if (s.gd > 0) s.gd -= Math.hypot(s.vx, s.vy) * dt;
     const wt = s.wormTo; if (s.worm && wt && (wt.dead || s.y < wt.y - capOf(wt) || !G.planets.includes(wt))) { s.worm = false; s.wormTo = null; }   // 웜홀의 출구 행성을 지나쳤거나 사라졌으면 다른 행성도 붙잡는다
     if (Math.random() < dt * 60 * .7) G.parts.push({ x: s.x, y: s.y, vx: rnd(-12, 12), vy: rnd(-12, 12), t: 0, l: .28, c: 'rgba(160,220,255,.9)', s: 2 });
     const cf = cfg();
@@ -146,7 +147,7 @@ export function stepShip(dt) {
     if (bf) emitFlames(dt);
     if (s.x < 6 && s.vx < 0) { s.x = 6; s.vx *= -1; wallHit(6, s.y, 0, bf); }
     if (s.x > G.w - 6 && s.vx > 0) { s.x = G.w - 6; s.vx *= -1; wallHit(G.w - 6, s.y, PI, bf); }
-    if (boss && s.y < G.arenaTop + 10 && s.vy < 0) { s.y = G.arenaTop + 10; s.vy *= -1; s.pierce = 0; s.worm = false; if (bf) heatUp(s.x, s.y, PI / 2); }
+    if (boss && s.y < G.arenaTop + 10 && s.vy < 0) { s.y = G.arenaTop + 10; s.vy *= -1; s.gd = 0; s.worm = false; if (bf) heatUp(s.x, s.y, PI / 2); }
     if (s.last && Math.hypot(s.x - s.last.x, s.y - s.last.y) > capOf(s.last) + 8) s.last = null;
     const tw = bf && boss.tw && s.ramT <= 0 ? twinHit(boss, s, shipR() + 3) : null;   // 카펠라: 두 별 어느 쪽에든 부딪힌다
     if (bf && boss.sh && s.ramT <= 0 && shieldTouch(boss)) { if (G.st !== 'play' || !G.boss || G.boss.state !== 'fight') return false; }   // 방어막(shield.js): 같은 색 웜홀로 돌진해야 깨진다
@@ -160,7 +161,7 @@ export function stepShip(dt) {
       const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy);
       if (d >= capOf(p)) continue;
       if (d < p.R * .4) { burst(s.x, s.y, '#ffb070', 16, 200); die('행성에 정면충돌'); break; }
-      if (s.pierce > 0 && d > p.R + 10) continue;   // 차지 돌진 직후엔 포획 범위를 뚫고 지나간다. 몸체에 닿을 만큼 박으면 그대로 붙잡힌다
+      if (s.gd > 0 && d > p.R + 10 && s.gSkip && s.gSkip.includes(p)) continue;   // 몸체에 닿을 만큼 박으면 그대로 붙잡힌다
       if (dx * s.vx + dy * s.vy >= 0 || d < p.R + 10) { latch(p, dx, dy, d); break; }
     }
     if (G.st !== 'play') return false;
@@ -183,7 +184,7 @@ export function stepShip(dt) {
 
 /** 옆 벽에 튕김. 보스전에서는 열기가 쌓인다 */
 function wallHit(x, y, dir, bf) {
-  G.ship.pierce = 0;
+  G.ship.gd = 0;
   if (bf) { G.ship.worm = false; heatUp(x, y, dir); return; }
   beep(170, .05); sparks(x, y, '#bfeaff', 7, 220, dir, .8); shakeAdd(2.5);
 }
