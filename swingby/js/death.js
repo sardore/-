@@ -10,6 +10,7 @@ import { recordNode } from './progress.js';
 import { succeed, resetTrail } from './ops-fleet.js';
 import { OPSREC } from './ops.js';
 import { twinBlocked, gatePlanet } from './twin.js';
+import { VID } from './video.js';
 
 /** 가장 가까운 행성 궤도로 되돌린다(비상 추진기·승계 공통). 보스전이면 산소를 조금 채워 준다. 지금 붙잡을 수 있는 행성으로(twin.js twinBlocked) */
 function relocate(label, col) {
@@ -33,6 +34,7 @@ function relocate(label, col) {
 export function die(why) {
   const s = G.ship, st = G.stats;
   G.lastDeath = why;   // 테스트 훅(디버그판의 생존 측정)이 읽는다
+  if (VID.inv && !G.tuto) { relocate('', '#9fe8ff'); if (G.boss) G.bo2 = Math.max(G.bo2, G.bo2max * .5); return; }   // 영상 모드 무적: 끊기지 않게 가까운 행성으로 되돌린다(video.js)
   if (st.shield > 0) { st.shield--; relocate('비상 추진!', '#ff9d7a'); return; }   // 비상 추진기
   if (G.ops && succeed()) { relocate('승계!', '#e6e0c8'); if (G.boss) G.bo2 = Math.max(G.bo2, G.bo2max * .5); resetTrail(); return; }   // 블랙쉽: 동행하던 가장 센 함선이 뒤를 잇는다
   G.st = 'dead'; G.deadT = 0; G.deadWhy = why; G.shake = 18; hitstop(.14); flashScreen(.5, '#fff'); slowmo(.35, .9);

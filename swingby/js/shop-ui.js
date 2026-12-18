@@ -1,6 +1,7 @@
 /* 별 조각 상점 화면과 시작·사망 화면의 상점 버튼. 상품·가격은 shop-data.js, 저장·구매 규칙은 shop.js.
  * 위쪽 미리보기에서 고른 상품을 실제 기체에 입혀 보여 주고, 아래 목록에서 고른 뒤 막대의 버튼으로 구매·장착한다. 장비 탭은 shop-gear-ui.js 가 그린다. */
 import { G, V, g } from './state.js';
+import { VID } from './video.js';
 import { TAU, rnd, clamp } from './util.js';
 import { SHIPS } from './ships.js';
 import { drawShip, SHIP_SC } from './ship-art.js';
@@ -164,7 +165,7 @@ const shard = shardIcon;   // 별 조각 아이콘
 export function drawShop() {
   scrollStep(P.sc, maxScroll());
   const { VW, VH } = V, L = layout();
-  if (window.__BUILD) txt('build ' + window.__BUILD, 10, VH - 10, 10, 'rgba(255,255,255,.32)', 'left', 600);
+  if (window.__BUILD && VID.hud) txt('build ' + window.__BUILD, 10, VH - 10, 10, 'rgba(255,255,255,.32)', 'left', 600);
   g.fillStyle = 'rgba(5,6,15,.82)'; g.fillRect(0, 0, VW, VH);
   drawHeader(L);
   drawPreview(L.prev);

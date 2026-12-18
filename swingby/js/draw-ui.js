@@ -1,5 +1,6 @@
 /* 화면 위 UI: HUD, 보스 체력·산소, 배너·시전 문구·토스트, 타이틀/사망/클리어 화면, 음소거 버튼 */
 import { G, V, g, hereZone } from './state.js';
+import { VID } from './video.js';
 import { W0, PI, FONT, clamp, easeOut } from './util.js';
 import { CAST_ROW } from './fx.js';
 import { drawShip } from './ship-art.js';
@@ -185,7 +186,7 @@ export function drawScreens() {
     txt('화면을 터치해서 출발', VW / 2, VH - 86, 19, '#eef7ff');
     g.restore();
     drawTitleMenu();
-    if (window.__BUILD) txt('build ' + window.__BUILD, 10, VH - 10, 10, 'rgba(255,255,255,.32)', 'left', 600);   // 어느 버전을 받았는지 확인용
+    if (window.__BUILD && VID.hud) txt('build ' + window.__BUILD, 10, VH - 10, 10, 'rgba(255,255,255,.32)', 'left', 600);   // 어느 버전을 받았는지 확인용
     if (G.debug && BOSSES[G.nextBi]) txt('DEBUG · ' + BOSSES[G.nextBi].n, VW / 2, VH - 138, 12, '#ffd24a', 'center', 800);
     const n = OPS_BOSSES.length, extra = OPSREC.time > 0 ? '  ·  최단 ' + fmtTime(OPSREC.time) : '';   // 블랙쉽 모드의 기록
     if (OPSREC.best > 0 && MODE.ops) txt('최고 기록 ' + OPSREC.best + (OPSREC.boss > 0 ? '  ·  보스 ' + Math.min(OPSREC.boss, n) + '/' + n + (OPSREC.boss >= n ? ' 클리어' : '') : '') + extra, VW / 2, VH - 52, 14, 'rgba(255,255,255,.6)', 'center', 500);

@@ -16,6 +16,7 @@ import { drawTutoWorld, drawTutoScreen } from './tutorial-draw.js';
 import { drawOpsWorld, drawOpsFleet } from './ops-draw.js';
 import { drawTaps } from './press.js';
 import { drawPoleWorld, polarNight } from './draw-polar.js';
+import { VID } from './video.js';
 
 /** 블룸: 화면을 1/8 로 줄여(단계마다 절반씩 줄여 고르게 흐린다) 자기 자신과 두 번 곱해 밝은 곳만 남기고, 원래 화면에 더한다.
  * 별·불꽃·코로나처럼 밝은 것만 빛이 번진다. 글자(HUD)는 그 뒤에 그리므로 번지지 않는다.
@@ -40,8 +41,8 @@ export function draw() {
   const { VW, VH, S, DPR } = V;
   g.setTransform(DPR * S, 0, 0, DPR * S, 0, 0);
   drawBackdrop2();
-  if (G.st === 'shop') { drawShop(); drawMuteButton(); drawTaps(); return; }   // 상점은 배경 위에 화면 전체를 덮는다
-  if (G.st === 'map') { drawMap(); drawMuteButton(); drawTaps(); return; }     // 성도도 화면 전체를 덮는다
+  if (G.st === 'shop') { drawShop(); if (VID.hud) drawMuteButton(); if (VID.taps) drawTaps(); return; }   // 상점은 배경 위에 화면 전체를 덮는다
+  if (G.st === 'map') { drawMap(); if (VID.hud) drawMuteButton(); if (VID.taps) drawTaps(); return; }     // 성도도 화면 전체를 덮는다
   g.save();
   const sx = G.shake > 0 ? rnd(-G.shake, G.shake) : 0, sy = G.shake > 0 ? rnd(-G.shake, G.shake) : 0;
   const z = (1 + G.zoom) * G.vz;
@@ -64,12 +65,11 @@ export function draw() {
 
   if (G.flashA > 0) { g.globalAlpha = Math.min(1, G.flashA); g.fillStyle = G.flashC; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; }
   drawFloorWarn();
-  drawLowO2();
-  drawHud();
+  if (VID.hud) { drawLowO2(); drawHud(); }   // 영상 모드: HUD 숨기기(video.js)
   drawOverlays();
   drawScreens();
-  drawMuteButton();
+  if (VID.hud) drawMuteButton();
   if (G.st === 'pick') drawPick();
   drawTutoScreen();
-  drawTaps();
+  if (VID.taps) drawTaps();
 }
