@@ -91,7 +91,7 @@ export function updateGim(dt) {
       const dx = s.x - o.x, dy = s.y - o.y, d = Math.hypot(dx, dy) || 1;
       if (free && !o.hit && Math.abs(d - o.r) < 14 * f) {
         o.hit = true; const pw = GIM.flare.push * f * (1 - o.t / GIM.flare.life * .5);
-        s.vx += dx / d * pw; s.vy += dy / d * pw; s.pierce = 0;
+        s.vx += dx / d * pw; s.vy += dy / d * pw; s.gd = 0;
         sparks(s.x, s.y, '#ffb070', 10, 260, Math.atan2(dy, dx), .7); shakeAdd(3); beep(240, .07, 'sawtooth', .05);
       }
     }
