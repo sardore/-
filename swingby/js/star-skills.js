@@ -87,11 +87,17 @@ export const cageV = (h, r, i) => { const an = h.rot + i * TAU / 6; return { x: 
 /** 그을음이 내려앉아 붙잡을 수 없는 행성인가 (player.js 포획 판정) */
 export const sooted = p => G.haz.some(h => h.k === 's_sooted' && h.p === p);
 
+/** 두 빛깔: 행성을 x 순서로 세워 금빛·푸른빛 번갈아 나눈다(o 는 시작 빛깔). 예고 그림과 발동이 같은 규칙으로 나누도록 한 곳에서만 계산한다 */
+export function duetSplit(o, list) {
+  const ps = live(list).filter(p => p.y < G.arenaBot).sort((u, v) => u.x - v.x);
+  return { ps, grp: ps.map((p, i) => (i + o) % 2) };
+}
+
 /* ---------- 예고: 정해 둘 것을 고른다 ---------- */
 export function starTele(k, b, al) {
   const fk = fs(), K = arenaK(), pl = live(al.length ? al : G.planets), ph = b.phase, sp = shipPlanet(), tg = sp && pl.includes(sp) ? sp : pickOf(pl), o = opt(k), more = o.more || 0;
   switch (base(k)) {
-    case 'duet': { const ps = pl.slice().sort((u, v) => u.x - v.x), o = Math.random() < .5 ? 0 : 1; return { ps, grp: ps.map((p, i) => (i + o) % 2), o, n: byPh(DUET.n, ph), gap: byPh(DUET.gap, ph) }; }
+    case 'duet': { const o = Math.random() < .5 ? 0 : 1, d = duetSplit(o, pl); return { ps: d.ps, grp: d.grp, o, n: byPh(DUET.n, ph), gap: byPh(DUET.gap, ph) }; }
     case 'tail': { const mid = (b.y + b.hr + G.arenaBot) / 2; return { dir: Math.random() < .5 ? 1 : -1, y: tg.y, y2: tg.y + (tg.y > mid ? -1 : 1) * TAIL.dy * fk }; }
     case 'wings': return { dir: Math.random() < .5 ? 1 : -1 };
     case 'eclipse': return {};
@@ -128,8 +134,8 @@ export function starExec(a, b, c, pow) {
   const fk = fs(), keep = ATK[a.k].keep;
   switch (base(a.k)) {
     case 'duet': {   // 예고 뒤 밀려난 행성은 빠지고 새 행성도 빛깔을 받도록, 발동할 때 지금 행성을 다시 x 순서로 나눈다
-      const ps = live(G.planets).filter(p => p.y < G.arenaBot).sort((u, v) => u.x - v.x);
-      G.haz.push({ k: 's_duet', ps, grp: ps.map((p, i) => (i + a.o) % 2), n: a.n, gap: a.gap, done: 0, col: c, pow, t: 0 }); break;
+      const { ps, grp } = duetSplit(a.o, G.planets);
+      G.haz.push({ k: 's_duet', ps, grp, n: a.n, gap: a.gap, done: 0, col: c, pow, t: 0 }); break;
     }
     case 'tail': G.haz.push({ k: 's_comet', dir: a.dir, x: a.dir > 0 ? -40 * fk : G.w + 40 * fk, y0: a.y, y2: a.y2, y: a.y, pass: 0, tp: 0, trail: [], ts: 0, col: c, pow, t: 0 }); noise(1.6, .14, 2400, 400); break;
     case 'wings': G.haz.push({ k: 's_wings', dir: a.dir, flaps: 0, fs: [], col: c, pow, t: 0 }); break;
