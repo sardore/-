@@ -7,16 +7,13 @@
 import { G, g } from './state.js';
 import { PI, TAU, clamp, lerp, smooth, easeOut } from './util.js';
 import { hsl } from './gfx.js';
-import { surface, face } from './boss-art.js';
+import { surface, face, fillBody, circle } from './boss-art.js';
 import { TWIN } from './boss-twin.js';
 import { RED } from './star-dance.js';
 
 const glow = (x, y, r0, r1, c0, c1) => { const gl = g.createRadialGradient(x, y, r0, x, y, r1); gl.addColorStop(0, c0); gl.addColorStop(1, c1); g.fillStyle = gl; g.beginPath(); g.arc(x, y, r1, 0, TAU); g.fill(); };
-function ball(R, c0, c1, c2) {
-  const bd = g.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R);
-  bd.addColorStop(0, c0); bd.addColorStop(.55, c1); bd.addColorStop(1, c2);
-  g.fillStyle = bd; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); g.stroke();
-}
+/** 둥근 별 몸: 공용 몸 그리기(boss-art.js fillBody) */
+const ball = (R, c0, c1, c2) => fillBody(R, [c0, c1, c2], circle(R));
 /** 두 색(#rrggbb 또는 [r,g,b,a]) 사이 k 의 색 'rgba(…)': 분노로 바뀌는 색이 한 번에 뒤집히지 않고 스며들게 */
 const rgbOf = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).concat(1);
 function mix(c0, c1, k) { const a = rgbOf(c0), b = rgbOf(c1), v = a.map((x, i) => lerp(x, b[i] ?? 1, k)); return 'rgba(' + v.slice(0, 3).map(Math.round).join(',') + ',' + v[3].toFixed(3) + ')'; }
@@ -142,8 +139,7 @@ export function drawSheliak(b, R, h) {
   g.save(); g.globalCompositeOperation = 'lighter'; glow(0, 0, R * .5, R * 2.4, hsl(h, 95, 65, .45), hsl(h, 95, 60, 0)); g.restore();
   // 물방울 모양 주성: 짝별 쪽으로 뾰족하게 늘어진다
   const path = () => { for (let i = 0; i <= 64; i++) { const th = i / 64 * TAU, c = Math.cos(th - tip), r = R * (1 + .32 * Math.pow(Math.max(0, c), 6)); i ? g.lineTo(Math.cos(th) * r, Math.sin(th) * r) : g.moveTo(Math.cos(th) * r, Math.sin(th) * r); } g.closePath(); };
-  const bd = g.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R * 1.2); bd.addColorStop(0, b.d.col[0]); bd.addColorStop(.55, b.d.col[1]); bd.addColorStop(1, b.d.col[2]);
-  g.fillStyle = bd; g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.beginPath(); path(); g.fill(); g.stroke();
+  fillBody(R, b.d.col, path);
   surface(R, h, 5, path);
   face('angular', R, h, b.state);
   if (front) { stream(); disk(); }

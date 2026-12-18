@@ -2,6 +2,7 @@
  * genLook() 이 외형 명세(JSON 으로 표현 가능한 값들)를 만들고, drawGen() 이 매 프레임 그린다. 표정·눈 같은 괴물 요소는 쓰지 않는다. */
 import { G, g } from './state.js';
 import { PI, TAU, rnd, rint, pickOf, mod } from './util.js';
+import { fillBody, surface } from './boss-art.js';
 
 const hsl = (h, s, l, a = 1) => 'hsla(' + (((h % 360) + 360) % 360).toFixed(0) + ',' + s + '%,' + l + '%,' + a + ')';
 const chance = p => Math.random() < p;
@@ -124,13 +125,10 @@ function core(kind, R, ac, t, sp) {
 /** 몸 하나(또는 다체 구성의 한 덩이) */
 function unit(L, s, R, t, ac) {
   const P = L.pal, rot = t * s.spin * .5;
-  const gr = g.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R * 1.05);
-  if (P.dark) { gr.addColorStop(0, hsl(P.h, 40, 16)); gr.addColorStop(.7, hsl(P.h, 50, 7)); gr.addColorStop(1, hsl(P.h, 60, 3)); }
-  else { gr.addColorStop(0, hsl(P.h, P.s, 90)); gr.addColorStop(.5, hsl(P.h, P.s, 58)); gr.addColorStop(1, hsl(P.h, P.s - 8, 20)); }
-  trace(s, R, rot, t); g.fillStyle = gr; g.fill();
-  g.save(); g.clip(); pattern(L.pat, R, ac, t); core(L.core, R, ac, t, L.coreSp);
-  g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.arc(R * .4, R * .45, R * 1.1, 0, TAU); g.arc(0, 0, R * 1.3, 0, TAU, true); g.fill(); g.restore();
-  trace(s, R, rot, t); g.strokeStyle = P.dark ? hsl(ac, 100, 70, .9) : 'rgba(255,255,255,.4)'; g.lineWidth = P.dark ? 3 : 2; g.stroke();
+  const col = P.dark ? [hsl(P.h, 40, 16), hsl(P.h, 50, 7), hsl(P.h, 60, 3)] : [hsl(P.h, P.s, 90), hsl(P.h, P.s, 58), hsl(P.h, P.s - 8, 20)], path = () => trace(s, R, rot, t);
+  fillBody(R, col, path); if (!P.dark) surface(R, P.h, 6, path);   // 정해진 보스와 같은 몸(그늘·빛 테·자전하는 결, boss-art.js)
+  g.save(); g.beginPath(); path(); g.clip(); pattern(L.pat, R, ac, t); core(L.core, R, ac, t, L.coreSp); g.restore();
+  if (P.dark) { g.beginPath(); path(); g.strokeStyle = hsl(ac, 100, 70, .9); g.lineWidth = 3; g.stroke(); }   // 어두운 몸은 밝은 윤곽으로
 }
 const poly = (n, r, a0) => { g.beginPath(); for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU; i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); };
 
