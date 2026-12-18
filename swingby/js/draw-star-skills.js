@@ -11,7 +11,7 @@ import { deepDraw, deepDrawTele } from './draw-star-deep.js';
 import { DANCE_SET } from './star-dance.js';
 import { danceDraw, danceDrawTele } from './draw-star-dance.js';
 import { glintPath } from './draw-fx2.js';
-import { BLUE, CAGE, DUET, ECLIPSE_END, EJECTA, FENCE, GOLD, LIGHT, STOMP, TAIL, TIDE, WHEEL, aroundR, base, cageR, cageV, heartBurns, heartR, live, tailW } from './star-skills.js';
+import { BLUE, CAGE, DUET, ECLIPSE_END, EJECTA, FENCE, GOLD, LIGHT, STOMP, TAIL, TIDE, WHEEL, aroundR, base, cageR, cageV, duetSplit, heartBurns, heartR, live, tailW } from './star-skills.js';
 
 /* ---------- 그리기: 발동 후 ---------- */
 export function starDraw(h) {
@@ -262,7 +262,7 @@ export function starDrawTele(a, b, ui) {
   const { c, shape, cnt, warn, pul } = ui, fk = fs(), T = G.T, below = () => cnt(clamp(b.x, 24, G.w - 24), b.y + b.hr + 60 * fk);
   const mark = (p, r, col) => { g.strokeStyle = hexA(col, .7 + .3 * pul); g.lineWidth = 3.5; dashed(7, 6, -T * 30); ring(p.x, p.y, r); solid(); };
   switch (base(a.k)) {
-    case 'duet': a.ps.forEach((p, i) => { if (p.dead) return; const col = a.grp[i] ? BLUE : GOLD; g.fillStyle = hexA(col, .12); disc(p.x, p.y, aroundR(p, fk)); mark(p, aroundR(p, fk), col); }); beatDots(b, a.n, 0); below(); break;
+    case 'duet': { const dv = duetSplit(a.o, G.planets); dv.ps.forEach((p, i) => { const col = dv.grp[i] ? BLUE : GOLD; g.fillStyle = hexA(col, .12); disc(p.x, p.y, aroundR(p, fk)); mark(p, aroundR(p, fk), col); }); beatDots(b, a.n, 0); below(); break; }
     case 'tail': {
       g.strokeStyle = hexA(c, .5 + .3 * pul); g.lineWidth = 3; dashed(10, 8, -T * 40 * a.dir); g.beginPath();
       for (const [y0, d, al] of [[a.y, a.dir, 1], [a.y2, -a.dir, .5]]) {   // 가는 길, 되돌아오는 길
