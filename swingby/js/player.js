@@ -30,7 +30,7 @@ import { shipViews, twinBlocked } from './twin.js';
 import { eagleLand, preBody } from './eagle.js';
 import { shieldTouch } from './shield.js';
 
-const CHARGE_T = .8;      // 돌진 세기 1.0 인 기체의 차지가 가득 차는 시간(초). 세기에 반비례한다(강한 돌진일수록 빨리 찬다)
+const CHARGE_T = .6;      // 돌진 세기 1.0 인 기체의 차지가 가득 차는 시간(초). 세기에 반비례한다(강한 돌진일수록 빨리 찬다)
 const chargeTime = () => CHARGE_T / curDef().dash;
 const DASH_TAU = .55;            // 돌격 속도가 원래 속도로 돌아오는 시간 상수
 
