@@ -10,7 +10,7 @@ import { PI, TAU, clamp, h01 } from './util.js';
 import { fs, capOf } from './stats.js';
 import { viewTop, viewBot } from './camera.js';
 import { POLE, beamW, isPole, flipLeft } from './polar.js';
-import { surface, face, fillBody, circle } from './boss-art.js';
+import { surface, face } from './boss-art.js';
 import { hsl, disc, ring } from './gfx.js';
 
 
@@ -47,7 +47,9 @@ export function drawPolestar(b, R, h) {
   const core = g.createRadialGradient(0, 0, R * .4, 0, 0, R * 1.9); core.addColorStop(0, 'rgba(255,252,235,.7)'); core.addColorStop(1, hsl(h, 100, 70, 0));
   g.fillStyle = core; disc(0, 0, R * 1.9);
   g.restore();
-  fillBody(R, b.d ? b.d.col : ['#fff', '#fff3c4', '#c89a38'], circle(R));
+  const bd = g.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R);
+  bd.addColorStop(0, b.d ? b.d.col[0] : '#fff'); bd.addColorStop(.55, b.d ? b.d.col[1] : '#fff3c4'); bd.addColorStop(1, b.d ? b.d.col[2] : '#c89a38');
+  g.fillStyle = bd; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); g.stroke();
   surface(R, h, 4);
   if (b.d) face('spark', R, h, b.state);
   g.save(); g.globalCompositeOperation = 'lighter'; for (const [x, y, r, hu] of front) star(x, y, r, hu); g.restore();
