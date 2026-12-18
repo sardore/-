@@ -4,29 +4,83 @@ import { G, g } from './state.js';
 import { PI, TAU, kepler } from './util.js';
 import { drawGen } from './boss-gen.js';
 import { drawOpsBoss } from './ops-boss-art.js';
-import { icosphere, rotMat, drawMesh, noise3, hslRgb } from './geo3d.js';
 import { drawPolestar } from './draw-polar.js';
 import { drawCapella, drawSheliak, drawRednova } from './boss-art-dance.js';
 import { drawNgc6611, drawPillars } from './boss-art-eagle.js';
 import { hsl } from './gfx.js';
 
 
-/** 몸통 그라데이션을 채운다. path() 가 현재 경로를 만든다 */
+/** 몸통 그라데이션을 채운다. path() 가 현재 경로를 만든다.
+ *  왼쪽 위에서 빛을 받는 공: 바탕 그라데이션 → 그늘진 쪽(오른쪽 아래) 어둡게 → 가장자리 둘레의 얇은 빛 테 → 몸 색의 가는 윤곽 */
 export function fillBody(R, col, path) {
-  const bd = g.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R);
-  bd.addColorStop(0, col[0]); bd.addColorStop(.55, col[1]); bd.addColorStop(1, col[2]);
-  g.fillStyle = bd; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2;
-  g.beginPath(); path(); g.fill(); g.stroke();
+  const bd = g.createRadialGradient(-R * .32, -R * .38, R * .05, -R * .08, -R * .1, R * 1.12);
+  bd.addColorStop(0, col[0]); bd.addColorStop(.5, col[1]); bd.addColorStop(1, col[2]);
+  g.fillStyle = bd; g.beginPath(); path(); g.fill();
+  g.save(); g.clip();
+  const sh = g.createLinearGradient(-R * .7, -R * .7, R, R);   // 그늘
+  sh.addColorStop(0, 'rgba(0,0,20,0)'); sh.addColorStop(.55, 'rgba(0,0,20,0)'); sh.addColorStop(1, 'rgba(0,0,20,.38)');
+  g.fillStyle = sh; g.fillRect(-R * 1.6, -R * 1.6, R * 3.2, R * 3.2);
+  g.globalCompositeOperation = 'lighter';   // 가장자리 빛 테(빛을 받는 쪽이 더 밝다)
+  const rim = g.createRadialGradient(R * .12, R * .14, R * .7, 0, 0, R * 1.04);
+  rim.addColorStop(0, 'rgba(255,255,255,0)'); rim.addColorStop(.8, 'rgba(255,255,255,0)'); rim.addColorStop(1, 'rgba(255,255,255,.3)');
+  g.fillStyle = rim; g.fillRect(-R * 1.6, -R * 1.6, R * 3.2, R * 3.2);
+  g.restore();
+  g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = col[0]; g.globalAlpha = .45; g.lineWidth = 1.2; g.beginPath(); path(); g.stroke(); g.restore();
 }
 export const circle = R => () => g.arc(0, 0, R, 0, TAU);
+/** hsl(...) 색을 밝게(윤기) */
+const lighten = c => c.replace(/hsla?\((\S+?),\s*(\S+?)%,\s*(\S+?)%/, (m, a, b, l) => 'hsla(' + a + ',' + b + '%,' + Math.min(95, +l + 28) + '%');
+/** 삼차 베지어 곡선 위의 점 f(t) */
+export const bez = (a, b, c, d) => t => { const u = 1 - t; return [u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]]; };
+/** 끝으로 갈수록 가늘어지는 둥근 팔다리(뿔·집게·꼬리·촉수): 곡선 f(t) 를 따라 w0 → w1 굵기로, 어두운 테 · 몸 색 · 빛 받는 쪽 윤기 세 겹.
+ *  col(t) 는 t(0 뿌리 → 1 끝)마다의 몸 색 */
+export function limb(f, w0, w1, col, n = 22) {
+  const P = []; for (let i = 0; i <= n; i++) P.push(f(i / n));
+  const pass = (wk, c, dx, dy) => { for (let i = 0; i < n; i++) { const t = (i + .5) / n, w = (w0 + (w1 - w0) * t) * wk; if (w <= .2) continue; g.strokeStyle = c(t); g.lineWidth = w; g.beginPath(); g.moveTo(P[i][0] + dx, P[i][1] + dy); g.lineTo(P[i + 1][0] + dx, P[i + 1][1] + dy); g.stroke(); } };
+  g.save(); g.lineCap = 'round';
+  pass(1.25, () => '#120810', 0, 0);   // 테(조각이 겹쳐도 얼룩지지 않게 세 겹 모두 불투명)
+  pass(1, col, 0, 0);                  // 몸
+  const hw = Math.max(w0, w1); pass(.3, t => lighten(col(t)), -hw * .14, -hw * .16);   // 윤기
+  g.restore();
+}
 
-/** 표면: 몸통 안쪽에 천천히 자전하는 다면체 별. 면마다 빛을 받아 은은하게 각이 지고, 몇 군데만 뜨겁게 빛난다. cells 가 클수록 빨리 돈다 */
-const STAR_N = icosphere(2).c.map(([x, y, z]) => noise3(x, y, z, 1.7, .3));
+/* 표면 무늬: 쌀알 같은 대류 세포 · 밝은 백반 · 작은 흑점을 회색으로 그린 띠(가로로 이어지는 한 바퀴). 몸 색 위에 overlay 로 얹어 색은 보스마다 그대로 두고 결만 준다 */
+const TW = 512, TH = 160, TEX = [], SPH = {};
+function granTex(k) {
+  if (TEX[k]) return TEX[k];
+  const c = document.createElement('canvas'); c.width = TW * 2; c.height = TH; const x = c.getContext('2d');
+  let sd = 9301 + k * 4973; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  x.fillStyle = '#808080'; x.fillRect(0, 0, TW, TH);
+  const blob = (cx, cy, r, col, a, sx = 1) => { for (const ox of [-TW, 0, TW]) { const gr = x.createRadialGradient(cx + ox, cy, 0, cx + ox, cy, r); gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0)); x.save(); x.translate(cx + ox, cy); x.scale(sx, 1); x.translate(-cx - ox, -cy); x.fillStyle = gr; x.fillRect(cx + ox - r, cy - r, r * 2, r * 2); x.restore(); } };
+  for (let i = 0; i < 26; i++) blob(rn() * TW, rn() * TH, 26 + rn() * 30, 'rgba(40,40,40,A)', .22, 1.6);   // 큰 대류 무늬(어두운 골)
+  for (let i = 0; i < 420; i++) blob(rn() * TW, rn() * TH, 4 + rn() * 7, 'rgba(225,225,225,A)', .32);       // 쌀알 세포
+  for (let i = 0; i < 14; i++) blob(rn() * TW, TH * (.15 + rn() * .7), 10 + rn() * 14, 'rgba(255,255,255,A)', .4, 2.2);   // 백반
+  for (let i = 0; i < 4; i++) { const cx = rn() * TW, cy = TH * (.3 + rn() * .4), r = 3 + rn() * 4; blob(cx, cy, r * 2.4, 'rgba(50,50,50,A)', .45); blob(cx, cy, r, 'rgba(10,10,10,A)', .7); }   // 흑점(반그림자 + 본그림자)
+  x.drawImage(c, 0, 0, TW, TH, TW, 0, TW, TH);   // 한 바퀴를 두 번 이어 두어 감아 돌릴 때 끊기지 않게
+  return (TEX[k] = c);
+}
+/** 표면: 몸통 안쪽에서 천천히 자전하는 별의 결. 띠를 공에 감듯 가장자리로 갈수록 좁혀 그린다(세로 띠 조각마다 경도 → 띠 가로 자리).
+ *  cells 가 클수록 빨리 돈다. 끝으로 가장자리를 어둡게(주연 감광) 해 공처럼 보이게 한다 */
 export function surface(R, h, cells = 6, clip = circle(R)) {
+  const tex = granTex(((h % 360) + 360) % 360 % 5), N = 16, off = ((G.T * (.06 + cells * .015) / TAU * TW) % TW + TW) % TW;
   g.save(); g.beginPath(); clip(); g.clip();
-  const hot = [...hslRgb(h + 18, 100, 84), .6, .32], base = [...hslRgb(h + 6, 90, 70), 0, .22];
-  drawMesh(icosphere(2), rotMat(G.T * (.06 + cells * .015), .4, .35), 0, 0, R * 1.03, i => STAR_N[i] > .45 ? hot : base, { amb: .25, rim: 0 });
-  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(R * .35, R * .4, R * 1.05, 0, TAU); g.arc(0, 0, R, 0, TAU, true); g.fill();
+  const S = SPH.c || (SPH.c = document.createElement('canvas')), sx = S.getContext('2d'), Z = 256;   // 공에 감은 결을 먼저 한 장으로 만든 뒤 한 번만 얹는다(조각 이음매가 겹쳐 줄이 생기지 않게)
+  if (S.width !== Z) { S.width = S.height = Z; }
+  sx.clearRect(0, 0, Z, Z);
+  for (let i = 0; i < N; i++) {
+    const xa = -1 + 2 * i / N, xb = xa + 2 / N, la = Math.asin(Math.max(-1, xa)), lb = Math.asin(Math.min(1, xb));
+    const ua = TW / 2 + off + la / TAU * TW, ub = TW / 2 + off + lb / TAU * TW;   // 앞쪽 반 바퀴만 보인다
+    sx.drawImage(tex, ua - TW / 2, 0, Math.max(.5, ub - ua), TH, (xa + 1) / 2 * Z - .5, 0, (xb - xa) / 2 * Z + 1, Z);
+  }
+  g.globalCompositeOperation = 'overlay'; g.globalAlpha = .62; g.drawImage(S, -R, -R * 1.05, R * 2, R * 2.1);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  const lm = g.createRadialGradient(-R * .1, -R * .12, R * .45, 0, 0, R * 1.02);   // 주연 감광
+  lm.addColorStop(0, 'rgba(0,0,10,0)'); lm.addColorStop(.75, 'rgba(0,0,10,.12)'); lm.addColorStop(1, 'rgba(0,0,10,.42)');
+  g.fillStyle = lm; g.fillRect(-R * 1.6, -R * 1.6, R * 3.2, R * 3.2);
+  g.globalCompositeOperation = 'lighter';   // 빛을 받는 쪽의 부드러운 광택
+  const sp = g.createRadialGradient(-R * .36, -R * .42, 0, -R * .36, -R * .42, R * .55);
+  sp.addColorStop(0, hsl(h + 20, 100, 92, .32)); sp.addColorStop(1, hsl(h, 100, 80, 0));
+  g.fillStyle = sp; g.fillRect(-R, -R, R * 2, R * 2);
   g.restore();
 }
 
@@ -34,6 +88,7 @@ export function surface(R, h, cells = 6, clip = circle(R)) {
 const eye = (x, y, rx, ry, rot, h) => {
   g.fillStyle = 'rgba(20,0,0,.55)'; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fill();
   g.fillStyle = hsl(h + 30, 100, 80, .9); g.beginPath(); g.ellipse(x, y, rx * .42, ry * .5, 0, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x - rx * .22, y - ry * .3, Math.min(rx, ry) * .2, 0, TAU); g.fill();   // 눈빛
 };
 const FACE = {
   /** 화난 두 눈 */
@@ -53,7 +108,9 @@ const FACE = {
   visor(R, h) {
     const w = R * .62, y = -R * .06;
     g.fillStyle = 'rgba(0,10,30,.6)'; g.beginPath(); g.moveTo(-w, y); g.lineTo(-w * .8, y - R * .13); g.lineTo(w * .8, y - R * .13); g.lineTo(w, y); g.lineTo(w * .8, y + R * .1); g.lineTo(-w * .8, y + R * .1); g.closePath(); g.fill();
-    g.fillStyle = hsl(h, 100, 88, .95); g.fillRect(-w * .72, y - R * .045, w * 1.44, R * .09);
+    const vg = g.createLinearGradient(-w, 0, w, 0); vg.addColorStop(0, hsl(h, 100, 70, 0)); vg.addColorStop(.25, hsl(h, 100, 85, .95)); vg.addColorStop(.5, '#ffffff'); vg.addColorStop(.75, hsl(h, 100, 85, .95)); vg.addColorStop(1, hsl(h, 100, 70, 0));
+    g.save(); g.shadowColor = hsl(h, 100, 75); g.shadowBlur = R * .25; g.fillStyle = vg; g.beginPath(); g.ellipse(0, y - R * .01, w * .78, R * .045, 0, 0, TAU); g.fill(); g.restore();   // 빛줄기: 가운데가 하얗고 양끝은 스러진다
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(-w * .7, y - R * .11); g.lineTo(w * .2, y - R * .11); g.lineTo(w * .05, y - R * .07); g.lineTo(-w * .74, y - R * .07); g.closePath(); g.fill();   // 유리 윗면 반사
   },
   /** 반짝이는 별 모양 눈 */
   spark(R, h) {
@@ -140,7 +197,7 @@ const ART = {
       g.strokeStyle = lg; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * L, Math.sin(a) * L); g.stroke();
     }
     fillBody(R, b.d.col, star); surface(R, h, 4, star);
-    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(0, 0, R * .5, 0, TAU); g.fill();
+    { const cg = g.createRadialGradient(0, 0, 0, 0, 0, R * .62); cg.addColorStop(0, 'rgba(255,255,255,.7)'); cg.addColorStop(.5, hsl(h, 100, 90, .3)); cg.addColorStop(1, hsl(h, 100, 80, 0)); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = cg; g.beginPath(); g.arc(0, 0, R * .62, 0, TAU); g.fill(); g.restore(); }   // 핵의 빛
     face('visor', R, h, b.state);
     const ca = t * 1.3; g.fillStyle = '#fff'; g.beginPath(); g.arc(Math.cos(ca) * R * 1.9, Math.sin(ca) * R * .95, 5, 0, TAU); g.fill();
   },
@@ -166,10 +223,11 @@ const ART = {
   /** 알데바란: 황소. 굽은 두 뿔과 이글거리는 외눈 */
   bull(b, R, h) {
     g.lineCap = 'round';
-    for (const s of [-1, 1]) {
-      const horn = () => { g.beginPath(); g.moveTo(s * R * .62, -R * .62); g.bezierCurveTo(s * R * 1.5, -R * .8, s * R * 2.1, -R * .85, s * R * 1.95, -R * 1.5); };
-      g.strokeStyle = '#fff1c8'; g.lineWidth = R * .2; horn(); g.stroke();
-      g.strokeStyle = hsl(h, 100, 55, .8); g.lineWidth = R * .08; horn(); g.stroke();
+    for (const s of [-1, 1]) {   // 뿌리는 몸 색, 끝으로 갈수록 상아색. 마디 결을 몇 줄 두른다
+      const f = bez([s * R * .55, -R * .6], [s * R * 1.5, -R * .8], [s * R * 2.1, -R * .85], [s * R * 1.95, -R * 1.5]);
+      limb(f, R * .3, R * .05, t => hsl(h + 10 + t * 20, 70 - t * 30, 40 + t * 48));
+      g.strokeStyle = 'rgba(60,30,10,.35)'; g.lineWidth = 1.2;
+      for (let i = 1; i < 5; i++) { const t = i * .16, [x, y] = f(t), [x2, y2] = f(t + .02), w = R * (.3 - .25 * t) * .5, nx = -(y2 - y), ny = x2 - x, l = Math.hypot(nx, ny) || 1; g.beginPath(); g.moveTo(x + nx / l * w, y + ny / l * w); g.lineTo(x - nx / l * w, y - ny / l * w); g.stroke(); }
     }
     fillBody(R, b.d.col, circle(R)); surface(R, h, 7); face('cyclops', R, h, b.state);
   },
@@ -178,16 +236,22 @@ const ART = {
   pulse(b, R, h) {
     g.lineCap = 'round'; g.lineJoin = 'round';
     const wob = Math.sin(G.T * 2.2) * .1;
-    for (const s of [-1, 1]) { // 집게
-      g.strokeStyle = hsl(h, 80, 30); g.lineWidth = R * .26; g.beginPath(); g.moveTo(s * R * .85, R * .25);
-      g.bezierCurveTo(s * R * 1.8, R * (.5 + wob), s * R * 2.1, -R * .3, s * R * 1.55, -R * .8); g.stroke();
-      g.strokeStyle = hsl(h, 90, 50, .85); g.lineWidth = R * .1; g.stroke();
-      g.fillStyle = hsl(h, 80, 40); g.beginPath(); g.moveTo(s * R * 1.5, -R * .55); g.lineTo(s * R * 1.1, -R * 1.05); g.lineTo(s * R * 1.8, -R * 1.0); g.closePath(); g.fill();
+    const shell = t => hsl(h, 75, 26 + t * 16);
+    for (const s of [-1, 1]) { // 집게: 팔 → 굵은 집게손 → 벌렸다 오므리는 두 손가락
+      const arm = bez([s * R * .8, R * .25], [s * R * 1.7, R * (.5 + wob)], [s * R * 2.05, -R * .1], [s * R * 1.6, -R * .62]);
+      limb(arm, R * .26, R * .2, shell);
+      const [ex, ey] = arm(1), [px, py] = arm(.94), a = Math.atan2(ey - py, ex - px), op = .32 + .16 * Math.sin(G.T * 2.6 + s);
+      limb(bez([ex - Math.cos(a) * R * .12, ey - Math.sin(a) * R * .12], [ex, ey], [ex, ey], [ex + Math.cos(a) * R * .14, ey + Math.sin(a) * R * .14]), R * .36, R * .3, () => hsl(h, 75, 36), 6);   // 집게손
+      for (const k of [-1, 1]) {
+        const b0 = a + k * op, L = R * .62;
+        limb(bez([ex, ey], [ex + Math.cos(b0) * L * .5, ey + Math.sin(b0) * L * .5], [ex + Math.cos(b0 - k * .5) * L, ey + Math.sin(b0 - k * .5) * L], [ex + Math.cos(b0 - k * 1.1) * L * 1.05, ey + Math.sin(b0 - k * 1.1) * L * 1.05]), R * .2, R * .03, t => hsl(h, 75, 34 + t * 30), 12);
+      }
     }
-    g.strokeStyle = hsl(h, 80, 30); g.lineWidth = R * .22; g.beginPath(); g.moveTo(0, -R * .9); // 꼬리
-    g.bezierCurveTo(-R * .5, -R * 1.75, R * 1.2, -R * 1.9 + wob * R, R * .95, -R * 1.3); g.stroke();
-    g.strokeStyle = hsl(h, 90, 50, .85); g.lineWidth = R * .08; g.stroke();
-    g.fillStyle = '#ffd0b0'; g.beginPath(); g.moveTo(R * .95, -R * 1.15); g.lineTo(R * .72, -R * 1.6); g.lineTo(R * 1.2, -R * 1.5); g.closePath(); g.fill();
+    const tail = bez([0, -R * .85], [-R * .55, -R * 1.8], [R * 1.25, -R * 1.95 + wob * R], [R * .95, -R * 1.3]);   // 꼬리: 마디가 굵었다 가늘어지고 끝에 독침
+    limb(tail, R * .24, R * .13, shell);
+    g.fillStyle = 'rgba(0,0,0,.28)'; for (let i = 1; i < 7; i++) { const [x, y] = tail(i / 7); g.beginPath(); g.arc(x, y, R * (.12 - i * .007), 0, TAU); g.fill(); }
+    const [tx, ty] = tail(1), [qx, qy] = tail(.95), ta = Math.atan2(ty - qy, tx - qx);
+    limb(bez([tx, ty], [tx + Math.cos(ta) * R * .25, ty + Math.sin(ta) * R * .25], [tx + Math.cos(ta + 1) * R * .38, ty + Math.sin(ta + 1) * R * .38], [tx + Math.cos(ta + 1.9) * R * .42, ty + Math.sin(ta + 1.9) * R * .42]), R * .14, R * .01, t => hsl(h + 25 * t, 90, 45 + t * 40), 12);
     fillBody(R, b.d.col, circle(R)); surface(R, h, 6); face('tri', R, h, b.state);
   },
 
@@ -466,12 +530,12 @@ const ART = {
 
   /** 스피카: 서로 당겨 달걀처럼 늘어난 푸른 별 두 개가 붙어 돈다. 각자 가로로 긴 타원 눈 */
   egg(b, R, h) {
-    const t = G.T, a = t * .6, d = R * .62, rx = R * .66, ry = R * .5;
+    const t = G.T, a = t * .6, d = R * .62, rx = R * .62, ry = R * .54;
     g.strokeStyle = hsl(h, 100, 85, .3); g.lineWidth = R * .12; g.beginPath(); g.moveTo(Math.cos(a) * d * .3, Math.sin(a) * d * .3); g.lineTo(-Math.cos(a) * d * .3, -Math.sin(a) * d * .3); g.stroke();
     for (const sg of [1, -1]) {
       const x = sg * Math.cos(a) * d, y = sg * Math.sin(a) * d * .55, rot = a + (sg < 0 ? PI : 0), sc = sg > 0 ? 1 : .82;
       g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc);
-      const shape = () => { g.moveTo(-rx, 0); g.bezierCurveTo(-rx, -ry * 1.3, rx * .9, -ry * .7, rx * 1.05, 0); g.bezierCurveTo(rx * .9, ry * .7, -rx, ry * 1.3, -rx, 0); g.closePath(); };   // 짝 쪽(+x)이 뾰족한 달걀
+      const shape = () => { for (let i = 0; i <= 40; i++) { const th = i / 40 * TAU, c = Math.cos(th), px = rx * c * (c > 0 ? 1.08 : .95), py = ry * Math.sin(th) * (1 - .12 * c); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); };   // 짝 쪽(+x)으로 갸름해진 달걀(양 끝 모두 둥글다)
       fillBody(R * .66, sg > 0 ? b.d.col : ['#ffffff', '#c8d8ff', '#5a70d0'], shape);
       surface(R * .66, h, 5, shape);
       g.restore();
