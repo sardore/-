@@ -2,7 +2,7 @@ import { checkVolley } from './trajectory.js';
 /* 보스의 공격: 예고(텔레그래프) 만들기·턴 진행, 발동, 존·블랙홀·항성풍 판정, 기체 피격 */
 import { G, foe } from './state.js';
 import { PI, TAU, rnd, clamp, pickOf } from './util.js';
-import { ATK, atkBase } from './data.js';
+import { ATK } from './data.js';
 import { spd, shipR, fs, arenaK, guardMul } from './stats.js';
 import { beep, thump, sweep, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, popText, toast, castMsg } from './fx.js';
@@ -52,7 +52,7 @@ function mkTele(k) {
   else if (isSkill(k)) Object.assign(o, skillTele(k, b, al, fk, K, ymin, ymax));   // 블랙쉽 보스 전용 스킬(ops-skills.js)
   else if (isStar(k)) { const up = al.filter(p => p.y < ymax); Object.assign(o, starTele(k, b, up.length ? up : al)); }   // 항성 보스의 장치형 패턴(star-skills.js). 곧 화면 아래로 밀려나 사라질 행성은 고르지 않는다
   else if (b.pre) { o.zones = []; o.late = true; }   // 가는 길(미리 나온 보스): 기체가 계속 나아가므로 자리는 터질 때 정한다(그때 선 행성 기준, eagle-zones.js)
-  else { o.zones = uniqueZones(k, b, al, fk, K, ymin, ymax); if (k === 'nova') o.t = 3; o.late = REFIT.has(atkBase(k)); }   // REFIT: 예고에는 그때 자리로 보여 주고, 터질 때 그때 행성 기준으로 다시 정한다
+  else { o.zones = uniqueZones(k, b, al, fk, K, ymin, ymax); if (k === 'nova') o.t = 3; o.late = REFIT.has(k); }   // REFIT: 예고에는 그때 자리로 보여 주고, 터질 때 그때 행성 기준으로 다시 정한다
   return o;
 }
 

@@ -1,4 +1,4 @@
-/* 독수리 성운 보스(NGC 6611 · 창조의 기둥)의 패턴: 존 구성(boss-zones.js uniqueZones 가 부른다).
+/* 정해진 항로(eagle.js)의 보스 패턴: 독수리 성운(NGC 6611 · 창조의 기둥)과 시리우스 B. 존 구성(boss-zones.js uniqueZones 가 부른다).
  * 모두 맵 왼쪽 절반과 오른쪽 절반에 따로 놓고, 두 절반의 자리를 일부러 엇갈리게 한다. 쌍둥이 기체(twin.js)는 거울로 움직이므로
  * 오른쪽 절반의 공격은 왼쪽 기체에게 "거울에 비춘 자리"의 공격과 같다 — 한쪽 절반에 위험이 두 배로 생기고, 양쪽을 다 봐야 한다.
  * 기체가 하나일 때(보스전)도 좌우가 엇갈린 공격이라 그대로 쓴다.
@@ -103,6 +103,45 @@ export function eagleZones(k, b, pl, tg, fk, K) {
           if (ok(z)) { zs.push(Object.assign(z, { delay: i * .55 + side * lag, fuse: 1.0, blast: .3 })); i++; r += gap * .8; }
         }
       }
+      break;
+    }
+    /* ---------- 시리우스 B(백색 왜성): 별 쪽이 아니라 행성과 그 사이 길을 친다 ---------- */
+    case 'shear': { // 조석 변형: 무거운 몸이 행성을 잡아 늘여, 궤도 띠의 마주 보는 두 곳(조석 팽대부)이 터진다. 도는 기체는 그 자리를 지나기 전에 뛰거나 지난 뒤에 뛴다.
+      // 왼쪽·오른쪽 행성의 팽대부 방향은 거울 방향을 비껴 둔다
+      const ps = [], n = per(b, 1, 2);
+      for (const side of [L, R]) for (const p of shuffle(side.slice())) { if (ps.length >= (side === L ? n : n * 2)) break; if (!ps.some(q => q === p || q === p.mir)) ps.push(p); }
+      if (tg && !b.pre && !ps.includes(tg)) ps[0] = tg;
+      const used = [];
+      ps.forEach((p, i) => {
+        const ro = capOf(p), r = (p.R + ro) / 2, th = (ro - p.R) / 2 + 4 * fk;
+        let a = rnd(0, PI);
+        for (let n = 0; n < 20 && used.some(u => Math.abs(Math.sin((p.x < m ? a : PI - a) - u)) < .45); n++) a = rnd(0, PI);   // 거울로 비친 방향이 이미 쓴 방향과 겹치지 않게
+        used.push(p.x < m ? a : PI - a);
+        for (const da of [0, PI]) { const z = { shape: 'a', x: p.x, y: p.y, r, th, a: a + da, half: .5 }; if (ok(z)) zs.push(Object.assign(z, { delay: i * .35, fuse: 1.05, blast: .45 })); }
+      });
+      break;
+    }
+    case 'chandra': { // 찬드라세카르 붕괴: 행성을 둘러싼 껍질이 바깥부터 안쪽으로 세 겹 차례로 무너진다. 도는 반지름에 껍질이 닿기 전·지난 뒤에 뛴다.
+      // 왼쪽·오른쪽은 다른 행성이고 때가 엇갈린다
+      const [a, c] = offPair(L, R, 60 * fk, (p, s) => s === 'L' ? p.x : mx(p.x)), ps = [a, c];
+      if (tg && !b.pre && !ps.includes(tg)) ps[tg.x < m ? 0 : 1] = tg;
+      if (b.phase > 0) { const q = pickOf(L.concat(R).filter(p => !ps.includes(p) && !ps.includes(p.mir))); if (q) ps.push(q); }
+      const lag = rnd(.35, .55);
+      ps.forEach((p, i) => {
+        const r0 = p.R + 2 * fk, r3 = capOf(p) + 30 * fk, w = (r3 - r0) / 3;
+        for (let j = 0; j < 3; j++) { const z = { shape: 'o', x: p.x, y: p.y, r1: r3 - w * (j + 1), r2: r3 - w * j }; if (ok(z)) zs.push(Object.assign(z, { delay: i * lag + j * .32, fuse: 1.0, blast: .26 })); }
+      });
+      break;
+    }
+    case 'lattice': { // 결정 격자: 식어 굳은 속의 육각 격자가 행성 궤도 밖의 빈 하늘을 덮고 두 갈래로 번갈아 빛난다. 궤도 안에는 걸치지 않아 날고 있을 때만 맞는다 —
+      // 뛰기 전에 가는 길의 칸이 꺼지는 때를 고른다. 가운데 선에 대칭이라 둘로 나뉘어도 두 기체의 때가 같다
+      const cr = 30 * fk, dx = cr * 2, dy = cr * 1.73, top = G.arenaTop + 20 * K, bot = G.arenaBot - 10 * K, cols = Math.ceil(m / dx) + 1;
+      const free = (x, y) => G.planets.every(p => p.dead || Math.hypot(p.x - x, p.y - y) > capOf(p) + cr * .8);
+      for (let r = 0, y = bot; y > top; r++, y -= dy) for (let j = 0; j < cols; j++) for (const sd of [-1, 1]) {
+        const x = m + sd * dx * (j + (r % 2 ? 1 : .5)); if (x < -cr * .5 || x > G.w + cr * .5 || !free(x, y)) continue;   // 줄마다 반 칸씩 엇갈린 육각 배치
+        const z = { shape: 'c', x, y, r: cr }; if (ok(z)) zs.push(Object.assign(z, { delay: (j + r) % 2 ? .8 : 0, fuse: 1.1, blast: .32 }));
+      }
+      if (b.phase > 0) for (const z of zs.filter(z => !z.delay)) zs.push(Object.assign({}, z, { delay: 1.6 }));   // 분노: 첫 갈래가 한 번 더
       break;
     }
     default: return null;
