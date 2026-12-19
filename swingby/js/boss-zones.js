@@ -3,6 +3,7 @@
 import { G } from './state.js';
 import { PI, TAU, rnd, clamp, pickOf, shuffle } from './util.js';
 import { arenaH } from './camera.js';
+import { capOf, shipR } from './stats.js';
 import { opsZones } from './ops-zones.js';
 import { eagleZones } from './eagle-zones.js';
 
@@ -22,6 +23,8 @@ export function randIn(h) {
   const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * (h.r || 0); return { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r };
 }
 
+/** 터질 때 자리를 다시 정하는 고유 패턴(예고 뒤 몇 턴 사이 행성이 바뀌어 피할 자리가 사라지지 않게) */
+export const REFIT = new Set(['sidebeam']);
 /** 보스마다 하나씩 가진 고유 패턴의 존 구성 (좌표는 예고 때 정해지고, rel/vert 인 것만 보스·아레나를 따라간다) */
 export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
   const pl = al.length ? al : G.planets, tg = G.ship.mode === 'orb' && Math.random() < .5 && !G.ship.p.dead ? G.ship.p : pickOf(pl);
@@ -29,9 +32,15 @@ export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
   switch (k) {
     case 'cross': // 십자 섬광: 한 행성의 높이를 가로로, 그 x 를 세로로 가른다
       zs.push({ shape: 'b', x: G.w / 2, y: tg.y, w: G.w, hh: 21 * fk, fuse: 1.0, blast: .5 }, { shape: 'b', x: tg.x, vert: true, w: 21 * fk, fuse: 1.0, blast: .5 }); break;
-    case 'sidebeam': { // 북극광 장벽(북극성): 아레나 왼쪽·오른쪽 가장자리를 세로로 길게 태운다. 분노하면 가운데 통로가 더 좁아진다
-      const w = G.w * (b.phase ? .17 : .13);
-      for (const sg of [-1, 1]) zs.push({ shape: 'b', vert: true, x: sg < 0 ? w : G.w - w, w, fuse: 1.35, blast: b.phase ? 3.2 : 2.6, fade: .5 });
+    case 'sidebeam': { // 북극광 장벽(북극성): 아레나 왼쪽·오른쪽 가장자리를 세로로 길게 태운다. 분노하면 가운데 통로가 더 좁아진다.
+      // 피할 자리를 늘 남긴다: 가운데 통로에 포획 범위(궤도)가 통째로 드는 행성이 적어도 하나 있도록, 그 행성에 걸리는 쪽 기둥을 깎는다
+      const want = G.w * (b.phase ? .34 : .26), pad = shipR() * .6 + 8 * fk;
+      const room = p => [p.x - capOf(p) - pad, G.w - p.x - capOf(p) - pad];
+      const cut = p => room(p).reduce((a, r) => a + Math.max(0, want - r), 0);
+      const inA = pl.filter(p => !p.dead && p.y > G.arenaTop && p.y < G.arenaBot);
+      const sp = (inA.length ? inA : pl).reduce((u, v) => (cut(v) < cut(u) ? v : u));
+      const [l, r] = room(sp).map(v => clamp(v, 0, want));
+      for (const cw of [l, -r]) if (cw) zs.push({ shape: 'b', vert: true, x: cw > 0 ? cw / 2 : G.w + cw / 2, w: Math.abs(cw) / 2, fuse: 1.35, blast: b.phase ? 3.2 : 2.6, fade: .5 });
       break;
     }
     case 'spokes': { // 방사 광선: 보스에서 60° 간격 6줄기
