@@ -12,6 +12,7 @@ import { SHOP, owned, equipped, paintedOn, buy, equip, unequip, cosSpares, buyTi
 import { gearReset, drawGearPreview, gearPreviewTap, drawGearList, gearListTap, gearListHeight, drawGearBar, gearView, gradeCell, drawBoxCard, boxCardTap, BOX_CARD, drawCosCell, mergeMark } from './shop-gear-ui.js';
 import { popShown, popTap, drawPop, closePop, openCosDetail, openUpgrade, openTicket } from './shop-gear-pop.js';
 import { drawCosIcon, drawDevice, paintHex, drawTicket } from './cos-art.js';
+import { stepDebris } from './decor.js';
 import { cfgFor, paintDef, shipOpts, glowOf, hslOf, emitDecor, drawShipCos } from './cos.js';
 import { spawnLand } from './land-fx.js';
 import { MODE } from './ops.js';
@@ -285,7 +286,7 @@ function drawPreview(R) {
   const eq = Object.assign({}, SHOP.eq); if (sel) eq[sel.slot === 'pt' ? P.target : sel.slot] = sel.id;   // 페인트는 고른 부위에 칠한 모습
   const id = 'gal', c = cfgFor(eq, id), def = paintDef(SHIPS[id], c), T = G.T, pt = sel && sel.slot === 'pt' ? P.target : null;
   if (pt === 'glowcol') c.glow = Math.max(c.glow, 5);   // 글로우 색을 보려면 글로우가 보여야 한다
-  const dt = clamp(T - P.last, 0, .05); P.last = T;
+  const elapsed = T - P.last, dt = clamp(elapsed, 0, .05); P.last = T;
   const cx = R.x + R.w / 2, cy = R.y + R.h / 2 + 2, rad = 38, a = T * 2.4, x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad, vx = -Math.sin(a) * 100, vy = Math.cos(a) * 100, ps = 1.9 / SHIP_SC[def.t];   // ps: 어느 기체든 길이가 비슷하게 보이는 크기
   g.save(); g.beginPath(); g.rect(R.x, R.y, R.w, R.h); g.clip();
   const pg = g.createRadialGradient(cx - 4, cy - 4, 1, cx, cy, 15); pg.addColorStop(0, '#7fb0ff'); pg.addColorStop(1, '#2a3a8a'); g.fillStyle = pg; g.beginPath(); g.arc(cx, cy, 14, 0, TAU); g.fill();
@@ -301,9 +302,20 @@ function drawPreview(R) {
   if (T > P.starOff) { g.fillStyle = GOLD; g.beginPath(); g.arc(sx, sy, 4 + Math.sin(T * 5), 0, TAU); g.fill(); }
   // 꼬리
   const tr = []; for (let i = TRAIL_PTS - 1; i >= 0; i--) { const aa = a - i * .065; tr.push(cx + Math.cos(aa) * rad, cy + Math.sin(aa) * rad); }
-  drawTrail2({ trail: tr, mode: 'free', boost: 1, heat: 0 }, def, c.trail);
+  if (P.cx !== cx || P.cy !== cy || elapsed !== dt) { P.debris = null; P.cx = cx; P.cy = cy; }
+  stepDebris(P, c.trail?.style, x, y, dt);
+  drawTrail2({ trail: tr, debris: P.debris, mode: 'free', boost: 1, heat: 0 }, def, c.trail);
   const heading = a + Math.PI / 2, o = shipOpts(c, def, T), gl = glowOf(c, def, true, T);   // 잔상 분신은 첫 번째 칠로
-  if (c.trail && c.trail.style === 'ghost') for (let i = 4; i >= 1; i--) { const aa = a - i * .2; g.save(); g.translate(cx + Math.cos(aa) * rad, cy + Math.sin(aa) * rad); g.rotate(aa + Math.PI / 2); g.globalAlpha = .45 - i * .09; g.shadowColor = gl.col; g.shadowBlur = 8; drawShip(g, def, 1, T, ps, o); g.restore(); }
+  if (c.trail?.style === 'ghost') {
+    // 원형 미리보기에서도 잔상은 생성 시점의 각도에 남긴다.
+    const step = .2, phase = a % step;
+    for (let i = 3; i >= 0; i--) {
+      const age = i + phase / step, aa = a - age * step;
+      g.save(); g.translate(cx + Math.cos(aa) * rad, cy + Math.sin(aa) * rad); g.rotate(aa + Math.PI / 2);
+      g.globalAlpha = .36 * (1 - age / 4); g.shadowColor = gl.col; g.shadowBlur = 8;
+      drawShip(g, def, 1, T, ps, o); g.restore();
+    }
+  }
   emitDecor(c, x, y, vx, vy, dt, 1.2, P.parts);
   if (c.heat && Math.random() < dt * 80) P.parts.push({ x: x - Math.cos(heading) * 8, y: y - Math.sin(heading) * 8, vx: -vx * .2 + rnd(-30, 30), vy: -vy * .2 + rnd(-30, 30), t: 0, l: rnd(.3, .5), c: hslOf(c.heat, def.L.h, T, rnd(55, 78)), s: rnd(3, 5) });
   stepParts(P.parts, dt); for (let i = P.fxr.length - 1; i >= 0; i--) { P.fxr[i].t += dt; if (P.fxr[i].t > P.fxr[i].dur) P.fxr.splice(i, 1); }

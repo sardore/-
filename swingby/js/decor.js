@@ -58,3 +58,27 @@ export const TRAIL_EMIT = {
     }
   }
 };
+
+// 비행 줄과 독립된 잔해. 각 점은 태어난 자리와 방향을 유지하고, 두 기체는 같은 기록을 거울로 그린다.
+// 초당 생성 수와 수명(초). 프레임 수와 무관하게 같은 간격으로 찍는다.
+const debris = { note: [10, .88], dust: [34, .65], comet: [36, .6], galaxy: [72, .65], glitch: [48, .4] };
+export function stepDebris(owner, style, x, y, dt) {
+  const spec = debris[style];
+  if (!spec) { owner.debris = null; return; }
+  const [rate, life] = spec;
+  if (owner.debris?.style !== style) owner.debris = { style, x, y, carry: 0, serial: 0, points: [] };
+  const d = owner.debris, pts = d.points;
+  for (const p of pts) p.age += dt;
+  while (pts.length && pts[0].age >= life) pts.shift();
+  const dx = x - d.x, dy = y - d.y, len = Math.hypot(dx, dy);
+  if (len && dt > 0) {
+    const interval = 1 / rate;
+    d.carry += dt;
+    while (d.carry + Number.EPSILON >= interval) {
+      d.carry = Math.max(0, d.carry - interval);
+      const u = d.carry / dt;
+      pts.push({ id: ++d.serial, x: x - dx * u, y: y - dy * u, nx: -dy / len, ny: dx / len, age: d.carry, life });
+    }
+  }
+  d.x = x; d.y = y;
+}

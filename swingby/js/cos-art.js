@@ -9,7 +9,22 @@ import { colorAt, hslOf } from './cos.js';
 import { drawShapeIcon } from './land-fx.js';
 import { drawCharge } from './charge-fx.js';
 import { faces } from './gear-art.js';
+import { stepDebris } from './decor.js';
 import { drawTrail2, drawPetal } from './draw-fx2.js';
+// 상품 목록은 움직이지 않는 짧은 경로를 한 번만 샘플링한다.
+const trailIcons = new Map();
+function trailIcon(style) {
+  if (!trailIcons.has(style)) {
+    const icon = { trail: [], mode: 'free', boost: 1, heat: 0 };
+    for (let i = 0; i <= 28; i++) {
+      const t = i / 28, x = -30 + t * 56, y = 16 - t * 30 + Math.sin(t * 3.1) * 8;
+      icon.trail.push(x, y);
+      stepDebris(icon, style, x, y, 1 / 60);
+    }
+    trailIcons.set(style, icon);
+  }
+  return trailIcons.get(style);
+}
 const PETAL_ICON = [[7, 2, 9, 3.6, 345], [12, -3, -9, 4.2, 335], [17, 4, 10, 4.6, 355], [22, -2, -9, 5.2, 340], [26, 6, 6, 4.4, 350]];   // 꼬리 점 · 옆으로 벗어난 정도 · 크기 · 색
 
 const ICON_DEF = { L: { h: 200 } };   // 상품 아이콘의 꼬리 기본 색(하늘색)
@@ -23,8 +38,8 @@ export function drawCosIcon(it, x, y, k = 1) {
   else if (it.slot === 'landshape') drawShapeIcon(g, 0, 0, v.style, 200);
   else if (v.style === 'ghost') { g.strokeStyle = '#d8ecff'; g.lineWidth = 1.2; for (const dx of [-8, -2, 4]) { g.globalAlpha = .4 + (dx + 8) / 24; g.beginPath(); g.moveTo(dx - 3, 0); g.lineTo(dx + 3, 0); g.moveTo(dx, -3); g.lineTo(dx, 3); g.stroke(); } }
   else if (it.slot === 'trail') {   // 꼬리 모양: 짧은 곡선 꼬리를 실제 꼬리 그림(drawTrail2)으로
-    const tr = []; for (let i = 0; i <= 28; i++) { const t = i / 28; tr.push(-30 + t * 56, 16 - t * 30 + Math.sin(t * 3.1) * 8); }
-    g.scale(.42, .42); drawTrail2({ trail: tr, mode: 'free', boost: 1, heat: 0 }, ICON_DEF, v);
+    const icon = trailIcon(v.style), tr = icon.trail;
+    g.scale(.42, .42); drawTrail2(icon, ICON_DEF, v);
     if (v.style === 'petal') for (const [i, dx, dy, s, h] of PETAL_ICON) {   // 꽃잎은 날 때 뿜는 입자라 꼬리 그림에 없다: 줄기 둘레에 흩날리는 꽃잎을 같은 그림(drawPetal)으로
       g.save(); g.globalCompositeOperation = 'lighter'; drawPetal({ x: tr[i * 2] + dx, y: tr[i * 2 + 1] + dy, t: G.T + i * .37, ph: i, spin: 1.2, s, h }, 1); g.restore();
     }

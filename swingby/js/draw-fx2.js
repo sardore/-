@@ -12,9 +12,9 @@ const GOLD = [255, 214, 92];
 export function drawTrail2(s, def, sp) {
   const tr = s.trail, n = tr.length; if (n < 4) return;
   const duo = isDuo(sp), c0 = duo ? null : colorAt(sp, def.L.h, G.T), wm = (s.mode === 'free' ? 5 : 3) * (1 + (s.boost - 1) * .8 + s.heat * .15);
-  const st = sp && sp.style, own = STYLES[st];
+  const st = sp && sp.style, own = STYLES[st], points = s.debris?.points || [];
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-  if (own) { own(tr, n, k => duo ? colorAt(sp, 0, G.T, 1 - k) : c0, wm); g.restore(); return; }
+  if (own) { own(tr, n, k => duo ? colorAt(sp, 0, G.T, 1 - k) : c0, wm, points); g.restore(); return; }
   for (let i = 2; i < n; i += 2) {
     const k = i / n, c = duo ? colorAt(sp, 0, G.T, 1 - k) : c0;   // 다색: 머리 쪽이 색 A, 꼬리 끝이 색 B (경계가 오간다)
     g.strokeStyle = 'hsla(' + c.h + ',' + c.s * .9 + '%,58%,' + k * .2 + ')'; g.lineWidth = 2 + k * wm * 2.6;
@@ -22,11 +22,11 @@ export function drawTrail2(s, def, sp) {
     g.strokeStyle = 'hsla(' + c.h + ',' + c.s * .9 + '%,78%,' + k * .75 + ')'; g.lineWidth = 1 + k * wm;
     g.beginPath(); g.moveTo(tr[i - 2], tr[i - 1]); g.lineTo(tr[i], tr[i + 1]); g.stroke();
   }
-  if (st === 'dust') { // 별가루: 꼬리를 따라 반짝이는 네 갈래 빛살(한 점 건너 하나)
-    for (let i = 4; i < n; i += 4) {
-      const k = i / n, tw = .5 + .5 * Math.sin(G.T * 9 + i * 1.9), L = (2 + 4.5 * tw) * (.4 + k), c = duo ? colorAt(sp, 0, G.T, 1 - k) : c0;
+  if (st === 'dust') {
+    for (const p of points) {
+      const i = p.id, k = 1 - p.age / p.life, tw = .5 + .5 * Math.sin(p.age * 9 + i * 1.9), L = (2 + 4.5 * tw) * (.4 + k), c = duo ? colorAt(sp, 0, G.T, 1 - k) : c0;
       g.fillStyle = 'hsla(' + (c.h + i * 3) % 360 + ',100%,85%,' + k * tw + ')';
-      g.beginPath(); glintPath(tr[i] + Math.sin(i * 7) * 4, tr[i + 1] + Math.cos(i * 5) * 4, L, L * .16); g.fill();
+      g.beginPath(); glintPath(p.x + Math.sin(i * 7) * (4 + p.age * 12), p.y + Math.cos(i * 5) * (4 + p.age * 12), L, L * .16); g.fill();
     }
   }
   g.restore();
@@ -86,29 +86,31 @@ const STYLES = {
     }
   },
   /** 혜성: 머리 쪽이 굵고 하얗게 타오르고, 뒤로 얼음 조각(작은 마름모)이 흩어지며 돈다 */
-  comet(tr, n, col, wm) {
+  comet(tr, n, col, wm, points) {
     for (const [sc, l, a] of [[2.6, 60, .3], [1, 88, .9]]) taper(tr, n, k => (1 + k * k * wm * 3.4) * sc / 2, [[0, hsl(col(0), l, 0)], [1, hsl(col(1), l, a)]]);
     const hx = tr[n - 2], hy = tr[n - 1], R = 7 + wm * 2.2, hg = g.createRadialGradient(hx, hy, 0, hx, hy, R * 2);
     hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(.3, hsl(col(1), 80, .55)); hg.addColorStop(1, hsl(col(1), 60, 0));
     g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, R * 2, 0, TAU); g.fill();
-    for (let i = 4; i < n - 4; i += 4) {
-      const k = i / n, [nx, ny] = normal(tr, i), d = (rnd(i, 1) - .5) * (1 - k) * 34, x = tr[i] + nx * d, y = tr[i + 1] + ny * d, s = (1.2 + 2.4 * rnd(i, 2)) * (.5 + k), a = G.T * (2 + rnd(i, 3) * 4) + i;
-      g.fillStyle = 'hsla(' + (190 + rnd(i, 4) * 30) + ',90%,' + (78 + 18 * Math.sin(G.T * 6 + i)) + '%,' + k * .95 + ')';
+    for (const p of points) {
+      const i = p.id, k = 1 - p.age / p.life, d = (rnd(i, 1) - .5) * (1 - k) * 60;
+      const x = p.x + p.nx * d, y = p.y + p.ny * d, s = (1.2 + 2.4 * rnd(i, 2)) * (.5 + k), a = p.age * (2 + rnd(i, 3) * 4) + i;
+      g.fillStyle = 'hsla(' + (190 + rnd(i, 4) * 30) + ',90%,' + (78 + 18 * Math.sin(p.age * 6 + i)) + '%,' + k * .95 + ')';
       g.beginPath(); g.moveTo(x + Math.cos(a) * s * 1.6, y + Math.sin(a) * s * 1.6); g.lineTo(x + Math.cos(a + 1.57) * s * .6, y + Math.sin(a + 1.57) * s * .6); g.lineTo(x - Math.cos(a) * s * 1.6, y - Math.sin(a) * s * 1.6); g.lineTo(x - Math.cos(a + 1.57) * s * .6, y - Math.sin(a + 1.57) * s * .6); g.closePath(); g.fill();
     }
   },
   /** 음표: 가는 오선 같은 꼬리 위로 음표(♪ 한 개·♫ 두 개)가 떠오르며 흔들리다 사라진다 */
-  note(tr, n, col, wm) {
+  note(tr, n, col, wm, points) {
     for (let l = -1; l <= 1; l++) {   // 오선 세 줄
       g.strokeStyle = hsl(col(1), 80, .3); g.lineWidth = 1; g.beginPath();
       for (let i = 2; i < n; i += 2) { const [nx, ny] = normal(tr, i), o = l * (2 + i / n * wm * .9); i > 2 ? g.lineTo(tr[i] + nx * o, tr[i + 1] + ny * o) : g.moveTo(tr[i] + nx * o, tr[i + 1] + ny * o); }
       g.stroke();
     }
     const head = (x, y, s) => { g.beginPath(); g.ellipse(x, y, s * 1.25, s * .9, -.45, 0, TAU); g.fill(); };
-    for (let i = 4; i < n - 4; i += 8) {
-      const k = i / n, c = col(k), s = 3 + k * 2.2, rise = (1 - k) * 22, x = tr[i] + Math.sin(G.T * 3 + i) * 3, y = tr[i + 1] - rise, two = (i / 8 | 0) % 2;
+    for (const p of points) {
+      const i = p.id, k = 1 - p.age / p.life, c = col(k), s = 3 + k * 2.2;
+      const x = p.x + Math.sin(p.age * 3 + i) * 3, y = p.y - (1 - k) * 26, two = i % 2;
       g.fillStyle = hsl(c, 82, k); g.strokeStyle = g.fillStyle; g.lineWidth = s * .45;
-      g.save(); g.translate(x, y); g.rotate(Math.sin(G.T * 4 + i) * .25);
+      g.save(); g.translate(x, y); g.rotate(Math.sin(p.age * 4 + i) * .25);
       head(0, 0, s); g.beginPath(); g.moveTo(s * 1.1, 0); g.lineTo(s * 1.1, -s * 4.2);
       if (two) { head(s * 3.4, -s * .5, s); g.moveTo(s * 4.5, -s * .5); g.lineTo(s * 4.5, -s * 4.7); g.stroke(); g.lineWidth = s * .9; g.beginPath(); g.moveTo(s * 1.1, -s * 4.2); g.lineTo(s * 4.5, -s * 4.7); }
       else g.quadraticCurveTo(s * 2.8, -s * 3, s * 2.4, -s * 1.6);
@@ -135,18 +137,22 @@ const STYLES = {
     g.stroke();
   },
   /** 은하수(신화): 남보라 성운 띠 속에 여러 색 별이 반짝이며 흐르고, 가운데 금빛 심, 머리에는 금빛 두 팔 나선이 돈다. 띠 가장자리에서 가끔 별똥이 떨어져 나간다 */
-  galaxy(tr, n, col, wm) {
+  galaxy(tr, n, col, wm, points) {
     const hue = (G.T * 25) % 360, W = k => (2 + k * (6 + wm * 2.6));
     taper(tr, n, k => W(k) * 1.9, [[0, 'hsla(' + (250 + hue * .1) + ',80%,40%,0)'], [.5, 'hsla(' + (265 + 20 * Math.sin(G.T)) + ',85%,45%,.28)'], [1, 'hsla(' + (215 + 20 * Math.sin(G.T * 1.3)) + ',90%,55%,.42)']]);
     taper(tr, n, k => W(k), [[0, 'hsla(300,90%,60%,0)'], [.6, 'hsla(' + (290 + 30 * Math.sin(G.T * .7)) + ',90%,62%,.35)'], [1, 'hsla(200,100%,75%,.6)']]);
     taper(tr, n, k => .6 + k * 1.6, [[0, 'rgba(255,230,160,0)'], [1, 'rgba(255,240,200,.95)']]);   // 금빛 심
-    for (let i = 2; i < n; i += 2) for (let j = 0; j < 1; j++) {   // 띠 속 별: 자리는 고정, 반짝임만 바뀐다
-      const k = i / n, [nx, ny] = normal(tr, i), o = (rnd(i, j + 1) - .5) * 2 * W(k) * 1.6, tw = .5 + .5 * Math.sin(G.T * (5 + rnd(i, j + 9) * 6) + i), x = tr[i] + nx * o, y = tr[i + 1] + ny * o, s = (.5 + rnd(i, j + 3) * 1.4) * (.5 + k) * (.6 + tw * .6);
-      g.fillStyle = 'hsla(' + [48, 200, 320, 0][(rnd(i, j + 5) * 4) | 0] + ',' + (rnd(i, j + 5) > .75 ? 0 : 100) + '%,88%,' + k * (.4 + .6 * tw) + ')'; poly(x, y, s * 1.4, 4); g.fill();
+    for (const p of points) {
+      const i = p.id, k = 1 - p.age / p.life, o = (rnd(i, 1) - .5) * (30 + 25 * p.age);
+      const tw = .5 + .5 * Math.sin(p.age * (5 + rnd(i, 9) * 6) + i), x = p.x + p.nx * o, y = p.y + p.ny * o;
+      const s = (.5 + rnd(i, 3) * 1.4) * (.5 + k) * (.6 + tw * .6);
+      g.fillStyle = 'hsla(' + [48, 200, 320, 0][(rnd(i, 5) * 4) | 0] + ',' + (rnd(i, 5) > .75 ? 0 : 100) + '%,88%,' + k * (.4 + .6 * tw) + ')'; poly(x, y, s * 1.4, 4); g.fill();
       if (tw > .9 && k > .3) { g.fillStyle = 'rgba(255,255,255,' + k * .8 + ')'; g.beginPath(); glintPath(x, y, s * 4, s * .5); g.fill(); }
     }
-    for (let i = 6; i < n; i += 10) {   // 별똥: 띠 가장자리에서 바깥으로 그어 나간다
-      const ph = (G.T * 1.2 + rnd(i, 21)) % 1, [nx, ny] = normal(tr, i), sd = rnd(i, 22) < .5 ? -1 : 1, d0 = W(i / n) * 1.6 + ph * 22, x = tr[i] + nx * d0 * sd, y = tr[i + 1] + ny * d0 * sd;
+    for (const { id, x: sx, y: sy, nx, ny, age, life } of points) {
+      if (id % 5) continue;
+      const ph = age / life, sd = rnd(id, 22) < .5 ? -1 : 1, d0 = 12 + ph * 28;
+      const x = sx + nx * d0 * sd, y = sy + ny * d0 * sd;
       g.strokeStyle = 'rgba(255,236,180,' + (1 - ph) * .8 + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - nx * sd * 7, y - ny * sd * 7); g.stroke();
     }
     const hx = tr[n - 2], hy = tr[n - 1];   // 머리의 금빛 두 팔 나선
@@ -159,7 +165,7 @@ const STYLES = {
   },
   /** 글리치: 빨강·하늘 두 겹으로 어긋난 꼬리와, 꼬리를 따라 튀는 네모 화소. 1/10초마다 어긋남이 바뀐다.
    *  겹과 심은 꼬리 끝에서 머리로 굵어지고 진해진다(taper) */
-  glitch(tr, n, col, wm) {
+  glitch(tr, n, col, wm, points) {
     const seed = Math.floor(G.T * 10);
     for (const [dx, dy, h] of [[-2.5, 0, 350], [2.5, 1, 185]]) {
       const sh = tr.slice(0, n);
@@ -168,11 +174,12 @@ const STYLES = {
     }
     const c = col(1);
     taper(tr, n, k => .45 + .75 * k, [[0, hsl(c, 92, .3)], [1, hsl(c, 92, .9)]]);
-    for (let i = 2; i < n; i += 2) {
-      if (rnd(i, seed + 2) > .55) continue;
-      const k = i / n, q = 2.5 + Math.floor(rnd(i, seed + 3) * 3) * 2 * (.5 + k), sp = 18 * (.5 + .6 * k), x = Math.round((tr[i] + (rnd(i, seed + 4) - .5) * sp) / 2) * 2, y = Math.round((tr[i + 1] + (rnd(i, seed + 5) - .5) * sp) / 2) * 2;
-      g.fillStyle = rnd(i, seed + 6) < .12 ? 'rgba(255,255,255,' + k * .8 + ')' : hsl(col(k), 65, k * .9, rnd(i, seed + 7) < .5 ? 160 : 0);
-      g.fillRect(x - q / 2, y - q / 2, q * (rnd(i, seed + 8) < .25 ? 2.5 : 1), q);
+    for (const p of points) {
+      const i = p.id, k = 1 - p.age / p.life, q = 2.5 + Math.floor(rnd(i, 3) * 3) * 2 * (.5 + k);
+      const spread = 14 + 28 * p.age;
+      const x = Math.round((p.x + (rnd(i, 4) - .5) * spread) / 2) * 2, y = Math.round((p.y + (rnd(i, 5) - .5) * spread) / 2) * 2;
+      g.fillStyle = rnd(i, 6) < .12 ? 'rgba(255,255,255,' + k * .8 + ')' : hsl(col(k), 65, k * .9, rnd(i, 7) < .5 ? 160 : 0);
+      g.fillRect(x - q / 2, y - q / 2, q * (rnd(i, 8) < .25 ? 2.5 : 1), q);
     }
   }
 };

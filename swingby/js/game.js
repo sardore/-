@@ -72,7 +72,7 @@ export function step(dt) {
   switch (G.st) {
     case 'title': { // 타이틀: 첫 행성을 천천히 돈다
       const s = G.ship; s.a += sd * orbSpd() / s.r; s.x = s.p.x + Math.cos(s.a) * s.r; s.y = s.p.y + Math.sin(s.a) * s.r;
-      pushTrail(s); break;
+      pushTrail(s, sd); break;
     }
     case 'play': update(sd / 2); if (G.st === 'play') update(sd / 2); break;
     case 'pick': G.pickT += dt; break;
