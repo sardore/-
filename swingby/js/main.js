@@ -6,6 +6,7 @@ import { draw } from './draw.js';
 import { bindInput } from './input.js';
 import { installDebug } from './debug.js';
 import { startOpsFromUrl } from './ops.js';
+import { openOpsMap } from './ops-map-ui.js';
 import { isDead } from './util.js';
 
 if (isDead()) throw new Error('swingby: halted');   // 저장 조작으로 멈췄다(util.js ban)
@@ -19,6 +20,7 @@ startRun();
 bindInput();
 installDebug();
 startOpsFromUrl(new URLSearchParams(location.search));   // ?ops 로 블랙쉽 바로 시작
+if (new URLSearchParams(location.search).has('opsmap')) openOpsMap(+new URLSearchParams(location.search).get('opsmap') || Date.now());   // 작전 지도 미리보기(시안)
 
 let last = 0;
 const seen = new Set();
