@@ -11,6 +11,8 @@ import { fieldForces } from './zone-gim.js';
 import { viewBot } from './camera.js';
 
 export const fieldPhysics = () => !G.boss && !G.ops && !G.tuto && !G.twin && !G.pre;
+/** 작은 궤도의 회전 완화(angularSpeed)를 쓰는가: 보스전·블랙쉽·튜토리얼만 뺀다(독수리 성운의 거울 구간·미리 나온 보스 구간도 적용) */
+export const orbitEase = () => !G.boss && !G.ops && !G.tuto;
 
 // 일반 행성들의 평균 궤도 반지름을 각속도 보정 기준으로 사용한다.
 export function referenceRadius() {
@@ -26,7 +28,7 @@ export function referenceRadius() {
 
 export function angularSpeed(s) {
   const p = s.p, r = Math.max(s.r, 8);
-  const divisor = fieldPhysics() ? Math.sqrt(r * referenceRadius()) : r;
+  const divisor = orbitEase() ? Math.sqrt(r * referenceRadius()) : r;
   return orbSpd() * (G.boss ? .58 : 1) * (p.sp?.orb || 1) * timeMul(p) / divisor;
 }
 
