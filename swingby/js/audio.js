@@ -3,7 +3,37 @@
 import { load, save, clamp, mod } from './util.js';
 import { SONGS, SCALES, DRUMS, BOSS_MUSIC } from './data.js';
 
-let AC = null, NB = null;
+let AC = null, NB = null, output = null;
+
+// 작은 신호는 원래 크기로 통과시키고, 음악과 효과음의 합이 큰 순간만 부드럽게 제한한다.
+function mixOutput(ac) {
+  try {
+    const input = ac.createGain(), peak = ac.createWaveShaper();
+    const range = 4, knee = .8, room = .98 - knee;
+    input.gain.value = 1 / range;
+    peak.curve = Float32Array.from({ length: 8193 }, (_, i) => {
+      const x = (i / 4096 - 1) * range;
+      if (Math.abs(x) <= knee) return x;
+      return Math.sign(x) * (knee + room * Math.tanh((Math.abs(x) - knee) / room));
+    });
+    input.connect(peak); peak.connect(ac.destination);
+    return input;
+  } catch { return ac.destination; }
+}
+
+// 한 번의 업데이트에서 같은 폭발의 여러 광선이 같은 소리를 중복 재생하지 않도록 한다.
+const playing = new Set();
+function duplicate(key) {
+  if (playing.has(key)) return true;
+  if (!playing.size) Promise.resolve().then(() => playing.clear());
+  playing.add(key);
+  return false;
+}
+
+function attack(gain, t, volume, duration) {
+  gain.setValueAtTime(0, t);
+  gain.linearRampToValueAtTime(volume, t + Math.min(.003, duration / 4));
+}
 let muted = load('swingby_mute', '0') === '1';
 export const isMuted = () => muted;
 
@@ -11,8 +41,11 @@ export const isMuted = () => muted;
 export function audioUnlock() {
   if (!AC) {
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* 오디오 불가 */ }
+    if (!AC) return;
+    output = mixOutput(AC);
     musicInit();
-  } else if (AC.state === 'suspended') AC.resume();
+  }
+  if (AC.state === 'suspended' || AC.state === 'interrupted') AC.resume().catch(() => {});
 }
 export function toggleMute() {
   muted = !muted; save('swingby_mute', muted ? '1' : '0');
@@ -22,22 +55,22 @@ export function toggleMute() {
 
 /* ---------- 효과음 ---------- */
 export function beep(f, d, type, vol) {
-  if (!AC) return;
+  if (!AC || duplicate(['beep', f, d, type, vol].join(':'))) return;
   try {
     const o = AC.createOscillator(), ga = AC.createGain(), t = AC.currentTime;
     o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t);
-    ga.gain.setValueAtTime(vol || .11, t); ga.gain.exponentialRampToValueAtTime(.001, t + d + .08);
-    o.connect(ga); ga.connect(AC.destination); o.start(t); o.stop(t + d + .1);
+    attack(ga.gain, t, vol || .11, d); ga.gain.exponentialRampToValueAtTime(.001, t + d + .08);
+    o.connect(ga); ga.connect(output); o.start(t); o.stop(t + d + .1);
   } catch (e) { /* 무시 */ }
 }
 /** 피치가 뚝 떨어지는 묵직한 타격음 */
 export function thump(f0, f1, d, vol, type) {
-  if (!AC) return;
+  if (!AC || duplicate(['thump', f0, f1, d, vol, type].join(':'))) return;
   try {
     const o = AC.createOscillator(), ga = AC.createGain(), t = AC.currentTime;
     o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
-    ga.gain.setValueAtTime(vol || .3, t); ga.gain.exponentialRampToValueAtTime(.001, t + d + .05);
-    o.connect(ga); ga.connect(AC.destination); o.start(t); o.stop(t + d + .08);
+    attack(ga.gain, t, vol || .3, d); ga.gain.exponentialRampToValueAtTime(.001, t + d + .05);
+    o.connect(ga); ga.connect(output); o.start(t); o.stop(t + d + .08);
   } catch (e) { /* 무시 */ }
 }
 /** 피치가 오르내리는 경고·충전음 */
@@ -47,9 +80,14 @@ export function sweep(f0, f1, d, vol, type) {
     const o = AC.createOscillator(), ga = AC.createGain(), t = AC.currentTime;
     o.type = type || 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
     ga.gain.setValueAtTime(.001, t); ga.gain.linearRampToValueAtTime(vol || .1, t + d * .25); ga.gain.exponentialRampToValueAtTime(.001, t + d + .04);
-    o.connect(ga); ga.connect(AC.destination); o.start(t); o.stop(t + d + .06);
+    o.connect(ga); ga.connect(output); o.start(t); o.stop(t + d + .06);
     return () => { // 도중에 끊는 함수 (짧게 줄여서 딱 소리가 나지 않게)
-      try { const n = AC.currentTime; ga.gain.cancelScheduledValues(n); ga.gain.setValueAtTime(Math.max(.001, ga.gain.value), n); ga.gain.linearRampToValueAtTime(.0001, n + .05); o.stop(n + .06); } catch (e) { /* 이미 끝남 */ }
+      try {
+        const n = AC.currentTime, gain = ga.gain, level = gain.value;
+        if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(n);
+        else { gain.cancelScheduledValues(n); gain.setValueAtTime(level, n); }
+        gain.linearRampToValueAtTime(0, n + .05); o.stop(n + .06);
+      } catch (e) { /* 이미 끝남 */ }
     };
   } catch (e) { /* 무시 */ }
 }
@@ -59,13 +97,13 @@ function noiseBuf() {
 }
 /** 필터 걸린 노이즈: 폭발·바람·균열 */
 export function noise(d, vol, f0, f1) {
-  if (!AC) return;
+  if (!AC || duplicate(['noise', d, vol, f0, f1].join(':'))) return;
   try {
     const t = AC.currentTime, s = AC.createBufferSource(), fl = AC.createBiquadFilter(), ga = AC.createGain();
     s.buffer = noiseBuf(); s.loop = true; fl.type = 'lowpass'; fl.frequency.setValueAtTime(f0, t);
     fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1 || f0 * .15), t + d);
-    ga.gain.setValueAtTime(vol, t); ga.gain.exponentialRampToValueAtTime(.001, t + d);
-    s.connect(fl); fl.connect(ga); ga.connect(AC.destination); s.start(t); s.stop(t + d + .05);
+    attack(ga.gain, t, vol, d); ga.gain.exponentialRampToValueAtTime(.001, t + d);
+    s.connect(fl); fl.connect(ga); ga.connect(output); s.start(t); s.stop(t + d + .05);
   } catch (e) { /* 무시 */ }
 }
 export const vibe = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* 무시 */ } };
@@ -113,7 +151,7 @@ export function musicSet(w) { MU.want = w; }
 function musicInit() {
   if (!AC || MU.g) return;
   try {
-    MU.g = AC.createGain(); MU.g.gain.value = muted ? 0 : MUSIC_VOL; MU.g.connect(AC.destination);
+    MU.g = AC.createGain(); MU.g.gain.value = muted ? 0 : MUSIC_VOL; MU.g.connect(output);
     MU.comp = AC.createDynamicsCompressor(); MU.comp.threshold.value = -16; MU.comp.ratio.value = 3; MU.comp.attack.value = .01; MU.comp.release.value = .25; MU.comp.connect(MU.g);
     MU.rev = AC.createConvolver(); MU.rev.buffer = roomBuf(2); const rg = AC.createGain(); rg.gain.value = .55; MU.rev.connect(rg); rg.connect(MU.comp);
     const dl = AC.createDelay(1); dl.delayTime.value = .36; const fb = AC.createGain(); fb.gain.value = .38;
