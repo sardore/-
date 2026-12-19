@@ -67,6 +67,18 @@ function paint(c, bx, by, h, w, lean, seed, tone) {
   c.restore();
 }
 
+// 캔버스 객체가 살아 있어도 배경 복귀나 메모리 회수 뒤 그림만 비어 있을 수 있다.
+// 매 프레임 GPU를 읽지 않고, 몸통 안쪽 한 픽셀만 주기적으로 확인한다.
+const CHECK_MS = 1000;
+function intact(entry) {
+  const { sp, ctx, px, py } = entry;
+  if (!sp.width || !sp.height || ctx.isContextLost?.()) return false;
+  const now = performance.now();
+  if (now < entry.nextCheck) return true;
+  entry.nextCheck = now + CHECK_MS;
+  return ctx.getImageData(px, py, 1, 1).data[3] !== 0;
+}
+
 /** 기둥 하나. (x, base) 밑동 가운데, h 높이, w 밑동 폭, lean 기울기(h 에 대한 비율), seed 모양.
  *  tone: { body [h,s,l] 몸 색, rim [h,s,l] 이온화된 가장자리 색, a 진하기, knots 머리의 반짝이는 별 탄생 매듭 수, lit 빛이 오는 쪽(-1 왼쪽 기본, 1 오른쪽) }.
  *  모양은 스프라이트로 구워 두고(크기가 같으면 다시 쓴다) 지금 변환 그대로 찍는다 */
@@ -74,14 +86,22 @@ export function pillar(x, base, h, w, lean, seed, tone) {
   if (h < 2 || w < 1) return;
   const k = Math.min(3, V.S * V.DPR * (tone.res || 1)), pad = w * 1.2, left = pad + Math.max(0, -lean * h), cw = left + pad + Math.max(0, lean * h), ch = h + w * 1.3;
   const key = [Math.round(h), Math.round(w * 2), Math.round(lean * 100), seed, tone.body, tone.rim, tone.lit || -1, Math.round(k * 4)].join('|');
-  let sp = CACHE.get(key);
-  if (!sp) {
-    sp = document.createElement('canvas'); sp.width = Math.ceil(cw * k); sp.height = Math.ceil(ch * k);
-    const c = sp.getContext('2d'); c.scale(k, k); paint(c, left, ch, h, w, lean, seed, tone);
-    CACHE.set(key, sp); if (CACHE.size > CACHE_MAX) CACHE.delete(CACHE.keys().next().value);
+  let entry = CACHE.get(key);
+  if (!entry || !intact(entry)) {
+    const sp = document.createElement('canvas'); sp.width = Math.ceil(cw * k); sp.height = Math.ceil(ch * k);
+    const ctx = sp.getContext('2d');
+    if (!ctx || ctx.isContextLost?.()) return;
+    ctx.scale(k, k); paint(ctx, left, ch, h, w, lean, seed, tone);
+    // 가운데 단면의 중심은 윤곽의 흔들림과 밑동 투명 처리에서 벗어난다.
+    entry = { sp, ctx, px: Math.floor((left + lean * h / 2) * k), py: Math.floor((ch - h / 2) * k),
+      nextCheck: performance.now() + CHECK_MS * h01(seed) };
+    sp.addEventListener('contextlost', () => {
+      if (CACHE.get(key) === entry) CACHE.delete(key);
+    }, { once: true });
+    CACHE.set(key, entry); if (CACHE.size > CACHE_MAX) CACHE.delete(CACHE.keys().next().value);
   }
   const a0 = g.globalAlpha; g.globalAlpha = a0 * (tone.a == null ? 1 : tone.a);
-  g.drawImage(sp, x - left, base - ch, cw, ch);
+  g.drawImage(entry.sp, x - left, base - ch, cw, ch);
   g.globalAlpha = a0;
   if (tone.knots) {   // 별 탄생 매듭: 머리 둘레에서 반짝인다(굽지 않고 매번)
     const hx = x + lean * h, hy = base - h, T = G.T;
