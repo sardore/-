@@ -46,41 +46,29 @@ export const pole = () => G.pole || (G.pole = fresh());
 export const isPole = p => !!(p && p.gm && p.gm.k === 'shard' && p.gm.pole != null);
 
 /* ---------- 밝음·어둠 행성 ---------- */
-/** 살고 죽는 규칙이 따르는 색: 거울 짝(eagle.js)은 보이는 색(pole)이 서로 반대지만 같은 열쇠(key)로 함께 살고 죽는다 */
-const keyOf = m => m.key ?? m.pole;
 /** 이 행성이 지금 살아 있어야 하는가 */
 function wantOf(p) {
   const P = G.pole, m = p.gm, s = G.ship;
-  if (s && s.mode === 'orb' && (s.p === p || s.p === p.mir)) return true;   // 서 있는 행성(둘로 나뉘었으면 그 거울 짝도)은 늘 남는다
+  if (s && s.mode === 'orb' && s.p === p) return true;   // 서 있는 행성은 늘 남는다
   if (m.stun > 0) return false;
-  return P.cur == null || keyOf(m) !== P.cur;
-}
-/** 행성에 밝음·어둠 색 k 를 붙인다. key 는 규칙이 따르는 색(없으면 k) */
-function setPole(p, k, key = k) {
-  p.gm = { k: 'shard', pole: k, key, a: 1, on: false, out: 0, w: true, stun: 0 };
-  p.hue = POLE.hue[k]; p.brittle = false; delete p.geo;
-  const on = wantOf(p); p.gm.a = on ? 1 : 0; p.gm.w = on; p.ghost = !on;
+  return P.cur == null || m.pole !== P.cur;
 }
 /** 방금 만든 지대 행성(placeGim 이 평범한 행성만 넘긴다)에 색을 붙인다 */
 export function assignPole(p) {
   const P = pole(), c = GIM.pole;
   if (G.genI < c.from || Math.random() >= c.p) return;
   const k = P.alt; P.alt ^= 1;
-  setPole(p, k);
-}
-/** 거울 짝(L 과 그 짝 L.mir, eagle.js)에 색을 붙인다: 왼쪽은 k, 거울 건너편은 반대색으로 보이고 규칙은 둘 다 k 를 따른다.
- *  두 기체가 각자 자기 쪽 색으로 같은 규칙을 따르니 양쪽이 늘 함께 살고 죽는다 */
-export function polePair(L) {
-  const P = pole(), k = P.alt; P.alt ^= 1;
-  setPole(L, k); setPole(L.mir, 1 - k, k);
+  p.gm = { k: 'shard', pole: k, a: 1, on: false, out: 0, w: true, stun: 0 };
+  p.hue = POLE.hue[k]; p.brittle = false; delete p.geo;
+  const on = wantOf(p); p.gm.a = on ? 1 : 0; p.gm.w = on; p.ghost = !on;
 }
 /** 기체가 행성 p 에 앉았다: 그 색의 반대가 살아나고 같은 색은 잔해가 된다 */
 export function poleLand(p) {
   const P = G.pole; if (!P || !isPole(p)) return;
   P.flipBack = null;
-  if (P.cur === keyOf(p.gm)) return;
-  P.cur = keyOf(p.gm);
-  const bright = p.gm.pole === 0;
+  if (P.cur === p.gm.pole) return;
+  P.cur = p.gm.pole;
+  const bright = P.cur === 0;
   ringFx(p.x, p.y, bright ? 'rgba(255,240,190,.95)' : 'rgba(190,150,255,.95)', p.R, p.R + 150 * fs(), .55, 4);
   if (bright) { beep(1568, .16, 'sine', .06); beep(2093, .22, 'triangle', .04); sweep(700, 1700, .35, .05, 'triangle'); }
   else { beep(196, .3, 'sine', .08); thump(90, 40, .35, .22); sweep(600, 160, .4, .05, 'sawtooth'); }
