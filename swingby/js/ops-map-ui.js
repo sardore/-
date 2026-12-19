@@ -20,22 +20,20 @@ const ROMAN = ['I', 'II', 'III'];
 
 const LIFT = { final: .7, escape: 1.6 };   // 큰 노드(최종 보스·탈출)는 이름까지 들어가게 조금 더 띄운다
 const rowOf = nd => nd.a * (LAYERS + ACT_GAP) + nd.l - 1 + (LIFT[nd.t] || 0);
-// 같은 층의 순서를 보존하면서, 좁은 줄은 좌우로 굽고 넓은 줄은 화면을 채운다.
+// 같은 층의 순서를 보존하면서, 층마다 행성 수에 맞춰 가운데 정렬한다.
 function layout(map) {
   for (const A of map.acts) for (const row of A.layers) {
-    const n = row.length, first = row[0], a = first.l * 1.31 + first.a * 2;
+    const n = row.length;
     const span = Math.min(.88, .19 * n + .09);
-    const drift = n === 1 ? 0 : (.9 - span) * .45 * Math.sin(a);
     row.forEach((nd, i) => {
       const u = n === 1 ? 0 : i / (n - 1) - .5;
-      nd.u = drift + span * u + (nd.x - .5 - u * Math.min(.8, .3 * (n - 1))) * .23;
-      nd.v = rowOf(nd) + (n === 1 ? 0 : .09 * Math.sin(a + i * 1.95));
+      nd.u = span * u;
     });
   }
-  map.escape.u = 0; map.escape.v = rowOf(map.escape);
+  map.escape.u = 0;
 }
 const px = nd => V.VW / 2 + nd.u * (Math.min(V.VW, 540) - 60);
-const py = nd => V.VH - BASE - nd.v * LH + OM.sc.pos;
+const py = nd => V.VH - BASE - rowOf(nd) * LH + OM.sc.pos;
 const topRow = () => rowOf(OM.map.escape);
 const maxPos = () => Math.max(0, topRow() * LH + BASE + TOPBAR + 90 - V.VH);
 const backRect = () => ({ x: V.OX + 14, y: 14, w: 46, h: 46 });
@@ -113,17 +111,14 @@ function drawLink(a, b, live, T) {
   const x0 = px(a), y0 = py(a), x1 = px(b), y1 = py(b);
   if (Math.max(y0, y1) < -60 || Math.min(y0, y1) > V.VH + 60) return;
   // 합류 지점에서도 선이 행성 이름을 가리지 않도록 위아래 여백을 둔다.
-  const c = live ? '#9ceaff' : '#799abb', gap = y0 - y1;
+  const c = live ? '#9ceaff' : '#799abb';
   const start = y0 - NR[a.t] - (a.t === 'event' ? 20 : 6), end = y1 + NR[b.t] + (b.t === 'final' || b.t === 'escape' ? 51 : 26);
-  const mid = (start + end) / 2;
-  const fan = (x1 - x0) * .13;
   g.save();
   g.beginPath(); g.moveTo(x0, start);
   if (a.a !== b.a) {
     g.lineTo(x0, y1 + LH * 1.18); g.moveTo(x1, y1 + LH * .66);
   }
-  if (gap < LH * 1.5) g.bezierCurveTo(x0 + fan, mid, x1 - fan, mid, x1, end);
-  else g.lineTo(x1, end);
+  g.lineTo(x1, end);
   g.lineWidth = live ? 2 : 1.25; g.strokeStyle = hexA(c, live ? .9 : .55);
   if (live) { g.shadowBlur = 7; g.shadowColor = c; g.setLineDash([7, 5]); g.lineDashOffset = -T * 22; }
   g.stroke(); g.restore();
