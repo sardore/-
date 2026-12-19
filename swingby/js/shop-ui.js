@@ -60,10 +60,10 @@ function rows() {
     push({ bag: 1 }, bagHeight(PW, bagItems().length));
   } else if (P.tab === 'paint') { // 페인트 상점: 묶음별 페인트 행(한 통씩 산다)
     for (const gr of PAINT_GROUPS) { push({ head: gr.n, note: gr.note }, HEAD); LIST.filter(it => isPaint(it) && it.grp === gr.k).forEach(it => push({ it }, ROW)); }
-  } else { // 이펙트 상점: (진행 중인 티켓) · 이펙트 상자 둘 · 티켓 (직접 골라 사기는 없다)
-    if (SHOP.tkRun) push({ run: 1 }, TK_H + 6);
+  } else { // 이펙트 상점: 이펙트 상자 둘 · 티켓(진행 중인 티켓은 티켓들 바로 위: 그것을 끝내야 새 티켓을 쓸 수 있다) (직접 골라 사기는 없다)
     COS_BOXES.forEach(bx => push({ box: bx }, BOX_CARD + 8));
     push({ head: '이펙트 티켓', note: '강화 기회 ' + TICKET_TRIES + '번 → 최종 희귀도의 이펙트 중 원하는 것 하나' }, HEAD);
+    if (SHOP.tkRun) push({ run: 1 }, TK_H + 6);
     TICKETS.forEach((t, i) => push({ tk: i }, TK_H + 6));
   }
   return { out, total: y + 8 };
@@ -78,8 +78,11 @@ function drawTicketRow(r) {
   if (n) badge(80 + textW(gr.n + ' 티켓', 14, 900), r.y + 22, '보유 ' + n, gr.c, 'left', 9.5);
   txt(Math.round(TICKET_P[t.g] * 100) + '% → ' + GEAR_GRADES[t.g + 1].n, 76, r.y + 47, 10.5, 'rgba(255,255,255,.55)', 'left', 700);
   button(B.buy, SHOP.shards >= t.price ? 'sub' : 'off', '구매', { price: t.price, poor: SHOP.shards < t.price, size: 14 });
-  button(B.use, n && !SHOP.tkRun ? 'main' : 'off', '사용', { size: 15 });
+  const u = ticketUse(r.tk);
+  button(B.use, u === 'start' ? 'main' : u === 'run' ? 'sub' : 'off', u === 'run' ? '이어서' : '사용', { size: 15 });
 }
+/** 가진 티켓의 사용 단추: 'start' 새로 쓴다 · 'run' 진행 중인 티켓이 있어 그것으로 이어진다(한 번에 하나만 진행) · 'none' 가진 것이 없다 */
+const ticketUse = i => !SHOP.tk[i] ? 'none' : SHOP.tkRun ? 'run' : 'start';
 /** 진행 중인 티켓: 이어서 */
 const runBtn = r => ({ x: PW - 108, y: r.y + TK_H / 2 - 20, w: 96, h: 40 });
 function drawRunRow(r) {
@@ -137,7 +140,7 @@ export function shopUp(x, y) {
     if (!r) return;
     if (r.seg) { if (bagSegTap(PW, lx, ly, r.y)) { P.sc = newScroll(); beep(480, .05); } return; }
     if (r.box) boxCardTap(boxCard(r), r.box, lx, ly);
-    else if (r.tk != null) { const B = tkBtns(r); if (inRect(B.buy, lx, ly) && buyTicket(r.tk) === 'ok') { beep(880, .1); beep(1180, .12); } else if (inRect(B.use, lx, ly) && !SHOP.tkRun && startTicket(r.tk)) openTicket(); }
+    else if (r.tk != null) { const B = tkBtns(r); if (inRect(B.buy, lx, ly) && buyTicket(r.tk) === 'ok') { beep(880, .1); beep(1180, .12); } else if (inRect(B.use, lx, ly)) { const u = ticketUse(r.tk); if (u === 'run' || (u === 'start' && startTicket(r.tk))) openTicket(); } }
     else if (r.run) { if (inRect(runBtn(r), lx, ly)) openTicket(); }
     else if (r.bag) { const its = bagItems(), i = bagIndex(PW, its.length, lx, ly, r.y); if (i >= 0) { P.sel = its[i].id; if (isPaint(its[i])) beep(640, .04); else openCosDetail(its[i]); } }   // 이펙트는 장비처럼 창(장착·합성)
     else if (r.it) { P.sel = r.it.id; beep(640, .04); if (r.it.up) openUpgrade(r.it.up); }   // 강화 행은 누르면 바로 강화 창
