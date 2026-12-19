@@ -9,7 +9,7 @@ import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, popText, 
 import { die } from './death.js';
 import { heatReset } from './heat.js';
 import { regrow, aliveP } from './boss-arena.js';
-import { place, randIn, uniqueZones } from './boss-zones.js';
+import { place, randIn, uniqueZones, REFIT } from './boss-zones.js';
 import { dumpLanes } from './ops-zones.js';
 import { spawnJunk } from './ops-walls.js';
 import { isSkill, skillTele, skillExec, skillUpdate, skillTurn, skillPing } from './ops-skills.js';
@@ -52,7 +52,7 @@ function mkTele(k) {
   else if (isSkill(k)) Object.assign(o, skillTele(k, b, al, fk, K, ymin, ymax));   // 블랙쉽 보스 전용 스킬(ops-skills.js)
   else if (isStar(k)) { const up = al.filter(p => p.y < ymax); Object.assign(o, starTele(k, b, up.length ? up : al)); }   // 항성 보스의 장치형 패턴(star-skills.js). 곧 화면 아래로 밀려나 사라질 행성은 고르지 않는다
   else if (b.pre) { o.zones = []; o.late = true; }   // 가는 길(미리 나온 보스): 기체가 계속 나아가므로 자리는 터질 때 정한다(그때 선 행성 기준, eagle-zones.js)
-  else { o.zones = uniqueZones(k, b, al, fk, K, ymin, ymax); if (k === 'nova') o.t = 3; }
+  else { o.zones = uniqueZones(k, b, al, fk, K, ymin, ymax); if (k === 'nova') o.t = 3; o.late = REFIT.has(k); }   // REFIT: 예고에는 그때 자리로 보여 주고, 터질 때 그때 행성 기준으로 다시 정한다
   return o;
 }
 
@@ -71,7 +71,7 @@ function telePing(a) {
   const c = ATK[a.k].c, b = foe();
   const fk = fs();
   if (a.zs) for (const z of a.zs) ringFx(z.x, z.y, c, z.r * .3, z.r * 1.1, .5, 3);
-  else if (a.late) ringFx(b.x, b.y, c, b.hr, b.hr + 75 * fk, .5, 3);
+  else if (a.late && !a.zones.length) ringFx(b.x, b.y, c, b.hr, b.hr + 75 * fk, .5, 3);
   else if (a.zones) { let any = false; for (const z of a.zones) { const p = place(z, b); if (p.shape === 'c' && p.r < 200) ringFx(p.x, p.y, c, p.r * .3, p.r * 1.1, .5, 3); else if (!any) { any = true; ringFx(b.x, b.y, c, b.hr, b.hr + 75 * fk, .5, 3); } } }
   else if (a.gaps) ringFx(b.x, b.y, c, b.hr, b.hr + 75 * fk, .5, 3);   // 무단 투하: 안전한 길은 표시하지 않는다
   else if (a.k === 'beam' || a.k === 'jet') ringFx(b.x, b.y, c, b.hr, b.hr + 75 * fk, .5, 3);
