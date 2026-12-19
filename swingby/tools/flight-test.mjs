@@ -17,7 +17,7 @@ const { startRun } = await import('../js/progress.js');
 const { gen } = await import('../js/world.js');
 const { stepShip, pressStart, pressEnd } = await import('../js/player.js');
 const { spd, capOf, orbSpd } = await import('../js/stats.js');
-const { trace, angularSpeed, reach, scales, measureFlight, checkVolley } = await import('../js/trajectory.js');
+const { trace, angularSpeed, contact, referenceRadius, measureFlight, checkVolley } = await import('../js/trajectory.js');
 
 function reset() {
   startRun();
@@ -26,18 +26,23 @@ function reset() {
   assert.equal(G.routeMisses, 0);
 }
 reset();
-const s = G.ship, p = G.planets[1], { gap, radius } = scales();
+const s = G.ship, p = G.planets[1], radius = referenceRadius();
 assert.equal(angularSpeed(s), orbSpd() / Math.sqrt(s.r * radius));
-const flying = { ...s, mode: 'free', travel: gap, gap };
-assert.ok(Math.abs((reach(flying, p) - p.R) / (capOf(p) - p.R) - Math.SQRT1_2) < 1e-12);
-assert.ok(reach({ ...flying, travel: gap * 2 }, p) < reach(flying, p));
-assert.equal(reach({ ...flying, worm: true }, p), capOf(p));
+// 비행거리에 관계없이 포획 링 경계 바로 안에서만 붙는다.
+const flying = { ...s, mode: 'free', y: p.y, vx: 1, vy: 0 };
+for (const travel of [0, G.w, G.w * 10]) {
+  flying.travel = travel;
+  flying.x = p.x + capOf(p) - .01;
+  assert.equal(contact(flying, [p]).p, p);
+  flying.x += .02;
+  assert.equal(contact(flying, [p]), null);
+}
 const before = JSON.stringify([G.ship, G.planets, G.holes, seed]);
 const report = measureFlight();
 assert.ok(report.accuracy > report.forward && report.windowMs > 0);
 assert.equal(JSON.stringify([G.ship, G.planets, G.holes, seed]), before);
 G.boss = { sv: 0 };
-assert.equal(reach(flying, p), capOf(p));
+assert.equal(contact(flying, [p]), null);
 assert.equal(angularSpeed(s), orbSpd() * .58 / s.r);
 G.arenaBot = 800; G.arenaTop = -100; G.bo2 = 20;
 const z = { k: 'zone', t: 0, delay: 0, fuse: 1, blast: .2 };

@@ -12,23 +12,21 @@ import { viewBot } from './camera.js';
 
 export const fieldPhysics = () => !G.boss && !G.ops && !G.tuto && !G.twin && !G.pre;
 
-// 고정된 일반 행성에서 기준을 구한다. 새 행성이 생겨도 비행 도중 분모가 바뀌지 않는다.
-export function scales(planets = G.planets) {
-  let sum = 0, n = 0, gap = 0, pairs = 0, prev;
-  for (const p of planets) {
-    if (p.dead || p.ghost || p.sp || p.gm || p.drift || p.noCap) { prev = null; continue; }
-    if (p.t === 'n') { sum += (minOrbit(p) + maxOrbit(p)) / 2; n++; }
-    if (prev && p.y < prev.y) { gap += Math.hypot(p.x - prev.x, p.y - prev.y); pairs++; }
-    prev = p;
+// 일반 행성들의 평균 궤도 반지름을 각속도 보정 기준으로 사용한다.
+export function referenceRadius() {
+  let sum = 0, n = 0;
+  for (const p of G.planets) {
+    if (p.t !== 'n' || p.dead || p.ghost || p.sp || p.gm || p.drift || p.noCap) continue;
+    sum += (minOrbit(p) + maxOrbit(p)) / 2;
+    n++;
   }
   const p = G.ship.p;
-  const radius = n ? sum / n : (minOrbit(p) + maxOrbit(p)) / 2;
-  return { radius, gap: pairs ? gap / pairs : radius * 2 };
+  return n ? sum / n : (minOrbit(p) + maxOrbit(p)) / 2;
 }
 
 export function angularSpeed(s) {
   const p = s.p, r = Math.max(s.r, 8);
-  const divisor = fieldPhysics() ? Math.sqrt(r * scales().radius) : r;
+  const divisor = fieldPhysics() ? Math.sqrt(r * referenceRadius()) : r;
   return orbSpd() * (G.boss ? .58 : 1) * (p.sp?.orb || 1) * timeMul(p) / divisor;
 }
 
@@ -45,11 +43,11 @@ const CHARGE_T = .6;      // 돌진 세기 1.0 인 기체의 차지가 가득 �
 export const chargeTime = () => CHARGE_T / curDef().dash;
 
 
-export function launch(s, charge, gap) {
+export function launch(s, charge) {
   const from = s.p, boost = 1 + curDef().dash * Math.max(0, (charge - .1) / .9), v = spd() * boost * (from.sp && from.sp.k === 'sling' ? SPECIAL.sling : 1);   // 새총 행성은 더 빠르게 쏜다(special.js). 돌격 판정(boost)은 그대로
   s.grace = 0; s.fallT = .4; s.mode = 'free'; s.vx = -Math.sin(s.a) * s.dir * v; s.vy = Math.cos(s.a) * s.dir * v;
   s.last = from; s.air = 0; s.hitF = false; s.boost = boost; s.charging = false;
-  s.travel = 0; s.gap = fieldPhysics() ? (gap || scales().gap) : 0;
+  s.travel = 0;
   s.gd = 0; s.gSkip = null; s.net = false; s.bumped = false;
   if (boost > DASH_MIN) {
     const f = boost - 1;
@@ -86,12 +84,6 @@ export function reflect(s, top, bounce) {
   if (s.last && Math.hypot(s.x - s.last.x, s.y - s.last.y) > capOf(s.last) + 8) s.last = null;
 }
 
-export function reach(s, p) {
-  const cap = capOf(p);
-  if (!fieldPhysics() || !s.gap || !s.travel || s.mode !== 'free' || s.worm || s.net || s.bumped) return cap;
-  return p.R + (cap - p.R) / Math.hypot(1, s.travel / s.gap);
-}
-
 export function contact(s, planets = G.planets, time = 0, gone) {
   for (const p of planets) {
     if (p === s.last || gone?.has(p) || p.dead || p.ghost || p.noCap || sooted(p) || (s.worm && p !== s.wormTo) || twinBlocked(p)) continue;   // 그을음이 앉은 행성은 붙잡을 수 없다(star-skills.js) · 웜홀로 나는 동안은 출구 행성만 · noCap: 잠시 붙잡을 수 없는 행성(외피 탈출 도입 중의 목적지, escape.js)
@@ -99,7 +91,7 @@ export function contact(s, planets = G.planets, time = 0, gone) {
     const x = time && drift ? drift.x0 + Math.sin(drift.t + time * drift.sp) * drift.amp : p.x;
     const y = time && p.sp?.k === 'lift' ? p.sp.y0 + Math.sin(p.sp.t + time * p.sp.w) * p.sp.A : p.y;
     const dx = s.x - x, dy = s.y - y, d = Math.hypot(dx, dy);
-    if (d >= reach(s, p)) continue;
+    if (d >= capOf(p)) continue;
     if (d < p.R * .4) return { crash: true };
     if (s.gd > 0 && d > p.R + 10 && s.gSkip && s.gSkip.includes(p)) continue;   // 몸체에 닿을 만큼 박으면 그대로 붙잡힌다
     if (dx * s.vx + dy * s.vy >= 0 || d < p.R + 10) return { p, dx, dy, d };
@@ -110,7 +102,7 @@ export function contact(s, planets = G.planets, time = 0, gone) {
 // 한 프레임을 두 번 적분하는 game.step의 60Hz 기준. 화면·소리·난수·턴 처리는 건드리지 않는다.
 const DT = 1 / 120;
 export function trace(source, options = {}) {
-  const { planets = G.planets, charge = 0, wait = 0, path, unsafe, gap, direct } = options;
+  const { planets = G.planets, charge = 0, wait = 0, path, unsafe, direct } = options;
   const s = { ...source }, b = G.boss, speed = spd();
   const end = options.end ?? (b ? G.bo2 : o2max());
   if (!Number.isFinite(end) || end <= 0) return null;
@@ -122,7 +114,7 @@ export function trace(source, options = {}) {
     const t = (tick + 1) * DT, scroll = b ? (b.sv || 0) * t : 0;
     if (unsafe && unsafe(s, t, scroll, gone)) return null;
     if (!fired && tick * DT >= wait) {
-      launch(s, charge, gap);
+      launch(s, charge);
       if (s.p.brittle) gone.add(s.p);
       fired = true;
     }
@@ -177,14 +169,13 @@ export function routeOpen(from, to, planets) {
   const dx = to.x - from.x, dy = to.y - from.y, distance = Math.hypot(dx, dy);
   const r = (minOrbit(from) + maxOrbit(from)) / 2;
   if (distance <= r + to.R || distance <= from.R + minOrbit(to)) return false;
-  const { gap } = scales(planets);
-  const margin = (capOf(to) - to.R) / Math.hypot(1, distance / gap);
+  const margin = capOf(to) - to.R;
   const end = Math.min(o2max(), (distance + capOf(to)) / spd());
   for (const dir of [-1, 1]) {
     let center = false, open = false;
     for (const offset of [0, .5, -.5, 1, -1]) {
       const a = Math.atan2(dy, dx) - dir * Math.acos(Math.min(1, (r + margin * offset) / distance));
-      const hit = trace(atAngle(from, r, dir, a), { planets, gap, end, direct: true }) === to;
+      const hit = trace(atAngle(from, r, dir, a), { planets, end, direct: true }) === to;
       if (hit && center) { open = true; break; }
       if (offset === 0) center = hit;
       if (!center) break;
@@ -201,14 +192,13 @@ export function measureFlight(samples = 180) {
   const next = G.planets.filter(p => p.y < s.p.y && !p.dead && !p.ghost && !p.noCap)
     .sort((a,b) => b.y - a.y)[0];
   if (!next) return null;
-  const { gap } = scales();
   let forward = 0, skip = 0, aimed = 0, hits = 0, streak = 0, best = 0, first = 0;
   for (let i = 0; i < samples; i++) {
     const q = atAngle(s.p, s.r, s.dir, TAU * i / samples);
     const dx = next.x - q.x, dy = next.y - q.y;
     const aiming = s.dir * (dy * Math.cos(q.a) - dx * Math.sin(q.a)) > 0 &&
       Math.abs(dx * Math.cos(q.a) + dy * Math.sin(q.a)) < next.R;
-    const hit = trace(q, { gap });
+    const hit = trace(q);
     if (aiming) { aimed++; if (hit === next) hits++; }
     if (hit && hit.y < s.p.y) { forward++; if (hit.y < next.y) skip++; }
     streak = hit === next ? streak + 1 : 0;
