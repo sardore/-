@@ -81,10 +81,23 @@ function telePing(a) {
   else if (isSkill(a.k)) skillPing(a, b);
   else if (isStar(a.k)) starPing(a, b);
 }
+// 장벽과 길잡이는 서로 다른 곳으로 이동을 강제할 수 있어 한 번에 하나만 쓴다.
+const directsRoute = k => k === 'sidebeam' || k === 'guide';
+function routeBusy() {
+  return G.haz.some(h => !h.dead && h.out == null && (
+    (h.k === 's_guide' && h.boom < 0) ||
+    (h.k === 'zone' && h.kind === 'sidebeam' && h.t < h.delay + h.fuse + h.blast)
+  ));
+}
+
 export function queueAttack(kind) {
   const b = foe();
   let pool = b.d.pat.filter(k => k !== b.last && !(k === 'collapse' && aliveP().length < 4) && !(k === 'hole' && G.haz.filter(h => h.k === 'hole').length >= 2) && !(k === 'sing' && G.haz.some(h => h.k === 'hole')) && !b.q.some(a => a.k === k));
   if (!pool.length) pool = b.d.pat.filter(k => !(k === 'collapse' && aliveP().length < 4));
+  if (b.d.pat.some(directsRoute) && (b.q.some(a => directsRoute(a.k)) || routeBusy())) {
+    const other = pool.filter(k => !directsRoute(k));
+    if (other.length) pool = other;
+  }
   const fav = b.d.favor; if (fav) pool = pool.concat(pool.filter(k => fav.includes(k)));   // 우대 패턴은 뽑힐 확률이 두 배
   const k = kind || pickOf(pool); b.last = k;
   const a = mkTele(k); b.q.push(a); return a;
@@ -113,7 +126,16 @@ export function bossTurn() {
   const b = foe(); if (!b || b.state !== 'fight' || escaping(b)) return;   // 외피 탈출 중에는 턴이 돌지 않는다
   b.turn++;
   if (b.d.kind === 'quasar' && !b.horizon && b.hp <= b.max / 3) startHorizon(b);   // 체력이 1/3 이하가 된 다음 턴
-  for (const a of b.q) a.t--;
+  // 강제 예약이나 같은 턴 발동도 보호한다. 대기 중인 예고는 다시 울리지 않는다.
+  const waiting = new Set();
+  let busy = routeBusy();
+  for (const a of b.q) {
+    if (directsRoute(a.k) && a.t <= 1) {
+      if (busy) { a.t = 1; waiting.add(a); continue; }
+      busy = true;
+    }
+    a.t--;
+  }
   shieldTurn(b);   // 깨진 방어막이 다시 선다(shield.js)
   const due = b.q.filter(a => a.t <= 0); b.q = b.q.filter(a => a.t > 0);
   const existing = G.haz.length;
@@ -132,7 +154,7 @@ export function bossTurn() {
   // 매 턴 쓰지 않는다: 가끔 새 공격을 예고하고, 오래 쉬면 확정 예고
   b.idle = (b.q.length || due.length) ? 0 : b.idle + 1;
   if (b.q.length < b.d.q + b.phase && (Math.random() < (b.d.fill != null ? b.d.fill : .27 + .1 * b.phase) || b.idle >= (b.d.fill != null ? 2 : 4))) { queueAttack(); b.idle = 0; }   // fill: 태양처럼 예고를 자주 채우는 보스
-  for (const a of b.q) if (a.t === 1) { telePing(a); beep(560, .08, 'square', .06); }
+  for (const a of b.q) if (a.t === 1 && !waiting.has(a)) { telePing(a); beep(560, .08, 'square', .06); }
 }
 
 /* ---------- 사건의 지평선 (TON 618) ---------- */
