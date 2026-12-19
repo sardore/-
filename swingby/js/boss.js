@@ -53,10 +53,10 @@ export function updateBoss(dt) {
   updateHaz(dt, b);
 }
 /** 2스테이지부터 보스가 아레나 안을 천천히 떠다닌다. 보스 위치에서 뻗는 공격(빔·제트·플레어)이 나가는 동안은 멈춰 선다 */
-function moveBoss(dt, b) {
+export function moveBoss(dt, b, elapsed = 0) {
   if (b.d.ship) { moveOpsBoss(b, dt, G.haz.some(h => h.anchor && !h.dead && h.t < h.delay + h.fuse + h.blast)); return; }   // 블랙쉽의 적 함선: 늘 흔들리고 가끔 급이동
   if (b.stage < SWAY_FROM) { b.y = b.hy; return; }       // 스크롤 때문에 제자리여도 y 는 계속 올라간다
-  const planted = G.haz.some(h => h.anchor && !h.dead && h.t < h.delay + h.fuse + h.blast);
+  const planted = G.haz.some(h => h.anchor && !h.dead && h.t + elapsed < h.delay + h.fuse + h.blast);
   b.mv += ((planted ? 0 : 1) - b.mv) * Math.min(1, dt * 5);
   b.mt += dt * b.mv;
   const k = b.stage - SWAY_FROM, ease = clamp(b.mt / 2, 0, 1);

@@ -145,9 +145,13 @@ function buildArena(P, by, bossR, sway, skip, grow) {
 }
 
 /** 한 틱의 스크롤: 아레나 창이 위로 올라가고(= 맵이 밀려난다), 보스가 따라 올라가고, 새 행성이 들어오고, 지나간 행성이 사라진다 */
-export function scrollArena(b, dt) {
+export function advanceScroll(b, dt) {
   b.sv += (scrollSpeed(b) - b.sv) * Math.min(1, dt * SCROLL.accel);
-  const dy = b.sv * dt;
+  return b.sv * dt;
+}
+
+export function scrollArena(b, dt) {
+  const dy = advanceScroll(b, dt);
   G.arenaTop -= dy; G.arenaBot -= dy; b.hy = G.arenaTop + b.off;
   for (const h of G.haz) if (h.anchor && h.y != null) h.y -= dy;            // 보스에 붙은 광선·제트·플레어는 보스와 함께 올라간다
   feedPlanets(b);

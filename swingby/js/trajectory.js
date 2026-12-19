@@ -100,7 +100,7 @@ export function contact(s, planets = G.planets, time = 0, gone) {
 }
 
 // 한 프레임을 두 번 적분하는 game.step의 60Hz 기준. 화면·소리·난수·턴 처리는 건드리지 않는다.
-const DT = 1 / 120;
+export const DT = 1 / 120;
 export function trace(source, options = {}) {
   const { planets = G.planets, charge = 0, wait = 0, path, unsafe, direct } = options;
   const s = { ...source }, b = G.boss, speed = spd();
@@ -111,8 +111,9 @@ export function trace(source, options = {}) {
   let fired = false, bounced = false, landed = null;
   const bounce = () => { bounced = true; if (b) bounceHeat(s); };
   for (let tick = 0; tick * DT < end; tick++) {
-    const t = (tick + 1) * DT, scroll = b ? (b.sv || 0) * t : 0;
-    if (unsafe && unsafe(s, t, scroll, gone)) return null;
+    const t = (tick + 1) * DT, frame = options.frames?.[tick];
+    const scroll = frame ? frame.scroll : b ? (b.sv || 0) * t : 0;
+    if (unsafe && unsafe(s, t, scroll, gone, frame)) return null;
     if (!fired && tick * DT >= wait) {
       launch(s, charge);
       if (s.p.brittle) gone.add(s.p);
@@ -140,7 +141,7 @@ export function trace(source, options = {}) {
     reflect(s, G.arenaTop - scroll, bounce);
     if (path) path.push([s.x, s.y]);
     if (direct && bounced) return null;
-    if (b && Math.hypot(s.x - b.x, s.y - b.y + scroll) < b.hr + shipR() + 3) return null;
+    if (b && Math.hypot(s.x - (frame?.x ?? b.x), s.y - (frame?.y ?? b.y - scroll)) < b.hr + shipR() + 3) return null;
     if (!b && G.holes.some(h => Math.hypot(s.x - h.x, s.y - h.y) < h.r + 6)) return null;
     const hit = contact(s, planets, t, gone);
     if (hit?.crash) return null;
