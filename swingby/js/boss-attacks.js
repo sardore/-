@@ -179,7 +179,12 @@ function updateHorizon(h, dt) {
 }
 
 /* ---------- 공격 발동 ---------- */
+/** fxw: 한 공격의 존들이 나눠 쓰는 효과 몫. 존이 많은 패턴(벌집 칸 수십 개)도 파티클·소리·흔들림이 존 몇 개 분량을 넘지 않는다 */
 function zone(o) { G.haz.push(Object.assign({ k: 'zone', t: 0, delay: 0, fuse: .9, blast: .3, fade: .8, fired: false }, o)); }
+const volleyW = n => Math.min(1, 4 / Math.max(1, n));
+/** 몫 w 만큼 줄인 개수(소수 부분은 확률로) */
+const share = (n, w) => { const v = n * w; return Math.floor(v) + (Math.random() < v % 1 ? 1 : 0); };
+let blastAt = -1;   // 같은 순간 여러 존이 터지면 소리·흔들림·번쩍임은 한 번만
 function execAttack(a) {
   const b = foe(), at = ATK[a.k], c = at.c, pow = at.pow;
   castMsg(b.d.endless ? '???' : at.cast, c, 1.1); b.cast = .9;
@@ -199,7 +204,8 @@ function execAttack(a) {
     default: if (isStar(a.k)) starExec(a, b, c, pow);   // 항성 보스의 장치형 패턴과 그 변형(star-skills.js)
       else if (a.zones) {
         if (a.late) { const z = zoneArgs(b); a.zones = (b.pre ? preZones : uniqueZones)(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); }
-        a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow }, place(z, b), { anchor: !!(z.rel || z.vert) })));
+        const fxw = volleyW(a.zones.length);
+        a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow, fxw }, place(z, b), { anchor: !!(z.rel || z.vert) })));
       }
       break;
   }
@@ -221,18 +227,20 @@ export function inZone(h, s) {
   return Math.abs(df) < h.half + Math.atan2(pad, Math.max(d, 30));
 }
 function zoneBlast(h) {
-  const col = h.col, big = h.shape === 'c' && h.r > 100;
+  const col = h.col, big = h.shape === 'c' && h.r > 100, w = h.fxw ?? 1, loud = blastAt !== G.T; blastAt = G.T;
   if (h.shape === 'c') {
-    burst(h.x, h.y, col, Math.round(10 + h.r * .3), 180 + h.r); burst(h.x, h.y, '#fff', 8, 150);
+    burst(h.x, h.y, col, share(Math.round(10 + h.r * .3), w), 180 + h.r); burst(h.x, h.y, '#fff', share(8, w), 150);
     ringFx(h.x, h.y, '#fff', 6, h.r * 1.05, .4, 5); ringFx(h.x, h.y, col, 4, h.r * 1.35, .65, 3);
-    thump(big ? 90 : 130, 38, .4, big ? .42 : .3); noise(.55, big ? .34 : .22, 3500, 200);
-    shakeAdd(h.kind === 'comet' ? 3.5 : big ? 13 : 8); if (big) { flashScreen(.22, col); punch(.04); }
+    if (loud) { thump(big ? 90 : 130, 38, .4, big ? .42 : .3); noise(.55, big ? .34 : .22, 3500, 200); }
+    shakeAdd((h.kind === 'comet' ? 3.5 : big ? 13 : 8) * w); if (big && loud) { flashScreen(.22, col); punch(.04); }
   } else if (h.shape !== 'w') { // 띠·도넛
-    thump(85, 35, .6, .36, 'sawtooth'); noise(.8, .24, 3500, 250); shakeAdd(8); flashScreen(.12, col); punch(.025);
-    for (let i = 0; i < 24; i++) { const p = randIn(h); sparks(p.x, p.y, i % 3 ? col : '#fff', 1, 220, -PI / 2, 1.3); }
+    if (loud) { thump(85, 35, .6, .36, 'sawtooth'); noise(.8, .24, 3500, 250); flashScreen(.12, col); punch(.025); }
+    shakeAdd(8 * w);
+    for (let i = share(24, w); i > 0; i--) { const p = randIn(h); sparks(p.x, p.y, i % 3 ? col : '#fff', 1, 220, -PI / 2, 1.3); }
   } else {
-    thump(80, 35, .8, .4, 'sawtooth'); noise(1, .27, 3500, 250); shakeAdd(9); flashScreen(.16, col); punch(.03);
-    for (let i = 0; i < 26; i++) { const an = h.a + rnd(-h.half, h.half), r = rnd(80, h.len * .85); sparks(h.x + Math.cos(an) * r, h.y + Math.sin(an) * r, i % 3 ? col : '#fff', 1, 220, an, .7); }
+    if (loud) { thump(80, 35, .8, .4, 'sawtooth'); noise(1, .27, 3500, 250); flashScreen(.16, col); punch(.03); }
+    shakeAdd(9 * w);
+    for (let i = share(26, w); i > 0; i--) { const an = h.a + rnd(-h.half, h.half), r = rnd(80, h.len * .85); sparks(h.x + Math.cos(an) * r, h.y + Math.sin(an) * r, i % 3 ? col : '#fff', 1, 220, an, .7); }
   }
   if (h.p) { // 붕괴·육각 폭발: 대상 행성이 부서진다
     const p = h.p;
@@ -273,15 +281,15 @@ export function hurt(x, y, pow = 1) {
 }
 
 function updateZone(h, dt, b) {
-  const t0 = h.delay, t1 = t0 + h.fuse, t2 = t1 + h.blast;
+  const w = h.fxw ?? 1, t0 = h.delay, t1 = t0 + h.fuse, t2 = t1 + h.blast;
   if (h.t < t0) return;
   if (h.t < t1) {
     const f = (h.t - t0) / h.fuse;
     if (h.shape === 'c') {
-      if (Math.random() < dt * 60 * clamp(h.r / 70, .5, 2.2)) { const an = rnd(0, TAU), r = h.r * 1.15; G.parts.push({ x: h.x + Math.cos(an) * r, y: h.y + Math.sin(an) * r, vx: -Math.cos(an) * r * 1.7, vy: -Math.sin(an) * r * 1.7, t: 0, l: .5, c: h.col, s: 2.5 }); }
+      if (Math.random() < dt * 60 * w * clamp(h.r / 70, .5, 2.2)) { const an = rnd(0, TAU), r = h.r * 1.15; G.parts.push({ x: h.x + Math.cos(an) * r, y: h.y + Math.sin(an) * r, vx: -Math.cos(an) * r * 1.7, vy: -Math.sin(an) * r * 1.7, t: 0, l: .5, c: h.col, s: 2.5 }); }
     } else if (h.shape !== 'w') {
-      if (Math.random() < dt * 50) { const p = randIn(h); G.parts.push({ x: p.x, y: p.y, vx: 0, vy: -140, t: 0, l: .5, c: h.col, s: 2.5 }); }
-    } else if (f > .35 && Math.random() < dt * 90) {
+      if (Math.random() < dt * 50 * w) { const p = randIn(h); G.parts.push({ x: p.x, y: p.y, vx: 0, vy: -140, t: 0, l: .5, c: h.col, s: 2.5 }); }
+    } else if (f > .35 && Math.random() < dt * 90 * w) {
       const an = h.a + rnd(-h.half, h.half), sp = rnd(300, 700);
       const r0 = h.r0 != null ? h.r0 : b.hr;   // 광선이 나오는 곳: 보스 표면, 육각 폭발은 행성 표면
       G.parts.push({ x: h.x + Math.cos(an) * r0, y: h.y + Math.sin(an) * r0, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t: 0, l: .5, c: h.col, s: 3, line: true });

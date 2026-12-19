@@ -4,7 +4,7 @@ import { G, g } from './state.js';
 import { PI, TAU, easeOut, frac } from './util.js';
 import { capOf } from './stats.js';
 import { hash, drawPlanet, capRing } from './draw-planet.js';
-import { icosphere, rotMat, drawMesh, drawBand, noise3, hslRgb, rot, shade, lit } from './geo3d.js';
+import { icosphere, rotMat, drawMesh, drawBand, noise3, hslRgb, shade, lit, faceBatch, qk } from './geo3d.js';
 import { drawOpsPlanet } from './ops-planet-art.js';
 import { OPS_PLANET_TYPES } from './ops-data.js';
 import { drawPoleAura } from './draw-polar.js';
@@ -94,41 +94,43 @@ function gasRing(p, R, M, front) {
  * 행성 본체의 면 넷(한 번 덜 쪼갠 구의 삼각형 하나)이 조각 하나로 흩어져 있다. 모이는 정도 a(0~1)만큼 제자리로 날아와 원래의 로우폴리 구가 되고(반투명),
  * 떠나서 부서지면(out) 다시 흩어지며 사라진다. 조각마다 흩어진 거리·회전축·늦게 출발하는 정도가 다르다 */
 const SHARD_LAG = .35;
-function shardSeeds(p, n) {
+function shardSeeds(p, mesh) {
   if (p.gm.seeds) return p.gm.seeds;
-  return (p.gm.seeds = Array.from({ length: n }, (_, i) => {
-    const ax = [hash(p, i + 300) - .5, hash(p, i + 400) - .5, hash(p, i + 500) - .5], al = Math.hypot(...ax) || 1;
-    return { d: .3 + .75 * hash(p, i + 600), ax: ax.map(v => v / al), sp: (hash(p, i + 700) - .5) * 9, lag: hash(p, i + 800) * SHARD_LAG, bob: hash(p, i + 900) * TAU };
+  const V = mesh.v;
+  return (p.gm.seeds = Array.from({ length: mesh.f.length >> 2 }, (_, i) => {
+    const ax = [hash(p, i + 300) - .5, hash(p, i + 400) - .5, hash(p, i + 500) - .5], al = Math.hypot(...ax) || 1, c = [0, 0, 0];
+    for (const ff of mesh.f.slice(i * 4, i * 4 + 4)) for (const vi of ff) for (let j = 0; j < 3; j++) c[j] += V[vi][j] / 12;   // 조각(쪼갠 삼각형의 면 넷)의 중심
+    return { d: .3 + .75 * hash(p, i + 600), ax: ax.map(v => v / al), sp: (hash(p, i + 700) - .5) * 9, lag: hash(p, i + 800) * SHARD_LAG, bob: hash(p, i + 900) * TAU, c };
   }));
 }
+const SP = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];   // 면 하나의 세 꼭짓점(다시 쓰는 자리)
 /** 조각을 모인 정도 k 로 그린다. 반투명하고, 모서리에 얼음빛이 돈다 */
 function drawShards(p, x, y, R, M, G3, k, alpha) {
-  const T = G.T, mesh = G3.mesh, V = mesh.v, sd = shardSeeds(p, mesh.f.length >> 2), list = [];
+  const T = G.T, mesh = G3.mesh, V = mesh.v, sd = shardSeeds(p, mesh), list = [];
   for (let i = 0; i < mesh.f.length; i++) {
-    const f = mesh.f[i], gi = i >> 2, q = sd[gi], e = easeOut((k - q.lag) / (1 - SHARD_LAG)), u = 1 - e;   // 쪼갤 때 한 삼각형의 면 넷이 이어서 생긴다(geo3d icosphere)
-    const pf = mesh.f.slice(gi * 4, gi * 4 + 4), c = [0, 1, 2].map(j => pf.reduce((a, ff) => a + V[ff[0]][j] + V[ff[1]][j] + V[ff[2]][j], 0) / 12);
+    const f = mesh.f[i], q = sd[i >> 2], e = easeOut((k - q.lag) / (1 - SHARD_LAG)), u = 1 - e, c = q.c;   // 쪼갤 때 한 삼각형의 면 넷이 이어서 생긴다(geo3d icosphere)
     const push = q.d * u + .05 * u * Math.sin(T * 1.2 + q.bob), th = (q.sp + T * .6) * u, sc = 1 - .25 * u;
-    const cs = Math.cos(th), sn = Math.sin(th), [ax, ay, az] = q.ax;
-    const P = f.map(vi => { // 조각 중심을 축으로 돌리고(로드리게스), 바깥으로 밀어 낸다
-      const l = [0, 1, 2].map(j => (V[vi][j] - c[j]) * sc), dt = ax * l[0] + ay * l[1] + az * l[2];
-      const cr = [ay * l[2] - az * l[1], az * l[0] - ax * l[2], ax * l[1] - ay * l[0]];
-      const w = [0, 1, 2].map(j => c[j] * (1 + push) + l[j] * cs + cr[j] * sn + q.ax[j] * dt * (1 - cs));
-      return rot(M, w);
-    });
-    const u1 = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], v1 = [P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]];
-    let nm = [u1[1] * v1[2] - u1[2] * v1[1], u1[2] * v1[0] - u1[0] * v1[2], u1[0] * v1[1] - u1[1] * v1[0]];
-    const nl = Math.hypot(...nm) || 1; nm = nm.map(v => v / nl);
-    if (nm[2] < 0) { if (e > .98) continue; nm = nm.map(v => -v); }   // 흩어진 조각은 양면, 다 모이면 뒷면은 건너뛴다
-    list.push({ P, nm, z: (P[0][2] + P[1][2] + P[2][2]) / 3, col: G3.cols[i], e });
+    const cs = Math.cos(th), sn = Math.sin(th), ax = q.ax[0], ay = q.ax[1], az = q.ax[2];
+    for (let t = 0; t < 3; t++) { // 조각 중심을 축으로 돌리고(로드리게스), 바깥으로 밀어 낸다
+      const v = V[f[t]], lx = (v[0] - c[0]) * sc, ly = (v[1] - c[1]) * sc, lz = (v[2] - c[2]) * sc, dt = (ax * lx + ay * ly + az * lz) * (1 - cs);
+      const wx = c[0] * (1 + push) + lx * cs + (ay * lz - az * ly) * sn + ax * dt;
+      const wy = c[1] * (1 + push) + ly * cs + (az * lx - ax * lz) * sn + ay * dt;
+      const wz = c[2] * (1 + push) + lz * cs + (ax * ly - ay * lx) * sn + az * dt;
+      const o = SP[t]; o[0] = M[0] * wx + M[1] * wy + M[2] * wz; o[1] = M[3] * wx + M[4] * wy + M[5] * wz; o[2] = M[6] * wx + M[7] * wy + M[8] * wz;
+    }
+    const [A, B, C] = SP, ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    if (nz < 0) { if (e > .98) continue; nx = -nx; ny = -ny; nz = -nz; }   // 흩어진 조각은 양면, 다 모이면 뒷면은 건너뛴다
+    list.push({ pts: [x + A[0] * R, y + A[1] * R, x + B[0] * R, y + B[1] * R, x + C[0] * R, y + C[1] * R], nm: [nx, ny, nz], z: (A[2] + B[2] + C[2]) / 3, col: G3.cols[i], e });
   }
   list.sort((a, b) => a.z - b.z);
   g.save(); g.globalAlpha *= alpha; g.lineJoin = 'round';
+  const bt = faceBatch(g, false);
   for (const it of list) {
-    const P = it.P, col = it.col;
-    g.beginPath(); g.moveTo(x + P[0][0] * R, y + P[0][1] * R); g.lineTo(x + P[1][0] * R, y + P[1][1] * R); g.lineTo(x + P[2][0] * R, y + P[2][1] * R); g.closePath();
-    g.fillStyle = lit(col, col[3] ? col[3] + shade(it.nm, .4, .35) * (1 - col[3]) : shade(it.nm, .4, .35)); g.fill();
-    g.strokeStyle = it.e > .98 ? lit(col, 1.15, .5) : 'rgba(225,250,255,' + (.2 + .4 * (1 - it.e)) + ')'; g.lineWidth = .7; g.stroke();
+    const col = it.col, sh = qk(shade(it.nm, .4, .35));
+    bt.face(it.pts, lit(col, col[3] ? col[3] + sh * (1 - col[3]) : sh), it.e > .98 ? lit(col, 1.15, .5) : 'rgba(225,250,255,' + (.2 + .4 * Math.round((1 - it.e) * 10) / 10).toFixed(2) + ')', .7);
   }
+  bt.end();
   g.restore();
 }
 
