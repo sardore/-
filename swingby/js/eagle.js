@@ -1,6 +1,6 @@
 /* 독수리 성운(M16): 항로가 정해진 순서(EAGLE.route)로 이어진다.
  *   norm  평범한 행성 n 개(world.js 의 지형 패턴 그대로)
- *   split 가운데 선 위의 붉은 이중 웜홀 → 맵 가운데 선을 경계로 거울 짝 행성 n 쌍(twin.js 의 둘째 기체가 짝을 탄다).
+ *   split 가운데 선 위의 붉은 이중 웜홀 → 맵 가운데 선을 경계로 거울 짝 행성 n 쌍(twin.js 의 둘째 기체가 짝을 탄다). 가끔 짝 대신 가운데 선 위 행성 하나(EAGLE.mid)를 두 기체가 같이 탄다.
  *         pre 번째 짝에 닿으면 다음 보스가 길 중간에 미리 나온다
  *   merge 가운데 선 위의 보라 웜홀: 두 기체가 같이 빨려 들어 하나로 합쳐지고 곧장 위로 쏘아진다
  *   boss  여기 닿으면 보스전
@@ -29,6 +29,7 @@ export const EAGLE = {
     [['norm', 3], ['split', 18, 2], ['merge'], ['norm', 2], ['split', 26, 2], ['merge'], ['norm', 2], ['boss']]
   ],
   half: { lo: 64, hi: 78 },          // 거울 짝 행성의 x: 바깥 벽에서 lo, 가운데 선에서 hi 만큼 떨어진 사이
+  mid: .28,                          // 나뉜 구간에서 짝 대신 가운데 선 위에 행성 하나를 놓을 확률(두 기체가 한 행성을 마주 돈다. 연달아 놓지 않는다)
   dy: [150, 196],                    // 짝 사이 세로 간격
   wormD: [330, 400],                 // 웜홀에서 다음 행성까지
   splitA: .5,                        // 이중 웜홀 화살표가 위에서 벌어진 각
@@ -82,9 +83,10 @@ export function eagleGen(prev) {
         push(w, prev); push(L, w); E.prevL = L; st.i = 1;
         return true;
       }
-      const P = E.prevL; let x, n = 0;
-      do { x = rnd(lo(), hi()); } while (Math.abs(x - P.x) < 46 * k && n++ < 20);
-      const L = pair(x, P.y - rnd(...EAGLE.dy) * k, z);
+      const P = E.prevL, y = P.y - rnd(...EAGLE.dy) * k;
+      let L;
+      if (P.mir !== P && st.i !== st[2] && st.i < st[1] - 1 && Math.random() < EAGLE.mid) { L = mkPlanet(G.genI++, mid, y, z, 'n'); L.mir = L; }   // 가운데 행성: 거울 짝이 자기 자신
+      else { let x, n = 0; do { x = rnd(lo(), hi()); } while (Math.abs(x - P.x) < 46 * k && n++ < 20); L = pair(x, y, z); }
       if (st.i === st[2]) cue(L, 'pre');
       push(L, P); E.prevL = L;
       if (++st.i >= st[1]) E.steps.shift();
@@ -118,12 +120,13 @@ function pair(x, y, z) {
   L.mir = M; M.mir = L;
   return L;
 }
+const paired = p => !!(p && p.mir && p.mir !== p);
 /** 행성(짝이 있으면 짝도)을 넣고 그 앞 구간에 별을 놓는다(짝 쪽 별은 거울로) */
 function push(p, prev) {
   G.planets.push(p); if (p.mir && p.mir !== p) G.planets.push(p.mir);
   G.genY = Math.min(G.genY, p.y);
   const n0 = G.stars.length; addStars(prev, p);
-  if (p.mir && p.mir !== p) for (const t of G.stars.slice(n0)) { t.x = clamp(t.x, 14, midX() - 14); const m = Object.assign({}, t, { x: mirX(t.x), mir: t }); t.mir = m; G.stars.push(m); }   // 짝 별(mir): 둘이 한 별이다. 두 기체가 늘 같이 주우니 한쪽만 셈한다(player.js grabStar)
+  if (paired(p) || paired(prev)) for (const t of G.stars.slice(n0)) { t.x = clamp(t.x, 14, midX() - 14); const m = Object.assign({}, t, { x: mirX(t.x), mir: t }); t.mir = m; G.stars.push(m); }   // 짝 별(mir): 둘이 한 별이다. 두 기체가 늘 같이 주우니 한쪽만 셈한다(player.js grabStar)
 }
 
 /* ---------- 착지(player.js latch 가 부른다) ---------- */
