@@ -24,6 +24,8 @@ import { shieldTurn } from './shield.js';
 /* ---------- 공격 예고 ---------- */
 /** 공격 자리를 고를 때 쓰는 값: 크기 배율 · 아레나 배율 · 고를 높이 범위 · 살아 있는 행성 */
 function zoneArgs(b) { const fk = fs(), K = arenaK(); return { fk, K, ymin: b.y + b.hr + 40 * fk, ymax: G.arenaBot - 125 * K, al: aliveP() }; }
+/** REFIT 패턴의 자리를 지금 아레나·행성 기준으로 다시 정한다(고른 과녁·방향은 a.mem 그대로) */
+export function refitZones(a, b) { const z = zoneArgs(b); a.zones = uniqueZones(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax, a.mem); }
 function mkTele(k) {
   const b = foe(), o = { k, t: 2, age: 0 }, { fk, K, ymin, ymax, al } = zoneArgs(b);
   if (b.pre && preOwns(k)) { o.zones = []; o.late = true; o.wait = 0; }   // 가는 길(미리 나온 보스): 기체가 계속 나아가므로 자리는 터질 때 정한다(pre-zones.js)
@@ -54,7 +56,8 @@ function mkTele(k) {
   else if (isSkill(k)) Object.assign(o, skillTele(k, b, al, fk, K, ymin, ymax));   // 블랙쉽 보스 전용 스킬(ops-skills.js)
   else if (isStar(k)) { const up = al.filter(p => p.y < ymax); Object.assign(o, starTele(k, b, up.length ? up : al)); }   // 항성 보스의 장치형 패턴(star-skills.js). 곧 화면 아래로 밀려나 사라질 행성은 고르지 않는다
   else if (b.pre) { o.zones = []; o.late = true; }
-  else { o.zones = uniqueZones(k, b, al, fk, K, ymin, ymax); if (k === 'nova') o.t = 3; o.late = REFIT.has(k); }   // REFIT: 예고에는 그때 자리로 보여 주고, 터질 때 그때 행성 기준으로 다시 정한다
+  else if (REFIT.has(k)) { o.refit = true; o.mem = {}; refitZones(o, b); }   // REFIT: 예고하는 동안 흐르는 아레나에 맞춰 계속 다시 정한다(boss.js) — 그린 자리가 곧 터지는 자리
+  else { o.zones = uniqueZones(k, b, al, fk, K, ymin, ymax); if (k === 'nova') o.t = 3; }
   return o;
 }
 
@@ -210,7 +213,8 @@ function execAttack(a) {
     case 'scan': case 'turret': case 'crate': case 'arc': case 'homing': case 'ricochet': case 'quake': skillExec(a, b, c, pow); break;
     default: if (isStar(a.k)) starExec(a, b, c, pow);   // 항성 보스의 장치형 패턴과 그 변형(star-skills.js)
       else if (a.zones) {
-        if (a.late && !a.set) { const z = zoneArgs(b); a.zones = (b.pre ? preZones : uniqueZones)(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); }
+        if (a.late && !a.set)   // REFIT 은 예고하는 동안 이미 맞춰 두었다(boss.js) — 화면에 그린 자리 그대로 터진다
+          { const z = zoneArgs(b); a.zones = (b.pre ? preZones : uniqueZones)(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); }
         const fxw = volleyW(a.zones.length);
         a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow, fxw }, place(z, b), { anchor: !!(z.rel || z.vert) })));
       }

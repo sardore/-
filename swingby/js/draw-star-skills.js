@@ -11,7 +11,7 @@ import { deepDraw, deepDrawTele } from './draw-star-deep.js';
 import { DANCE_SET } from './star-dance.js';
 import { danceDraw, danceDrawTele } from './draw-star-dance.js';
 import { glintPath } from './draw-fx2.js';
-import { BLUE, CAGE, DUET, ECLIPSE_END, EJECTA, FENCE, GOLD, LIGHT, STOMP, TAIL, TIDE, WHEEL, aroundR, base, cageR, cageV, duetSplit, heartBurns, heartR, live, tailW } from './star-skills.js';
+import { BLUE, CAGE, DUET, ECLIPSE_END, EJECTA, FENCE, GOLD, LIGHT, STOMP, TAIL, TIDE, WHEEL, aroundR, base, cageR, cageV, duetSplit, heartBurns, heartR, live, streamPs, tailW } from './star-skills.js';
 
 /* ---------- 그리기: 발동 후 ---------- */
 export function starDraw(h) {
@@ -298,7 +298,7 @@ export function starDrawTele(a, b, ui) {
       const an = PI / 2 - a.dir * 1.35, L = 260 * fk; g.strokeStyle = hexA(c, .55 + .3 * pul); g.lineWidth = 2; dashed(8, 7, -T * 30); line(b.x, b.y, b.x + Math.cos(an) * L, b.y + Math.sin(an) * L); solid();
       g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, b.hr + 40 * fk, an, an + a.dir * 1.2, a.dir < 0); g.stroke(); below(); break;
     }
-    case 'stream': for (const p of a.ps) { if (p.dead) continue; g.strokeStyle = hexA(c, .45 + .3 * pul); g.lineWidth = 3; dashed(10, 8, T * 50); line(p.x, p.y, b.x, b.y); solid(); mark(p, p.R + 12 * fk, c); warn(p.x, p.y - p.R - 20 * fk, 20); cnt(p.x, p.y + p.R + 22 * fk); } break;
+    case 'stream': for (const p of streamPs(a)) { g.strokeStyle = hexA(c, .45 + .3 * pul); g.lineWidth = 3; dashed(10, 8, T * 50); line(p.x, p.y, b.x, b.y); solid(); mark(p, p.R + 12 * fk, c); warn(p.x, p.y - p.R - 20 * fk, 20); cnt(p.x, p.y + p.R + 22 * fk); } break;
     case 'storm': for (const [p, q] of a.pairs) { g.strokeStyle = hexA(c, .65 + .3 * pul); g.lineWidth = 3; dashed(6, 6, -T * 40); line(p.x, p.y, q.x, q.y); solid(); } if (a.pairs[0]) cnt((a.pairs[0][0].x + a.pairs[0][1].x) / 2, (a.pairs[0][0].y + a.pairs[0][1].y) / 2); break;
     case 'stomp': for (const p of live(G.planets)) { g.strokeStyle = hexA(c, .3 + .3 * pul); g.lineWidth = 2; dashed(5, 6, -T * 20); ring(p.x, p.y, aroundR(p, fk)); solid(); } hoofBeats(b, a.n, 0, c); cnt(b.x, b.y + b.hr + 62 * fk); break;
     case 'heart': {
