@@ -94,7 +94,6 @@ export function contact(s, planets = G.planets, time = 0, gone) {
     const y = time && p.sp?.k === 'lift' ? p.sp.y0 + Math.sin(p.sp.t + time * p.sp.w) * p.sp.A : p.y;
     const dx = s.x - x, dy = s.y - y, d = Math.hypot(dx, dy);
     if (d >= capOf(p)) continue;
-    if (d < p.R * .4) return { crash: true };
     if (s.gd > 0 && d > p.R + 10 && s.gSkip && s.gSkip.includes(p)) continue;   // 몸체에 닿을 만큼 박으면 그대로 붙잡힌다
     if (dx * s.vx + dy * s.vy >= 0 || d < p.R + 10) return { p, dx, dy, d };
   }
@@ -146,7 +145,6 @@ export function trace(source, options = {}) {
     if (b && Math.hypot(s.x - (frame?.x ?? b.x), s.y - (frame?.y ?? b.y - scroll)) < b.hr + shipR() + 3) return null;
     if (!b && G.holes.some(h => Math.hypot(s.x - h.x, s.y - h.y) < h.r + 6)) return null;
     const hit = contact(s, planets, t, gone);
-    if (hit?.crash) return null;
     if (hit) {
       landed = hit.p;
       if (!unsafe) return landed;
