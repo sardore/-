@@ -42,6 +42,15 @@ export function trickTele(k, b, ph, o) {
   return {};
 }
 
+/* ---------- 예고와 발동이 같이 쓰는 자리 (그린 자리가 곧 터지는 자리) ---------- */
+/** 수호 위성이 붙을 행성: 기체가 도는 행성, 날고 있으면 아레나 안의 가장 가까운 행성 */
+export function wardenHome() { const s = G.ship; return shipPlanet() || live(G.planets).filter(inArena).sort((u, v) => dist(u, s) - dist(v, s))[0]; }
+/** 별 궤적 고리의 반지름들: 처음부터 기체 궤도에 걸치지 않게 비켜 둔다(조여 들며 다가온다) */
+export function trailRs(a, b) {
+  const fk = fs(), s = G.ship, D0 = b.hr + 50 * fk, D1 = G.arenaBot - 30 * fk - b.y, sp = shipPlanet(), ds = sp ? dist(sp, b) : dist(s, b), clear = (sp ? sp.cap : 60 * fk) + STRAIL.band * fk;
+  return a.ks.map(k => { const r = D0 + (D1 - D0) * k; return Math.abs(r - ds) < clear ? ds + Math.sign(r - ds || 1) * clear : r; });
+}
+
 /* ---------- 발동(착지한 순간) ---------- */
 export function trickExec(a, k, b, c, pow, keep) {
   const fk = fs(), s = G.ship;
@@ -49,17 +58,12 @@ export function trickExec(a, k, b, c, pow, keep) {
     case 'throb': G.haz.push({ k: 's_throb', n: a.n, gap: a.gap, v: a.v, open: a.open, rings: [], made: 0, prev: null, col: c, pow, t: 0 }); break;
     case 'fade': G.haz.push({ k: 's_fade', turns: keep, dark: 0, col: c, t: 0 }); thump(40, 18, 1.2, .4); noise(1, .12, 500, 80); break;
     case 'warden': {
-      const p = shipPlanet() || live(G.planets).filter(inArena).sort((u, v) => dist(u, s) - dist(v, s))[0]; if (!p) break;
+      const p = wardenHome(); if (!p) break;
       const h = { k: 's_warden', n: a.n, rel: a.rel, turns: keep, moons: [], col: c, pow, t: 0 };
       anchorWarden(h, p); G.haz.push(h); ringFx(p.x, p.y, c, p.R, h.rr + 20 * fk, .5, 3); beep(700, .2, 'triangle', .07); break;
     }
     case 'startrail': {
-      const D0 = b.hr + 50 * fk, D1 = G.arenaBot - 30 * fk - b.y, sp = shipPlanet(), ds = sp ? dist(sp, b) : dist(s, b), clear = (sp ? sp.cap : 60 * fk) + STRAIL.band * fk;
-      const rings = a.ks.map((k, i) => {
-        let r = D0 + (D1 - D0) * k;
-        if (Math.abs(r - ds) < clear) r = ds + Math.sign(r - ds || 1) * clear;   // 처음부터 기체 궤도에 걸치지 않는다(조여 들며 다가온다)
-        return { r, w: a.ws[i % a.ws.length] * a.sg, g: 0 };
-      });
+      const rings = trailRs(a, b).map((r, i) => ({ r, w: a.ws[i % a.ws.length] * a.sg, g: 0 }));
       G.haz.push({ k: 's_trail', rings, gap: a.gap, col: c, pow, t: 0 }); noise(1, .1, 1600, 300); break;
     }
     case 'guide': {

@@ -7,7 +7,7 @@ import { shipPlanet, aroundR } from './star-skills.js';
 import { darkView } from './draw-star-skills.js';
 import { disc, ring, line, dashed, solid } from './gfx.js';
 import { goalMark } from './draw-goal.js';
-import { FADE, GUIDE, STAR4, STRAIL, THROB, WARDEN } from './star-tricks.js';
+import { FADE, GUIDE, STAR4, STRAIL, THROB, WARDEN, wardenHome, trailRs } from './star-tricks.js';
 
 /* ---------- 그리기: 발동 후 ---------- */
 export function trickDraw(h) {
@@ -96,10 +96,11 @@ export function trickDrawTele(a, k, b, ui) {
     case 'fade': g.fillStyle = 'rgba(8,6,4,' + (.25 + .15 * pul) + ')'; disc(b.x, b.y, b.hr * 1.6); g.strokeStyle = hexA(c, .6 + .3 * pul); g.lineWidth = 2; dashed(4, 6, T * 20); ring(b.x, b.y, b.hr * 1.6); solid(); cnt(b.x, b.y + b.hr + 60 * fk); break;
     case 'throb': for (let i = 0; i < a.n; i++) { g.strokeStyle = hexA(c, (.55 - i * .14) * (.6 + .4 * pul)); g.lineWidth = 3 - i * .6; dashed(9, 7, -T * 30); ring(b.x, b.y, b.hr + (34 + i * 26) * fk + pul * 6 * fk); solid(); } cnt(b.x, b.y + b.hr + 120 * fk); break;
     case 'warden': {
-      const p = shipPlanet(); if (p) { g.strokeStyle = hexA(c, .4 + .3 * pul); g.lineWidth = 2; dashed(5, 6, T * 30); ring(p.x, p.y, G.ship.r); solid(); for (let i = 0; i < a.n; i++) { const an = T * 2 + i * TAU / a.n; g.fillStyle = hexA(c, .6 + .3 * pul); disc(p.x + Math.cos(an) * G.ship.r, p.y + Math.sin(an) * G.ship.r, 5 * fk); } }
+      const p = wardenHome(), rr = p && (p === shipPlanet() ? G.ship.r : (p.R + p.cap) / 2);   // 발동 때 붙을 행성·반지름(star-tricks.js anchorWarden)
+      if (p) { g.strokeStyle = hexA(c, .4 + .3 * pul); g.lineWidth = 2; dashed(5, 6, T * 30); ring(p.x, p.y, rr); solid(); for (let i = 0; i < a.n; i++) { const an = T * 2 + i * TAU / a.n; g.fillStyle = hexA(c, .6 + .3 * pul); disc(p.x + Math.cos(an) * rr, p.y + Math.sin(an) * rr, 5 * fk); } }
       cnt(b.x, b.y + b.hr + 60 * fk); break;
     }
-    case 'startrail': for (const k of a.ks) { const r = b.hr + 50 * fk + (G.arenaBot - 30 * fk - b.y - b.hr - 50 * fk) * k; g.strokeStyle = hexA(c, .18 + .2 * pul); g.lineWidth = 1.5; dashed(4, 10, T * 20 * a.sg); ring(b.x, b.y, r); solid(); } cnt(b.x, b.y + b.hr + 60 * fk); break;
+    case 'startrail': for (const r of trailRs(a, b)) { g.strokeStyle = hexA(c, .18 + .2 * pul); g.lineWidth = 1.5; dashed(4, 10, T * 20 * a.sg); ring(b.x, b.y, r); solid(); } cnt(b.x, b.y + b.hr + 60 * fk); break;
     case 'guide': g.fillStyle = hexA('#ffffff', .7 + .3 * pul); STAR4(b.x, b.y + b.hr + 34 * fk, 12 * fk, T * 2); cnt(b.x, b.y + b.hr + 66 * fk); break;
   }
 }

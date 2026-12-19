@@ -23,10 +23,11 @@ export function randIn(h) {
   const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * (h.r || 0); return { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r };
 }
 
-/** 터질 때 자리를 다시 정하는 고유 패턴(예고 뒤 몇 턴 사이 행성이 바뀌어 피할 자리가 사라지지 않게) */
+/** 흐르는 아레나에 맞춰 예고하는 동안 자리를 계속 다시 정하는 고유 패턴(boss-attacks.js refitZones). 예고에 그린 자리가 곧 터지는 자리다.
+ *  무작위로 고른 것(과녁 행성·방향)은 mem 에 남겨 두고 모양만 다시 짜므로 예고가 흔들리지 않는다 */
 export const REFIT = new Set(['sidebeam', 'lattice', 'dogbeam', 'sirpulse']);
-/** 보스마다 하나씩 가진 고유 패턴의 존 구성 (좌표는 예고 때 정해지고, rel/vert 인 것만 보스·아레나를 따라간다) */
-export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
+/** 보스마다 하나씩 가진 고유 패턴의 존 구성 (좌표는 예고 때 정해지고, rel/vert 인 것만 보스·아레나를 따라간다). mem: REFIT 패턴의 고른 것 기억 */
+export function uniqueZones(k, b, al, fk, K, ymin, ymax, mem) {
   const pl = al.length ? al : G.planets, tg = G.ship.mode === 'orb' && Math.random() < .5 && !G.ship.p.dead ? G.ship.p : pickOf(pl);
   const zs = [];
   switch (k) {
@@ -104,7 +105,7 @@ export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
       const ps = [tg, ...pl.filter(p => p !== tg).sort((p, q) => Math.hypot(p.x - tg.x, p.y - tg.y) - Math.hypot(q.x - tg.x, q.y - tg.y)).slice(0, 3)];
       ps.forEach((p, i) => zs.push({ shape: 'c', x: p.x, y: p.y, r: 50 * fk, delay: i * .4, fuse: .8, blast: .25 })); break;
     }
-    default: return eagleZones(k, b, pl, tg, fk, K) || opsZones(k, b, pl, tg, fk, K, ymin, ymax);   // 독수리 성운 보스(eagle-zones.js) · 블랙쉽 모드의 적 함선 전용 패턴
+    default: return eagleZones(k, b, pl, tg, fk, K, mem) || opsZones(k, b, pl, tg, fk, K, ymin, ymax);   // 독수리 성운 보스(eagle-zones.js) · 블랙쉽 모드의 적 함선 전용 패턴
   }
   return zs;
 }

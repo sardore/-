@@ -9,7 +9,7 @@ import { afterBoss, nodeEnds, stageBoss, nextStageBoss } from './progress.js';
 import { heatRam, heatMul, flameColor } from './heat.js';
 import { isDashing, impactDamage, bounceShip, bounceSpeed, standoff } from './impact.js';
 import { SWAY_FROM, SWAY_Y, regrowAll, scrollArena, solidifyAll } from './boss-arena.js';
-import { queueAttack, beamAngle, updateHaz } from './boss-attacks.js';
+import { queueAttack, beamAngle, updateHaz, refitZones } from './boss-attacks.js';
 import { ENDLESS, endlessBiome } from './endless.js';
 import { tutorialClear } from './tutorial.js';
 import { opsAfterBoss, opsProgress } from './ops.js';
@@ -48,6 +48,7 @@ export function updateBoss(dt) {
   if (b.esc && stepEscape(b, dt)) { updateHaz(dt, b); return; }   // 외피 탈출 중에는 스크롤·이동·시전을 탈출이 맡는다
   scrollArena(b, dt);
   moveBoss(dt, b);
+  for (const a of b.q) if (a.refit) refitZones(a, b);   // 흐르는 아레나에 맞춘 예고(boss-zones.js REFIT)
   if (b.tw) twinStep(b, dt);   // 카펠라: 두 별이 보스 자리를 가운데 두고 돈다(boss-twin.js)
   if (b.sh) shieldStep(b, dt);   // 방어막과 보스를 겨누는 웜홀(shield.js)
   updateHaz(dt, b);

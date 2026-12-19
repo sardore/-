@@ -11,6 +11,7 @@ import { drawEscapeBack, drawEscapeFront } from './draw-escape.js';
 import { drawHud, drawLowO2, drawMuteButton, drawOverlays, drawScreens } from './draw-ui.js';
 import { drawPick } from './draw-pick.js';
 import { drawMap } from './map-ui.js';
+import { drawOpsMap } from './ops-map-ui.js';
 import { drawShop } from './shop-ui.js';
 import { drawTutoWorld, drawTutoScreen } from './tutorial-draw.js';
 import { drawOpsWorld, drawOpsFleet } from './ops-draw.js';
@@ -42,6 +43,7 @@ export function draw() {
   drawBackdrop2();
   if (G.st === 'shop') { drawShop(); drawMuteButton(); drawTaps(); return; }   // 상점은 배경 위에 화면 전체를 덮는다
   if (G.st === 'map') { drawMap(); drawMuteButton(); drawTaps(); return; }     // 성도도 화면 전체를 덮는다
+  if (G.st === 'opsmap') { drawOpsMap(); drawMuteButton(); drawTaps(); return; }   // 블랙쉽 작전 지도
   g.save();
   const sx = G.shake > 0 ? rnd(-G.shake, G.shake) : 0, sy = G.shake > 0 ? rnd(-G.shake, G.shake) : 0;
   const z = (1 + G.zoom) * G.vz;

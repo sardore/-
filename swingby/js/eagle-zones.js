@@ -34,7 +34,7 @@ function reach(b, a) {
  *  사람이 피할 수 있는지는 debug.js 의 봇(BOT.rt: 반응 시간)으로 잰다 */
 const per = (b, twin, solo) => (G.twin ? twin : solo) + (b.phase > 0 ? 1 : 0);
 
-export function eagleZones(k, b, pl, tg, fk, K) {
+export function eagleZones(k, b, pl, tg, fk, K, mem = {}) {
   // 가는 길: 자리는 터질 때(착지한 순간) 정한다(boss-attacks.js late). 지금 선 행성(나뉘었으면 그 짝도)의 궤도는 비워 두고, 앞 두 줄(내려앉을 곳)과
   // 가는 길을 친다 — 무작정 뛰면 맞고, 서서 터지기를 기다렸다가 뛰면 산다
   let ok = () => true;
@@ -118,26 +118,30 @@ export function eagleZones(k, b, pl, tg, fk, K) {
     }
     case 'lattice': { // 결정 격자: 식어 굳은 속의 육각 격자가 행성 궤도 밖의 빈 하늘을 덮고 두 갈래로 번갈아 빛난다. 궤도 안에는 걸치지 않아 날고 있을 때만 맞는다 —
       // 뛰기 전에 가는 길의 칸이 꺼지는 때를 고른다. 가운데 선에 대칭이라 둘로 나뉘어도 두 기체의 때가 같다
-      const cr = 30 * fk, dx = cr * 2, dy = cr * 1.73, top = G.arenaTop + 20 * K, bot = G.arenaBot - 10 * K, cols = Math.ceil(m / dx) + 1;
-      const free = (x, y) => G.planets.every(p => p.dead || Math.hypot(p.x - x, p.y - y) > capOf(p) + cr * .8);
-      for (let r = 0, y = bot; y > top; r++, y -= dy) for (let j = 0; j < cols; j++) for (const sd of [-1, 1]) {
-        const x = m + sd * dx * (j + (r % 2 ? 1 : .5)); if (x < -cr * .5 || x > G.w + cr * .5 || !free(x, y)) continue;   // 줄마다 반 칸씩 엇갈린 육각 배치
-        const z = { shape: 'c', x, y, r: cr }; if (ok(z)) zs.push(Object.assign(z, { delay: (j + r) % 2 ? .8 : 0, fuse: 1.1, blast: .32 }));
+      // 칸은 처음 예고할 때 아레나에 붙여 정하고(mem.cells: 아레나 아래 변에서의 높이), 그 뒤로는 흘러든 행성의 궤도에 걸리는 칸이 빠지고 다시 켜지지 않는다 — 예고에 없던 칸은 생기지 않는다
+      const cr = 30 * fk, free = (x, y) => G.planets.every(p => p.dead || Math.hypot(p.x - x, p.y - y) > capOf(p) + cr * .8);
+      if (!mem.cells) {
+        const dx = cr * 2, dy = cr * 1.73, h = G.arenaBot - G.arenaTop - 30 * K, cols = Math.ceil(m / dx) + 1; mem.cells = [];
+        for (let r = 0, o = 10 * K; o < h; r++, o += dy) for (let j = 0; j < cols; j++) for (const sd of [-1, 1]) {
+          const x = m + sd * dx * (j + (r % 2 ? 1 : .5)); if (x >= -cr * .5 && x <= G.w + cr * .5) mem.cells.push({ x, o, delay: (j + r) % 2 ? .8 : 0 });   // 줄마다 반 칸씩 엇갈린 육각 배치
+        }
       }
+      for (const c of mem.cells) { const y = G.arenaBot - c.o, z = { shape: 'c', x: c.x, y, r: cr }; if (!c.gone && !(free(c.x, y) && ok(z))) c.gone = true; if (!c.gone) zs.push(Object.assign(z, { delay: c.delay, fuse: 1.1, blast: .32 })); }
       if (b.phase > 0) for (const z of zs.filter(z => !z.delay)) zs.push(Object.assign({}, z, { delay: 1.6 }));   // 분노: 첫 갈래가 한 번 더
       break;
     }
     /* ---------- 시리우스 A(시리우스 쌍성의 아래 별, boss-twin.js): 아레나 아래에서 위로 방해한다. 자리는 터질 때 정한다(REFIT) ---------- */
     case 'dogbeam': { // 천랑 광선: 아래의 A 에서 위로 가는 광선이 행성을 하나씩 차례로 꿰뚫는다(선 행성을 노린 것은 뛰어서, 가는 길을 노린 것은 기다려서 피한다)
       const A = b.tw && twinOf(b, 'A'); if (!A || A.dead) break;
-      const n = 2 + (b.phase > 0 ? 1 : 0), ps = shuffle(pl.filter(p => p.y < A.y - A.r * 2)).slice(0, n);
-      if (tg && tg.y < A.y - A.r * 2 && !ps.includes(tg)) ps[0] = tg;
+      const up = p => !p.dead && p.y < A.y - A.r * 2;
+      if (!mem.ps) { mem.ps = shuffle(pl.filter(up)).slice(0, 2 + (b.phase > 0 ? 1 : 0)); if (tg && up(tg) && !mem.ps.includes(tg)) mem.ps[0] = tg; }
+      const ps = mem.ps.filter(up);   // 예고한 과녁 그대로(흘러 나가거나 부서진 것만 빠진다)
       ps.forEach((p, i) => { const a = Math.atan2(p.y - A.y, p.x - A.x), len = Math.max(0, (A.y - G.arenaTop + 80 * K) / Math.max(.2, -Math.sin(a))); zs.push({ shape: 'w', x: A.x, y: A.y, a, half: .045, len, delay: i * .4, fuse: 1.05, blast: .55 }); });
       break;
     }
     case 'sirpulse': { // 광휘 파동: A 에서 위로 퍼지는 빛의 고리 조각이 안쪽부터 차례로 터진다. 조각은 왼쪽·오른쪽으로 번갈아 기울어 반대쪽에 틈이 난다
       const A = b.tw && twinOf(b, 'A'); if (!A || A.dead) break;
-      const th = 16 * fk, gap = 120 * K, side = Math.random() < .5 ? -1 : 1, top = A.y - G.arenaTop + 40 * K;
+      const th = 16 * fk, gap = 120 * K, side = mem.side || (mem.side = Math.random() < .5 ? -1 : 1), top = A.y - G.arenaTop + 40 * K;
       for (let i = 0, r = A.r + 70 * fk; r < top; i++, r += gap) zs.push({ shape: 'a', x: A.x, y: A.y, r, th, a: -PI / 2 + side * (i % 2 ? -.42 : .42), half: .75 + (b.phase > 0 ? .15 : 0), delay: i * .3, fuse: 1.0, blast: .28 });
       break;
     }

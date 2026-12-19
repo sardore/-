@@ -94,6 +94,12 @@ export function duetSplit(o, list) {
 }
 
 /* ---------- 예고: 정해 둘 것을 고른다 ---------- */
+/** 흡입이 삼킬 행성: 예고한 뒤 화면 아래로 밀려나 사라진 행성은 아직 화면에 있는 가장 가까운 행성으로 바꾼다. 예고(draw-star-skills.js)와 발동이 같이 쓴다 — 그린 행성이 곧 삼켜지는 행성 */
+export function streamPs(a) {
+  const ok = p => !p.dead && G.planets.includes(p) && p.y < G.arenaBot, ps = a.ps.filter(ok), sp = shipPlanet() || G.ship;
+  ps.push(...nearest(live(G.planets).filter(p => ok(p) && !ps.includes(p)), sp, a.ps.length - ps.length));
+  return ps;
+}
 export function starTele(k, b, al) {
   const fk = fs(), K = arenaK(), pl = live(al.length ? al : G.planets), ph = b.phase, sp = shipPlanet(), tg = sp && pl.includes(sp) ? sp : pickOf(pl), o = opt(k), more = o.more || 0;
   switch (base(k)) {
@@ -149,9 +155,8 @@ export function starExec(a, b, c, pow) {
     } break;
     case 'tide': if (a.p1 !== a.p2 && !a.p1.dead && !a.p2.dead) G.haz.push({ k: 's_tide', p1: a.p1, p2: a.p2, h1: { x: a.p1.x, y: a.p1.y }, h2: { x: a.p2.x, y: a.p2.y }, mx: (a.p1.x + a.p2.x) / 2, my: (a.p1.y + a.p2.y) / 2, boom: false, col: c, pow, t: 0 }); break;
     case 'lighthouse': G.haz.push({ k: 's_light', dir: a.dir, ang: PI / 2 - a.dir * 1.35, col: c, pow, t: 0 }); break;
-    case 'stream': {   // 예고한 뒤 두 턴 사이 화면 아래로 밀려나 사라진 행성은 아직 화면에 있는 가장 가까운 행성으로 바꾼다
-      const ok = p => !p.dead && G.planets.includes(p) && p.y < G.arenaBot, ps = a.ps.filter(ok), sp = shipPlanet() || G.ship;
-      ps.push(...nearest(live(G.planets).filter(p => ok(p) && !ps.includes(p)), sp, a.ps.length - ps.length));
+    case 'stream': {
+      const ps = streamPs(a);
       G.haz.push({ k: 's_suck', ps: ps.map(p => ({ p, home: { x: p.x, y: p.y }, eaten: false })), spit: opt(a.k).spit || SUCK.spit, col: c, pow, t: 0 }); thump(55, 22, 2.2, .35); break;
     }
     case 'storm': G.haz.push({ k: 's_fence', pairs: a.pairs.filter(([p, q]) => !p.dead && !q.dead), turns: keep, col: c, pow, t: 0 }); break;

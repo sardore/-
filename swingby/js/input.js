@@ -10,6 +10,7 @@ import { pickLayout } from './draw-pick.js';
 import { dailyShown, dailyTap, openDaily, closeDaily } from './draw-daily.js';
 import { MUTE_HIT, rewardShown } from './draw-ui.js';
 import { openMap, mapDown, mapMove, mapUp, mapWheel, mapKey, closeMap } from './map-ui.js';
+import { opsMapDown, opsMapMove, opsMapUp, opsMapWheel, closeOpsMap } from './ops-map-ui.js';
 import { pressDown, pressMove, pressUp } from './press.js';
 import { openShop, closeShop, shopDown, shopMove, shopUp, shopWheel, moveTitlePointer, titleMenuHit, deadShopHit, deadModeHit } from './shop-ui.js';
 
@@ -39,6 +40,7 @@ export function pointerDown(px, py, key, id = key ? 'key' : 'pointer') {
       break;
     }
     case 'map': if (key) mapKey(); else mapDown(x, y); break;
+    case 'opsmap': if (!key) opsMapDown(x, y); break;
     case 'shop': if (!key) shopDown(x, y); break;
     case 'play': pressStart(); break;
     case 'pick': {
@@ -69,6 +71,7 @@ export function pointerUp(px, py, cancel, id = px === undefined ? 'key' : 'point
   const x = cancel || px == null ? null : px / V.S, y = cancel || py == null ? null : py / V.S;
   if (owner === 'shop') shopUp(x, y);
   else if (owner === 'map') mapUp(x, y);
+  else if (owner === 'opsmap') opsMapUp(x, y);
 }
 
 export function bindInput() {
@@ -80,10 +83,11 @@ export function bindInput() {
     pressMove(e.clientX / V.S, e.clientY / V.S);
     if (G.st === 'shop') shopMove(e.clientY / V.S);
     if (G.st === 'map') mapMove(e.clientY / V.S);
+    if (G.st === 'opsmap') opsMapMove(e.clientY / V.S);
     if (G.st === 'title' && e.pointerType === 'mouse') moveTitlePointer(e.clientX / V.S, e.clientY / V.S);
   });
   cv.addEventListener('pointerleave', () => moveTitlePointer(-1, -1));
-  cv.addEventListener('wheel', e => { if (G.st === 'shop') shopWheel(e.deltaY); else if (G.st === 'map') mapWheel(e.deltaY); }, { passive: true });
+  cv.addEventListener('wheel', e => { if (G.st === 'shop') shopWheel(e.deltaY); else if (G.st === 'map') mapWheel(e.deltaY); else if (G.st === 'opsmap') opsMapWheel(e.deltaY); }, { passive: true });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('blur', () => { for (const id of owners.keys()) pointerUp(null, null, true, id); });
   window.addEventListener('keydown', e => {
@@ -92,6 +96,7 @@ export function bindInput() {
     if (G.st === 'shop') { if (e.key === 'Escape') closeShop(); return; }
     if (G.st === 'title' && dailyShown() && e.key === 'Escape') { closeDaily(); return; }
     if (G.st === 'map' && e.key === 'Escape') { closeMap(); return; }
+    if (G.st === 'opsmap' && e.key === 'Escape') { closeOpsMap(); return; }
     if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); pointerDown(0, 0, true, e.code); }
     else if (G.st === 'pick' && G.pickT > .45 && '123'.includes(e.key)) choose(+e.key - 1);
   });

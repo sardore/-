@@ -52,7 +52,7 @@ export function pauseGame() { if (G.st === 'play') { G.st = 'pause'; G.held = fa
 const OFF = { mode: 'off' };
 function musicWant() {
   if (G.st === 'dead') return OFF;   // 일시정지 중에는 하던 곡을 그대로 튼다
-  if (G.st === 'title' || G.st === 'map' || G.st === 'shop') return { mode: 'calm', song: 'title' };
+  if (G.st === 'title' || G.st === 'map' || G.st === 'opsmap' || G.st === 'shop') return { mode: 'calm', song: 'title' };
   const b = G.boss, song = G.ops ? 'ops' : G.tuto ? 'sun' : curNode().id;
   if (!b) return { mode: 'calm', song };
   if (b.state === 'dying') return OFF;   // 격파 연출 동안은 음악을 비운다
@@ -76,7 +76,7 @@ export function step(dt) {
     }
     case 'play': update(sd / 2); if (G.st === 'play') update(sd / 2); break;
     case 'pick': G.pickT += dt; break;
-    case 'shop': case 'map': break;   // 상점·성도 화면은 입력과 그리기(shop-ui.js · map-ui.js)만 쓴다
+    case 'shop': case 'map': case 'opsmap': break;   // 상점·성도 화면은 입력과 그리기(shop-ui.js · map-ui.js)만 쓴다
     case 'dead': G.deadT += dt; if (G.boss) G.boss.st += sd; break;
     case 'clear': G.clearT += dt; break;
   }
