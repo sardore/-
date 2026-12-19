@@ -106,13 +106,18 @@ const SPIRAL = Array.from({ length: 1500 }, (_, i) => {
 });
 const SPIRAL_DUST = Array.from({ length: 160 }, (_, i) => { const t = .12 + .55 * rnd(i + 5000); return { r: .25 + 1.4 * t, a: (i % 2) * PI + t * 4.4 - .38 + bell(i + 5100) * .08, s: .9 + rnd(i + 5200) * 1.4 }; });
 const SPIRAL_HII = Array.from({ length: 16 }, (_, i) => { const t = .35 + .55 * rnd(i + 6000); return { r: .2 + 1.55 * t, a: (i % 2) * PI + t * 4.4 + bell(i + 6100) * .1, s: .08 + .07 * rnd(i + 6200) }; });
-// 시리우스 쌍성계: 별을 감싸는 가루 원반. 같은 간격의 고리마다 가루가 같은 간격으로(고리마다 반 칸씩 엇갈려) 놓인다.
-// 안쪽 고리일수록 진하다. r 은 R 단위, a 는 원반 위 각, k 는 색(0 바깥 · 2 가운데 · 3 안쪽 · 1 밝은 별)
-const SIR_DUST = [];
-for (let ri = 0; ri < 17; ri++) {
-  const r = 1.15 + ri * .12, n = Math.round(r * 34), k = ri < 5 ? 3 : ri < 11 ? 2 : 0;
-  for (let i = 0; i < n; i++) SIR_DUST.push({ r, a: (i + (ri & 1) * .5) / n * TAU, s: (i + ri * 3) % 23 === 0 ? 1.1 : .5, k: (i + ri * 3) % 23 === 0 ? 1 : k });
-}
+// 시리우스 쌍성계: 별을 감싸는 세 갈래 나선팔. 팔은 선이 아니라 가루 구름이다 — 팔 폭 안에 가운데로 몰리게(bell) 흩뿌리고,
+// 팔 사이에도 옅은 가루를 깐다. r 은 R 단위, a 는 원반 위 각, k 는 색(0 팔 가장자리 · 3 팔 가운데 · 2 팔 사이 · 1 밝은 별)
+const SIR_ARMS = 3;
+const sirArm = r => Math.log(r / 1.15) * 2.3;
+const SIR_DUST = Array.from({ length: 2600 }, (_, i) => {
+  if (i < 2000) {
+    const arm = i % SIR_ARMS, t = Math.pow(rnd(i + 7000), .8), r = 1.15 + 2 * t + bell(i + 7100) * .08, off = bell(i + 7200), w = .12 + .3 * t;   // 바깥으로 갈수록 팔이 넓어진다
+    const star = rnd(i + 7300) > .985;
+    return { r, a: arm * TAU / SIR_ARMS + sirArm(r) + off * w, s: star ? 1.1 : rnd(i + 7400) > .7 ? .6 : .42, k: star ? 1 : Math.abs(off) < .35 ? 3 : 0 };
+  }
+  return { r: 1.15 + 2.1 * Math.sqrt(rnd(i + 7500)), a: rnd(i + 7600) * TAU, s: .4, k: 2 };   // 팔 사이 옅은 가루
+});
 // 막대 은하(대마젤란): 막대에 몰린 별과 둘레의 울퉁불퉁한 별 구름
 const BARRED = Array.from({ length: 1700 }, (_, i) => {
   if (i < 450) return { x: bell(i) * .95, z: bell(i + 3000) * .3, s: rnd(i + 700) > .9 ? 1.5 : .8, k: 0 };
@@ -393,14 +398,15 @@ const LOOKS = {
     const tilt = -.4, sq = .38, a = T * .55, rx = R * 1.6, c = Math.cos(tilt), s = Math.sin(tilt);
     const at = (an, k = 1) => { const ex = Math.cos(an) * rx * k, ey = Math.sin(an) * rx * sq * k; return [x + ex * c - ey * s, y + ex * s + ey * c]; };
     const [bx, by] = at(a), front = Math.sin(a) > 0;
-    // 뒤 배경: 별을 감싸는 가루 원반(쌍성 궤도와 같은 기울기로 아주 느리게 돈다)
+    // 뒤 배경: 별을 감싸는 나선 가루 원반(쌍성 궤도와 같은 기울기로 아주 느리게 돈다)
     { const tl = -.4, sk = .5, ro = T * .05, ct = Math.cos(tl), st = Math.sin(tl);
       const on = (r, an) => { const ex = Math.cos(an + ro) * r * R, ey = Math.sin(an + ro) * r * R * sk; return [x + ex * ct - ey * st, y + ex * st + ey * ct]; };
       ovalStops(x, y, R * 3.2, R * 3.2 * sk, tl, [[0, 'rgba(150,185,255,.22)'], [.55, 'rgba(130,140,245,.08)'], [1, 'rgba(100,110,230,0)']]);
+      for (let arm = 0; arm < SIR_ARMS; arm++) for (let i = 1; i < 8; i++) { const r = 1.15 + 2 * i / 8, [px, py] = on(r, arm * TAU / SIR_ARMS + sirArm(r)); glow(px, py, R * (.42 + .03 * i), i % 3 ? 214 : 255, 75, 70, .1); }   // 팔을 따라 번진 성운 빛
       const D = [[], [], [], []];
       for (const d of SIR_DUST) { const [px, py] = on(d.r, d.a); D[d.k].push([px, py, d.s]); }
       g.globalCompositeOperation = 'lighter';
-      dots(D[0], 'rgba(185,175,255,.2)'); dots(D[2], 'rgba(175,205,255,.3)'); dots(D[3], 'rgba(185,225,255,.42)');
+      dots(D[2], 'rgba(185,175,255,.14)'); dots(D[0], 'rgba(175,200,255,.3)'); dots(D[3], 'rgba(190,225,255,.45)');
       dots(D[1], 'rgba(240,248,255,' + (.65 + .3 * Math.sin(T * 2.3)) + ')');
       g.globalCompositeOperation = 'source-over'; }
     g.strokeStyle = 'rgba(200,220,255,.14)'; g.lineWidth = .8; g.setLineDash([2, 4]); g.beginPath();   // 큰개자리(시리우스가 개의 심장)
