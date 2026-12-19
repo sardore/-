@@ -17,7 +17,8 @@ export const STAGE_PRESS = { grav: -.012, orb: .01, spd: -.006, decay: .02, o2: 
  * kind: 그리는 방식, pat: 쓰는 패턴, q: 동시에 예고해 두는 공격 수, atk: 한 번 맞을 때 깎이는 산소(초) */
 export const BOSSES = [
   { n: '프록시마 센타우리', e: 'PROXIMA CENTAURI', R: 44, hp: 120,  atk: 6,    hue: 10,  kind: 'dwarf', col: ['#ffd9a8', '#ff7a3a', '#8a2208'], pat: ['flare', 'meteor', 'flicker'], q: 1, line: '가장 가까운 이웃 별' },
-  { n: '시리우스',         e: 'SIRIUS',           R: 44, hp: 170,  atk: 7,  hue: 205, kind: 'spike', col: ['#ffffff', '#9fd8ff', '#2a62b8'], pat: ['beam', 'comet', 'cross'], q: 2, line: '밤하늘에서 가장 밝은 별' },
+  { n: '시리우스',         e: 'SIRIUS',           R: 44, hp: 170,  atk: 7,  hue: 205, kind: 'spike', col: ['#ffffff', '#9fd8ff', '#2a62b8'], pat: ['beam', 'comet', 'cross'], q: 2, line: '밤하늘에서 가장 밝은 별',
+    at: { '12B': { n: '시리우스 A', hp: 640, atk: 10, pat: ['beam', 'cross', 'sirrays', 'comet'], q: 3 } } },   // at: 그 노드에 다시 나올 때의 모습(bossAt). 시리우스 쌍성계(12B)의 마지막 보스
   { n: '베가',             e: 'VEGA',             R: 47, hp: 220,  atk: 6,    hue: 218, kind: 'ring',  col: ['#ffffff', '#b4c8ff', '#4660c8'], pat: ['comet', 'collapse', 'spokes'], q: 2, line: '빠르게 자전하는 푸른 별' },
   { n: '알데바란',         e: 'ALDEBARAN',        R: 55, hp: 470,  atk: 10, hue: 28,  kind: 'bull', col: ['#ffe0a0', '#ff9a3a', '#a04a10'], pat: ['collapse', 'hyades', 'quake', 'stomp'], favor: ['stomp'], q: 2, line: '황소의 눈, 늙은 거성' },
   { n: '안타레스',         e: 'ANTARES',          R: 59, hp: 560,  atk: 11,  hue: 2,   kind: 'pulse', col: ['#ffc0a0', '#e83a2a', '#6a0a10'], pat: ['companion', 'collapse', 'meteor', 'pulse', 'heart'], favor: ['heart'], q: 3, line: '전갈의 심장, 맥동하는 적색 초거성' },
@@ -66,8 +67,12 @@ export const BOSSES = [
   { n: 'V1309 전갈자리',   e: 'V1309 SCORPII',    R: 52, hp: 560,  atk: 12,   hue: 14,  kind: 'rednova', col: ['#fff0e0', '#ffa070', '#8a1a10'], pat: ['dance', 'ejecta', 'collapse'], favor: ['dance'], q: 2, rage: 'redfire', line: '서로를 끌어안고 돌다 하나로 터진 붉은 신성' },
   // 독수리 성운(12): 둘 다 방어막을 두른다(shield: 같은 색 웜홀로 돌진해야 깨진다, shield.js)
   { n: 'NGC 6611',         e: 'NGC 6611',         R: 52, hp: 560,  atk: 12,   hue: 205, kind: 'ngc6611', col: ['#ffffff', '#c4e2ff', '#3a6ad0'], pat: ['rays', 'ring', 'crossfire', 'evap'], q: 2, shield: true, line: '독수리 성운을 밝히는 젊고 뜨거운 별 무리' },
-  { n: '창조의 기둥',      e: 'PILLARS OF CREATION', R: 60, hp: 680, atk: 13,  hue: 24,  kind: 'pillars', col: ['#ffe0b8', '#ff8a3a', '#5a1a08'], pat: ['ring', 'rays', 'gasfall', 'crossfire'], favor: ['ring'], q: 3, shield: true, line: '별빛에 깎여 나가며 별을 낳는 가스 기둥' }
+  { n: '창조의 기둥',      e: 'PILLARS OF CREATION', R: 60, hp: 680, atk: 13,  hue: 24,  kind: 'pillars', col: ['#ffe0b8', '#ff8a3a', '#5a1a08'], pat: ['ring', 'rays', 'gasfall', 'crossfire'], favor: ['ring'], q: 3, shield: true, line: '별빛에 깎여 나가며 별을 낳는 가스 기둥' },
+  // 시리우스 쌍성계(12B): 먼저 시리우스 B 가, 다음엔 시리우스 A(위 1번, at['12B'])가 나온다. 둘 다 나뉜 길 중간에 미리 나온다(eagle.js)
+  { n: '시리우스 B',       e: 'SIRIUS B',         R: 36, hp: 560,  atk: 12,   hue: 208, kind: 'wdwarf', col: ['#ffffff', '#e6f3ff', '#7aa4e0'], pat: ['degen', 'pupbeam', 'comet'], favor: ['degen'], q: 2, line: '지구만 한 몸에 태양 하나를 눌러 담은 백색 왜성' }
 ];
+/** 노드(id)에 맞춘 보스 모습: BOSSES 의 at[노드 id] 가 있으면 그 값으로 덮는다(앞 스테이지의 보스가 뒤 스테이지에 강해져서 다시 나온다) */
+export const bossAt = (bi, id) => { const d = BOSSES[bi]; return d && d.at && d.at[id] ? Object.assign({}, d, d.at[id]) : d; };
 /** 보스 난이도 눈금의 칸 수: G.kills(이번 판에서 지나온 보스 자리)가 보스 강도·아레나·산소 보정의 기준이다.
  * 스테이지는 node.stage 칸에서 시작해 보스마다 한 칸씩 오르고, 이 칸 수를 넘으면 무한 모드(endless.js)다 */
 export const STAGE_N = 9;
@@ -130,6 +135,9 @@ export const ATK = Object.assign({
   gasfall:  { n: '기둥 붕락', c: '#ffb070', cast: '기둥 붕락',      pow: 1.2 },   // 창조의 기둥: 거울 자리를 비낀 세로 가스 기둥
   rays:     { n: '성단 광선', c: '#d8ecff', cast: '성단 광선',      pow: 1.1 },   // 독수리 성운 보스: 보스에서 필드 끝까지 뻗는 가는 광선이 왼쪽 아래·오른쪽 아래로 번갈아
   ring:     { n: '광압 고리', c: '#ffd29a', cast: '광압 고리',      pow: 1.1 },   // 독수리 성운 보스: 보스를 둘러싼 고리 조각이 안쪽부터 차례로, 왼쪽·오른쪽 반 칸 엇갈려
+  degen:    { n: '축퇴압',   c: '#e6f3ff', cast: '축퇴압 고리',    pow: 1.1, of: 'ring' },        // 시리우스 B: 눌려 담긴 전자의 압력이 고리 조각으로 터진다 (광압 고리의 변형)
+  pupbeam:  { n: '강아지별 광선', c: '#bfe0ff', cast: '강아지별 광선', pow: 1.2, of: 'crossfire' },   // 시리우스 B: 왼쪽·오른쪽 거울 자리를 비낀 광선 (교차 광선의 변형)
+  sirrays:  { n: '천랑성 광채', c: '#cfeaff', cast: '천랑성 광채',   pow: 1.1, of: 'rays' },        // 시리우스 A: 왼쪽 아래·오른쪽 아래로 번갈아 박히는 광선 (성단 광선의 변형)
   dance:    { n: '죽음의 춤', c: '#ff8a5a', cast: '쌍성 병합',      pow: 1.3 },   // V1309 전갈자리: 두 행성이 마주 돌며 조여 들다 합쳐져 터진다
   // 변형(of): 다른 보스의 장치를 이 보스의 컨셉에 맞춘 이름·색·피해와 일부 수치(opt)로 쓴다(star-skills.js)
   hyades:   { n: '히아데스', c: '#ffb070', cast: '히아데스 돌진',  pow: 1.1, of: 'seven', opt: { n: [3, 4], r: 15, v: 460 } },   // 알데바란: 앞에 겹쳐 보이는 히아데스 성단의 큰 별들이 돌진 (일곱 자매의 변형)
@@ -152,3 +160,5 @@ export const ATK = Object.assign({
   // 패턴 풀에는 없는 특수 공격: TON 618 체력이 1/3 이하가 된 다음 턴에 발동해 보스전이 끝날 때까지 지속
   horizon:  { n: '사건의 지평선', c: '#b070ff', cast: '사건의 지평선', pow: 0 }
 }, OPS_ATK);
+/** 패턴의 장치 키: 변형(of)이면 원래 패턴, 아니면 그대로. 이름·색·피해는 변형 것을 쓴다(star-skills.js · boss-zones.js) */
+export const atkBase = k => (ATK[k] && ATK[k].of) || k;
