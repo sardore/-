@@ -28,7 +28,7 @@ export const MAP = [
   // 쌍성의 춤: 쌍성 행성(special.js binary)이 처음부터 자주 나오고, 보스 셋이 모두 쌍성이다(star-dance.js · boss-twin.js)
   { id: '6B', n: '쌍성의 춤', r: 8, x: .73, tier: 6, sp: ['binary', 'pulse', 'moon'], spw: { binary: 3.5 }, spFrom: 0, spRate: 1.7, stage: 4, boss: [32, 31, 33], zone: 'binary', guest: ['nebula', 'void'], links: ['7'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 300 } },
   { id: '7', n: '초거성의 끝', r: 9.4, x: .5, tier: 7, sp: ['bomb', 'mirage', 'lift', 'binary'], stage: 5, boss: [21, 10, 5], zone: 'flare', guest: ['redzone', 'nebula'], links: ['8A', '8B'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 400 } },
-  { id: '8A', n: '청색 거성', r: 10.8, x: .27, lock: true, tier: 8, sp: ['mirage', 'sling', 'spin'], stage: 5, boss: [9, 19, 26], zone: 'bluegiant', guest: ['void', 'nebula'], links: ['9'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 450 } },
+  { id: '8A', n: '청색 거성', r: 10.8, x: .27, lock: true, tier: 8, sp: ['mirage', 'sling', 'spin'], stage: 5, boss: [19, 9, 26], zone: 'bluegiant', guest: ['void', 'nebula'], links: ['9'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 450 } },
   { id: '8B', n: '중성자별 쌍성', r: 10.8, x: .73, lock: true, tier: 8, sp: ['bomb', 'sling', 'spin', 'pulse', 'binary'], stage: 5, boss: [21, 13, 27], zone: 'neutron', guest: ['void', 'redzone'], links: ['9'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 450 } },
   // 북극성 항구: 보스는 북극성 하나뿐이고 세 번 만난다(polar.js). 1·2번째는 체력 절반에서 위로 달아나고, 그 뒤 구간이 바뀐다(1→흑백 극야, 2→항로 개입). 지대 사이 공용 지대는 없다
   { id: '9', n: '북극성 항구', r: 12.2, x: .5, tier: 9, sp: ['pulse', 'lift'], stage: 5, boss: [30, 30, 30], zone: 'harbor', links: ['10'], evo: { at: [8], boss: [0, 1, 0] }, reward: { key: 1, shards: 550 } },

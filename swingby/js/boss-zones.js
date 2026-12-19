@@ -38,9 +38,9 @@ export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
       const a0 = rnd(0, TAU);
       for (let i = 0; i < 6; i++) zs.push({ shape: 'w', rel: true, x: 0, y: 0, a: a0 + i * PI / 3, half: .12, len: 950 * K, fuse: 1.15, blast: .9 }); break;
     }
-    case 'hexburst': { // 육각 폭발(리겔): 기체가 있는 행성 한가운데에서 베가의 방사 광선 여섯 줄기가 터지며 행성이 부서진다. 분노하면 30° 엇갈린 두 번째 여섯 줄기가 뒤따른다
+    case 'hexburst': { // 육각 폭발(리겔): 기체가 있는 행성 한가운데에서 베가의 방사 광선 여섯 줄기가 터지며 행성이 부서진다.
       const p = G.ship.mode === 'orb' && !G.ship.p.dead && pl.includes(G.ship.p) ? G.ship.p : tg, a0 = rnd(0, TAU);
-      for (let w = 0; w <= (b.phase ? 1 : 0); w++) for (let i = 0; i < 6; i++) zs.push({ shape: 'w', x: p.x, y: p.y, a: a0 + i * PI / 3 + w * PI / 6, half: .12, len: 950 * K, r0: p.R, p: w || i ? null : p, delay: w * 1.05, fuse: 1.25, blast: .85 });
+      for (let i = 0; i < 6; i++) zs.push({ shape: 'w', x: p.x, y: p.y, a: a0 + i * PI / 3, half: .12, len: 950 * K, r0: p.R, p: i ? null : p, delay: 0, fuse: 1.25, blast: .85 });
       break;
     }
     case 'spiral': { // 나선 폭발: 보스 둘레로 나선을 그리며 차례로 터진다
