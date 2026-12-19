@@ -1,8 +1,9 @@
+import { fieldPhysics, routeOpen } from './trajectory.js';
 /* 월드 생성: 필드 폭의 성장, 지형 패턴에 따른 행성·별·블랙홀·독 행성 배치 (행성 자체는 planets.js) */
 import { G } from './state.js';
 import { W0, rnd, clamp, TAU } from './util.js';
 import { viewTop } from './camera.js';
-import { fs } from './stats.js';
+import { fs, minOrbit, maxOrbit } from './stats.js';
 import { mkPlanet } from './planets.js';
 import { pickSpecial, applySpecial, wormLink } from './special.js';
 import { addStars, maybeHole } from './scatter.js';
@@ -86,7 +87,7 @@ export function gen() {
   while (G.genY > viewTop() - 320) {
     const prev = G.planets[G.planets.length - 1];
     if (G.eagle && eagleGen(prev)) continue;   // 독수리 성운의 정해진 항로: 이중 웜홀·거울 짝 행성·합치는 웜홀
-    const { x, dy, mod } = place(prev);
+    let { x, dy, mod } = place(prev);
     G.genY -= dy;
     const gt = G.ops && opsGen.type();   // 블랙쉽: 거대 행성 기믹이 나올 차례인가
     const kind = !gt && mod !== 'giant' && mod !== 'drift' && !(G.pole && G.pole.mid) && pickSpecial(prev);   // 북극성이 항로에 개입하는 동안은 움직이는 특수 행성이 없다(북극광에 들어가지 않게)   // 후반의 특수 이동 행성(special.js)
@@ -100,15 +101,44 @@ export function gen() {
       const r = applySpecial(kind, p, mkPlanet); if (r.moon) G.planets.push(r.moon); G.genY = p.y - r.post;
       if (r.next) { next = mkPlanet(G.genI++, r.next.x, r.next.y, genZone()); G.genY = Math.min(G.genY, next.y, wormLink(p, next) ?? Infinity); }
     }
+    const checked = !kind && fitRoute(prev, p);
+    if (checked) { G.genY = p.y; dy = prev.y - p.y; }
     G.planets.push(p);
     if (next) G.planets.push(next);
     if (G.safeGen > 0) { G.safeGen--; addStars(prev, p); continue; }   // 보스 격파 직후 구간: 블랙홀·독 행성·벽·소형함 없음
     if (kind || prev.sp) continue;   // 특수 행성 앞뒤로는 별·블랙홀·독 행성·벽·소형함을 두지 않는다(움직이는 행성과 겹치지 않게)
     addStars(prev, p);
+    const gimCount = G.gim.length;
     placeGim(prev, p);   // 지대 전용 기믹(zone-gim.js)
+    if (checked && G.gim.length > gimCount && !routeOpen(prev, p, G.planets)) G.gim.pop();
+    const before = G.holes.length;
     maybeHole(prev, p, dy);
+    if (checked && G.holes.length > before && !routeOpen(prev, p, G.planets)) G.holes.pop();
     maybeCargo(prev, p, dy);   // 표류 화물 캡슐(드묾)
     if (BIOMES[p.z].mons) maybeMonster(prev, p, dy);
     if (G.ops) opsGen.extras(prev, p, dy);   // 벽·소형함
   }
+}
+
+// 일반 항로만 조정한다. 특수 퍼즐의 고정 좌표와 이동체는 보존한다.
+function fitRoute(prev, p) {
+  if (!fieldPhysics() || G.eagle || G.pole || p.drift || prev.drift || prev.sp ||
+      prev.gm || prev.dead || prev.ghost || prev.noCap) return false;
+  const planets = [...G.planets, p];
+  const x = p.x, y = p.y, side = prev.x < G.w / 2 ? 1 : -1;
+  const clearance = Math.max(minOrbit(prev) + p.R, minOrbit(p) + prev.R);
+  const spacing = Math.max(clearance, (minOrbit(prev) + maxOrbit(prev)) / 2 + minOrbit(p));
+  const middle = G.w / 2;
+  for (const [cx, cy] of [[x, y], [G.w - x, y], [middle, prev.y - spacing],
+    [prev.x + side * Math.min(spacing / 2, middle - p.R), prev.y - spacing],
+    [prev.x, prev.y - spacing]]) {
+    p.x = cx; p.y = cy;
+    if (planets.some(q => q !== p && !q.dead && Math.hypot(q.x - cx, q.y - cy) <
+        Math.max(minOrbit(q) + p.R, minOrbit(p) + q.R))) continue;
+    if (routeOpen(prev, p, planets)) return true;
+  }
+  // 동적 장애물 등으로 확인하지 못한 구간은 원래 배치로 되돌리고 진단에 남긴다.
+  p.x = x; p.y = y;
+  G.routeMisses = (G.routeMisses || 0) + 1;
+  return false;
 }

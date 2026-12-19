@@ -55,7 +55,7 @@ export const G = Object.assign(freshRun(), {
 
 /** 새 판 시작: 첫 행성에서 궤도를 돌고 있는 상태로 만든다 */
 export function newRun() {
-  Object.assign(G, freshRun());
+  Object.assign(G, freshRun(), { routeMisses: 0 });
   const p = {
     i: 0, x: W0 / 2, y: 0, R: 26, cap: 110, t: 'n', hue: 205, seen: true, ph: 0,
     dead: false, re: 0, born: 1, sq: 0, pulse: 0

@@ -1,8 +1,9 @@
+import { angularSpeed, fieldPhysics, trace, measureFlight } from './trajectory.js';
 /* 디버그/자동 테스트용 훅 (window.__dbg) + 단순 봇. 게임 로직은 건드리지 않고 공개 함수만 쓴다. */
 import { G, foe } from './state.js';
 import { BOSSES, bossSlot } from './data.js';
 import { SHIPS } from './ships.js';
-import { curDef, capOf, orbSpd, timeMul, spd, shipR, o2max } from './stats.js';
+import { curDef, capOf, spd, shipR, o2max } from './stats.js';
 import { step } from './game.js';
 import { draw } from './draw.js';
 import { pointerDown, pointerUp } from './input.js';
@@ -43,6 +44,7 @@ function senseAcc() {
 function flyAt(hx, hy, t) { const s = G.ship, v = spd(); return [s.x + hx * v * t + acc.x * t * t / 2, s.y + hy * v * t + acc.y * t * t / 2]; }
 /** 지금 떠나면 처음 붙잡힐 행성(붙잡을 수 없는 행성은 지나친다). 블랙홀에 먼저 닿거나 산소가 떨어지기 전에 못 닿으면 null */
 function flyHit(hx, hy) {
+  if (fieldPhysics()) return trace(G.ship);
   const s = G.ship, T = o2max() * .85;
   for (let t = .05; t <= T; t += .05) {
     const [x, y] = flyAt(hx, hy, t);
@@ -104,7 +106,7 @@ function dangerAt(x, y, tau) {
 function riskOf(f) { for (let t = LOOK_DT; t <= LOOK + 1e-6; t += LOOK_DT) { const [x, y] = f(t); if (danger(x, y, t)) return t; } return 0; }
 /** 머무를 때의 길(궤도를 지금 빠르기로 돈다)과 지금 떠날 때의 길(접선으로 곧게) */
 function paths() {
-  const s = G.ship, p = s.p, w = (G.boss ? orbSpd() * .58 : orbSpd()) * ((p.sp && p.sp.orb) || 1) * timeMul(p) / Math.max(s.r, 8), v = spd();
+  const s = G.ship, p = s.p, w = angularSpeed(s), v = spd();
   const hx = -Math.sin(s.a) * s.dir, hy = Math.cos(s.a) * s.dir;
   return { stay: t => { const a = s.a + s.dir * w * t; return [p.x + Math.cos(a) * s.r, p.y + Math.sin(a) * s.r]; }, go: t => G.boss ? [s.x + hx * v * t, s.y + hy * v * t] : flyAt(hx, hy, t), hy };
 }
@@ -133,7 +135,7 @@ function botAct() {
 
 export function installDebug() {
   window.__dbg = {
-    G,
+    G, measureFlight,
     get: () => ({
       st: G.st, score: G.score, hops: G.hops, combo: G.combo, mode: G.ship.mode, stats: Object.assign({}, G.stats), tier: G.tier, shipId: G.shipId,
       biome: G.biome, kills: G.kills, bo2: G.bo2, nextBi: G.nextBi, vz: +G.vz.toFixed(2),
