@@ -123,7 +123,7 @@ function push(p, prev) {
   G.planets.push(p); if (p.mir && p.mir !== p) G.planets.push(p.mir);
   G.genY = Math.min(G.genY, p.y);
   const n0 = G.stars.length; addStars(prev, p);
-  if (p.mir && p.mir !== p) for (const t of G.stars.slice(n0)) { t.x = clamp(t.x, 14, midX() - 14); G.stars.push(Object.assign({}, t, { x: mirX(t.x) })); }
+  if (p.mir && p.mir !== p) for (const t of G.stars.slice(n0)) { t.x = clamp(t.x, 14, midX() - 14); const m = Object.assign({}, t, { x: mirX(t.x), mir: t }); t.mir = m; G.stars.push(m); }   // 짝 별(mir): 둘이 한 별이다. 두 기체가 늘 같이 주우니 한쪽만 셈한다(player.js grabStar)
 }
 
 /* ---------- 착지(player.js latch 가 부른다) ---------- */
