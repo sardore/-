@@ -336,39 +336,6 @@ const FX = {
     pillarField(VW, VH, T, hz, FAR_PILLARS);   // 멀리 가스 바다에서 솟은 기둥들
     g.fillStyle = 'rgba(16,4,2,.25)'; g.fillRect(0, 0, VW, VH);   // 무대가 묻히지 않게 한 겹 낮춘다
   },
-  /** 시리우스 쌍성계: 오른쪽 위에서 눈부신 시리우스 A — 망원경 사진처럼 겹겹의 빛무리 고리와 네 갈래 회절 빛살.
-   *  그 곁의 기울어진 궤도를 작고 날카로운 백색 왜성(시리우스 B)이 천천히 돈다. 위에서 아래로 항성풍 빛줄기가 흘러내린다 */
-  sirius(VW, VH, T, hz) {
-    const x = VW * .74, y = VH * .12 + sink(VH), M = Math.max(VW, VH);
-    const gl = g.createRadialGradient(x, y, 0, x, y, M * .8); gl.addColorStop(0, 'rgba(225,240,255,.4)'); gl.addColorStop(.2, 'rgba(140,190,255,.15)'); gl.addColorStop(.6, 'rgba(70,120,230,.05)'); gl.addColorStop(1, 'rgba(60,100,220,0)');
-    g.fillStyle = gl; g.fillRect(0, 0, VW, VH);
-    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-    for (let i = 0; i < 34; i++) {   // 항성풍: 위에서 아래로 흘러내리는 가는 빛줄기(필드의 draft 와 같은 쪽)
-      const sx = h01(i + 800) * VW, k = (T * (.12 + .08 * h01(i + 801)) + h01(i + 802)) % 1, sy = -60 + k * (VH + 120), L = 30 + 70 * h01(i + 803), al = .07 * Math.sin(k * Math.PI);
-      const lg = g.createLinearGradient(sx, sy - L, sx, sy); lg.addColorStop(0, 'rgba(190,220,255,0)'); lg.addColorStop(1, 'rgba(200,228,255,' + al + ')');
-      g.strokeStyle = lg; g.lineWidth = .8 + 1.2 * h01(i + 804); g.beginPath(); g.moveTo(sx, sy - L); g.lineTo(sx, sy); g.stroke();
-    }
-    for (let i = 1; i <= 4; i++) {   // 빛무리 고리: 안쪽부터 옅어진다
-      const r = 46 * i + 6 * Math.sin(T * .4 + i);
-      g.strokeStyle = 'rgba(200,226,255,' + (.11 / i + .02) + ')'; g.lineWidth = 6 / i + 1; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke();
-    }
-    const sp = .06 * Math.sin(T * .15);
-    for (let i = 0; i < 4; i++) {   // 회절 빛살: 길고 가늘게, 끝으로 갈수록 옅어진다
-      const a = i * Math.PI / 2 + Math.PI / 4 + sp, L = M * (.42 + .04 * Math.sin(T * 1.1 + i)), ux = Math.cos(a), uy = Math.sin(a), w = 3.2;
-      const lg = g.createLinearGradient(x, y, x + ux * L, y + uy * L); lg.addColorStop(0, 'rgba(255,255,255,.55)'); lg.addColorStop(.25, 'rgba(200,228,255,.18)'); lg.addColorStop(1, 'rgba(160,200,255,0)');
-      g.fillStyle = lg; g.beginPath(); g.moveTo(x - uy * w, y + ux * w); g.lineTo(x + ux * L, y + uy * L); g.lineTo(x + uy * w, y - ux * w); g.closePath(); g.fill();
-    }
-    const core = g.createRadialGradient(x, y, 0, x, y, 52); core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(.25, 'rgba(225,240,255,.7)'); core.addColorStop(1, 'rgba(160,200,255,0)');
-    g.fillStyle = core; g.beginPath(); g.arc(x, y, 52, 0, TAU); g.fill();
-    const oa = T * .05 + 2.4, ox = x + Math.cos(oa) * 150, oy = y + Math.sin(oa) * 60, rot = -.35;   // 시리우스 B: 기울어진 타원 궤도
-    g.strokeStyle = 'rgba(190,215,255,.07)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 150, 60, 0, 0, TAU); g.stroke();
-    const bx = x + (ox - x) * Math.cos(rot) - (oy - y) * Math.sin(rot), by = y + (ox - x) * Math.sin(rot) + (oy - y) * Math.cos(rot), tw = .85 + .15 * Math.sin(T * 5);
-    const bg = g.createRadialGradient(bx, by, 0, bx, by, 14); bg.addColorStop(0, 'rgba(255,255,255,' + tw + ')'); bg.addColorStop(.3, 'rgba(215,235,255,.4)'); bg.addColorStop(1, 'rgba(180,215,255,0)');
-    g.fillStyle = bg; g.beginPath(); g.arc(bx, by, 14, 0, TAU); g.fill();
-    g.strokeStyle = 'rgba(235,245,255,' + .5 * tw + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx - 12, by); g.lineTo(bx + 12, by); g.moveTo(bx, by - 12); g.lineTo(bx, by + 12); g.stroke();
-    g.restore();
-    g.fillStyle = 'rgba(2,6,22,.25)'; g.fillRect(0, 0, VW, VH);   // 무대가 묻히지 않게 한 겹 낮춘다
-  },
   /** 잿빛 안개: 가로로 길게 흘러가는 두꺼운 안개 띠 */
   mist(VW, VH, T, hz) {
     for (let i = 0; i < 6; i++) {

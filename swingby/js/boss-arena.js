@@ -4,7 +4,7 @@ import { clearGim } from './zone-gim.js';
 import { poleBossStart } from './polar.js';
 import { G, V } from './state.js';
 import { W0, TAU, rnd, clamp, pickOf } from './util.js';
-import { STAGE_N, RETURN_ATK, bossGear, bossSlot, bossAt } from './data.js';
+import { BOSSES, STAGE_N, RETURN_ATK, bossGear, bossSlot } from './data.js';
 import { capOf, bossO2, fs, arenaK, gearTier } from './stats.js';
 import { arenaH } from './camera.js';
 import { beep, thump, noise, vibe } from './audio.js';
@@ -55,7 +55,7 @@ export function bossState(bi, d, hp, max, more) {
 export function startBoss() {
   G.planets.forEach(freezeSpecial); clearGim(); poleBossStart();   // 움직이는 특수 행성·지대 기믹은 보스전에 가져가지 않는다: 서 있던 행성도 평범한 행성으로 굳는다
   const s = G.ship, P = s.p, tuto = !!G.tuto, ops = !!G.ops, endless = !tuto && !ops && endlessNext(), n = G.kills - STAGE_N;   // endless: TON 618 이후의 무한 모드 보스(카탈로그 이름, 무작위 패턴) · tuto: 튜토리얼의 태양
-  const bi = tuto ? -2 : ops ? -3 : endless ? -1 : G.nextBi, d0 = tuto ? makeSunBoss() : ops ? OPS_BOSSES[G.kills] : endless ? makeEndlessBoss(n) : bossAt(bi, curNode().id);   // ops: 블랙쉽의 적 함선(OPS_BOSSES)
+  const bi = tuto ? -2 : ops ? -3 : endless ? -1 : G.nextBi, d0 = tuto ? makeSunBoss() : ops ? OPS_BOSSES[G.kills] : endless ? makeEndlessBoss(n) : BOSSES[bi];   // ops: 블랙쉽의 적 함선(OPS_BOSSES)
   const stage = tuto ? 0 : ops ? G.kills : endless ? STAGE_N - 2 : G.kills % STAGE_N, loop = endless || tuto || ops ? 0 : Math.floor(G.kills / STAGE_N);
   // 아레나는 보스가 시작될 때의 필드 폭에 스테이지 가산(ARENA_GROW)을 곱한 폭이다. 필드 폭은 보스전 동안 고정이고, 크기는 fk(√), 거리는 K(선형) 배율을 따른다
   const grow = arenaGrow(endless ? STAGE_N - 1 : stage), px = P.x / G.w;
