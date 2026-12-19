@@ -19,6 +19,7 @@ import { onLand } from './ops-gimmick.js';
 import { landGim } from './zone-gim.js';
 import { DASH_MIN } from './impact.js';
 import { heatUp, heatReset, emitFlames } from './heat.js';
+import { stepDebris } from './decor.js';
 import { cfg, shipHue, emitDecor, starHsl } from './cos.js';
 import { BIOMES } from './data.js';
 import { spawnLand } from './land-fx.js';
@@ -157,7 +158,7 @@ export function stepShip(dt) {
   // 보스 격파 직후(grace)·피격 직후(inv)에는 블랙홀에 흡수되지 않는다
   if (!boss && !(s.grace > 0) && !(s.inv > 0)) for (const h of G.holes) { if (Math.hypot(s.x - h.x, s.y - h.y) < h.r + 6) { die('블랙홀에 흡수'); if (G.st !== 'play') return false; break; } }
   collectStars(); collectCargo(); satStep(dt);
-  pushTrail(s);
+  pushTrail(s, dt);
   return true;
 }
 
@@ -185,7 +186,12 @@ function chargeFx(dt) {
   }
 }
 /** 지금 자리를 꼬리에 더하고, 길이를 넘친 꼬리 끝을 버린다 */
-export function pushTrail(s) { s.trail.push(s.x, s.y); if (s.trail.length > TRAIL_PTS * 2) s.trail.splice(0, 2); }
+export function pushTrail(s, dt) {
+  if (!s.trail.length) s.debris = null;
+  stepDebris(s, cfg().trail?.style, s.x, s.y, dt);
+  s.trail.push(s.x, s.y);
+  if (s.trail.length > TRAIL_PTS * 2) s.trail.splice(0, 2);
+}
 function collectStars() {
   const mr = magRange();
   for (const { s } of shipViews()) for (const t of G.stars) if (!t.got && Math.hypot(s.x - t.x, s.y - t.y) < mr) grabStar(t);   // 나뉘었으면 두 기체 다 줍는다
