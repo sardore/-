@@ -94,7 +94,7 @@ export function drawTele(a, b) {
     txt(String(a.t), x, y + r * .42, r * 1.2, urgent ? '#ff8a8a' : '#fff', 'center', 800); g.globalAlpha = 1;
   };
   const warn = (x, y, sz) => { if (!urgent) return; g.globalAlpha = .5 + .5 * pul; txt('⚠', x, y + sz * .35, sz, c, 'center', 800); g.globalAlpha = 1; };
-  switch (a.k) {
+  switch (a.late ? '' : a.k) {
     case 'meteor': a.zs.forEach(z => { shape(circ(z.x, z.y, z.r)); warn(z.x, z.y - 2, 26); cnt(z.x, z.y + z.r * .62, 11); }); break;
     case 'comet': { a.zs.forEach(z => shape(circ(z.x, z.y, z.r))); const z = a.zs[0]; if (z) cnt(z.x, z.y, 11); break; }
     case 'beam': { shape(wedge(a.a, a.half, a.len)); const d = 150 * fs(); cnt(clamp(b.x + Math.cos(a.a) * d, 20, G.w - 20), b.y + Math.sin(a.a) * d); break; }

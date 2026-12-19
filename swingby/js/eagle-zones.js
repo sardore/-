@@ -5,11 +5,9 @@
  * 대부분은 보스(별)에서 뻗어 나와 필드를 가르고(성단 광선 · 광압 고리 · 교차 광선) 정해진 때에 터진다 — 무작정 다음 행성으로 뛰면 길을 가로지르다 맞으므로 언제 뛸지를 골라야 한다 */
 import { G } from './state.js';
 import { PI, rnd, clamp, pickOf, shuffle } from './util.js';
-import { twinBlocked } from './twin.js';
 import { capOf } from './stats.js';
-import { place } from './boss-zones.js';
-import { inZone } from './boss-attacks.js';
 import { twinOf } from './boss-twin.js';
+import { frame } from './pre-zones.js';
 
 /** 왼쪽 절반 · 오른쪽 절반에서 하나씩, 두 행성의 key(쪽 'L'|'R') 값이 gap 넘게 떨어지게 고른다 */
 function offPair(L, R, gap, key) {
@@ -26,20 +24,6 @@ function halves(pl, K) {
 }
 const mx = x => G.w - x;
 function split(list) { const m = G.w / 2, L = list.filter(p => p.x < m), R = list.filter(p => p.x > m); return { L: L.length ? L : list, R: R.length ? R : list }; }
-/** 가는 길(미리 나온 보스)의 줄: 기체 위쪽 행성을 높이가 같은 것끼리(나뉘었으면 거울 짝이 한 줄) 가까운 줄부터 */
-function rows(K) {
-  const s = G.ship, sy = s.mode === 'orb' && s.p ? s.p.y : s.y, out = [];
-  const up = G.planets.filter(p => !p.dead && p.y < sy - 20 * K && !twinBlocked(p)).sort((p, q) => q.y - p.y);
-  for (const p of up) { const r = out[out.length - 1]; if (r && Math.abs(r[0].y - p.y) < 2) r.push(p); else out.push([p]); }
-  return out;
-}
-/** 존 z 가 행성 p 를 도는 기체(궤도 어디든)를 맞히는가 */
-function orbitHit(z, p, b) {
-  const h = place(z, b), ro = capOf(p);
-  if (inZone(h, p)) return true;
-  for (let i = 0; i < 16; i++) if (inZone(h, { x: p.x + Math.cos(i * PI / 8) * ro, y: p.y + Math.sin(i * PI / 8) * ro })) return true;
-  return false;
-}
 /** 보스 자리에서 뻗는 광선 길이: 필드 가장자리(좌우 벽·화면 아래)까지 가서 중간에 뚝 끊기지 않는다 */
 function reach(b, a) {
   const c = Math.cos(a), s = Math.sin(a), ls = [(G.arenaBot + 60 - b.y) / s];
@@ -53,13 +37,11 @@ const per = (b, twin, solo) => (G.twin ? twin : solo) + (b.phase > 0 ? 1 : 0);
 export function eagleZones(k, b, pl, tg, fk, K) {
   // 가는 길: 자리는 터질 때(착지한 순간) 정한다(boss-attacks.js late). 지금 선 행성(나뉘었으면 그 짝도)의 궤도는 비워 두고, 앞 두 줄(내려앉을 곳)과
   // 가는 길을 친다 — 무작정 뛰면 맞고, 서서 터지기를 기다렸다가 뛰면 산다
-  let safe = [];
-  if (b.pre) {
-    const s = G.ship, rs = rows(K);
-    if (s.mode === 'orb' && s.p) safe = s.p.mir ? [s.p, s.p.mir] : [s.p];
-    if (rs.length) { pl = rs.slice(0, 2).flat(); tg = pickOf(rs[0]); }
+  let ok = () => true;
+  if (b.pre) {   // 비워 둘 궤도·노릴 줄은 모든 패턴이 같은 규칙(pre-zones.js frame)
+    const f = frame(b, K, fk); ok = f.ok;
+    if (f.rs.length) { pl = f.near; tg = pickOf(f.rs[0]); }
   }
-  const ok = z => safe.every(p => !orbitHit(z, p, b));
   const zs = [], m = G.w / 2, { L, R } = b.pre ? split(pl) : halves(pl, K);
   switch (k) {
     case 'evap': { // 광증발(NGC 6611): 젊은 별의 빛이 행성 둘레 가스를 태워 날린다. 양쪽 절반에서 엇갈린 행성들이 차례로 터진다
