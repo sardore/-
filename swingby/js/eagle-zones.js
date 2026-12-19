@@ -1,4 +1,4 @@
-/* 정해진 항로(eagle.js)의 보스 패턴: 독수리 성운(NGC 6611 · 창조의 기둥)과 시리우스 B. 존 구성(boss-zones.js uniqueZones 가 부른다).
+/* 정해진 항로(eagle.js)의 보스 패턴: 독수리 성운(NGC 6611 · 창조의 기둥)과 시리우스 쌍성계(시리우스 B · 시리우스 A). 존 구성(boss-zones.js uniqueZones 가 부른다).
  * 모두 맵 왼쪽 절반과 오른쪽 절반에 따로 놓고, 두 절반의 자리를 일부러 엇갈리게 한다. 쌍둥이 기체(twin.js)는 거울로 움직이므로
  * 오른쪽 절반의 공격은 왼쪽 기체에게 "거울에 비춘 자리"의 공격과 같다 — 한쪽 절반에 위험이 두 배로 생기고, 양쪽을 다 봐야 한다.
  * 기체가 하나일 때(보스전)도 좌우가 엇갈린 공격이라 그대로 쓴다.
@@ -9,6 +9,7 @@ import { twinBlocked } from './twin.js';
 import { capOf } from './stats.js';
 import { place } from './boss-zones.js';
 import { inZone } from './boss-attacks.js';
+import { twinOf } from './boss-twin.js';
 
 /** 왼쪽 절반 · 오른쪽 절반에서 하나씩, 두 행성의 key(쪽 'L'|'R') 값이 gap 넘게 떨어지게 고른다 */
 function offPair(L, R, gap, key) {
@@ -142,6 +143,20 @@ export function eagleZones(k, b, pl, tg, fk, K) {
         const z = { shape: 'c', x, y, r: cr }; if (ok(z)) zs.push(Object.assign(z, { delay: (j + r) % 2 ? .8 : 0, fuse: 1.1, blast: .32 }));
       }
       if (b.phase > 0) for (const z of zs.filter(z => !z.delay)) zs.push(Object.assign({}, z, { delay: 1.6 }));   // 분노: 첫 갈래가 한 번 더
+      break;
+    }
+    /* ---------- 시리우스 A(시리우스 쌍성의 아래 별, boss-twin.js): 아레나 아래에서 위로 방해한다. 자리는 터질 때 정한다(REFIT) ---------- */
+    case 'dogbeam': { // 천랑 광선: 아래의 A 에서 위로 가는 광선이 행성을 하나씩 차례로 꿰뚫는다(선 행성을 노린 것은 뛰어서, 가는 길을 노린 것은 기다려서 피한다)
+      const A = b.tw && twinOf(b, 'A'); if (!A || A.dead) break;
+      const n = 2 + (b.phase > 0 ? 1 : 0), ps = shuffle(pl.filter(p => p.y < A.y - A.r * 2)).slice(0, n);
+      if (tg && tg.y < A.y - A.r * 2 && !ps.includes(tg)) ps[0] = tg;
+      ps.forEach((p, i) => { const a = Math.atan2(p.y - A.y, p.x - A.x), len = Math.max(0, (A.y - G.arenaTop + 80 * K) / Math.max(.2, -Math.sin(a))); zs.push({ shape: 'w', x: A.x, y: A.y, a, half: .045, len, delay: i * .4, fuse: 1.05, blast: .55 }); });
+      break;
+    }
+    case 'sirpulse': { // 광휘 파동: A 에서 위로 퍼지는 빛의 고리 조각이 안쪽부터 차례로 터진다. 조각은 왼쪽·오른쪽으로 번갈아 기울어 반대쪽에 틈이 난다
+      const A = b.tw && twinOf(b, 'A'); if (!A || A.dead) break;
+      const th = 16 * fk, gap = 120 * K, side = Math.random() < .5 ? -1 : 1, top = A.y - G.arenaTop + 40 * K;
+      for (let i = 0, r = A.r + 70 * fk; r < top; i++, r += gap) zs.push({ shape: 'a', x: A.x, y: A.y, r, th, a: -PI / 2 + side * (i % 2 ? -.42 : .42), half: .75 + (b.phase > 0 ? .15 : 0), delay: i * .3, fuse: 1.0, blast: .28 });
       break;
     }
     default: return null;

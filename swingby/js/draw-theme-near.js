@@ -221,4 +221,34 @@ function nearSpires(VW, VH, T, hz) {
   g.fillStyle = fog; g.fillRect(0, VH * .55, VW, VH * .45);
 }
 
-export const NEAR = { spires: nearSpires, arches, debris, pillars, streams, warp, eaglePillars: nearPillars };
+/* ---------- 결정 조각(시리우스 쌍성계): 식어 굳은 백색 왜성의 속처럼 투명한 육각 결정판이 화면 양옆을 시차로 떠내려간다.
+ *  판마다 천천히 기울며 돌고, 오른쪽 위 시리우스 빛을 마주하는 순간 반짝 빛난다. 항성풍(draft)에 실려 조금씩 아래로 흐른다 ---------- */
+const CRYST = { z: .3, n: 90, gap: .18, s: [9, 26], a: .55, fall: 14 };
+function crystals(VW, VH, T) {
+  const up = climb() * CRYST.z;
+  g.save(); g.lineJoin = 'round';
+  for (let j = 0; j < CRYST.n; j++) {
+    const r = k => h01(j * 11 + 300 + k), y = mod(VH * r(0) - j * CRYST.gap * VH + up + T * CRYST.fall * (.5 + r(5)), VH * CRYST.n * CRYST.gap * .5) - 40;
+    if (y < -60 || y > VH + 60) continue;
+    const side = j % 3, x = side === 2 ? VW * (.3 + .4 * r(1)) : side ? VW * (.02 + .16 * r(1)) : VW * (.98 - .16 * r(1)), sz = CRYST.s[0] + (CRYST.s[1] - CRYST.s[0]) * r(2) * (side === 2 ? .5 : 1);
+    const rot = T * (.15 + .25 * r(3)) * (j % 2 ? 1 : -1) + r(4) * TAU, tilt = Math.abs(Math.sin(T * (.3 + .3 * r(6)) + j)), sq = .25 + .75 * tilt;
+    const glint = Math.pow(Math.max(0, Math.cos(T * (.3 + .3 * r(6)) + j - .4)), 24), al = CRYST.a * (side === 2 ? .45 : 1);
+    g.save(); g.translate(x, y); g.rotate(rot); g.scale(1, sq);
+    const hx = k => [Math.cos(k * Math.PI / 3) * sz, Math.sin(k * Math.PI / 3) * sz];
+    const fill = g.createLinearGradient(-sz, -sz, sz, sz); fill.addColorStop(0, 'rgba(225,240,255,' + (.16 + .5 * glint) * al + ')'); fill.addColorStop(1, 'rgba(120,170,255,' + .06 * al + ')');
+    g.fillStyle = fill; g.strokeStyle = 'rgba(220,238,255,' + (.35 + .6 * glint) * al + ')'; g.lineWidth = 1.2;
+    g.beginPath(); for (let k = 0; k <= 6; k++) { const [px, py] = hx(k); k ? g.lineTo(px, py) : g.moveTo(px, py); } g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(220,238,255,' + .18 * al + ')'; g.lineWidth = .8; g.beginPath(); for (let k = 0; k < 3; k++) { const [px, py] = hx(k), [qx, qy] = hx(k + 3); g.moveTo(px * .55, py * .55); g.lineTo(qx * .55, qy * .55); } g.stroke();   // 안쪽 결정 결
+    g.restore();
+    if (glint > .05) {   // 반짝임: 판 가운데에 번지는 빛과 짧은 네 갈래 빛(끝으로 갈수록 옅다)
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const gr = g.createRadialGradient(x, y, 0, x, y, sz * 1.3); gr.addColorStop(0, 'rgba(240,248,255,' + .5 * glint * al + ')'); gr.addColorStop(1, 'rgba(200,225,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, sz * 1.3, 0, TAU); g.fill();
+      const L = sz * (.8 + .8 * glint);
+      for (const [ux, uy, k] of [[1, 0, 1], [0, 1, .7]]) { const lg = g.createLinearGradient(x - ux * L * k, y - uy * L * k, x + ux * L * k, y + uy * L * k); lg.addColorStop(0, 'rgba(240,248,255,0)'); lg.addColorStop(.5, 'rgba(240,248,255,' + .8 * glint * al + ')'); lg.addColorStop(1, 'rgba(240,248,255,0)'); g.strokeStyle = lg; g.lineWidth = 1; g.beginPath(); g.moveTo(x - ux * L * k, y - uy * L * k); g.lineTo(x + ux * L * k, y + uy * L * k); g.stroke(); }
+      g.restore();
+    }
+  }
+  g.restore();
+}
+
+export const NEAR = { spires: nearSpires, arches, debris, pillars, streams, warp, eaglePillars: nearPillars, crystals };

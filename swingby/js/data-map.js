@@ -38,8 +38,8 @@ export const MAP = [
   // 나뉜 길 중간에 다음 보스가 미리 나와 공격한다. 보스는 둘이고 둘 다 방어막을 두른다(shield.js). 특수 행성은 섞지 않는다
   { id: '12', n: '독수리 성운', r: 16.4, x: .27, tier: 12, route: 'eagle', sp: [], stage: 6, boss: [34, 35], zone: 'eagle', links: ['hole'], evo: { at: [5], boss: [1, 0] }, reward: { shards: 850 } },
   // 시리우스 쌍성계: 독수리 성운과 같은 정해진 항로(eagle.js ROUTES.sirius)에 북극성 항구의 밝음·어둠 행성(거울 건너편은 색이 뒤집힌다)과
-  // 청색 거성의 항성풍(draft)을 얹었다. 먼저 1번 노드의 시리우스가, 다음엔 그 짝인 시리우스 B 가 나온다
-  { id: '12B', n: '시리우스 쌍성계', r: 16.4, x: .73, tier: 12, route: 'sirius', sp: [], stage: 6, boss: [1, 36], zone: 'sirius', links: ['hole'], evo: { at: [5], boss: [1, 0] }, reward: { shards: 850 } },
+  // 청색 거성의 항성풍(draft)을 얹었다. 먼저 1번 노드의 시리우스가, 다음엔 그 짝인 시리우스 B 가, 마지막엔 둘이 함께 나온다(아래의 A 가 방해하는 동안 위의 B 를 쓰러뜨린다, boss-twin.js)
+  { id: '12B', n: '시리우스 쌍성계', r: 16.4, x: .73, tier: 12, route: 'sirius', sp: [], stage: 6, boss: [1, 36, 37], zone: 'sirius', links: ['hole'], evo: { at: [5], boss: [1, 0, 0] }, reward: { shards: 850 } },
   { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 17.8, x: .5, tier: 13, sp: ['mirage', 'bomb', 'spin', 'sling', 'moon', 'binary', 'worm'], spw: { worm: 2.5 }, stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 1000 } },
   { id: 'fog', kind: 'fog', n: '미지의 안개', r: 19.2, x: .5, tier: 14, stage: STAGE_N, links: [], evo: { at: [8] } }
 ];
@@ -90,7 +90,7 @@ export const THEMES = {
   '12': { sky: ['#1a0608', '#7a2a12'], haze: [22, 85, 58], cl: .1, fx: 'eagle', near: 'eaglePillars',
     ground: { style: 'gas', pal: [[350, 45, 12], [6, 55, 20], [16, 65, 30], [26, 75, 42], [36, 85, 54], [44, 70, 72]], glow: [5] } },
   // 시리우스 쌍성계: 푸른 흰 빛에 잠긴 깊은 남색 하늘. 시리우스 A 의 빛 곁을 작은 백색 왜성이 돈다
-  '12B': { sky: ['#020818', '#14306a'], haze: [208, 80, 70], cl: .06, fx: 'sirius',
+  '12B': { sky: ['#020818', '#14306a'], haze: [208, 80, 70], cl: .06, fx: 'sirius', near: 'crystals',
     ground: { style: 'ice', pal: [[222, 40, 10], [218, 40, 18], [214, 40, 28], [208, 50, 42], [204, 60, 60], [200, 70, 80]], glow: [5] } },
   hole: { sky: ['#000002', '#06021a'], haze: [265, 70, 40], cl: .05, fx: 'disk', near: 'warp',
     ground: { style: 'shard', pal: [[260, 20, 6], [255, 25, 10], [250, 30, 14], [265, 40, 20], [275, 60, 32], [285, 70, 46]], glow: [5] } },

@@ -33,10 +33,11 @@ export const ROUTES = {
       [['norm', 3], ['split', 18, 2], ['merge'], ['norm', 2], ['split', 26, 2], ['merge'], ['norm', 2], ['boss']]
     ]
   },
-  sirius: {   // 시리우스 쌍성계: 먼저 시리우스가, 다음엔 그 짝 시리우스 B(백색 왜성)가 길 중간에 미리 나온다. 항성풍(draft)이 늘 아래로 민다
+  sirius: {   // 시리우스 쌍성계: 먼저 시리우스가, 다음엔 그 짝 시리우스 B(백색 왜성)가 길 중간에 미리 나오고, 마지막엔 둘이 함께 나온다. 항성풍(draft)이 늘 아래로 민다
     steps: [
       [['norm', 4], ['split', 18, 2], ['merge'], ['norm', 3], ['boss']],
-      [['norm', 3], ['split', 16, 2], ['merge'], ['norm', 3], ['split', 20, 2], ['merge'], ['norm', 2], ['boss']]
+      [['norm', 3], ['split', 16, 2], ['merge'], ['norm', 3], ['split', 20, 2], ['merge'], ['norm', 2], ['boss']],
+      [['norm', 3], ['split', 18], ['merge'], ['norm', 3], ['boss']]   // 마지막(시리우스 쌍성): 미리 나오지 않는다
     ],
     pole: .7
   }
