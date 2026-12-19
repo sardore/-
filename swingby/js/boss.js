@@ -98,7 +98,7 @@ export function ram(tw, at) {
  *  미리 나온 보스는 1 밑으로 깎이지 않고, 깎인 만큼이 보스전 체력에서 빠진다(G.preDmg, boss-arena.js startBoss) */
 function hitBoss(b, tw, dmg) {
   if (b.pre) { dmg = Math.max(0, Math.min(dmg, Math.ceil(b.hp) - 1)); G.preDmg[b.bi] = (G.preDmg[b.bi] || 0) + dmg; }
-  if (tw) { if (twinDamage(b, tw, dmg) && !twinAlive(b).length) { b.x = tw.x; b.y = tw.y; } } else b.hp -= dmg;
+  if (tw) { if (twinDamage(b, tw, dmg) && b.hp <= 0) { b.x = tw.x; b.y = tw.y; } } else b.hp -= dmg;   // 이기는 별(goal, 없으면 마지막 별)이 쓰러졌으면 보스 자리를 그 별로
   return dmg;
 }
 /** 포탑 위성(sat.js)의 레이저: 싸우는 중인 보스(카펠라는 가까운 별)에 피해. 맞은 자리를 돌려주고, 쏠 수 없으면 null */

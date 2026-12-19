@@ -1,4 +1,4 @@
-/* 독수리 성운(M16): 항로가 정해진 순서(EAGLE.route)로 이어진다.
+/* 정해진 항로(MAP 노드의 route → ROUTES): 독수리 성운(M16)과 시리우스 쌍성계가 같이 쓴다. 항로는 정해진 순서로 이어진다.
  *   norm  평범한 행성 n 개(world.js 의 지형 패턴 그대로)
  *   split 가운데 선 위의 붉은 이중 웜홀 → 맵 가운데 선을 경계로 거울 짝 행성 n 쌍(twin.js 의 둘째 기체가 짝을 탄다). 가끔 짝 대신 가운데 선 위 행성 하나(EAGLE.mid)를 두 기체가 같이 탄다.
  *         pre 번째 짝에 닿으면 다음 보스가 길 중간에 미리 나온다
@@ -13,6 +13,7 @@ import { fs, shipR, gearTier } from './stats.js';
 import { MAP, BOSSES, nodeBosses } from './data.js';
 import { viewTop, viewBot } from './camera.js';
 import { mkPlanet } from './planets.js';
+import { pole, polePair } from './polar.js';
 import { aimAt, SPECIAL } from './special.js';
 import { addStars } from './scatter.js';
 import { midX, mirX, shipViews, toPrime } from './twin.js';
@@ -22,12 +23,26 @@ import { tickBoss } from './boss.js';
 import { thump, noise, vibe } from './audio.js';
 import { flashScreen } from './fx.js';
 
+/** 노드별 항로. steps: 보스마다(그 스테이지의 몇 번째 보스인가) 앞 구간의 순서. split 의 셋째 값은 보스가 미리 나오는 짝 번호(0부터)
+ *  pole: 나뉜 구간의 짝 행성이 밝음·어둠 행성(polar.js)이 되는 확률. 거울 건너편은 색이 뒤집혀 보인다(밝음의 짝은 어둠) —
+ *        두 기체가 각자 자기 쪽에서 같은 규칙(앉은 색의 반대가 살아난다)을 따르면 양쪽이 늘 함께 살고 죽는다(p.gm.key 가 같다) */
+export const ROUTES = {
+  eagle: {
+    steps: [
+      [['norm', 4], ['split', 22, 2], ['merge'], ['norm', 2], ['boss']],
+      [['norm', 3], ['split', 18, 2], ['merge'], ['norm', 2], ['split', 26, 2], ['merge'], ['norm', 2], ['boss']]
+    ]
+  },
+  sirius: {   // 시리우스 쌍성계: 먼저 시리우스가, 다음엔 그 짝 시리우스 B(백색 왜성)가 길 중간에 미리 나오고, 마지막엔 둘이 함께 나온다. 항성풍(draft)이 늘 아래로 민다
+    steps: [
+      [['norm', 4], ['split', 18, 2], ['merge'], ['norm', 3], ['boss']],
+      [['norm', 3], ['split', 16, 2], ['merge'], ['norm', 3], ['split', 20, 2], ['merge'], ['norm', 2], ['boss']],
+      [['norm', 3], ['split', 18], ['merge'], ['norm', 3], ['boss']]   // 마지막(시리우스 쌍성): 미리 나오지 않는다
+    ],
+    pole: .7
+  }
+};
 export const EAGLE = {
-  /** 보스마다(그 스테이지의 몇 번째 보스인가) 앞 구간의 순서. split 의 셋째 값은 보스가 미리 나오는 짝 번호(0부터) */
-  route: [
-    [['norm', 4], ['split', 22, 2], ['merge'], ['norm', 2], ['boss']],
-    [['norm', 3], ['split', 18, 2], ['merge'], ['norm', 2], ['split', 26, 2], ['merge'], ['norm', 2], ['boss']]
-  ],
   half: { lo: 64, hi: 78 },          // 거울 짝 행성의 x: 바깥 벽에서 lo, 가운데 선에서 hi 만큼 떨어진 사이
   stars: .15,                        // 행성 사이에 별 줄을 놓을 확률: 항로가 다른 스테이지의 두 배 길이이고 간격이 짧아 다 놓으면 별 조각이 3~4배가 된다(이 값에서 이웃 스테이지와 비슷)
   mid: .28,                          // 나뉜 구간에서 짝 대신 가운데 선 위에 행성 하나를 놓을 확률(두 기체가 한 행성을 마주 돈다. 연달아 놓지 않는다)
@@ -41,14 +56,15 @@ export const EAGLE = {
   }
 };
 
-/** 이번 노드가 독수리 성운인가 */
-const eagleNode = () => !G.ops && !G.tuto && !!MAP[G.node].eagle;
+/** 이번 노드의 정해진 항로(없으면 null) */
+const routeOf = () => !G.ops && !G.tuto && ROUTES[MAP[G.node].route] || null;
 
 /** k 번째 보스까지의 항로를 깐다(판 시작·보스 격파 뒤). 보스는 boss 단계에서 부른다 */
 export function eagleRoute(k) {
-  if (!eagleNode()) { G.eagle = null; return false; }
-  const steps = (EAGLE.route[k] || EAGLE.route[EAGLE.route.length - 1]).map(a => a.slice());
-  G.eagle = Object.assign(G.eagle || { lock: 0, gates: [], merges: [] }, { steps, prevL: null, cues: [] });
+  const R = routeOf(); if (!R) { G.eagle = null; return false; }
+  const steps = (R.steps[k] || R.steps[R.steps.length - 1]).map(a => a.slice());
+  G.eagle = Object.assign(G.eagle || { lock: 0, gates: [], merges: [] }, { steps, prevL: null, cues: [], pole: R.pole || 0 });
+  if (R.pole) pole().free = true;   // 색 없는 행성이 색 상태를 비운다(polar.js poleLand)
   G.nextBoss = Infinity;
   return true;
 }
@@ -87,7 +103,7 @@ export function eagleGen(prev) {
       const P = E.prevL, y = P.y - rnd(...EAGLE.dy) * k;
       let L;
       if (P.mir !== P && st.i !== st[2] && st.i < st[1] - 1 && Math.random() < EAGLE.mid) { L = mkPlanet(G.genI++, mid, y, z, 'n'); L.mir = L; }   // 가운데 행성: 거울 짝이 자기 자신
-      else { let x, n = 0; do { x = rnd(lo(), hi()); } while (Math.abs(x - P.x) < 46 * k && n++ < 20); L = pair(x, y, z); }
+      else { let x, n = 0; do { x = rnd(lo(), hi()); } while (Math.abs(x - P.x) < 46 * k && n++ < 20); L = pair(x, y, z); if (Math.random() < E.pole) polePair(L); }   // 웜홀 화살표가 노리는 첫 짝은 색을 붙이지 않는다(잔해면 화살표가 허공을 가리킨다)
       if (st.i === st[2]) cue(L, 'pre');
       push(L, P); E.prevL = L;
       if (++st.i >= st[1]) E.steps.shift();

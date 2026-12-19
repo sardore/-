@@ -61,12 +61,15 @@ export const BOSSES = [
           { flee: true, hp: 1.15, q: 3, pat: ['startrail', 'guide', 'sidebeam', 'meteor', 'cross'], favor: ['sidebeam'], line: '돌아온 북극성 — 항구의 등대가 불을 켠다' },
           { hp: 1.35, q: 3, pat: ['startrail', 'guide', 'sidebeam', 'meteor', 'cross', 'comet'], favor: ['sidebeam', 'guide'], line: '마지막 항해 — 하늘의 축이 무너진다' }] },
   // 쌍성의 춤(6B): 쌍성 보스 셋. 패턴은 star-dance.js, 그림은 boss-art-dance.js
-  { n: '카펠라',           e: 'CAPELLA',          R: 50, hp: 380,  atk: 8,    hue: 44,  kind: 'capella', col: ['#fffbe8', '#ffd36a', '#a8661a'], pat: ['capa', 'capb'], q: 2, twin: true, line: '서로 다른 두 거성, 하나가 쓰러지면 남은 하나가 미쳐 날뛴다' },   // 표적이 둘: boss-twin.js
+  { n: '카펠라',           e: 'CAPELLA',          R: 50, hp: 380,  atk: 8,    hue: 44,  kind: 'capella', col: ['#fffbe8', '#ffd36a', '#a8661a'], pat: ['capa', 'capb'], q: 2, twin: 'capella', line: '서로 다른 두 거성, 하나가 쓰러지면 남은 하나가 미쳐 날뛴다' },   // 표적이 둘: boss-twin.js
   { n: '셸리악',           e: 'SHELIAK · β Lyr',  R: 48, hp: 260,  atk: 7,    hue: 196, kind: 'sheliak', col: ['#ffffff', '#bfe8ff', '#2a6aa8'], pat: ['roche', 'comet', 'collapse'], favor: ['roche'], q: 1, line: '짝별에게 제 몸을 흘려보내는 거문고자리의 쌍성' },
   { n: 'V1309 전갈자리',   e: 'V1309 SCORPII',    R: 52, hp: 560,  atk: 12,   hue: 14,  kind: 'rednova', col: ['#fff0e0', '#ffa070', '#8a1a10'], pat: ['dance', 'ejecta', 'collapse'], favor: ['dance'], q: 2, rage: 'redfire', line: '서로를 끌어안고 돌다 하나로 터진 붉은 신성' },
   // 독수리 성운(12): 둘 다 방어막을 두른다(shield: 같은 색 웜홀로 돌진해야 깨진다, shield.js)
   { n: 'NGC 6611',         e: 'NGC 6611',         R: 52, hp: 560,  atk: 12,   hue: 205, kind: 'ngc6611', col: ['#ffffff', '#c4e2ff', '#3a6ad0'], pat: ['rays', 'ring', 'crossfire', 'evap'], q: 2, shield: true, line: '독수리 성운을 밝히는 젊고 뜨거운 별 무리' },
-  { n: '창조의 기둥',      e: 'PILLARS OF CREATION', R: 60, hp: 680, atk: 13,  hue: 24,  kind: 'pillars', col: ['#ffe0b8', '#ff8a3a', '#5a1a08'], pat: ['ring', 'rays', 'gasfall', 'crossfire'], favor: ['ring'], q: 3, shield: true, line: '별빛에 깎여 나가며 별을 낳는 가스 기둥' }
+  { n: '창조의 기둥',      e: 'PILLARS OF CREATION', R: 60, hp: 680, atk: 13,  hue: 24,  kind: 'pillars', col: ['#ffe0b8', '#ff8a3a', '#5a1a08'], pat: ['ring', 'rays', 'gasfall', 'crossfire'], favor: ['ring'], q: 3, shield: true, line: '별빛에 깎여 나가며 별을 낳는 가스 기둥' },
+  // 시리우스 쌍성계(12B): 먼저 시리우스(위 1번)가, 다음엔 그 짝 시리우스 B 가, 마지막엔 둘이 함께(시리우스 쌍성) 나온다. 둘 다 나뉜 길 중간에 미리 나온다(eagle.js)
+  { n: '시리우스 B',       e: 'SIRIUS B',         R: 36, hp: 680,  atk: 13,   hue: 208, kind: 'wdwarf', col: ['#ffffff', '#e6f3ff', '#7aa4e0'], pat: ['shear', 'chandra', 'lattice'], q: 3, line: '지구만 한 몸에 태양 하나를 눌러 담은 백색 왜성' },
+  { n: '시리우스 쌍성',     e: 'SIRIUS A · B',     R: 36, hp: 720,  atk: 14,   hue: 208, kind: 'siriusduo', col: ['#ffffff', '#e6f3ff', '#7aa4e0'], pat: ['shear', 'chandra', 'lattice', 'dogbeam', 'sirpulse'], q: 3, twin: 'sirius', line: '위의 백색 왜성을 쓰러뜨려라 — 아래의 시리우스 A 가 방해한다' }   // 표적이 둘: boss-twin.js
 ];
 /** 보스 난이도 눈금의 칸 수: G.kills(이번 판에서 지나온 보스 자리)가 보스 강도·아레나·산소 보정의 기준이다.
  * 스테이지는 node.stage 칸에서 시작해 보스마다 한 칸씩 오르고, 이 칸 수를 넘으면 무한 모드(endless.js)다 */
@@ -130,6 +133,11 @@ export const ATK = Object.assign({
   gasfall:  { n: '기둥 붕락', c: '#ffb070', cast: '기둥 붕락',      pow: 1.2 },   // 창조의 기둥: 거울 자리를 비낀 세로 가스 기둥
   rays:     { n: '성단 광선', c: '#d8ecff', cast: '성단 광선',      pow: 1.1 },   // 독수리 성운 보스: 보스에서 필드 끝까지 뻗는 가는 광선이 왼쪽 아래·오른쪽 아래로 번갈아
   ring:     { n: '광압 고리', c: '#ffd29a', cast: '광압 고리',      pow: 1.1 },   // 독수리 성운 보스: 보스를 둘러싼 고리 조각이 안쪽부터 차례로, 왼쪽·오른쪽 반 칸 엇갈려
+  shear:    { n: '조석 변형', c: '#d8ecff', cast: '조석 변형',      pow: 1.2 },   // 시리우스 B: 행성 궤도 띠의 마주 보는 두 곳이 터진다 (eagle-zones.js)
+  chandra:  { n: '찬드라세카르 붕괴', c: '#ffffff', cast: '찬드라세카르 붕괴', pow: 1.2 },   // 시리우스 B: 행성 둘레 껍질이 바깥부터 세 겹 무너진다
+  dogbeam:  { n: '천랑 광선', c: '#cfe8ff', cast: '천랑 광선',      pow: 1.1 },   // 시리우스 A(쌍성): 아래에서 행성을 하나씩 꿰뚫는 광선 (eagle-zones.js)
+  sirpulse: { n: '광휘 파동', c: '#9fd0ff', cast: '광휘 파동',      pow: 1 },     // 시리우스 A(쌍성): 아래에서 위로 퍼지는 고리 조각
+  lattice:  { n: '결정 격자', c: '#a8d4ff', cast: '결정 격자',      pow: 1.1 },   // 시리우스 B: 행성 사이 길의 육각 격자가 두 갈래로 번갈아 빛난다
   dance:    { n: '죽음의 춤', c: '#ff8a5a', cast: '쌍성 병합',      pow: 1.3 },   // V1309 전갈자리: 두 행성이 마주 돌며 조여 들다 합쳐져 터진다
   // 변형(of): 다른 보스의 장치를 이 보스의 컨셉에 맞춘 이름·색·피해와 일부 수치(opt)로 쓴다(star-skills.js)
   hyades:   { n: '히아데스', c: '#ffb070', cast: '히아데스 돌진',  pow: 1.1, of: 'seven', opt: { n: [3, 4], r: 15, v: 460 } },   // 알데바란: 앞에 겹쳐 보이는 히아데스 성단의 큰 별들이 돌진 (일곱 자매의 변형)

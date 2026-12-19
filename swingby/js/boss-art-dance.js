@@ -31,7 +31,7 @@ function rageFace(t, calm, mad, R, hue, st) {
   if (f > 0) { g.save(); g.globalAlpha *= f; face(mad, R, hue, st); g.restore(); }
 }
 /** 분노가 시작되는 순간: 몸 둘레가 잠깐 환해지고 고리가 튀어 나간다 */
-function onset(t) {
+export function onset(t) {
   const k = t.rage ? clamp(t.rt / .7, 0, 1) : 1; if (k >= 1) return;
   g.save(); g.globalCompositeOperation = 'lighter';
   glow(0, 0, t.r * .6, t.r * (1.3 + k), 'rgba(255,255,255,' + (.35 * (1 - k)) + ')', 'rgba(255,240,220,0)');
@@ -40,7 +40,7 @@ function onset(t) {
 }
 /** 쓰러진 별의 잔해: 퍼지는 성운 껍질 두 겹과 식어 가며 오그라드는 흰 심 */
 const REMNANT = 2.4;
-function remnant(t) {
+export function remnant(t) {
   const k = (G.T - t.deadT) / REMNANT; if (!(k >= 0 && k < 1)) return;
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const [sp, w, a] of [[1, 10, .5], [.7, 5, .7]]) { const r = t.r * (1 + 3.2 * easeOut(k * sp)); g.strokeStyle = hsl(t.hue, 100, 70, a * (1 - k)); g.lineWidth = w * (1 - k) + 1; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
@@ -49,7 +49,7 @@ function remnant(t) {
   g.restore();
 }
 /** 별마다 남은 체력: 몸 둘레의 얇은 테 */
-function hpRing(t, c) {
+export function hpRing(t, c) {
   const f = clamp(t.hp / t.max, 0, 1), r = t.r + 7;
   g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke();
   g.strokeStyle = c; g.beginPath(); g.arc(0, 0, r, -PI / 2, -PI / 2 + TAU * f); g.stroke();

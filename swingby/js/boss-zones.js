@@ -24,7 +24,7 @@ export function randIn(h) {
 }
 
 /** 터질 때 자리를 다시 정하는 고유 패턴(예고 뒤 몇 턴 사이 행성이 바뀌어 피할 자리가 사라지지 않게) */
-export const REFIT = new Set(['sidebeam']);
+export const REFIT = new Set(['sidebeam', 'lattice', 'dogbeam', 'sirpulse']);
 /** 보스마다 하나씩 가진 고유 패턴의 존 구성 (좌표는 예고 때 정해지고, rel/vert 인 것만 보스·아레나를 따라간다) */
 export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
   const pl = al.length ? al : G.planets, tg = G.ship.mode === 'orb' && Math.random() < .5 && !G.ship.p.dead ? G.ship.p : pickOf(pl);
