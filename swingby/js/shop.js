@@ -1,7 +1,7 @@
 /* 별 조각 상점의 저장 상태와 규칙: 보유 별 조각·구매·장착·장비(획득·장착·강화·합성), 판이 끝날 때의 정산.
  * 그리기는 shop-ui.js, 장착한 이펙트를 실제로 쓰는 쪽은 cos.js. */
 import { G } from './state.js';
-import { load, save } from './util.js';
+import { load, save, ban } from './util.js';
 import { shardMul } from './stats.js';
 import { STAT_INFO } from './data.js';
 import { ITEMS, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, GEAR_SLOTS, SAT, satText, GEAR_GRADES, GEAR_MERGE, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES, PAINT_PRICE, isPaint, TICKETS, TICKET_TRIES, TICKET_P } from './shop-data.js';
@@ -15,12 +15,16 @@ const KEY = 'swingby_shop', KEY_SHARDS = 'swingby_shards';
 /** 저장되는 상태. own 보유 상품(값은 가진 개수: 장식 상자로 같은 장식을 또 얻으면 늘어나고, 1 을 넘는 만큼이 합성 재료인 여분) · eq 칸별 장착 상품 · up 강화 트랙별 {max 도달한 최고 단계, use 적용 중인 단계}
  * · gear 장비 {bag 가진 장비 [{id, s 칸, g 등급, lv 단계}], on 칸별 장착 장비 id, n 다음 id}.
  * ver 는 바뀔 때마다 오른다(캐시 무효화) */
-export const SHOP = { shards: 0, own: {}, eq: {}, up: {}, gear: { bag: [], on: {}, n: 1 }, tk: TICKETS.map(() => 0), tkRun: null, cargo: 0, satHide: false, ver: 0 };   // satHide: 위성을 투명하게(기능은 그대로, sat.js)   // cargo: 스테이지에서 가져온 화물 캡슐 수(보급 상자 무료 열기, daily.js freeBoxes)
+export const SHOP = { own: {}, eq: {}, up: {}, gear: { bag: [], on: {}, n: 1 }, tk: TICKETS.map(() => 0), tkRun: null, cargo: 0, satHide: false, ver: 0 };   // satHide: 위성을 투명하게(기능은 그대로, sat.js)   // cargo: 스테이지에서 가져온 화물 캡슐 수(보급 상자 무료 열기, daily.js freeBoxes)
+/* 별 조각의 진짜 값은 이 파일 안에만 있다. SHOP.shards 는 읽기 전용 창이고, 바깥(콘솔 등)에서 값을 써 넣으면 조작으로 보고 게임을 멈춘다(util.js ban) */
+let bank = 0;
+const wallet = n => { bank = Math.max(0, bank + n); };
+Object.defineProperty(SHOP, 'shards', { get: () => bank, set: () => ban('shards'), enumerable: true });
 for (const k in UPGRADES) SHOP.up[k] = { max: 0, use: 0 };
 const upTop = k => UPGRADES[k].levels.length - 1;
 
 (function restore() {
-  SHOP.shards = Math.max(0, Math.floor(+load(KEY_SHARDS, 0) || 0));
+  bank = Math.max(0, Math.floor(+load(KEY_SHARDS, 0) || 0));
   let o; try { o = JSON.parse(load(KEY, '{}')) || {}; } catch (e) { o = {}; }
   let refund = 0, dirty = false;
   for (const id of o.own || []) {
@@ -29,7 +33,7 @@ const upTop = k => UPGRADES[k].levels.length - 1;
     else if (LEGACY_GLOW[id]) { SHOP.up.glow.max = Math.max(SHOP.up.glow.max, LEGACY_GLOW[id]); dirty = true; }   // 예전 글로우 상품 → 같은 값의 강화 단계
     else if (LEGACY_REFUND[id]) refund += LEGACY_REFUND[id];                       // 없어진 부품별 색 상품 → 별 조각으로
   }
-  if (refund) SHOP.shards += refund;
+  if (refund) wallet(refund);
   for (const id in o.cnt || {}) if (SHOP.own[id]) SHOP.own[id] = Math.max(1, o.cnt[id] | 0);   // 여분
   if (!o.pv) { // 페인트가 소모품이 되기 전에 산 페인트: 낸 값만큼의 통으로 (원래 값 ÷ 한 통 값, 올림)
     for (const id in SHOP.own) { const it = ITEMS[id]; if (it && isPaint(it)) SHOP.own[id] *= Math.ceil(it.val / PAINT_PRICE[it.g]); }
@@ -45,7 +49,7 @@ const upTop = k => UPGRADES[k].levels.length - 1;
   }
   for (const k in o.spec || {}) { // 예전 초기 스펙 → 산 값만큼 별 조각 (장비로 바뀌었다)
     const lv = Math.max(0, o.spec[k] | 0);
-    SHOP.shards += k === 'shield' ? Math.min(1, lv) * LEGACY_SHIELD_PRICE : LEGACY_SPEC_PRICE.slice(0, lv).reduce((a, b) => a + b, 0); dirty = true;
+    wallet(k === 'shield' ? Math.min(1, lv) * LEGACY_SHIELD_PRICE : LEGACY_SPEC_PRICE.slice(0, lv).reduce((a, b) => a + b, 0)); dirty = true;
   }
   restoreGear(o.gear) && (dirty = true);
   SHOP.cargo = Math.max(0, o.cargo | 0); SHOP.satHide = !!o.satHide;
@@ -54,7 +58,7 @@ const upTop = k => UPGRADES[k].levels.length - 1;
   if (ALL) { // ?allshop: 모든 상품 보유 + 전설 50단계 장비 한 벌 + 별 조각 넉넉히 (저장하지 않으니 진짜 기록은 그대로다)
     for (const id in ITEMS) SHOP.own[id] = isPaint(ITEMS[id]) ? 99 : 1;
     GEAR_SLOTS.forEach((q, i) => { const it = addGear(q.k, 4, i % 3); it.lv = GEAR_GRADES[4].cap; SHOP.gear.on[q.k] = it.id; });
-    SHOP.shards = 999999; return;   // 강화 트랙은 0 단계에서 시작한다(강화를 직접 해 볼 수 있게)
+    bank = 999999; return;   // 강화 트랙은 0 단계에서 시작한다(강화를 직접 해 볼 수 있게)
   }
   if (refund || dirty) persist();   // 장비까지 불러온 뒤에 저장한다
 })();
@@ -79,7 +83,7 @@ export function upNext(k) {
 export function upTry(k, roll = Math.random()) {
   const nx = upNext(k); if (!nx) return 'max';
   if (SHOP.shards < nx.cost) return 'poor';
-  SHOP.shards -= nx.cost;
+  wallet(-nx.cost);
   const ok = roll < nx.p;
   if (ok) SHOP.up[k] = { max: nx.lv, use: nx.lv };
   persist(); return ok ? 'ok' : 'fail';
@@ -102,12 +106,12 @@ export const paintedOn = it => PAINT_TARGETS.filter(t => SHOP.eq[t.k] === it.id)
 export function buy(it) {
   if (!isPaint(it)) return 'no';
   if (SHOP.shards < it.price) return 'poor';
-  SHOP.shards -= it.price; SHOP.own[it.id] = (SHOP.own[it.id] || 0) + 1;
+  wallet(-it.price); SHOP.own[it.id] = (SHOP.own[it.id] || 0) + 1;
   persist(); return 'ok';
 }
 
 /* ---------- 이펙트 티켓 (값은 shop-data.js 의 TICKET*) ---------- */
-export function buyTicket(i) { const t = TICKETS[i]; if (!t || SHOP.shards < t.price) return 'poor'; SHOP.shards -= t.price; SHOP.tk[i]++; persist(); return 'ok'; }
+export function buyTicket(i) { const t = TICKETS[i]; if (!t || SHOP.shards < t.price) return 'poor'; wallet(-t.price); SHOP.tk[i]++; persist(); return 'ok'; }
 /** 티켓 하나를 쓴다(진행 중인 티켓이 없을 때만) */
 export function startTicket(i) { if (SHOP.tkRun || !SHOP.tk[i]) return null; SHOP.tk[i]--; SHOP.tkRun = { g: TICKETS[i].g, left: TICKET_TRIES, log: [] }; persist(); return SHOP.tkRun; }
 /** 강화 기회 하나: 성공하면 한 희귀도 위. 결과 true/false, 못 하면 null */
@@ -173,7 +177,7 @@ function rollGrade(w) {
 /** 등급 가중치 w 대로 장비 하나를 뽑아 가방에 넣는다. 가방이 차 있으면 등급 값만큼 별 조각으로 바꾼다. {s, g, it(넣었으면), shards(바꿨으면)} */
 function rollGear(w, box) {
   const g = rollGrade(w), s = box && box.sat ? (Math.random() < box.sat ? 'sat' : pick(GEAR_SLOTS.filter(q => !q.sat)).k) : pick(GEAR_SLOTS).k, it = addGear(s, g);   // 위성 상자는 위성이 잘 나온다
-  if (!it) SHOP.shards += GEAR_SALVAGE[g];
+  if (!it) wallet(GEAR_SALVAGE[g]);
   return { s, g, k: it ? it.k : 0, it, shards: it ? 0 : GEAR_SALVAGE[g] };
 }
 /** 보스를 잡았다: 확률(또는 반드시)로 장비를 얻는다 */
@@ -183,7 +187,7 @@ export function dropGear(sure) { if (!sure && Math.random() >= GEAR_DROP) return
 export function openBox(box, n, free) {
   const cost = free ? 0 : n === 10 ? box.ten : box.price;
   if (SHOP.shards < cost) return 'poor';
-  SHOP.shards -= cost;
+  wallet(-cost);
   const out = []; for (let i = 0; i < n; i++) out.push(box.cos ? grantCos(rollGrade(box.w)) : rollGear(box.w, box));
   persist(); return out;
 }
@@ -216,7 +220,7 @@ export const gearNextCost = it => it.lv < GEAR_GRADES[it.g].cap ? gearLvCost(it.
 export function gearLvUp(it) {
   const c = gearNextCost(it); if (c == null) return 'max';
   if (SHOP.shards < c) return 'poor';
-  SHOP.shards -= c; it.lv++; persist(); return 'ok';
+  wallet(-c); it.lv++; persist(); return 'ok';
 }
 /** 합성 재료: 이 장비와 같은 칸·같은 등급인 다른 장비 GEAR_MERGE − 1 개(장착 안 한 것·낮은 단계부터). 최고 등급(신화)이거나 모자라면 null */
 export function mergeMates(it) {
@@ -262,7 +266,7 @@ export function settleRun() {
   if (G.debug || G.tuto) return 0;
   const gain = Math.max(0, Math.floor(G.starScore * SHARD_RATE * shardMul()) - G.starPaid);
   if (!gain) return 0;
-  G.starPaid += gain; G.shardGain += gain; SHOP.shards += gain; persist();
+  G.starPaid += gain; G.shardGain += gain; wallet(gain); persist();
   return gain;
 }
 
@@ -270,7 +274,7 @@ export function settleRun() {
 /** 화물 캡슐 n 개를 들여온다 / 하나 쓴다(없으면 false) */
 export function addCargo(n) { SHOP.cargo += n; persist(); }
 export function useCargo() { if (SHOP.cargo <= 0) return false; SHOP.cargo--; persist(); return true; }
-export function grantShards(n) { SHOP.shards += n; persist(); }
+export function grantShards(n) { wallet(n); persist(); }
 
 
 /** 새 판의 시작 능력치에 장착한 장비의 효과를 얹는다 (디버그판은 applyDebugRun 이 덮어쓴다) */
@@ -281,5 +285,5 @@ export function applyGear(stats) {
 /** 별 조각을 쓴다(블랙쉽 티켓 같은 내부 결제용). 모자라면 false */
 export function spendShards(n) {
   if (SHOP.shards < n) return false;
-  SHOP.shards -= n; persist(); return true;
+  wallet(-n); persist(); return true;
 }

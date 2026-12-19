@@ -9,14 +9,14 @@ import { draw } from './draw.js';
 import { pointerDown, pointerUp } from './input.js';
 import { pressStart, pressEnd } from './player.js';
 import { choose, evolveTo } from './progress.js';
-import { taint } from './util.js';
+import { taint, auto } from './util.js';
 import { forceTele, bossTurn, inZone } from './boss-attacks.js';
 import { escapeNext } from './escape.js';
 import { sooted } from './star-skills.js';
 import { twinBlocked } from './twin.js';
 import { place } from './boss-zones.js';
 import { knock } from './ops-knock.js';
-import { SHOP, buy, equip, settleRun } from './shop.js';
+import { SHOP, buy, equip, settleRun, grantShards } from './shop.js';
 import { ITEMS } from './shop-data.js';
 import { openShop, previewItem } from './shop-ui.js';
 
@@ -155,9 +155,9 @@ export function installDebug() {
     atk: (k, t) => forceTele(k, t), turn: () => bossTurn(), knock: (nx, ny, mul) => knock(nx, ny, mul),
     down: () => pressStart(), up: () => pressEnd(), tapDown: () => pointerDown(0, 0, true), tapUp: () => pointerUp(),
     /** 상점 테스트: give(n) 별 조각 지급 · own(id) 공짜로 보유+장착 · open() 상점 열기 · settle() 정산 */
-    shop: { SHOP, give: n => { SHOP.shards += n; }, own: (id, t) => { SHOP.own[id] = 1; equip(ITEMS[id], t); }, buy: id => buy(ITEMS[id]), open: openShop, preview: previewItem, settle: settleRun },
+    shop: { SHOP, give: n => grantShards(n), own: (id, t) => { SHOP.own[id] = 1; equip(ITEMS[id], t); }, buy: id => buy(ITEMS[id]), open: openShop, preview: previewItem, settle: settleRun },
     bot: botAct, BOT, BOSSES
   };
   // 테스트 봇·자동 검사용. 손대는 순간 그 판의 기록은 저장하지 않는다(콘솔로 별 조각을 넣고 저장하는 길을 막는다)
-  Object.defineProperty(window, '__dbg', { get() { taint(); return api; }, configurable: false });
+  if (auto()) Object.defineProperty(window, '__dbg', { get() { taint(); return api; }, configurable: false });   // 자동 검사 브라우저에만 연다
 }

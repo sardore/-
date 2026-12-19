@@ -6,6 +6,9 @@ import { draw } from './draw.js';
 import { bindInput } from './input.js';
 import { installDebug } from './debug.js';
 import { startOpsFromUrl } from './ops.js';
+import { isDead } from './util.js';
+
+if (isDead()) throw new Error('swingby: halted');   // 저장 조작으로 멈췄다(util.js ban)
 
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
@@ -25,6 +28,7 @@ function fail(where, e) {
   if (!seen.has(k)) { seen.add(k); console.error('[swingby] ' + where + ' 오류', e); }
 }
 function frame(now) {
+  if (isDead()) return;   // 판 도중 조작을 만났다: 루프를 끊는다
   requestAnimationFrame(frame);
   const dt = Math.min(.033, (now - last) / 1000 || 0); last = now;
   try { step(dt); } catch (e) { fail('step', e); }
