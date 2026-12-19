@@ -142,8 +142,7 @@ export function stepShip(dt) {
     if (!boss) hitMonsters();
     if (G.ops) hitOps();
     const hit = contact(s);
-    if (hit?.crash) { burst(s.x, s.y, '#ffb070', 16, 200); die('행성에 정면충돌'); }
-    else if (hit) latch(hit.p, hit.dx, hit.dy, hit.d);
+    if (hit) latch(hit.p, hit.dx, hit.dy, hit.d);
     if (G.st !== 'play') return false;
     if (s.mode === 'free') {
       if (boss) { if (boss.state === 'fight') { G.bo2 -= dt; if (G.bo2 <= 0) { G.bo2 = 0; die('산소 고갈'); } } }
