@@ -14,6 +14,7 @@ import { dumpLanes } from './ops-zones.js';
 import { spawnJunk } from './ops-walls.js';
 import { isSkill, skillTele, skillExec, skillUpdate, skillTurn, skillPing } from './ops-skills.js';
 import { isStar, starTele, starExec, starUpdate, starTurn, starPing } from './star-skills.js';
+import { planTrails } from './trail-plan.js';
 import { escaping } from './escape.js';
 import { satBlock } from './sat.js';
 import { shipViews, toPrime } from './twin.js';
@@ -117,12 +118,17 @@ export function bossTurn() {
   const due = b.q.filter(a => a.t <= 0); b.q = b.q.filter(a => a.t > 0);
   const existing = G.haz.length;
   for (const a of due) execAttack(a);
-  const fresh = G.haz.slice(existing).filter(h => h.k === 'zone');
+  const added = G.haz.slice(existing), fresh = added.filter(h => h.k === 'zone');
   for (const h of G.haz) if (h.turns != null) { h.turns--; skillTurn(h); starTurn(h); }
   for (const h of G.haz) if (h.turns != null && h.turns <= 0) { if (OUT[h.k]) retire(h); else h.dead = true; }
   G.haz = G.haz.filter(h => !h.dead);
   for (const p of G.planets) if (p.dead && --p.re <= 0) regrow(p);
   if (fresh.length) checkVolley(fresh, inZone);
+  // 같은 턴에 발생한 공격과 예고 시간 보정까지 확정한 뒤 틈을 정한다.
+  const trails = added.filter(h => h.k === 's_trail');
+  if (trails.length && !planTrails(trails, inZone)) {
+    G.haz = G.haz.filter(h => !trails.includes(h));
+  }
   // 매 턴 쓰지 않는다: 가끔 새 공격을 예고하고, 오래 쉬면 확정 예고
   b.idle = (b.q.length || due.length) ? 0 : b.idle + 1;
   if (b.q.length < b.d.q + b.phase && (Math.random() < (b.d.fill != null ? b.d.fill : .27 + .1 * b.phase) || b.idle >= (b.d.fill != null ? 2 : 4))) { queueAttack(); b.idle = 0; }   // fill: 태양처럼 예고를 자주 채우는 보스

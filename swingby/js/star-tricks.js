@@ -3,7 +3,7 @@
  *             고리가 지나가는 순간 기체가 틈 안(그 행성 궤도)에 있어야 한다. 고리는 공중도 휩쓴다
  *   warden    수호 위성(아크투루스) — 기체가 도는 궤도에 위성이 붙어 같은 방향으로 조금 더 빨리 돌며 뒤에서 따라잡는다.
  *             다른 행성으로 옮기면 따라와 다시 뒤에 붙는다(keep 턴 동안). 따라잡히기 전에 떠나야 한다
- *   startrail 일주 운동(폴라리스) — 보스를 중심으로 한 별 궤적 동심원 셋이 서로 다른 방향으로 돌며 안쪽으로 조여 든다.
+ *   startrail 일주 운동(폴라리스) — 보스를 중심으로 한 별 궤적 동심원 둘이 서로 다른 방향으로 돌며 안쪽으로 조여 든다.
  *             원마다 틈이 하나, 원을 건너거나 원이 궤도를 지나갈 때는 그 틈이어야 한다
  *   guide     길잡이(폴라리스) — 별빛이 행성 하나를 가리키고, 시간이 다 되면 그 행성 둘레를 뺀 아레나 전체가 별빛에 휩쓸린다
  *   fade      급감광(북쪽왕관자리 R) — 별빛이 꺼져 네 턴 동안 기체 바로 둘레 말고는 보이지 않는다(draw-star-skills.js darkView)
@@ -58,7 +58,7 @@ export function trickExec(a, k, b, c, pow, keep) {
       const rings = a.ks.map((k, i) => {
         let r = D0 + (D1 - D0) * k;
         if (Math.abs(r - ds) < clear) r = ds + Math.sign(r - ds || 1) * clear;   // 처음부터 기체 궤도에 걸치지 않는다(조여 들며 다가온다)
-        return { r, w: a.ws[i % a.ws.length] * a.sg, g: rnd(0, TAU) };
+        return { r, w: a.ws[i % a.ws.length] * a.sg, g: 0 };
       });
       G.haz.push({ k: 's_trail', rings, gap: a.gap, col: c, pow, t: 0 }); noise(1, .1, 1600, 300); break;
     }
