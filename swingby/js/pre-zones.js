@@ -30,9 +30,11 @@ export function orbitHit(z, p, b) {
   for (let i = 0; i < 16; i++) if (inZone(h, { x: p.x + Math.cos(i * PI / 8) * ro, y: p.y + Math.sin(i * PI / 8) * ro })) return true;
   return false;
 }
-/** 가는 길 가운데의 허브: 앞 두 줄 가운데, 줄에 혼자 있고 필드 한가운데에 선 행성 */
+/** 가는 길 가운데의 허브: 지금 선 행성 또는 앞 두 줄 가운데, 줄에 혼자 있고 필드 한가운데에 선 행성 */
 function hubOf(rs, fk) {
-  for (const r of rs.slice(0, 2)) if (r.length === 1 && Math.abs(r[0].x - G.w / 2) < 40 * fk) return r[0];
+  const mid = p => Math.abs(p.x - G.w / 2) < 40 * fk, s = G.ship;
+  if (s.mode === 'orb' && s.p && !s.p.dead && (!s.p.mir || s.p.mir === s.p) && mid(s.p)) return s.p;
+  for (const r of rs.slice(0, 2)) if (r.length === 1 && mid(r[0])) return r[0];
   return null;
 }
 /** 지금 자리 판단: 비워 둘 궤도(선 행성과 거울 짝, 허브) · 노릴 앞 두 줄 · 허브 */
