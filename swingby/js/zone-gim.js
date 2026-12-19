@@ -80,10 +80,7 @@ export function updateGim(dt) {
     else if (m.k === 'flare') { m.t += dt; if (m.t >= GIM.flare.per) { m.t -= GIM.flare.per; G.gim.push({ k: 'wave', x: p.x, y: p.y, r: p.R, t: 0, hit: false }); thump(90, 40, .3, .18); noise(.4, .1, 1800, 200); } }
   }
   for (const o of G.gim) {
-    if (o.k === 'gust') {
-      const u = Math.abs(s.y - o.y) / o.h;
-      if (free && u < 1) s.vx += o.dir * GIM.gust.pow * f * dt * (1 - u * u);
-    } else if (o.k === 'prism') {
+    if (o.k === 'prism') {
       o.rot += dt * .7; if (o.fl > 0) o.fl -= dt * 2.5; if (o.hit > 0) o.hit -= dt;
       else if (free && Math.hypot(s.x - o.x, s.y - o.y) < o.r + shipR()) hitPrism(o, s);
     } else if (o.k === 'wave') {
@@ -97,11 +94,7 @@ export function updateGim(dt) {
     }
   }
   fieldStep(s, dt, f);
-  if (free) for (const h of G.holes) { // 중력 렌즈
-    if (gimOf(h.z) !== 'lens') continue;
-    const R = GIM.lens.R * f, dx = h.x - s.x, dy = h.y - s.y, d = Math.hypot(dx, dy) || 1;
-    if (d < R) { const a = GIM.lens.pull * f * (1 - d / R); s.vx += dx / d * a * dt; s.vy += dy / d * a * dt; }
-  }
+  if (free) fieldForces(s, dt, f, hereZone());
   G.gim = G.gim.filter(o => !o.dead);
 }
 
@@ -118,8 +111,7 @@ export function veilAt(i) {
 }
 function fieldStep(s, dt, f) {
   const k = fieldHere(), c = FIELD[k]; if (!c) return;
-  if (k === 'draft') { if (s.mode === 'free') s.vy += c.pow * f * dt; }
-  else if (k === 'ripple') {   // 파면이 지나간 행성은 파면 방향으로 출렁였다 가라앉는다
+  if (k === 'ripple') {   // 파면이 지나간 행성은 파면 방향으로 출렁였다 가라앉는다
     const o = rippleNow(), top = viewTop() - 200 * f;
     for (const p of G.planets) {
       if (p.drift || p.sp || p.dead || p.y < top || (BIOMES[p.z] || {}).field !== 'ripple') continue;
@@ -175,4 +167,20 @@ function hitPrism(o, s) {
   ringFx(o.x, o.y, '#fff', o.r * .6, o.r * 3, .35, 2); shakeAdd(3); beep(1500, .06, 'triangle', .07); beep(2000, .08, 'sine', .04);
   for (let i = 0; i < 2; i++) { const b = a + (i ? .35 : -.35), r = o.r + 40 * fs(); G.stars.push({ x: clamp(o.x + Math.cos(b) * r, 14, G.w - 14), y: o.y + Math.sin(b) * r, got: false, ph: rnd(0, TAU), br: 'prism' }); }
   addScore(15, o.x, o.y - o.r - 12, '#cfe0ff', '굴절!', 16);
+}
+
+/** 가상 비행에서도 지대의 지속적인 힘만 적용한다. */
+export function fieldForces(s, dt, f, zone) {
+  for (const o of G.gim) {
+    if (o.k === 'gust') {
+      const u = Math.abs(s.y - o.y) / o.h;
+      if (u < 1) s.vx += o.dir * GIM.gust.pow * f * dt * (1 - u * u);
+    }
+  }
+  if (BIOMES[zone]?.field === 'draft') s.vy += FIELD.draft.pow * f * dt;
+  for (const h of G.holes) { // 중력 렌즈
+    if (gimOf(h.z) !== 'lens') continue;
+    const R = GIM.lens.R * f, dx = h.x - s.x, dy = h.y - s.y, d = Math.hypot(dx, dy) || 1;
+    if (d < R) { const a = GIM.lens.pull * f * (1 - d / R); s.vx += dx / d * a * dt; s.vy += dy / d * a * dt; }
+  }
 }

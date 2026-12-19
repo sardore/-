@@ -1,7 +1,7 @@
 /* 행성 그리기 v1 (예전 렌더러). v2 는 draw-planet2.js — 롤백용으로 그대로 남겨 둔다 */
 import { G, g } from './state.js';
 import { PI, TAU, easeOut } from './util.js';
-import { capOf } from './stats.js';
+import { reach } from './trajectory.js';
 import { txt } from './gfx.js';
 import { MAP } from './data.js';
 import { skyLum } from './draw-backdrop.js';
@@ -24,7 +24,7 @@ export function capRing(x, y, cr, hue, a, lw) {
 }
 
 export function drawPlanet(p) {
-  const s = G.ship, cur = s.mode === 'orb' && s.p === p, cr = capOf(p), T = G.T;
+  const s = G.ship, cur = s.mode === 'orb' && s.p === p, cr = reach(s, p), T = G.T;
   if (p.dead) {
     if (p.gone) return;
     g.setLineDash([3, 9]); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,140,120,' + (.25 + .15 * Math.sin(T * 6)) + ')'; g.beginPath(); g.arc(p.x, p.y, p.R + 8, 0, TAU); g.stroke(); g.setLineDash([]);

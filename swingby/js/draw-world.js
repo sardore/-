@@ -1,3 +1,4 @@
+import { trace, fieldPhysics } from './trajectory.js';
 /* 월드 요소 그리기: 행성(종류별)·블랙홀·별·기체와 차지 연출 */
 import { G, g } from './state.js';
 import { TAU, clamp } from './util.js';
@@ -53,7 +54,16 @@ export function drawPlayer() {
     hx = -Math.sin(s.a) * s.dir; hy = Math.cos(s.a) * s.dir;
     g.setLineDash([3, 8]); g.strokeStyle = s.charging ? 'hsla(' + def.L.h + ',100%,75%,' + (.5 + .5 * s.charge) + ')' : 'rgba(255,255,255,.5)'; g.lineWidth = s.charging ? 1.5 + 2 * s.charge : 1.5;
     const len = 230 * (1 + (s.charging ? def.dash * s.charge * .9 : 0));
-    g.beginPath(); g.moveTo(s.x + hx * 12, s.y + hy * 12); g.lineTo(s.x + hx * len, s.y + hy * len); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.moveTo(s.x + hx * 12, s.y + hy * 12);
+    if (fieldPhysics() && G.st === 'play') {
+      const path = [];
+      trace(s, { path, charge: s.charging ? s.charge : 0, length: len });
+      for (let i = 0; i < path.length; i++) {
+        const [x, y] = path[i];
+        if (Math.hypot(x - s.x, y - s.y) >= 12) g.lineTo(x, y);
+      }
+    } else g.lineTo(s.x + hx * len, s.y + hy * len);
+    g.stroke(); g.setLineDash([]);
   } else { const m = Math.hypot(s.vx, s.vy) || 1; hx = s.vx / m; hy = s.vy / m; }
   // 꼬리
   drawTrail2(s, def, c.trail);

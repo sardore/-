@@ -1,3 +1,4 @@
+import { checkVolley } from './trajectory.js';
 /* 보스의 공격: 예고(텔레그래프) 만들기·턴 진행, 발동, 존·블랙홀·항성풍 판정, 기체 피격 */
 import { G, foe } from './state.js';
 import { PI, TAU, rnd, clamp, pickOf } from './util.js';
@@ -114,11 +115,14 @@ export function bossTurn() {
   for (const a of b.q) a.t--;
   shieldTurn(b);   // 깨진 방어막이 다시 선다(shield.js)
   const due = b.q.filter(a => a.t <= 0); b.q = b.q.filter(a => a.t > 0);
+  const existing = G.haz.length;
   for (const a of due) execAttack(a);
+  const fresh = G.haz.slice(existing).filter(h => h.k === 'zone');
   for (const h of G.haz) if (h.turns != null) { h.turns--; skillTurn(h); starTurn(h); }
   for (const h of G.haz) if (h.turns != null && h.turns <= 0) { if (OUT[h.k]) retire(h); else h.dead = true; }
   G.haz = G.haz.filter(h => !h.dead);
   for (const p of G.planets) if (p.dead && --p.re <= 0) regrow(p);
+  if (fresh.length) checkVolley(fresh, inZone);
   // 매 턴 쓰지 않는다: 가끔 새 공격을 예고하고, 오래 쉬면 확정 예고
   b.idle = (b.q.length || due.length) ? 0 : b.idle + 1;
   if (b.q.length < b.d.q + b.phase && (Math.random() < (b.d.fill != null ? b.d.fill : .27 + .1 * b.phase) || b.idle >= (b.d.fill != null ? 2 : 4))) { queueAttack(); b.idle = 0; }   // fill: 태양처럼 예고를 자주 채우는 보스
