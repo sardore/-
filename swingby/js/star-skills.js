@@ -26,7 +26,7 @@ import { G } from './state.js';
 import { PI, TAU, rnd, clamp, pickOf, dist } from './util.js';
 import { fs, arenaK, shipR, capOf, orbSpd } from './stats.js';
 import { hurt, ejectFrom } from './boss-attacks.js';
-import { ATK } from './data.js';
+import { ATK, atkBase } from './data.js';
 import { burst, sparks, ringFx, shakeAdd, flashScreen, punch } from './fx.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { TRICKS, trickTele, trickExec, trickUpdate } from './star-tricks.js';
@@ -37,7 +37,7 @@ import { DANCE_SET, danceTele, danceExec, danceUpdate } from './star-dance.js';
 export const ECLIPSE_END = { pop: .45, dur: 1.5 };
 export const STAR_SKILLS = new Set(['duet', 'tail', 'wings', 'eclipse', 'soot', 'pinwheel', 'facet', 'seven', 'tide', 'lighthouse', 'stream', 'storm', 'stomp', 'heart', 'cage', 'ejecta', ...TRICKS, ...DEEP, ...DANCE_SET]);   // TRICKS: star-tricks.js 의 2부 패턴 · DEEP: star-deep.js 의 3부 패턴 · DANCE_SET: star-dance.js 의 4부 패턴(쌍성의 춤)
 /** 장치를 고르는 원래 패턴 키와 변형 수치 */
-export const base = k => (ATK[k] && ATK[k].of) || k;
+export const base = atkBase;
 const opt = k => (ATK[k] && ATK[k].opt) || {};
 export const isStar = k => STAR_SKILLS.has(base(k));
 

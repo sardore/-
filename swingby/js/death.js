@@ -10,6 +10,7 @@ import { recordNode } from './progress.js';
 import { succeed, resetTrail } from './ops-fleet.js';
 import { OPSREC } from './ops.js';
 import { twinBlocked, gatePlanet } from './twin.js';
+import { landGim } from './zone-gim.js';
 
 /** 가장 가까운 행성 궤도로 되돌린다(비상 추진기·승계 공통). 보스전이면 산소를 조금 채워 준다. 지금 붙잡을 수 있는 행성으로(twin.js twinBlocked) */
 function relocate(label, col) {
@@ -25,6 +26,7 @@ function relocate(label, col) {
   s.mode = 'orb'; s.p = bp; s.r = maxOrbit(bp) - 4; s.a = a; s.swept = 0; s.air = 0; s.last = null; s.trail.length = 0; s.inv = 1.5; s.boost = 1; s.gd = 0; s.charging = false; s.heat = 0; s.worm = false; s.wormTo = null;
   s.x = bp.x + Math.cos(a) * s.r; s.y = bp.y + Math.sin(a) * s.r;
   if (!G.boss && !bp.seen) { bp.seen = true; G.hops++; }
+  if (!G.boss) landGim(bp);   // 내려앉은 것과 같다: 밝음·어둠 행성이면 그 색으로 바뀐다(polar.js poleLand) — 안 바꾸면 앞쪽 짝이 잔해로 남아 길이 막힌다
   if (G.boss) G.bo2 = Math.max(G.bo2, 6);
   G.combo = 0; popText(s.x, s.y - 20, label, col, 17); burst(s.x, s.y, col, 22, 220); ringFx(s.x, s.y, col, 6, 90, .5, 4);
   beep(220, .25, 'sawtooth'); noise(.4, .2, 3000, 200); G.shake = 10; hitstop(.1); flashScreen(.3, col);

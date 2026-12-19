@@ -8,6 +8,7 @@ import { icosphere, rotMat, drawMesh, noise3, hslRgb } from './geo3d.js';
 import { drawPolestar } from './draw-polar.js';
 import { drawCapella, drawSheliak, drawRednova } from './boss-art-dance.js';
 import { drawNgc6611, drawPillars } from './boss-art-eagle.js';
+import { drawWdwarf } from './boss-art-sirius.js';
 import { hsl } from './gfx.js';
 
 
@@ -249,6 +250,7 @@ const ART = {
   /** 쌍성의 춤(6B): 카펠라(두 별) · 셸리악 · V1309 전갈자리(boss-art-dance.js) */
   capella: drawCapella, sheliak: drawSheliak, rednova: drawRednova,
   ngc6611: drawNgc6611, pillars: drawPillars,   // 독수리 성운(boss-art-eagle.js)
+  wdwarf: drawWdwarf,   // 시리우스 B(boss-art-sirius.js)
 
   /** 리겔: 푸른 결정. 육각 몸통과 꼭짓점에서 뻗는 여섯 광선 */
   hex(b, R, h) {

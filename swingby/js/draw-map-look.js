@@ -378,6 +378,32 @@ const LOOKS = {
     }
     g.globalCompositeOperation = 'source-over';
   },
+  /** 시리우스 쌍성계: 푸른 흰 시리우스 A(로우폴리 별)와 겹겹의 빛무리 고리 · 네 갈래 회절 빛살. 기울어진 타원 궤도를
+   *  바늘 끝처럼 작고 날카로운 백색 왜성 시리우스 B 가 돈다(A 뒤로 갈 때는 가려진다).
+   *  움직임: B 가 궤도를 돌고, 빛살이 조금씩 숨 쉬며, A 의 표면이 천천히 자전한다 */
+  sirius(x, y, R, T) {
+    const tilt = -.4, sq = .38, a = T * .55, rx = R * 1.55, c = Math.cos(tilt), s = Math.sin(tilt);
+    const ex = Math.cos(a) * rx, ey = Math.sin(a) * rx * sq, bx = x + ex * c - ey * s, by = y + ex * s + ey * c, front = Math.sin(a) > 0;
+    glow(x, y, R * 2.6, 208, 90, 78, .32);
+    for (let i = 1; i <= 3; i++) { g.strokeStyle = hsl(208, 100, 88, .16 / i); g.lineWidth = 2.2 / i + .6; g.beginPath(); g.arc(x, y, R * (1.2 + .42 * i), 0, TAU); g.stroke(); }
+    g.strokeStyle = 'rgba(200,225,255,.16)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, rx, rx * sq, tilt, 0, TAU); g.stroke();
+    const dwarf = () => {
+      const tw = .8 + .2 * Math.sin(T * 6);
+      glow(bx, by, R * .55, 210, 60, 92, .7 * tw);
+      g.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < 2; j++) spike(bx, by, j * PI / 2 + PI / 4, R * .42 * tw, R * .025, 'rgba(235,245,255,' + .75 * tw + ')');
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = '#fff'; circlePath(bx, by, R * .09); g.fill();
+    };
+    if (!front) dwarf();
+    g.globalCompositeOperation = 'lighter';
+    for (let j = 0; j < 2; j++) spike(x, y, j * PI / 2 + PI / 4 + .04 * Math.sin(T * .3), R * (2.5 + .15 * Math.sin(T * 1.2 + j)), R * .05, 'rgba(225,240,255,.55)');
+    g.globalCompositeOperation = 'source-over';
+    starBall(x, y, R, T, .2, [[214, 70, 78], [208, 80, 86], [200, 60, 94], [200, 30, 99]], .7);
+    glow(x - R * .15, y - R * .2, R * .9, 205, 60, 96, .45);
+    if (front) dwarf();
+  },
+
   /** 은하 중심: 노드 행성만 한 금빛 팽대부, 그 앞을 지나는 먼지띠, 빽빽한 두 나선팔과 팔 위의 푸른 별 무리·분홍 별 탄생 구역 */
   galcenter(x, y, R, T) {
     const M = rotMat(T * .12, .28, 1.08), ax = rot(M, [1, 0, 0]), ang = Math.atan2(ax[1], ax[0]);

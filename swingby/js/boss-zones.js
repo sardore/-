@@ -1,6 +1,7 @@
 /* 고유 패턴이 쓰는 범용 존: 패턴별 존 구성(uniqueZones), 정의(z)를 지금 보스 위치에 맞춰 놓고(place), 존 안의 임의의 점을 뽑는다.
  * 모양: c 원(x,y,r) · w 부채꼴(x,y,a,half,len) · b 띠(x,y,w,hh: 가로·세로 반폭) · o 도넛(x,y,r1,r2) · a 고리 조각(x,y,r,th,a,half: 끝이 둥근 호) */
 import { G } from './state.js';
+import { atkBase } from './data.js';
 import { PI, TAU, rnd, clamp, pickOf, shuffle } from './util.js';
 import { arenaH } from './camera.js';
 import { capOf, shipR } from './stats.js';
@@ -25,9 +26,9 @@ export function randIn(h) {
 
 /** 터질 때 자리를 다시 정하는 고유 패턴(예고 뒤 몇 턴 사이 행성이 바뀌어 피할 자리가 사라지지 않게) */
 export const REFIT = new Set(['sidebeam']);
-/** 보스마다 하나씩 가진 고유 패턴의 존 구성 (좌표는 예고 때 정해지고, rel/vert 인 것만 보스·아레나를 따라간다) */
-export function uniqueZones(k, b, al, fk, K, ymin, ymax) {
-  const pl = al.length ? al : G.planets, tg = G.ship.mode === 'orb' && Math.random() < .5 && !G.ship.p.dead ? G.ship.p : pickOf(pl);
+/** 보스마다 하나씩 가진 고유 패턴의 존 구성 (좌표는 예고 때 정해지고, rel/vert 인 것만 보스·아레나를 따라간다). 변형(of) 패턴은 원래 패턴의 구성을 쓴다 */
+export function uniqueZones(key, b, al, fk, K, ymin, ymax) {
+  const k = atkBase(key), pl = al.length ? al : G.planets, tg = G.ship.mode === 'orb' && Math.random() < .5 && !G.ship.p.dead ? G.ship.p : pickOf(pl);
   const zs = [];
   switch (k) {
     case 'cross': // 십자 섬광: 한 행성의 높이를 가로로, 그 x 를 세로로 가른다
