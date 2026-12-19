@@ -226,5 +226,6 @@ export function grabStar(t) {
   t.got = true; G.starChain++;
   G.starScore += addScore(Math.round((5 + G.starChain - 1) * satStarMul()), t.x, t.y, '#ffe27a');   // 렌즈 위성이 있으면 더
   const sc = () => starHsl(70) || '#ffe27a';   // 상점 별 파티클 색 (다색이면 부를 때마다 두 색 중 하나라 한 번 터질 때 두 색이 섞인다)
-  beep(990 * Math.pow(1.07, Math.min(G.starChain - 1, 8)), .06, 'sine'); burst(t.x, t.y, sc(), 4, 110); burst(t.x, t.y, sc(), 4, 110); ringFx(t.x, t.y, sc(), 3, 22, .3, 2);
+  beep(990 * Math.pow(1.07, Math.min(G.starChain - 1, 8)), .06, 'sine');
+  for (const q of t.mir ? [t, t.mir] : [t]) { q.got = true; burst(q.x, q.y, sc(), 4, 110); burst(q.x, q.y, sc(), 4, 110); ringFx(q.x, q.y, sc(), 3, 22, .3, 2); }   // 거울 짝 별(eagle.js)은 같이 사라지고 점수는 한 번
 }
