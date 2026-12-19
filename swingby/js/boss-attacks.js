@@ -18,6 +18,7 @@ import { planTrails } from './trail-plan.js';
 import { escaping } from './escape.js';
 import { satBlock } from './sat.js';
 import { shipViews, toPrime } from './twin.js';
+import { preZones, preOwns, preCan } from './pre-zones.js';
 import { shieldTurn } from './shield.js';
 
 /* ---------- 공격 예고 ---------- */
@@ -25,7 +26,8 @@ import { shieldTurn } from './shield.js';
 function zoneArgs(b) { const fk = fs(), K = arenaK(); return { fk, K, ymin: b.y + b.hr + 40 * fk, ymax: G.arenaBot - 125 * K, al: aliveP() }; }
 function mkTele(k) {
   const b = foe(), o = { k, t: 2, age: 0 }, { fk, K, ymin, ymax, al } = zoneArgs(b);
-  if (k === 'meteor') {
+  if (b.pre && preOwns(k)) { o.zones = []; o.late = true; }   // 가는 길(미리 나온 보스): 기체가 계속 나아가므로 자리는 터질 때 정한다(pre-zones.js)
+  else if (k === 'meteor') {
     const n = 2 + (b.phase > 0 ? 1 : 0) + (Math.random() < .4 ? 1 : 0), r = (58 + (b.phase > 0 ? 6 : 0)) * fk; o.zs = [];
     for (let tr = 0; o.zs.length < n && tr < 80; tr++) {
       let x, y;
@@ -51,7 +53,7 @@ function mkTele(k) {
   } else if (k === 'dump') Object.assign(o, dumpLanes(al.length ? al : G.planets, fk));   // 블랙쉽: 쓰레기가 쏟아지고 비워 둔 길(gaps)만 안전하다(화면에는 쏟아질 길만 표시)
   else if (isSkill(k)) Object.assign(o, skillTele(k, b, al, fk, K, ymin, ymax));   // 블랙쉽 보스 전용 스킬(ops-skills.js)
   else if (isStar(k)) { const up = al.filter(p => p.y < ymax); Object.assign(o, starTele(k, b, up.length ? up : al)); }   // 항성 보스의 장치형 패턴(star-skills.js). 곧 화면 아래로 밀려나 사라질 행성은 고르지 않는다
-  else if (b.pre) { o.zones = []; o.late = true; }   // 가는 길(미리 나온 보스): 기체가 계속 나아가므로 자리는 터질 때 정한다(그때 선 행성 기준, eagle-zones.js)
+  else if (b.pre) { o.zones = []; o.late = true; }
   else { o.zones = uniqueZones(k, b, al, fk, K, ymin, ymax); if (k === 'nova') o.t = 3; o.late = REFIT.has(k); }   // REFIT: 예고에는 그때 자리로 보여 주고, 터질 때 그때 행성 기준으로 다시 정한다
   return o;
 }
@@ -94,6 +96,7 @@ export function queueAttack(kind) {
   const b = foe();
   let pool = b.d.pat.filter(k => k !== b.last && !(k === 'collapse' && aliveP().length < 4) && !(k === 'hole' && G.haz.filter(h => h.k === 'hole').length >= 2) && !(k === 'sing' && G.haz.some(h => h.k === 'hole')) && !b.q.some(a => a.k === k));
   if (!pool.length) pool = b.d.pat.filter(k => !(k === 'collapse' && aliveP().length < 4));
+  if (b.pre) { const can = pool.filter(preCan); pool = can.length ? can : b.d.pat.filter(preCan); }   // 가는 길: 판 전체를 가르는 패턴은 가운데 허브가 있을 때만
   if (b.d.pat.some(directsRoute) && (b.q.some(a => directsRoute(a.k)) || routeBusy())) {
     const other = pool.filter(k => !directsRoute(k));
     if (other.length) pool = other;
@@ -181,7 +184,7 @@ function execAttack(a) {
   const b = foe(), at = ATK[a.k], c = at.c, pow = at.pow;
   castMsg(b.d.endless ? '???' : at.cast, c, 1.1); b.cast = .9;
   sweep(110, 460, .9, .11); beep(240, .08, 'square', .05); shakeAdd(3);
-  switch (a.k) {
+  switch (a.late ? '' : a.k) {   // 터질 때 정하는 자리(late)는 모두 아래 존 경로
     case 'meteor': a.zs.forEach((z, i) => zone({ kind: 'meteor', shape: 'c', x: z.x, y: z.y, r: z.r, delay: i * .2, fuse: .95, blast: .3, col: c, pow })); break;
     case 'comet': a.zs.forEach((z, i) => zone({ kind: 'comet', shape: 'c', x: z.x, y: z.y, r: z.r, delay: i * .15, fuse: .62, blast: .22, fade: .6, col: c, pow })); break;
     case 'beam': zone({ kind: 'beam', shape: 'w', anchor: true, x: b.x, y: b.y, a: a.a, half: a.half, len: a.len, fuse: 1.05, blast: .9, col: c, pow }); break;
@@ -195,7 +198,7 @@ function execAttack(a) {
     case 'scan': case 'turret': case 'crate': case 'arc': case 'homing': case 'ricochet': case 'quake': skillExec(a, b, c, pow); break;
     default: if (isStar(a.k)) starExec(a, b, c, pow);   // 항성 보스의 장치형 패턴과 그 변형(star-skills.js)
       else if (a.zones) {
-        if (a.late) { const z = zoneArgs(b); a.zones = uniqueZones(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); }
+        if (a.late) { const z = zoneArgs(b); a.zones = (b.pre ? preZones : uniqueZones)(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); }
         a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow }, place(z, b), { anchor: !!(z.rel || z.vert) })));
       }
       break;

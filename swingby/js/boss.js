@@ -63,7 +63,7 @@ export function moveBoss(dt, b, elapsed = 0) {
   const fk = fs(), ax = Math.min(G.w / 2 - b.hr - 26 * fk, (55 + 22 * k) * fk) * ease, ay = Math.min(SWAY_Y, 14 + 4 * k) * fk * ease;
   b.x = b.hx + ax * Math.sin(b.mt * (.45 + .05 * k) + b.ph);
   b.y = b.hy + ay * (.5 + .5 * Math.sin(b.mt * (.8 + .07 * k)));    // 위로는 HUD, 아래로는 행성이 있어 아래쪽으로만 흔들린다
-  for (const a of b.q) if (a.k === 'beam') a.a = beamAngle(a, b);
+  for (const a of b.q) if (a.k === 'beam' && !a.late) a.a = beamAngle(a, b);
 }
 
 /** 보스 공용 시계: 경과·예고 나이·번쩍임·찌그러짐·피격 표시·시전(보스전 · 미리 나온 보스) */
