@@ -29,6 +29,7 @@ export const EAGLE = {
     [['norm', 3], ['split', 18, 2], ['merge'], ['norm', 2], ['split', 26, 2], ['merge'], ['norm', 2], ['boss']]
   ],
   half: { lo: 64, hi: 78 },          // 거울 짝 행성의 x: 바깥 벽에서 lo, 가운데 선에서 hi 만큼 떨어진 사이
+  stars: .15,                        // 행성 사이에 별 줄을 놓을 확률: 항로가 다른 스테이지의 두 배 길이이고 간격이 짧아 다 놓으면 별 조각이 3~4배가 된다(이 값에서 이웃 스테이지와 비슷)
   mid: .28,                          // 나뉜 구간에서 짝 대신 가운데 선 위에 행성 하나를 놓을 확률(두 기체가 한 행성을 마주 돈다. 연달아 놓지 않는다)
   dy: [150, 196],                    // 짝 사이 세로 간격
   wormD: [330, 400],                 // 웜홀에서 다음 행성까지
@@ -125,7 +126,7 @@ const paired = p => !!(p && p.mir && p.mir !== p);
 function push(p, prev) {
   G.planets.push(p); if (p.mir && p.mir !== p) G.planets.push(p.mir);
   G.genY = Math.min(G.genY, p.y);
-  const n0 = G.stars.length; addStars(prev, p);
+  const n0 = G.stars.length; if (Math.random() < EAGLE.stars) addStars(prev, p);
   if (paired(p) || paired(prev)) for (const t of G.stars.slice(n0)) { t.x = clamp(t.x, 14, midX() - 14); const m = Object.assign({}, t, { x: mirX(t.x), mir: t }); t.mir = m; G.stars.push(m); }   // 짝 별(mir): 둘이 한 별이다. 두 기체가 늘 같이 주우니 한쪽만 셈한다(player.js grabStar)
 }
 
