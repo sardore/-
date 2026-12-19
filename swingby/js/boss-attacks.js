@@ -26,7 +26,7 @@ import { shieldTurn } from './shield.js';
 function zoneArgs(b) { const fk = fs(), K = arenaK(); return { fk, K, ymin: b.y + b.hr + 40 * fk, ymax: G.arenaBot - 125 * K, al: aliveP() }; }
 function mkTele(k) {
   const b = foe(), o = { k, t: 2, age: 0 }, { fk, K, ymin, ymax, al } = zoneArgs(b);
-  if (b.pre && preOwns(k)) { o.zones = []; o.late = true; }   // 가는 길(미리 나온 보스): 기체가 계속 나아가므로 자리는 터질 때 정한다(pre-zones.js)
+  if (b.pre && preOwns(k)) { o.zones = []; o.late = true; o.wait = 0; }   // 가는 길(미리 나온 보스): 기체가 계속 나아가므로 자리는 터질 때 정한다(pre-zones.js)
   else if (k === 'meteor') {
     const n = 2 + (b.phase > 0 ? 1 : 0) + (Math.random() < .4 ? 1 : 0), r = (58 + (b.phase > 0 ? 6 : 0)) * fk; o.zs = [];
     for (let tr = 0; o.zs.length < n && tr < 80; tr++) {
@@ -84,6 +84,7 @@ function telePing(a) {
   else if (isStar(a.k)) starPing(a, b);
 }
 // 장벽과 길잡이는 서로 다른 곳으로 이동을 강제할 수 있어 한 번에 하나만 쓴다.
+const PRE_WAIT = 3;
 const directsRoute = k => k === 'sidebeam' || k === 'guide';
 function routeBusy() {
   return G.haz.some(h => !h.dead && h.out == null && (
@@ -140,6 +141,12 @@ export function bossTurn() {
     a.t--;
   }
   shieldTurn(b);   // 깨진 방어막이 다시 선다(shield.js)
+  // 가는 길: 터질 자리가 지금 없으면(가운데 허브를 지나쳤다 등) 이름만 외치고 헛치지 않는다 — 다음 착지까지 미룬다(최대 PRE_WAIT 번, 그래도 없으면 다른 패턴으로 바꾼다)
+  if (b.pre) for (const a of b.q) if (a.t <= 0 && a.late) {
+    const z = zoneArgs(b); a.zones = preZones(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); a.set = true;
+    if (!a.zones.length) { a.t = 1; a.set = false; if (++a.wait > PRE_WAIT) { a.dead = true; queueAttack().t = 1; } }
+  }
+  b.q = b.q.filter(a => !a.dead);
   const due = b.q.filter(a => a.t <= 0); b.q = b.q.filter(a => a.t > 0);
   const existing = G.haz.length;
   for (const a of due) execAttack(a);
@@ -203,7 +210,7 @@ function execAttack(a) {
     case 'scan': case 'turret': case 'crate': case 'arc': case 'homing': case 'ricochet': case 'quake': skillExec(a, b, c, pow); break;
     default: if (isStar(a.k)) starExec(a, b, c, pow);   // 항성 보스의 장치형 패턴과 그 변형(star-skills.js)
       else if (a.zones) {
-        if (a.late) { const z = zoneArgs(b); a.zones = (b.pre ? preZones : uniqueZones)(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); }
+        if (a.late && !a.set) { const z = zoneArgs(b); a.zones = (b.pre ? preZones : uniqueZones)(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); }
         const fxw = volleyW(a.zones.length);
         a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow, fxw }, place(z, b), { anchor: !!(z.rel || z.vert) })));
       }
