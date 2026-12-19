@@ -67,7 +67,7 @@ export const BOSSES = [
   // 독수리 성운(12): 둘 다 방어막을 두른다(shield: 같은 색 웜홀로 돌진해야 깨진다, shield.js)
   { n: 'NGC 6611',         e: 'NGC 6611',         R: 52, hp: 560,  atk: 12,   hue: 205, kind: 'ngc6611', col: ['#ffffff', '#c4e2ff', '#3a6ad0'], pat: ['rays', 'ring', 'crossfire', 'evap'], q: 2, shield: true, line: '독수리 성운을 밝히는 젊고 뜨거운 별 무리' },
   { n: '창조의 기둥',      e: 'PILLARS OF CREATION', R: 60, hp: 680, atk: 13,  hue: 24,  kind: 'pillars', col: ['#ffe0b8', '#ff8a3a', '#5a1a08'], pat: ['ring', 'rays', 'gasfall', 'crossfire'], favor: ['ring'], q: 3, shield: true, line: '별빛에 깎여 나가며 별을 낳는 가스 기둥' },
-  // 시리우스 쌍성계(12B): 먼저 시리우스(위 1번)가, 다음엔 그 짝 시리우스 B 가, 마지막엔 둘이 함께(시리우스 쌍성) 나온다. 둘 다 나뉜 길 중간에 미리 나온다(eagle.js)
+  // 시리우스 쌍성계(12): 먼저 시리우스(위 1번)가, 다음엔 그 짝 시리우스 B 가, 마지막엔 둘이 함께(시리우스 쌍성) 나온다. 둘 다 나뉜 길 중간에 미리 나온다(eagle.js)
   { n: '시리우스 B',       e: 'SIRIUS B',         R: 36, hp: 680,  atk: 13,   hue: 208, kind: 'wdwarf', col: ['#ffffff', '#e6f3ff', '#7aa4e0'], pat: ['shear', 'chandra', 'lattice'], q: 3, line: '지구만 한 몸에 태양 하나를 눌러 담은 백색 왜성' },
   { n: '시리우스 쌍성',     e: 'SIRIUS A · B',     R: 36, hp: 720,  atk: 14,   hue: 208, kind: 'siriusduo', col: ['#ffffff', '#e6f3ff', '#7aa4e0'], pat: ['shear', 'chandra', 'lattice', 'dogbeam', 'sirpulse'], q: 3, twin: 'sirius', line: '위의 백색 왜성을 쓰러뜨려라 — 아래의 시리우스 A 가 방해한다' }   // 표적이 둘: boss-twin.js
 ];
