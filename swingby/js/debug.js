@@ -9,6 +9,7 @@ import { draw } from './draw.js';
 import { pointerDown, pointerUp } from './input.js';
 import { pressStart, pressEnd } from './player.js';
 import { choose, evolveTo } from './progress.js';
+import { taint } from './util.js';
 import { forceTele, bossTurn, inZone } from './boss-attacks.js';
 import { escapeNext } from './escape.js';
 import { sooted } from './star-skills.js';
@@ -134,7 +135,7 @@ function botAct() {
 }
 
 export function installDebug() {
-  window.__dbg = {
+  const api = {
     G, measureFlight,
     get: () => ({
       st: G.st, score: G.score, hops: G.hops, combo: G.combo, mode: G.ship.mode, stats: Object.assign({}, G.stats), tier: G.tier, shipId: G.shipId,
@@ -157,4 +158,6 @@ export function installDebug() {
     shop: { SHOP, give: n => { SHOP.shards += n; }, own: (id, t) => { SHOP.own[id] = 1; equip(ITEMS[id], t); }, buy: id => buy(ITEMS[id]), open: openShop, preview: previewItem, settle: settleRun },
     bot: botAct, BOT, BOSSES
   };
+  // 테스트 봇·자동 검사용. 손대는 순간 그 판의 기록은 저장하지 않는다(콘솔로 별 조각을 넣고 저장하는 길을 막는다)
+  Object.defineProperty(window, '__dbg', { get() { taint(); return api; }, configurable: false });
 }

@@ -23,9 +23,44 @@ export const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j =
 /** '#rrggbb' → 'rgba(r,g,b,a)' */
 export const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
 
-/** localStorage 는 막혀 있을 수 있으니 항상 try/catch 로 감싼다 */
-export function load(key, def) { try { const v = localStorage.getItem(key); return v == null ? def : v; } catch (e) { return def; } }
-export function save(key, val) { try { localStorage.setItem(key, String(val)); } catch (e) { /* 저장 불가 환경 */ } }
+/* ---------- 저장: 봉인한 값만 믿는다 ----------
+ * 모든 기록(별 조각·장비·성도 진행·최고 기록…)은 값 뒤에 서명을 붙여 저장한다. 저장소에서 값을 손으로 고치면 서명이 맞지 않아
+ * 그 기록은 없던 것(기본값)이 된다. 서명이 없던 예전 기록은 처음 한 번만 그대로 받아 봉인한다(SEAL_MARK).
+ * 디버그 훅(window.__dbg)에 손대면 그 판의 기록은 저장하지 않는다(taint). localStorage 는 막혀 있을 수 있으니 항상 try/catch 로 감싼다 */
+const SEAL_MARK = 'swingby_seal', LOOSE = new Set(['swingby_mute', 'swingby_mode']);   // 소리·모드 설정은 봉인하지 않는다
+const SEAL = { off: false }, LEGACY_UNTIL = Date.UTC(2027, 0, 15);   // 서명 없는 예전 기록을 받아 주는 마지막 날(그 전에 한 번 열면 봉인된다)
+function sign(key, v) { // cyrb53 변형: 키와 값과 고정된 소금을 섞은 53비트 해시
+  const str = '\u2609' + key + '\u00b7' + v + '\u2604swingby', h = [0x9e3779b1, 0x85ebca6b];
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h[0] = Math.imul(h[0] ^ c, 2654435761); h[1] = Math.imul(h[1] ^ c, 1597334677); }
+  h[0] = Math.imul(h[0] ^ (h[0] >>> 16), 2246822507) ^ Math.imul(h[1] ^ (h[1] >>> 13), 3266489909);
+  h[1] = Math.imul(h[1] ^ (h[1] >>> 16), 2246822507) ^ Math.imul(h[0] ^ (h[0] >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h[1]) + (h[0] >>> 0)).toString(36);
+}
+const sealed = (key, v) => v + '\u0001' + sign(key, v);
+function unseal(key, raw) { const i = raw.lastIndexOf('\u0001'); if (i < 0) return null; const v = raw.slice(0, i); return sign(key, v) === raw.slice(i + 1) ? v : null; }
+(function sealLegacy() { // 처음 한 번: 서명 없는 예전 기록을 봉인한다
+  try {
+    if (localStorage.getItem(SEAL_MARK) != null) return;
+    const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+    const own = keys.filter(k => k.startsWith('swingby_') && !LOOSE.has(k));
+    // 봉인 표시만 지우고 값을 고친 경우(서명된 기록이 남아 있다)와, 봉인을 시작한 뒤 한참 지나 새로 생긴 서명 없는 기록은 받지 않는다
+    if (own.some(k => (localStorage.getItem(k) || '').indexOf('\u0001') >= 0) || Date.now() > LEGACY_UNTIL) { own.forEach(k => { if ((localStorage.getItem(k) || '').indexOf('\u0001') < 0) localStorage.removeItem(k); }); localStorage.setItem(SEAL_MARK, sealed(SEAL_MARK, '1')); return; }
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), v = localStorage.getItem(k);
+      if (k.startsWith('swingby_') && !LOOSE.has(k) && v != null && v.indexOf('\u0001') < 0) localStorage.setItem(k, sealed(k, v));
+    }
+    localStorage.setItem(SEAL_MARK, sealed(SEAL_MARK, '1'));
+  } catch (e) { /* 저장 불가 환경 */ }
+})();
+export function load(key, def) {
+  try { const raw = localStorage.getItem(key); if (raw == null) return def; if (LOOSE.has(key)) return raw; const v = unseal(key, raw); return v == null ? def : v; } catch (e) { return def; }
+}
+export function save(key, val) {
+  if (SEAL.off && !LOOSE.has(key)) return;
+  try { localStorage.setItem(key, LOOSE.has(key) ? String(val) : sealed(key, String(val))); } catch (e) { /* 저장 불가 환경 */ }
+}
+/** 이 판의 기록을 더는 저장하지 않는다(디버그 훅을 건드렸다) */
+export const taint = () => { SEAL.off = true; };
 /** 각도 차이(to - from)를 -π ~ π 로 접는다 */
 export const angDiff = (to, from) => { let d = to - from; while (d > PI) d -= TAU; while (d < -PI) d += TAU; return d; };
 /** 케플러 방정식 M = E − e·sinE 를 뉴턴법으로 푼다(이심 근점 이각 E) */
