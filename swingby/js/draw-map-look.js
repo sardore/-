@@ -106,14 +106,17 @@ const SPIRAL = Array.from({ length: 1500 }, (_, i) => {
 });
 const SPIRAL_DUST = Array.from({ length: 160 }, (_, i) => { const t = .12 + .55 * rnd(i + 5000); return { r: .25 + 1.4 * t, a: (i % 2) * PI + t * 4.4 - .38 + bell(i + 5100) * .08, s: .9 + rnd(i + 5200) * 1.4 }; });
 const SPIRAL_HII = Array.from({ length: 16 }, (_, i) => { const t = .35 + .55 * rnd(i + 6000); return { r: .2 + 1.55 * t, a: (i % 2) * PI + t * 4.4 + bell(i + 6100) * .1, s: .08 + .07 * rnd(i + 6200) }; });
-// 시리우스 쌍성계: 별 둘레를 비스듬히 가로지르는 은하수 가루띠, 군데군데 뭉친 반사 성운 가닥, 흩어진 별가루(x·y 는 R 단위, k 색)
-const SIR_WISP = [[1.9, -1.1, .5], [-2.1, .8, -.4], [1.3, 1.7, 1.1], [-1.5, -1.6, 2], [2.4, .6, -.9]];
-const SIR_DUST = Array.from({ length: 1100 }, (_, i) => {
-  const s = rnd(i + 3900) > .97 ? 1.25 : rnd(i + 3950) > .6 ? .75 : .5, k = rnd(i + 3990) > .97 ? 1 : rnd(i + 4010) > .7 ? 2 : 0;
-  if (i < 600) { const u = bell(i + 4100) * 3, v = bell(i + 4200) * .42 + Math.sin(u * 1.7) * .22, a = .55; return { x: u * Math.cos(a) - v * Math.sin(a), y: u * Math.sin(a) + v * Math.cos(a), s, k }; }   // 은하수 띠
-  if (i < 950) { const [cx, cy, a] = SIR_WISP[i % SIR_WISP.length], u = bell(i + 4300) * .75, v = bell(i + 4400) * .2; return { x: cx + u * Math.cos(a) - v * Math.sin(a), y: cy + u * Math.sin(a) + v * Math.cos(a), s, k: k || 3 }; }   // 성운 가닥
-  const a = rnd(i + 4500) * TAU, r = 1.2 + Math.sqrt(rnd(i + 4600)) * 1.8; return { x: Math.cos(a) * r, y: Math.sin(a) * r, s, k };   // 흩어진 별가루
-});
+// 시리우스 쌍성계: 별을 감싸는 세 갈래 나선 가루팔. 팔마다 일곱 줄로 고르게(줄마다 반 칸씩 엇갈려) 늘어서고, 가운데 줄일수록 진하다.
+// 팔 사이에는 성긴 가루를 같은 간격으로 깐다. r 은 R 단위, a 는 원반 위 각, k 는 색(0 바깥 줄 · 1 밝은 별 · 2 팔 사이 · 3 가운데 줄)
+const SIR_ARMS = 3, SIR_PER = 95, SIR_LANE = 3;
+const sirArm = r => Math.log(r / 1.15) * 2.3;
+const SIR_DUST = [];
+for (let arm = 0; arm < SIR_ARMS; arm++) for (let l = -SIR_LANE; l <= SIR_LANE; l++) for (let i = 0; i < SIR_PER; i++) {
+  const t = (i + (l & 1) * .5) / SIR_PER, r = 1.15 + 2 * t, w = .05 + .07 * t, c = Math.abs(l);   // 바깥으로 갈수록 팔이 넓어진다
+  if (c === SIR_LANE && i % 2) continue;   // 가장자리 줄은 성기게
+  SIR_DUST.push({ r: r + l * .03, a: arm * TAU / SIR_ARMS + sirArm(r) + l * w, s: c ? .5 : i % 8 === 0 ? 1.2 : .7, k: c > 1 ? 0 : !c && i % 8 === 0 ? 1 : 3 });
+}
+for (let ri = 0; ri < 6; ri++) { const r = 1.3 + ri * .33, n = Math.round(30 + r * 26); for (let i = 0; i < n; i++) SIR_DUST.push({ r, a: (i + ri * .5) / n * TAU, s: .45, k: 2 }); }   // 팔 사이 성긴 가루
 // 막대 은하(대마젤란): 막대에 몰린 별과 둘레의 울퉁불퉁한 별 구름
 const BARRED = Array.from({ length: 1700 }, (_, i) => {
   if (i < 450) return { x: bell(i) * .95, z: bell(i + 3000) * .3, s: rnd(i + 700) > .9 ? 1.5 : .8, k: 0 };
@@ -394,13 +397,15 @@ const LOOKS = {
     const tilt = -.4, sq = .38, a = T * .55, rx = R * 1.6, c = Math.cos(tilt), s = Math.sin(tilt);
     const at = (an, k = 1) => { const ex = Math.cos(an) * rx * k, ey = Math.sin(an) * rx * sq * k; return [x + ex * c - ey * s, y + ex * s + ey * c]; };
     const [bx, by] = at(a), front = Math.sin(a) > 0;
-    // 뒤 배경: 은하수 가루띠와 반사 성운 — 아주 느리게 돈다
-    ovalStops(x, y, R * 3.1, R * 1.05, .55, [[0, 'rgba(150,185,255,.2)'], [.5, 'rgba(120,140,240,.08)'], [1, 'rgba(90,110,220,0)']]);
-    for (const [cx, cy, an] of SIR_WISP) ovalStops(x + cx * R, y + cy * R, R * .95, R * .32, an, [[0, 'rgba(140,175,255,.16)'], [.6, 'rgba(170,140,255,.06)'], [1, 'rgba(150,130,255,0)']]);
-    { const ro = T * .025, cr = Math.cos(ro), sr = Math.sin(ro), D = [[], [], [], []];
-      for (const d of SIR_DUST) D[d.k].push([x + (d.x * cr - d.y * sr) * R, y + (d.x * sr + d.y * cr) * R, d.s]);
+    // 뒤 배경: 별을 감싸는 나선 가루 원반(쌍성 궤도와 같은 기울기로 아주 느리게 돈다)
+    { const tl = -.4, sk = .5, ro = T * .05, ct = Math.cos(tl), st = Math.sin(tl);
+      const on = (r, an) => { const ex = Math.cos(an + ro) * r * R, ey = Math.sin(an + ro) * r * R * sk; return [x + ex * ct - ey * st, y + ex * st + ey * ct]; };
+      ovalStops(x, y, R * 3.2, R * 3.2 * sk, tl, [[0, 'rgba(150,185,255,.22)'], [.55, 'rgba(130,140,245,.08)'], [1, 'rgba(100,110,230,0)']]);
+      for (let arm = 0; arm < SIR_ARMS; arm++) for (let i = 1; i < 6; i++) { const r = 1.15 + 2 * i / 6, [px, py] = on(r, arm * TAU / SIR_ARMS + sirArm(r)); glow(px, py, R * (.5 - .04 * i), i % 2 ? 214 : 262, 80, 72, .14); }   // 팔을 따라 번진 빛
+      const D = [[], [], [], []];
+      for (const d of SIR_DUST) { const [px, py] = on(d.r, d.a); D[d.k].push([px, py, d.s]); }
       g.globalCompositeOperation = 'lighter';
-      dots(D[0], 'rgba(175,205,255,.34)'); dots(D[2], 'rgba(200,175,255,.3)'); dots(D[3], 'rgba(150,215,255,.4)');
+      dots(D[2], 'rgba(200,180,255,.16)'); dots(D[0], 'rgba(175,205,255,.26)'); dots(D[3], 'rgba(170,215,255,.42)');
       dots(D[1], 'rgba(240,248,255,' + (.65 + .3 * Math.sin(T * 2.3)) + ')');
       g.globalCompositeOperation = 'source-over'; }
     g.strokeStyle = 'rgba(200,220,255,.14)'; g.lineWidth = .8; g.setLineDash([2, 4]); g.beginPath();   // 큰개자리(시리우스가 개의 심장)
@@ -429,9 +434,10 @@ const LOOKS = {
       for (const [hh, o] of [[0, -1], [215, 1]]) { const ox = -Math.sin(an) * R * .09 * o, oy = Math.cos(an) * R * .09 * o; spike(x + ox, y + oy, an, L * .45, R * .02, hsl(hh, 100, 72, .14)); }   // 무지개 번짐
     }
     g.globalCompositeOperation = 'source-over';
-    starBall(x, y, R, T, .2, [[218, 70, 62], [212, 75, 72], [206, 70, 82], [200, 50, 92]], .55);
-    surface(x, y, R, T, .2, { cell: [205, 90, 88], lane: [218, 75, 45], spot: false, hot: [200, 60, 97], blob: true, grain: .6, ga: .45 });
-    glow(x - R * .2, y - R * .25, R * .55, 205, 60, 96, .3);
+    const Rb = R * .78;   // 몸체는 둘레 장식보다 조금 작게
+    starBall(x, y, Rb, T, .2, [[218, 70, 62], [212, 75, 72], [206, 70, 82], [200, 50, 92]], .55);
+    surface(x, y, Rb, T, .2, { cell: [205, 90, 88], lane: [218, 75, 45], spot: false, hot: [200, 60, 97], blob: true, grain: .6, ga: .45 });
+    glow(x - Rb * .2, y - Rb * .25, Rb * .55, 205, 60, 96, .3);
     if (front) dwarf();
   },
   /** 은하 중심: 노드 행성만 한 금빛 팽대부, 그 앞을 지나는 먼지띠, 빽빽한 두 나선팔과 팔 위의 푸른 별 무리·분홍 별 탄생 구역 */
