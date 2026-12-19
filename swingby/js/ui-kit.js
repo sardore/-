@@ -3,7 +3,7 @@
 import { G, g } from './state.js';
 import { TAU, FONT } from './util.js';
 import { cut, poly, txt, shardIcon } from './gfx.js';
-import { pushed } from './press.js';
+import { pushed, pressK } from './press.js';
 import { GEAR_BAG } from './shop-data.js';
 
 export const UI = { gold: '#ffe27a', ink: '#1d1606', ok: '#7dffaa', bad: '#ff9a8a', dim: 'rgba(255,255,255,.45)' };
@@ -54,7 +54,7 @@ export function goldFill(x, y, w, h, c, sheen = true) {
 /** 단추 b. kind: 'main' 금빛 채움 · 'sub' 금 테 · 'off' 흐림. o.price 가 있으면 글자 아래 가격 줄(모자라면 붉게), o.sub 는 글자 아래 작은 줄, o.tone 은 sub 의 색 */
 export function button(b, kind, label, o = {}) {
   const c = o.c != null ? o.c : Math.min(12, b.h * .32), tone = o.tone || UI.gold;
-  pushed(b, c, () => {
+  (kind === 'off' ? denied : pushed)(b, c, () => {
     if (kind === 'main') goldFill(b.x, b.y, b.w, b.h, c);
     else {
       cut(b.x, b.y, b.w, b.h, c);
@@ -68,6 +68,14 @@ export function button(b, kind, label, o = {}) {
     if (two) txt(label, cx, b.y + b.h / 2 - 2, size * .82, col, 'center', 900);
     price(two ? cx : b.x + b.w - 10, two ? b.y + b.h / 2 + 13 : b.y + b.h / 2 + 4.5, o.price, o.poor, two ? 'center' : 'right', 12, kind === 'main' ? UI.ink : null);
   });
+}
+
+/** 흐린 단추를 눌렀다: 들어가지 않고 좌우로 떨며 붉은 테가 스친다(눌러도 안 되는 것이 고장처럼 보이지 않게, 모든 흐린 단추 공용) */
+function denied(b, c, draw) {
+  const k = pressK(b); if (!k) { draw(); return; }
+  g.save(); g.translate(Math.sin(G.T * 70) * 3.5 * k, 0); draw();
+  cut(b.x, b.y, b.w, b.h, c); g.strokeStyle = 'rgba(255,110,100,' + .85 * k + ')'; g.lineWidth = 1.6; g.stroke();
+  g.restore();
 }
 
 /** 가격: 별 조각 아이콘 + 숫자. 모자라면(poor) 붉게. al 은 묶음 전체의 정렬. 그린 너비를 돌려준다 */
