@@ -42,9 +42,9 @@ export const OPS_BIOMES = {
         look: L('#02030a', '#0a0a24', [235, 45, 24], .12, ['#ffffff', .9, .5], ['#000000', .6]) },
   o8: { n: '사령 성역', c: '#e0b860', hue: 42, sc: 1.4, ph: [35, 55], wall: null, ops: true, mook: .34, kinds: { repeller: .25, barrage: .3, charger: .45 }, chaser: true, mix: { n: .28, d: .3, s: .2, l: .22 },
         look: L('#0a0703', '#1c1304', [42, 70, 32], .2, ['#ffd870', 1.4, 1.2], ['#3a2400', .5]) },
-  /** 원두 항로: 볶은 원두 같은 갈색 행성과 화물, 아래에서 피어오르는 김. 1막 초반 */
-  o9: { n: '원두 항로', c: '#c89a6a', hue: 28, sc: 1, skin: 'roast', ph: [22, 34], wall: { p: .3, kind: 'cargo' }, ops: true, mook: .12, kinds: { drone: .7, gunboat: .3 }, mix: { n: .62, s: .18, d: .2 },
-        look: L('#0d0704', '#26160b', [26, 46, 28], .16, ['#ead2b0', 1.5, 1.3], ['#1a0a02', .5]) },
+  /** 갈색 왜성 궤도: 화면 옆을 가린 거대한 갈색 왜성의 줄무늬, 가로로 흐르는 먼지 띠. 짙은 커피색. 1막 초반 */
+  o9: { n: '갈색 왜성 궤도', c: '#c89a6a', hue: 28, sc: 1, skin: 'roast', ph: [22, 34], wall: { p: .3, kind: 'cargo' }, ops: true, mook: .12, kinds: { drone: .7, gunboat: .3 }, mix: { n: .62, s: .18, d: .2 },
+        look: L('#0d0704', '#24150b', [26, 38, 20], .16, ['#ead2b0', 1.3, .4], ['#1a0a02', .5]) },
   /** 부품 창고: 양옆이 선반으로 막힌 좁은 회색 창고. 강철판 행성과 공구 더미, 깜빡이는 형광등. 2막 */
   o10: { n: '부품 창고', c: '#a8b0bc', hue: 210, sc: 1.15, skin: 'steel', ph: [200, 220], wall: { p: .55, kind: 'rack' }, ops: true, mook: .3, kinds: { gunboat: .3, repeller: .35, barrage: .35 }, chaser: true, mix: { n: .4, d: .3, l: .15, s: .15 },
         look: L('#07080a', '#16181c', [215, 10, 20], .08, ['#c8ccd4', .8, .2], ['#000000', .64]) }

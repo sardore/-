@@ -12,8 +12,6 @@ const DEB = Array.from({ length: 11 }, () => ({ x: R(), y: R() * 1300, r: 16 + R
 const MIST = Array.from({ length: 4 }, () => ({ y: R() * 1200, h: 70 + R() * 90, sp: 6 + R() * 10, ph: R() * 900, z: .06 + R() * .1 }));
 const WIN = Array.from({ length: 70 }, () => ({ x: R(), y: R() * 1300, c: R(), ph: R() * TAU, z: .1 }));
 const MOTE = Array.from({ length: 26 }, () => ({ x: R(), y: R() * 900, s: .8 + R() * 1.6, sp: 8 + R() * 16, ph: R() * TAU }));
-const BEAN = Array.from({ length: 10 }, () => ({ x: R(), y: R() * 1400, r: 11 + R() * 17, a: R() * TAU, sp: (R() - .5) * .3, z: .06 + R() * .12 }));
-const STEAM = Array.from({ length: 4 }, (_, i) => ({ x: .12 + i * .25 + R() * .08, ph: R() * TAU, w: 10 + R() * 10, sp: .5 + R() * .4 }));
 /** 창고 선반 칸: 칸마다 물건 몇 개(상자·통·부품 상자), 어느 쪽 선반인지 */
 const SHELF = Array.from({ length: 14 }, (_, i) => ({ side: i % 2, y: Math.floor(i / 2) * 200 + R() * 30, items: Array.from({ length: 2 + Math.floor(R() * 2) }, () => ({ w: 9 + R() * 12, h: 10 + R() * 22, k: R() })) }));
 const TOOL = Array.from({ length: 6 }, (_, i) => ({ side: i % 2, y: R() * 1400, k: i % 3, a: (R() - .5) * .3 }));
@@ -30,14 +28,6 @@ function pylons(c, beacon) {
     const on = Math.sin(G.T * 2.2 + p.ph) > .3; g.fillStyle = on ? beacon : rgba(c, .5); g.fillRect(x - 1, top - 3, p.w + 2, 3);
     if (on) { const gr = g.createRadialGradient(x + p.w / 2, top - 2, 0, x + p.w / 2, top - 2, 26); gr.addColorStop(0, rgba('255,90,70', .35)); gr.addColorStop(1, rgba('255,90,70', 0)); g.fillStyle = gr; g.fillRect(x - 26, top - 28, p.w + 52, 52); }
   }
-}
-/** 볶은 원두 한 알: 타원 몸통과 가운데로 굽이치는 홈 */
-function bean(x, y, r, a) {
-  g.save(); g.translate(x, y); g.rotate(a);
-  g.fillStyle = rgba('34,17,8', .62); g.strokeStyle = rgba('170,110,62', .26); g.lineWidth = 1; g.beginPath(); g.ellipse(0, 0, r, r * .68, 0, 0, TAU); g.fill(); g.stroke();
-  g.strokeStyle = rgba('10,4,1', .7); g.lineWidth = r * .13; g.beginPath(); g.moveTo(-r * .82, 0); g.bezierCurveTo(-r * .3, -r * .32, r * .3, r * .32, r * .82, 0); g.stroke();
-  g.strokeStyle = rgba('200,140,85', .16); g.lineWidth = 1.2; g.beginPath(); g.ellipse(-r * .2, -r * .3, r * .45, r * .16, -.2, PI * 1.1, PI * 1.9); g.stroke();
-  g.restore();
 }
 /** 선반에 걸린 공구 실루엣: 0 스패너 · 1 망치 · 2 톱 */
 function tool(x, y, k, a) {
@@ -124,19 +114,26 @@ const LOOK = {
   }
 };
 
-/** 원두 항로: 천천히 도는 볶은 원두 실루엣, 아래에서 피어올라 흩어지는 김, 멀리 도는 크레마 소용돌이 */
+/** 갈색 왜성 궤도: 한쪽에 걸린 거대한 갈색 왜성(아주 느리게 흐르는 줄무늬), 가로로 흐르는 먼지 띠, 왜성 빛에 떠오른 티끌 */
+const BAND = Array.from({ length: 5 }, () => ({ y: R() * 1300, h: 40 + R() * 70, sp: 3 + R() * 5, ph: R() * 900, z: .05 + R() * .08 }));
 LOOK.o9 = () => {
-  const { VW, VH } = V, T = G.T, cx = VW * .5, cy = VH * .32 + mod(-G.camY * .03, 60);
-  g.strokeStyle = rgba('215,170,120', .045); g.lineWidth = 16; g.beginPath();
-  for (let t = 0; t < 26; t += .08) { const r = 18 + t * VH * .022, an = t + T * .05; t ? g.lineTo(cx + Math.cos(an) * r, cy + Math.sin(an) * r * .55) : g.moveTo(cx + Math.cos(an) * r, cy + Math.sin(an) * r * .55); }
-  g.stroke();
-  for (const st of STEAM) {
-    const gr = g.createLinearGradient(0, VH, 0, 0); gr.addColorStop(0, rgba('245,225,200', 0)); gr.addColorStop(.25, rgba('245,225,200', .07)); gr.addColorStop(.8, rgba('245,225,200', 0));
-    g.strokeStyle = gr; g.lineWidth = st.w; g.lineCap = 'round'; g.beginPath();
-    for (let y = VH + 20; y > -20; y -= 14) { const k = 1 - y / VH, x = st.x * VW + Math.sin(y * .018 - T * st.sp * 2 + st.ph) * (6 + 26 * k); y > VH ? g.moveTo(x, y) : g.lineTo(x, y); }
-    g.stroke(); g.lineCap = 'butt';
+  const { VW, VH } = V, T = G.T, r = VH * .62, cx = VW + r * .55, cy = VH * .38 + mod(-G.camY * .015, 80);
+  g.save(); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.clip();
+  const body = g.createRadialGradient(cx - r * .5, cy - r * .2, r * .1, cx, cy, r); body.addColorStop(0, rgba('96,58,30', .55)); body.addColorStop(.7, rgba('52,30,14', .55)); body.addColorStop(1, rgba('24,12,5', .6));
+  g.fillStyle = body; g.fillRect(cx - r, cy - r, r * 2, r * 2);
+  for (let i = 0; i < 14; i++) {   // 줄무늬: 위도마다 다른 속도로 흐른다
+    const y = cy - r + (i + .5) / 14 * r * 2, w = Math.sin(T * .05 * (1 + i % 3) + i * 1.7) * 18;
+    g.fillStyle = rgba(i % 2 ? '130,82,44' : '30,16,7', .18 + .08 * (i % 3)); g.beginPath(); g.ellipse(cx + w, y, r * 1.1, r / 14 * (.5 + .4 * Math.sin(i * 2.3)), 0, 0, TAU); g.fill();
   }
-  const dm = VH + 300; for (const b of BEAN) bean(b.x * VW, px(b.z, b.y, dm), b.r, b.a + T * b.sp);
+  g.restore();
+  const rim = g.createRadialGradient(cx, cy, r * .96, cx, cy, r * 1.18); rim.addColorStop(0, rgba('210,140,80', .16)); rim.addColorStop(1, rgba('210,140,80', 0));
+  g.fillStyle = rim; g.beginPath(); g.arc(cx, cy, r * 1.18, 0, TAU); g.fill();
+  const dm = VH + 400;
+  for (const b of BAND) {
+    const y = px(b.z, b.y, dm), x = mod(T * b.sp + b.ph, VW * 2) - VW * .5, gr = g.createLinearGradient(x, 0, x + VW, 0);
+    gr.addColorStop(0, rgba('170,120,80', 0)); gr.addColorStop(.5, rgba('170,120,80', .06)); gr.addColorStop(1, rgba('170,120,80', 0)); g.fillStyle = gr; g.fillRect(x, y, VW, b.h);
+  }
+  for (const m of MOTE) { const y = mod(m.y - G.camY * .07, VH + 20), x = mod(m.x * VW - T * m.sp * .4, VW); g.fillStyle = rgba('235,190,140', .2 + .15 * Math.sin(T + m.ph)); g.fillRect(x, y, m.s, m.s); }
 };
 /** 부품 창고: 양옆을 막은 선반(상자·통), 걸려 있는 공구, 구멍 뚫린 벽판, 위에서 깜빡이는 형광등 */
 LOOK.o10 = () => {

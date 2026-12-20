@@ -44,7 +44,7 @@ const SKINS = {
       : h > 240 ? [hslRgb(262, 34, 9), hslRgb(270, 30, 17), [...hslRgb(278, 100, 64), .7]]
       : [hslRgb(h, 16, 58), hslRgb(h, 20, 38), [...hslRgb(46, 100, 72), .9]], { k: h < 120 || h > 240 ? 'p' : 'n' }),
     col: (C, x, y, z, n) => n > (C.k === 'n' ? .55 : .4) ? C[2] : n > .02 ? C[1] : C[0] },
-  roast: {     // 볶은 원두: 짙은 갈색 바탕 위로 크레마 빛 소용돌이 결
+  roast: {     // 짙은 커피색 바탕 위로 밝은 갈색 결이 굽이친다
     pal: h => [hslRgb(h, 46, 16), hslRgb(h + 4, 52, 30), hslRgb(h + 10, 58, 60)],
     col: (C, x, y, z, n) => { const b = Math.sin(y * 6 + Math.atan2(x, z) * 2 + n * 2.6); return b > .7 ? C[2] : b > -.1 ? C[1] : C[0]; } },
   steel: {     // 강철판: 볼트로 이은 판이 칸마다 밝기가 다르고, 몇 칸엔 호박색 표시등
