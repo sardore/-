@@ -44,6 +44,12 @@ const SKINS = {
       : h > 240 ? [hslRgb(262, 34, 9), hslRgb(270, 30, 17), [...hslRgb(278, 100, 64), .7]]
       : [hslRgb(h, 16, 58), hslRgb(h, 20, 38), [...hslRgb(46, 100, 72), .9]], { k: h < 120 || h > 240 ? 'p' : 'n' }),
     col: (C, x, y, z, n) => n > (C.k === 'n' ? .55 : .4) ? C[2] : n > .02 ? C[1] : C[0] },
+  roast: {     // 짙은 커피색 바탕 위로 밝은 갈색 결이 굽이친다
+    pal: h => [hslRgb(h, 46, 16), hslRgb(h + 4, 52, 30), hslRgb(h + 10, 58, 60)],
+    col: (C, x, y, z, n) => { const b = Math.sin(y * 6 + Math.atan2(x, z) * 2 + n * 2.6); return b > .7 ? C[2] : b > -.1 ? C[1] : C[0]; } },
+  steel: {     // 강철판: 볼트로 이은 판이 칸마다 밝기가 다르고, 몇 칸엔 호박색 표시등
+    pal: h => [hslRgb(h, 7, 46), hslRgb(h, 6, 32), hslRgb(h, 9, 64), [...hslRgb(38, 100, 60), .85]],
+    col: (C, x, y, z, n, sd, i) => { const k = (Math.floor(x * 2.4 + 3) + Math.floor(y * 2.4 + 3) + Math.floor(z * 2.4 + 3)) % 3, r = frac(Math.sin(i * 57.3 + sd) * 4375.5); return r < .015 ? C[3] : C[k]; } },
   void: {      // 흑요석 덩어리: 어두운 면 사이로 보랏빛 모서리
     pal: h => [hslRgb(h, 24, 13), hslRgb(h + 10, 30, 20), [...hslRgb(h, 90, 58), .5]],
     col: (C, x, y, z, n) => n > .45 ? C[2] : n > 0 ? C[1] : C[0],

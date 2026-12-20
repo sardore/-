@@ -52,10 +52,10 @@ export function startOps() {
   return true;
 }
 
-/** 주소의 ?ops 로 바로 시작: &stage=N 은 N번째 보스(0부터)로 곧장, &tier=T 는 그 단계 기체로, &fleet=n 은 동행 n척으로(기록은 저장하지 않는다) */
+/** 주소의 ?ops 로 바로 시작: &stage=N 은 N번째 보스(0부터)로 곧장, &tier=T 는 그 단계 기체로, &fleet=n 은 동행 n척으로, &zone=o9 는 그 지역으로(기록은 저장하지 않는다) */
 export function startOpsFromUrl(q) {
   if (!q.has('ops') || !startOps()) return;
-  if (!q.has('stage') && !q.has('tier') && !q.has('fleet')) return;
+  if (!q.has('stage') && !q.has('tier') && !q.has('fleet') && !q.has('zone')) return;
   G.debug = true;
   const stage = Math.min(OPS_BOSSES.length - 1, Math.max(0, +q.get('stage') || 0));
   const tier = Math.min(4, Math.max(1, +q.get('tier') || (q.has('stage') ? opsTarget(stage) : 1)));
@@ -63,6 +63,7 @@ export function startOpsFromUrl(q) {
   if (q.has('stage')) { G.kills = stage; G.biome = OPS_ZONES[stage]; G.hops = 12; G.nextBoss = 0; }
   const n = Math.min(OPS.maxFollowers, +q.get('fleet') || 0);
   if (n) rescue(n, stage, G.ship.x, G.ship.y);   // 가득 차면 가진 함선이 올라간다(디버그 점프용)
+  if (OPS_BIOMES[q.get('zone')]) G.biome = q.get('zone');
   G.banner = null;
 }
 

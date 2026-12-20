@@ -7,8 +7,8 @@ import { OPS_BOSSES } from './ops-data.js';
 
 /** 막: 이름 · 영문 · 쓰는 구역(층이 오를수록 다음 구역) · 일반 보스 후보(OPS_BOSSES 인덱스, 새 보스는 아직 없어 기존으로 채운다) · 최종 보스 */
 export const ACTS = [
-  { n: '정찰', e: 'RECON', zones: ['o1', 'o2', 'o3'], pool: [0, 1], last: 2 },
-  { n: '침투', e: 'INFILTRATION', zones: ['o4', 'o5', 'o6'], pool: [3, 4], last: 5 },
+  { n: '정찰', e: 'RECON', zones: ['o1', 'o9', 'o2', 'o3'], pool: [0, 1], last: 2 },
+  { n: '침투', e: 'INFILTRATION', zones: ['o4', 'o10', 'o5', 'o6'], pool: [3, 4], last: 5 },
   { n: '사령부', e: 'COMMAND', zones: ['o7', 'o8'], pool: [6], last: 7 }
 ];
 export const LAYERS = 9, BOSS_LAYER = 5;
