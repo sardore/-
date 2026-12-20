@@ -94,17 +94,24 @@ export function drawMesh(mesh, M, x, y, R, color, { sort = false, amb = .2, rim 
   }
   if (sort) list.sort((p, q) => p.z - q.z);
   ctx.lineJoin = 'round';
+  const grow = !edge && seam && ctx.globalAlpha === 1 ? SEAM_GROW : 0;
   for (const { i, nm } of list) {   // 면마다 순서대로 칠하고 바로 테두리를 긋는다(색을 묶어 칠하면 순서가 프레임마다 바뀌어 면 경계가 일렁인다)
     const col = color(i, nm); if (!col) continue;
     const k = col[3] ? col[3] + shade(nm, amb, rim) * (1 - col[3]) : shade(nm, amb, rim), s = lit(col, k, col[4]);
-    const f = mesh.f[i];
-    ctx.beginPath(); ctx.moveTo(x + scratch[f[0]][0] * R, y + scratch[f[0]][1] * R);
-    for (let j = 1; j < f.length; j++) ctx.lineTo(x + scratch[f[j]][0] * R, y + scratch[f[j]][1] * R);
+    const f = mesh.f[i], m = f.length;
+    let cx = 0, cy = 0; if (grow) { for (const v of f) { cx += scratch[v][0]; cy += scratch[v][1]; } cx /= m; cy /= m; }
+    ctx.beginPath();
+    for (let j = 0; j < m; j++) {   // seam: 면을 무게중심에서 살짝 부풀려 이웃 면과 겹치게 칠한다(같은 색 테두리를 따로 긋는 것과 같은 모습을 칠 한 번으로)
+      let px = scratch[f[j]][0] * R, py = scratch[f[j]][1] * R;
+      if (grow) { const dx = px - cx * R, dy = py - cy * R, dl = Math.hypot(dx, dy) || 1; px += dx / dl * grow; py += dy / dl * grow; }
+      j ? ctx.lineTo(x + px, y + py) : ctx.moveTo(x + px, y + py);
+    }
     ctx.closePath(); ctx.fillStyle = s; ctx.fill();
     if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = ew; ctx.stroke(); }
-    else if (seam && ctx.globalAlpha === 1) { ctx.strokeStyle = s; ctx.lineWidth = .7; ctx.stroke(); }   // 같은 색으로 면 사이 틈을 메운다
   }
 }
+/** seam 으로 면을 부풀리는 거리(그리는 좌표 단위): 예전에 같은 색으로 긋던 테두리(굵기 .7)의 바깥 반쯤 */
+const SEAM_GROW = .5;
 
 /** 기울어진 고리(가스행성 고리): 띠를 seg 조각으로 나눠 앞쪽(front) 또는 뒤쪽 절반만 한 경로로 채운다(조각 사이 이음선이 없다).
  * 고리는 평면이라 빛을 받는 정도 l 이 하나뿐이다 — color(l) 이 채울 색을 돌려준다 */

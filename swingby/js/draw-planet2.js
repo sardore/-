@@ -110,24 +110,29 @@ function shardSeeds(p, mesh) {
   }));
 }
 const SP = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];   // 면 하나의 세 꼭짓점(다시 쓰는 자리)
-/** 조각을 모인 정도 k 로 그린다. 반투명하고, 모서리에 얼음빛이 돈다 */
+/** 조각을 모인 정도 k 로 그린다. 반투명하고, 모서리에 얼음빛이 돈다.
+ *  날아다니는 조각은 쪼개기 전의 큰 삼각형 한 장으로 그린다(면 넷을 따로 칠해도 작고 돌고 있어 구별되지 않는데 그리는 수만 네 배가 된다). 다 모인 조각만 면 넷으로 */
 function drawShards(p, x, y, R, M, G3, k, alpha) {
-  const T = G.T, mesh = G3.mesh, V = mesh.v, sd = shardSeeds(p, mesh), list = [];
-  for (let i = 0; i < mesh.f.length; i++) {
-    const f = mesh.f[i], q = sd[i >> 2], e = easeOut((k - q.lag) / (1 - SHARD_LAG)), u = 1 - e, c = q.c;   // 쪼갤 때 한 삼각형의 면 넷이 이어서 생긴다(geo3d icosphere)
+  const T = G.T, mesh = G3.mesh, V = mesh.v, F = mesh.f, sd = shardSeeds(p, mesh), list = [];
+  for (let pi = 0; pi < sd.length; pi++) {
+    const q = sd[pi], e = easeOut((k - q.lag) / (1 - SHARD_LAG)), u = 1 - e, c = q.c, whole = e > .98;
     const push = q.d * u + .05 * u * Math.sin(T * 1.2 + q.bob), th = (q.sp + T * .6) * u, sc = 1 - .25 * u;
     const cs = Math.cos(th), sn = Math.sin(th), ax = q.ax[0], ay = q.ax[1], az = q.ax[2];
-    for (let t = 0; t < 3; t++) { // 조각 중심을 축으로 돌리고(로드리게스), 바깥으로 밀어 낸다
-      const v = V[f[t]], lx = (v[0] - c[0]) * sc, ly = (v[1] - c[1]) * sc, lz = (v[2] - c[2]) * sc, dt = (ax * lx + ay * ly + az * lz) * (1 - cs);
-      const wx = c[0] * (1 + push) + lx * cs + (ay * lz - az * ly) * sn + ax * dt;
-      const wy = c[1] * (1 + push) + ly * cs + (az * lx - ax * lz) * sn + ay * dt;
-      const wz = c[2] * (1 + push) + lz * cs + (ax * ly - ay * lx) * sn + az * dt;
-      const o = SP[t]; o[0] = M[0] * wx + M[1] * wy + M[2] * wz; o[1] = M[3] * wx + M[4] * wy + M[5] * wz; o[2] = M[6] * wx + M[7] * wy + M[8] * wz;
+    const faces = whole ? 4 : 1;
+    for (let fi = 0; fi < faces; fi++) {
+      const i = pi * 4 + (whole ? fi : 3), f = whole ? F[i] : [F[pi * 4][0], F[pi * 4 + 1][0], F[pi * 4 + 2][0]];   // 쪼갤 때 한 삼각형의 면 넷이 이어서 생긴다(geo3d icosphere): 각 면의 첫 꼭짓점이 원래 삼각형의 세 모서리
+      for (let t = 0; t < 3; t++) { // 조각 중심을 축으로 돌리고(로드리게스), 바깥으로 밀어 낸다
+        const v = V[f[t]], lx = (v[0] - c[0]) * sc, ly = (v[1] - c[1]) * sc, lz = (v[2] - c[2]) * sc, dt = (ax * lx + ay * ly + az * lz) * (1 - cs);
+        const wx = c[0] * (1 + push) + lx * cs + (ay * lz - az * ly) * sn + ax * dt;
+        const wy = c[1] * (1 + push) + ly * cs + (az * lx - ax * lz) * sn + ay * dt;
+        const wz = c[2] * (1 + push) + lz * cs + (ax * ly - ay * lx) * sn + az * dt;
+        const o = SP[t]; o[0] = M[0] * wx + M[1] * wy + M[2] * wz; o[1] = M[3] * wx + M[4] * wy + M[5] * wz; o[2] = M[6] * wx + M[7] * wy + M[8] * wz;
+      }
+      const [A, B, C] = SP, ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      if (nz < 0) { if (whole) continue; nx = -nx; ny = -ny; nz = -nz; }   // 흩어진 조각은 양면, 다 모이면 뒷면은 건너뛴다
+      list.push({ pts: [x + A[0] * R, y + A[1] * R, x + B[0] * R, y + B[1] * R, x + C[0] * R, y + C[1] * R], nm: [nx, ny, nz], z: (A[2] + B[2] + C[2]) / 3, col: G3.cols[i], e });
     }
-    const [A, B, C] = SP, ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-    if (nz < 0) { if (e > .98) continue; nx = -nx; ny = -ny; nz = -nz; }   // 흩어진 조각은 양면, 다 모이면 뒷면은 건너뛴다
-    list.push({ pts: [x + A[0] * R, y + A[1] * R, x + B[0] * R, y + B[1] * R, x + C[0] * R, y + C[1] * R], nm: [nx, ny, nz], z: (A[2] + B[2] + C[2]) / 3, col: G3.cols[i], e });
   }
   list.sort((a, b) => a.z - b.z);
   g.save(); g.globalAlpha *= alpha; g.lineJoin = 'round';
