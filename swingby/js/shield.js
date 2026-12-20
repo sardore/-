@@ -69,10 +69,10 @@ export function shieldTouch(b) {
     ringFx(b.x, b.y, hex, r, r * 2, .6, 6); ringFx(b.x, b.y, '#fff', r * .6, r * 1.5, .4, 3);
     hitstop(.12); flashScreen(.35, hex); punch(.06); shakeAdd(16); vibe([40, 30, 90]); thump(70, 30, .8, .5); noise(.9, .35, 5000, 200);
     castMsg('방어막 붕괴', hex, 1.2);
-    s.worm = false; ram(); G.ship.net = true;
+    ram(); G.ship.net = true;
     return true;
   }
-  s.worm = false; sh.hitT = .35;
+  sh.hitT = .35;
   bumpOff(b.x, b.y, nx, ny, standoff(r, 2));
   sparks(hx, hy, hex, 14, 280, Math.atan2(ny, nx), 1); ringFx(hx, hy, hex, 4, 40 * fs(), .3, 3); thump(120, 40, .16, .3);
   hurt(b.x, b.y, SHIELD.pow);

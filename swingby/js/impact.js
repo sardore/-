@@ -18,11 +18,13 @@ export function flingShip(vx, vy) {
 }
 /** 법선 (nx, ny) 으로 기체를 반사시키고 몸 바깥(중심 (cx, cy)에서 reach 만큼)으로 옮긴다. 속도는 minSpeed 밑으로 떨어지지 않는다 */
 export function bounceShip(cx, cy, nx, ny, reach, minSpeed) {
-  const s = G.ship; s.gd = 0;
+  const s = G.ship; s.gd = 0; endWorm(s);   // 무엇에든 튕기면 웜홀 비행은 끝난다(출구만 붙잡던 제한이 풀린다)
   const dot = s.vx * nx + s.vy * ny, vx = s.vx - 2 * dot * nx, vy = s.vy - 2 * dot * ny;
   const len = Math.hypot(vx, vy) || 1, v = Math.max(minSpeed, len * .85);
   s.vx = vx / len * v; s.vy = vy / len * v; s.x = cx + nx * reach; s.y = cy + ny * reach;
 }
+/** 웜홀로 쏘아진 비행을 끝낸다: 다시 아무 행성이나 붙잡을 수 있다 */
+export function endWorm(s = G.ship) { s.worm = false; s.wormTo = null; }
 /** 단단한 몸(외피 회랑의 벽·보스의 방어막)에 날다 닿았다: 튕겨 나오고, 바닥 쪽으로 서서히 끌려가는 안전망이 켜진다(assist.js) */
 export function bumpOff(cx, cy, nx, ny, reach) {
   const s = G.ship; s.bumped = true; s.last = null;

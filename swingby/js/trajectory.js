@@ -3,7 +3,7 @@ import { G } from './state.js';
 import { PI, TAU } from './util.js';
 import { spd, orbSpd, capOf, minOrbit, maxOrbit, timeMul, decRate, fs, curDef, shipR, o2max } from './stats.js';
 import { SPECIAL, megaPull } from './special.js';
-import { DASH_MIN } from './impact.js';
+import { DASH_MIN, endWorm } from './impact.js';
 import { sooted } from './star-skills.js';
 import { twinBlocked } from './twin.js';
 import { heatMul, bounceHeat } from './heat.js';
@@ -82,7 +82,7 @@ export function reflect(s, top, bounce) {
   const boss = G.boss;
   if (s.x < 6 && s.vx < 0) { s.x = 6; s.vx *= -1; s.gd = 0; bounce(0); }
   if (s.x > G.w - 6 && s.vx > 0) { s.x = G.w - 6; s.vx *= -1; s.gd = 0; bounce(PI); }
-  if (boss && s.y < top + 10 && s.vy < 0) { s.y = top + 10; s.vy *= -1; s.gd = 0; s.worm = false; bounce(PI / 2); }
+  if (boss && s.y < top + 10 && s.vy < 0) { s.y = top + 10; s.vy *= -1; s.gd = 0; endWorm(s); bounce(PI / 2); }
   if (s.last && Math.hypot(s.x - s.last.x, s.y - s.last.y) > capOf(s.last) + 8) s.last = null;
 }
 

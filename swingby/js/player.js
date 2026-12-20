@@ -17,7 +17,7 @@ import { hitOps } from './ops.js';
 import { batteryStart } from './ops-battery.js';
 import { onLand } from './ops-gimmick.js';
 import { landGim } from './zone-gim.js';
-import { DASH_MIN } from './impact.js';
+import { DASH_MIN, endWorm } from './impact.js';
 import { heatUp, heatReset, emitFlames } from './heat.js';
 import { stepDebris } from './decor.js';
 import { cfg, shipHue, emitDecor, starHsl } from './cos.js';
@@ -79,7 +79,7 @@ function latch(p, dx, dy, d) {
   const was = s.p && s.p.z;
   s.mode = 'orb'; s.p = p; s.r = Math.max(d, minOrbit(p)); s.a = Math.atan2(dy, dx); s.dir = (dx * s.vy - dy * s.vx) >= 0 ? 1 : -1;
   const quick = s.swept < TAU * 1.05;
-  s.travel = 0; s.swept = 0; s.air = 0; s.last = null; s.boost = 1; s.worm = false; s.wormTo = null; s.charging = false; s.charge = 0; s.gd = 0; s.net = false; s.bumped = false; heatReset();
+  s.travel = 0; s.swept = 0; s.air = 0; s.last = null; s.boost = 1; endWorm(s); s.charging = false; s.charge = 0; s.gd = 0; s.net = false; s.bumped = false; heatReset();
   p.pulse = 1; p.sq = .55;
   spawnLand(G.fxr, G.parts, p.x, p.y, p.R, capOf(p), shipHue(), cfg().landshape);   // 착지 링: 색은 늘 기체 색, 모양은 상점 상품
   if (cfg().landshape) burst(s.x, s.y, 'hsl(' + shipHue() + ',90%,70%)', 10, 160);
@@ -125,7 +125,7 @@ export function stepShip(dt) {
     else if (!boss && s.net) rescueAssist(dt);
     if (!boss && s.bumped) netAssist(dt);   // 독 행성·소형함·넉백에 튕겼으면 보스를 때렸을 때처럼 바닥이 가까워질수록 행성 쪽으로 서서히 끌려간다   // 격파 직후
     move(s, dt);
-    const wt = s.wormTo; if (s.worm && wt && (wt.dead || s.y < wt.y - capOf(wt) || !G.planets.includes(wt))) { s.worm = false; s.wormTo = null; }   // 웜홀의 출구 행성을 지나쳤거나 사라졌으면 다른 행성도 붙잡는다
+    const wt = s.wormTo; if (s.worm && wt && (wt.dead || s.y < wt.y - capOf(wt) || !G.planets.includes(wt))) endWorm(s);   // 웜홀의 출구 행성을 지나쳤거나 사라졌으면 다른 행성도 붙잡는다
     if (Math.random() < dt * 60 * .7) G.parts.push({ x: s.x, y: s.y, vx: rnd(-12, 12), vy: rnd(-12, 12), t: 0, l: .28, c: 'rgba(160,220,255,.9)', s: 2 });
     const cf = cfg();
     if (s.boost > 1.2 || s.worm || (cf.trail && cf.trail.style === 'ghost')) dashTrail(dt);
@@ -139,7 +139,7 @@ export function stepShip(dt) {
     if (bf && boss.sh && s.ramT <= 0 && shieldTouch(boss)) { if (G.st !== 'play' || !G.boss || G.boss.state !== 'fight') return false; }   // 방어막(shield.js): 같은 색 웜홀로 돌진해야 깨진다
     else if (tw || bf && !boss.tw && !escaping(boss) && s.ramT <= 0 && Math.hypot(s.x - boss.x, s.y - boss.y) < boss.hr + shipR() + 3) { ram(tw); G.ship.net = true; if (G.st !== 'play' || !G.boss || G.boss.state !== 'fight') return false; }
     const pb = !boss && preBody();   // 길 중간에 미리 나온 보스(eagle.js)도 보스전과 같은 충돌
-    if (pb) { ram(null, pb); s.worm = false; s.net = true; }
+    if (pb) { ram(null, pb); s.net = true; }
     if (!boss) hitMonsters();
     if (G.ops) hitOps();
     const hit = contact(s);
@@ -165,7 +165,7 @@ export function stepShip(dt) {
 /** 옆 벽에 튕김. 보스전에서는 열기가 쌓인다 */
 function wallHit(x, y, dir, bf) {
   G.ship.gd = 0;
-  if (bf) { G.ship.worm = false; heatUp(x, y, dir); return; }
+  if (bf) { endWorm(); heatUp(x, y, dir); return; }
   beep(170, .05); sparks(x, y, '#bfeaff', 7, 220, dir, .8); shakeAdd(2.5);
 }
 
