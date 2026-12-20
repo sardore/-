@@ -132,6 +132,8 @@ function retire(h) {
   else if (h.k === 's_fade') beep(1100, .6, 'sine', .05);
 }
 /** 플레이어가 행성에 착지할 때마다 1턴 */
+/** 모든 공격을 거둔다: 퇴장 연출이 있는 것은 해 없이 옅어지며, 나머지는 바로 사라진다(길 중간에 나온 보스가 물러날 때, eagle.js endPre) */
+export function disarmAll() { for (const h of G.haz) { if (h.dead || h.out != null) continue; if (OUT[h.k]) retire(h); else h.dead = true; } }
 export function bossTurn() {
   const b = foe(); if (!b || b.state !== 'fight' || escaping(b)) return;   // 외피 탈출 중에는 턴이 돌지 않는다
   b.turn++;
