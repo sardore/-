@@ -1,10 +1,10 @@
 /* 효과 그리기 v2: 빛이 번지는 꼬리·링·파티클(가산 합성)과 반짝이는 별. 예전 렌더러는 draw-world.js 에 그대로 있다 */
 import { G, g } from './state.js';
-import { TAU, easeOut } from './util.js';
+import { TAU, clamp, easeOut } from './util.js';
 import { ringPath } from './land-fx.js';
-import { colorAt, isDuo } from './cos.js';
+import { cfg, shipDef, colorAt, isDuo } from './cos.js';
 import { SOLIDS, rotMat, drawMesh } from './geo3d.js';
-import { poly } from './gfx.js';
+import { reducedMotion, poly } from './gfx.js';
 
 const GOLD = [255, 214, 92];
 
@@ -56,6 +56,68 @@ export function glintPath(x, y, L, w, rot = 0) {
     g.moveTo(x - sa * w, y + ca * w); g.lineTo(x + ca * l, y + sa * l); g.lineTo(x + sa * w, y - ca * w); g.closePath();
   }
 }
+// 칸마다 따로 움직이는 대신 한 조각의 중심을 기준으로 배치한다.
+const fragments = ['111/010/010', '100/110/011', '101/111', '010/111/010',
+  '1100/0111', '111/101/100', '011/110/100', '110/111/010'].map(shape => {
+  const rows = shape.split('/'), cells = [];
+  rows.forEach((row, y) => [...row].forEach((bit, x) => {
+    if (bit === '1') cells.push([x - (row.length - 1) / 2, y - (rows.length - 1) / 2]);
+  }));
+  return cells;
+});
+
+function glassTile(h, sat, flash) {
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = 'hsl(' + h + ',' + sat + '%,32%)'; g.fillRect(-.49, -.49, .98, .98);
+  g.fillStyle = 'hsl(' + h + ',' + sat + '%,' + (54 + flash * 43) + '%)'; g.fillRect(-.43, -.43, .86, .77);
+  g.fillStyle = '#ffffffad'; g.fillRect(-.42, -.43, .84, .13); g.fillRect(-.42, -.3, .11, .48);
+  g.fillStyle = '#ffffff45'; g.beginPath(); g.moveTo(-.3, -.3); g.lineTo(.38, -.3); g.lineTo(-.3, .25); g.fill();
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = 'hsla(' + h + ',' + sat + '%,58%,.11)'; g.fillRect(-.75, -.75, 1.5, 1.5);
+}
+
+// 같은 열은 아래에서 위로 채운다. 마지막 조각이 내려올 때 다른 조각과 겹치지 않는다.
+const stack = ['444666555', '444666555', '141363255', '111363222', '111333222'];
+const landings = [0, .48, .68, .89, 1.14, 1.34, 1.83];
+export function drawBlockFinish(b) {
+  if (cfg().trail?.style !== 'tetris') return;
+  const t = b.st, lock = landings.at(-1), still = reducedMotion();
+  const hull = shipDef().L, size = clamp(b.R * .38, 12, 20), sat = (hull.hs ?? 1) * 94;
+  g.save();
+  g.translate(b.x, b.y); g.scale(size, size);
+  for (let row = 0; row < stack.length; row++) {
+    const clear = t - lock - .16 - (4 - row) * .06;
+    if (clear >= .28) continue;
+    for (let col = 0; col < stack[row].length; col++) {
+      const id = Number(stack[row][col]), dt = t - landings[id], fall = id === 6 ? .42 : .29;
+      const x = col - 4, y = row - 2;
+      if (dt < -fall) continue;
+      const drop = Math.max(0, -dt / fall);
+      if (id === 6 && drop && !still) {
+        g.strokeStyle = 'rgba(255,245,197,.75)'; g.lineWidth = .055;
+        g.strokeRect(x - .43, y - .43, .86, .86);
+      }
+      const fade = clamp(clear / .28, 0, 1);
+      g.save();
+      g.translate(x, y - (still ? 0 : 7 * drop * drop));
+      g.scale(1, still ? 1 : 1 - fade * fade);
+      g.globalAlpha *= (1 - fade) * Math.min(1, (1 - drop) * 4);
+      const flash = still ? 0 : Math.max(0, 1 - Math.abs(clear) / .12, 1 - Math.abs(dt) / .09);
+      glassTile(hull.h + (id - 3) * 6, sat, flash);
+      g.restore();
+    }
+    if (!still && clear > 0 && clear < .22) {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      g.fillStyle = 'rgba(255,245,211,' + (1 - clear / .22) + ')';
+      const w = 4.5 + clear * 9;
+      g.fillRect(-w, row - 2.07, 2 * w, .14);
+      g.beginPath(); glintPath(w, row - 2, 1.4, .13); glintPath(-w, row - 2, 1.4, .13); g.fill();
+      g.restore();
+    }
+  }
+  g.restore();
+}
+
 const STYLES = {
   /** 각 잔해는 생성 지점에서 두 조각으로 맞물리고, 완성된 줄을 따라 빛이 지나간다. */
   tetris(tr, n, col, wm, points, hull) {
@@ -65,17 +127,17 @@ const STYLES = {
     for (const p of points) {
       const u = p.age / p.life, id = p.id, side = id % 2 ? 1 : -1;
       const gap = Math.max(0, 1 - u / .44) ** 2, burst = Math.max(0, (u - .6) / .4);
-      const offset = side * (5 + 11 * u), size = 4 + wm * .35;
+      const offset = side * (5 + 11 * u), size = 5.6 + wm * .48;
       const hue = hull.h + 6 * Math.sin(id), sat = 94 * (hull.hs ?? 1);
       g.save();
       g.translate(p.x + p.nx * offset, p.y + p.ny * offset);
       g.rotate(side * (.6 * gap + .16 * Math.sin(id) + .4 * burst));
       g.scale(size, size);
       const alpha = g.globalAlpha * Math.min(1, u * 9) * (1 - burst);
-      for (let j = 0; j < 6; j++) {
-        const x = j % 3 - 1, y = j < 3 ? -.5 : .5;
-        const half = x || (id % 3 === 0 ? -2 : 2) * y;
-        const split = Math.sign(half), h = hue + split * 10;
+      const cells = fragments[id % fragments.length];
+      for (let j = 0; j < cells.length; j++) {
+        const [x, y] = cells[j], split = x < 0 || (!x && y < 0) ? -1 : 1;
+        const h = hue + split * 10;
         const flash = Math.max(0, 1 - Math.abs(u - .51 - x * .055) * 13);
         const drift = burst * burst;
         g.save();
@@ -85,13 +147,7 @@ const STYLES = {
         const r = 1 - burst * .8;
         g.scale(r, r);
         g.globalAlpha = alpha;
-        g.globalCompositeOperation = 'source-over';
-        g.fillStyle = 'hsl(' + h + ',' + sat + '%,32%)'; g.fillRect(-.49, -.49, .98, .98);
-        g.fillStyle = 'hsl(' + h + ',' + sat + '%,' + (54 + flash * 43) + '%)'; g.fillRect(-.43, -.43, .86, .77);
-        g.fillStyle = '#ffffffad'; g.fillRect(-.42, -.43, .84, .13); g.fillRect(-.42, -.3, .11, .48);
-        g.fillStyle = '#ffffff45'; g.beginPath(); g.moveTo(-.3, -.3); g.lineTo(.38, -.3); g.lineTo(-.3, .25); g.fill();
-        g.globalCompositeOperation = 'lighter';
-        g.fillStyle = 'hsla(' + h + ',' + sat + '%,58%,.11)'; g.fillRect(-.75, -.75, 1.5, 1.5);
+        glassTile(h, sat, flash);
         if (flash && j < 3) {
           g.fillStyle = 'rgba(220,250,255,' + flash + ')';
           g.beginPath(); glintPath(0, .5, 2.3 * flash, .16); g.fill();
