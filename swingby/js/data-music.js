@@ -56,14 +56,14 @@ export const SONGS = {
     prog: [...theme, ...bridge, 3, 5, 4, 0],
     melody: score([...refrain, 'E--.c-E-', 'd--.b-d-', 'c--.a-c-', '#-b-E---',
       '.d.FA-GF', 'E--c.Edc', 'b.cdE-b#', 'a---.ace']) },
-  noteBoss: { ...folk, fadeIn: .006, accent: 'snap', bpm: 148, lead: ['chip', 1],
+  noteBoss: { ...folk, fadeIn: .006, accent: 'french', bpm: 148, lead: ['trumpet', 1],
     // 대문자는 강세. R은 근음, F는 5도, C는 짧은 화음. 저음과 킥은 같은 악보를 쓴다.
     brass: [
-      { line: 'R...f.R.F...r.c.', snare: '....X.......X...', hat: '..x...x...x...x.' },
-      { line: 'R..r..c.F..f..c.', snare: '....X..x....X...', hat: '..x...X...x...X.' },
-      { line: 'R.....c.F.....c.', snare: '........X.......', hat: '....x.......x...' },
-      { line: 'R.c.F.c.R..rF.c.', snare: '....X.....x.X...', hat: '..x...x...x...xx' },
-      { line: 'R...F...R.......', snare: '....X.....xxX.xx', hat: '..x...x.........' }
+      { line: 'R...f.R.F...r.c.', toms: '....X.......X...', hat: '..x...x...x...x.' },
+      { line: 'R..r..c.F..f..c.', toms: '....X..x....X...', hat: '..x...X...x...X.' },
+      { line: 'R.....c.F.....c.', toms: '........X.......', hat: '....x.......x...' },
+      { line: 'R.c.F.c.R..rF.c.', toms: '....X.....x.X...', hat: '..x...x...x...xx' },
+      { line: 'R...F...R.......', toms: '....X.....xxX.xx', hat: '..x...x.........' }
     ],
     rhythm: [0, 0, 1, 0, 1, 0, 1, 4, 2, 2, 2, 1, 2, 2, 1, 4, 3, 0, 3, 1, 3, 3, 1, 4],
     prog: [...theme, ...bridge, ...bridge, ...theme],

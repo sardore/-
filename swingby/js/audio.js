@@ -1,6 +1,7 @@
 /* 소리: 효과음(WebAudio 합성) + 절차 생성 배경음악. 파일 없음.
  * 게임 쪽은 musicSet({mode,song,idx,tier,phase}) 로 원하는 곡 상태만 알려 준다. */
 import { load, save, clamp, mod } from './util.js';
+import { orchestra } from '../samples/orchestra.js';
 import { SONGS, SCALES, DRUMS, BOSS_MUSIC } from './data.js';
 
 let AC = null, NB = null;
@@ -102,9 +103,11 @@ const INST = {
   bell:   { w: 'sine', fm: [3.5, 2.4, 1.1], a: .002, sus: 0, decay: 2.4, vol: .06, rev: .75, echo: .4 },
   bubble: { w: 'sine', drop: -7, a: .004, sus: 0, decay: .22, lp: 1400, vol: .14, rev: .4, echo: .3 },
   soft:   { w: 'triangle', lp: 4200, a: .05, sus: .8, r: .35, vol: .099, rev: .5, echo: .4, vib: [9, 5] },
-  chip:   { w: 'square', lp: [4900, 2450, .08], a: .003, sus: .72, r: .04, vol: .085, rev: .07 },
-  trumpet: { w: 'sawtooth', lp: [4100, 970, .105], q: 1.6, a: .005, sus: .55, r: .046, fm: [1, .52, .05], vol: .13, rev: .05 },
-  snap:   { w: 'sine', fm: [3, 2, .044], a: .002, sus: 0, decay: .14, vol: .074, rev: .06 },
+  trumpet: { loop: true, release: .065, vol: .33, rev: .22 },
+  french: { loop: true, release: .115, vol: .29, rev: .38 },
+  grand: { vol: .52, rev: .25 },
+  taiko: { vol: .39, rev: .34 },
+  timpani: { vol: .42, rev: .43 },
   horn:   { w: 'sawtooth', uni: 2, det: 6, lp: [500, 1700, .18], a: .07, sus: .85, r: .35, vol: .047, rev: .45, echo: .25, vib: [11, 5.5] },
   reed:   { w: 'square', lp: 1500, q: 3, a: .03, sus: .8, r: .22, vol: .04, rev: .4, echo: .3, vib: [16, 6] },
   square: { w: 'square', lp: 2300, a: .01, sus: .6, r: .16, vol: .043, rev: .35, echo: .4 }
@@ -161,8 +164,39 @@ function closeBus(bus, now) {
   setTimeout(() => { for (const k of ['d', 'r', 'e']) bus[k].disconnect(); }, FADE_OUT * 8000);
 }
 
+// 원본 PCM을 처음 쓰는 시점에 한 번만 풀고, 관악기는 지속 구간만 반복한다.
+const buffers = new Map();
+function sampleVoice(t, m, dur, name, vol, pan) {
+  const inst = INST[name], bank = orchestra[name];
+  const sample = bank.reduce((a, b) => Math.abs(b.key - m) < Math.abs(a.key - m) ? b : a);
+  if (!buffers.has(sample)) {
+    const bytes = atob(sample.pcm), buffer = AC.createBuffer(1, bytes.length / 2, sample.rate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const raw = bytes.charCodeAt(i * 2) | (bytes.charCodeAt(i * 2 + 1) << 8);
+      data[i] = (raw << 16 >> 16) / 32768;
+    }
+    buffers.set(sample, buffer);
+  }
+  const src = AC.createBufferSource(), env = AC.createGain();
+  src.buffer = buffers.get(sample);
+  src.playbackRate.value = 2 ** ((m - sample.key) / 12);
+  if (inst.loop) {
+    src.loop = true;
+    src.loopStart = sample.start / sample.rate;
+    src.loopEnd = sample.end / sample.rate;
+  }
+  const stop = inst.loop ? dur + inst.release : src.buffer.duration / src.playbackRate.value;
+  const gain = env.gain;
+  gain.setValueAtTime(0, t);
+  gain.linearRampToValueAtTime(inst.vol * vol, t + .002);
+  gain.setTargetAtTime(0, t + (inst.loop ? dur : stop * .28), (inst.release || stop * .72) / 6);
+  src.connect(env); env.connect(lane(name, pan)); src.start(t); src.stop(t + stop);
+}
+
 /** 음 하나. pan -1(왼쪽) ~ 1(오른쪽) */
 function voice(t, m, dur, name, vol, pan) {
+  if (orchestra[name]) return sampleVoice(t, m, dur, name, vol, pan);
   const I = INST[name], v = vol * I.vol, f = mtof(m), n = I.uni || 1, a = Math.min(I.a, dur * .6);
   const fl = AC.createBiquadFilter(), ga = AC.createGain(), gg = ga.gain;
   fl.type = 'lowpass'; fl.Q.value = I.q || .7;
@@ -292,14 +326,15 @@ function brassStep(pattern, k, t, sd, root, phase) {
   const len = sd * (strong ? 1.16 : .78);
   if (note === 'R' || note === 'F') {
     const pitch = root + (note === 'F' ? 7 : 0);
-    DRUM_HIT.k(t, strong ? .95 : .52);
+    sampleVoice(t, strong ? 36 : 41, 0, 'taiko', strong ? 1 : .6, .14);
+    if (strong) sampleVoice(t, 44, 0, 'grand', 1, 0);
     voice(t, pitch, len, 'trumpet', strong ? 1 : .67, -.08);
-    voice(t, pitch - 12, len, 'sub', strong ? .84 : .48, 0);
+    voice(t, pitch, len, 'french', strong ? .72 : .45, -.22);
   } else if (note === 'C') {
     voice(t, root + 7, len, 'trumpet', .48, -.2);
     voice(t, root + 12, len, 'trumpet', .42, .2);
   }
-  if (pattern.snare[k] !== '.') DRUM_HIT.s(t, pattern.snare[k] === 'X' ? .73 : .34);
+  if (pattern.toms[k] !== '.') sampleVoice(t, k < 12 ? 38 : 41, 0, 'timpani', pattern.toms[k] === 'X' ? 1 : .52, -.24);
   if (pattern.hat[k] !== '.') DRUM_HIT.h(t, pattern.hat[k] === 'X' ? 1 : .68);
   else if (phase > 0 && k % 4 === 0) DRUM_HIT.h(t, .48);
 }
@@ -334,8 +369,8 @@ function songStep(S, t, sd, phase) {
       if (at !== k) continue;
       const pitch = S.key + 12 * S.lead[1] + semis;
       const weight = !S.accent ? 1 : accent ? 1.32 : k % 4 === 0 ? 1 : .78;
-      voice(tt, pitch, sd * len * (S.accent ? .62 : boss ? .76 : .95), S.lead[0], weight, .08);
-      if (accent) voice(tt, pitch + 12, sd, S.accent, 1, -.08);
+      voice(tt, pitch, sd * len * (S.accent ? .84 : boss ? .76 : .95), S.lead[0], weight, .08);
+      if (S.accent) voice(tt, pitch - 12, sd * len * .78, S.accent, accent ? 1.1 : .68, -.18);
     }
   } else if (leadOn) {
     const p = boss ? (L - 4) >> 1 : (L - 8) >> 1, mo = motifOf(S.id)[p % 2], s = (bar % 2) * 16 + k, up = !boss && p === 2 ? 2 : 0;
