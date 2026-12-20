@@ -2,6 +2,7 @@
  * "비어 보이지 않되 복잡하지 않게" — 어두운 실루엣과 천천히 움직이는 빛 몇 가지만. 화면 좌표이며 camY 로 시차를 준다. 난수는 고정 시드(Math.random 을 쓰지 않는다) */
 import { G, V, g } from './state.js';
 import { TAU, PI, mod } from './util.js';
+import { drawStore } from './draw-backdrop-store.js';
 
 let seed = 777; const R = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
 const rgba = (c, a) => 'rgba(' + c + ',' + a + ')';
@@ -12,9 +13,6 @@ const DEB = Array.from({ length: 11 }, () => ({ x: R(), y: R() * 1300, r: 16 + R
 const MIST = Array.from({ length: 4 }, () => ({ y: R() * 1200, h: 70 + R() * 90, sp: 6 + R() * 10, ph: R() * 900, z: .06 + R() * .1 }));
 const WIN = Array.from({ length: 70 }, () => ({ x: R(), y: R() * 1300, c: R(), ph: R() * TAU, z: .1 }));
 const MOTE = Array.from({ length: 26 }, () => ({ x: R(), y: R() * 900, s: .8 + R() * 1.6, sp: 8 + R() * 16, ph: R() * TAU }));
-/** 창고 선반 칸: 칸마다 물건 몇 개(상자·통·부품 상자), 어느 쪽 선반인지 */
-const SHELF = Array.from({ length: 14 }, (_, i) => ({ side: i % 2, y: Math.floor(i / 2) * 200 + R() * 30, items: Array.from({ length: 2 + Math.floor(R() * 2) }, () => ({ w: 9 + R() * 12, h: 10 + R() * 22, k: R() })) }));
-const TOOL = Array.from({ length: 6 }, (_, i) => ({ side: i % 2, y: R() * 1400, k: i % 3, a: (R() - .5) * .3 }));
 
 /** 가장자리 철탑: 뼈대와 깜빡이는 경고등 */
 function pylons(c, beacon) {
@@ -28,15 +26,6 @@ function pylons(c, beacon) {
     const on = Math.sin(G.T * 2.2 + p.ph) > .3; g.fillStyle = on ? beacon : rgba(c, .5); g.fillRect(x - 1, top - 3, p.w + 2, 3);
     if (on) { const gr = g.createRadialGradient(x + p.w / 2, top - 2, 0, x + p.w / 2, top - 2, 26); gr.addColorStop(0, rgba('255,90,70', .35)); gr.addColorStop(1, rgba('255,90,70', 0)); g.fillStyle = gr; g.fillRect(x - 26, top - 28, p.w + 52, 52); }
   }
-}
-/** 선반에 걸린 공구 실루엣: 0 스패너 · 1 망치 · 2 톱 */
-function tool(x, y, k, a) {
-  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = rgba('70,74,82', .55); g.strokeStyle = rgba('150,156,168', .3); g.lineWidth = 1;
-  g.beginPath(); g.arc(0, -4, 2, 0, TAU); g.fillStyle = rgba('20,21,24', .9); g.fill(); g.fillStyle = rgba('70,74,82', .55);   // 걸개 구멍
-  if (k === 0) { g.beginPath(); g.rect(-2.5, 0, 5, 46); g.arc(0, 50, 8, 0, TAU); g.fill(); g.stroke(); g.fillStyle = rgba('14,15,18', .95); g.fillRect(-3, 48, 6, 12); }
-  else if (k === 1) { g.beginPath(); g.rect(-2.2, 6, 4.4, 44); g.fill(); g.stroke(); g.beginPath(); g.rect(-11, 0, 22, 9); g.fill(); g.stroke(); }
-  else { g.beginPath(); g.moveTo(-8, 0); g.lineTo(8, 0); g.lineTo(5, 54); g.lineTo(-3, 54); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = rgba('150,156,168', .22); for (let t = 6; t < 54; t += 4) { g.beginPath(); g.moveTo(5 - t * .055, t); g.lineTo(7.5 - t * .055, t + 2); g.stroke(); } }
-  g.restore();
 }
 const LOOK = {
   /** 야간 정찰로: 철탑과 멀리 지나가는 수송대의 불빛 */
@@ -135,29 +124,8 @@ LOOK.o9 = () => {
   }
   for (const m of MOTE) { const y = mod(m.y - G.camY * .07, VH + 20), x = mod(m.x * VW - T * m.sp * .4, VW); g.fillStyle = rgba('235,190,140', .2 + .15 * Math.sin(T + m.ph)); g.fillRect(x, y, m.s, m.s); }
 };
-/** 부품 창고: 양옆을 막은 선반(상자·통), 걸려 있는 공구, 구멍 뚫린 벽판, 위에서 깜빡이는 형광등 */
-LOOK.o10 = () => {
-  const { VW, VH } = V, T = G.T, W = 46, dm = VH + 420;
-  // 구멍 뚫린 벽판: 선반 안쪽 띠에만
-  g.fillStyle = rgba('150,156,168', .07); const oy = mod(-G.camY * .1, 18);
-  for (let y = oy - 18; y < VH; y += 18) for (const x0 of [W + 6, VW - W - 42]) for (let x = x0; x < x0 + 36; x += 12) g.fillRect(x, y, 2, 2);
-  for (const t of TOOL) tool(t.side ? VW - W - 22 : W + 22, px(.1, t.y, dm), t.k, t.a);
-  // 선반: 기둥 · 칸 · 물건
-  g.fillStyle = rgba('14,15,18', .9); g.fillRect(0, 0, W, VH); g.fillRect(VW - W, 0, W, VH);
-  g.fillStyle = rgba('110,116,128', .32); g.fillRect(W - 3, 0, 2, VH); g.fillRect(VW - W + 1, 0, 2, VH);
-  const COL = ['92,96,104', '120,86,60', '70,84,96', '140,120,70'];
-  for (const sh of SHELF) {
-    const y = px(.14, sh.y, dm), x0 = sh.side ? VW - W + 4 : 3;
-    g.fillStyle = rgba('120,126,138', .4); g.fillRect(sh.side ? VW - W : 0, y, W, 3);
-    let x = x0; for (const it of sh.items) { if (x + it.w > x0 + W - 6) break; g.fillStyle = rgba(COL[Math.floor(it.k * 4)], .55); g.fillRect(x, y - it.h, it.w, it.h); g.fillStyle = rgba('0,0,0', .35); g.fillRect(x, y - it.h, it.w, 2); x += it.w + 2; }
-  }
-  // 형광등: 위쪽 관과 아래로 퍼지는 찬 빛. 가끔 깜빡인다
-  const fl = Math.sin(T * 1.7) * Math.sin(T * 5.3) > .82 ? (Math.sin(T * 60) > 0 ? .25 : 1) : 1;
-  g.save(); g.globalCompositeOperation = 'lighter';
-  const gr = g.createRadialGradient(VW / 2, -20, 0, VW / 2, -20, VH * .75); gr.addColorStop(0, rgba('210,225,240', .13 * fl)); gr.addColorStop(1, rgba('210,225,240', 0)); g.fillStyle = gr; g.fillRect(0, 0, VW, VH * .75);
-  g.fillStyle = rgba('235,245,255', .55 * fl); g.fillRect(VW / 2 - 60, 3, 120, 3); g.restore();
-  for (const m of MOTE) { const y = mod(m.y + T * m.sp * .3 - G.camY * .08, VH * .7), x = W + m.x * (VW - 2 * W) + Math.sin(T * .4 + m.ph) * 10; g.fillStyle = rgba('210,220,235', (.18 + .14 * Math.sin(T + m.ph)) * fl * (1 - y / (VH * .7))); g.fillRect(x, y, m.s, m.s); }
-};
+/** 부품 창고: 문 닫은 철물점 안(draw-backdrop-store.js) */
+LOOK.o10 = drawStore;
 
 export function drawOpsBackdrop() {
   const f = LOOK[G.biome];
