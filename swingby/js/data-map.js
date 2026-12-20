@@ -41,7 +41,7 @@ export const MAP = [
   // 나뉜 길 중간에 다음 보스가 미리 나와 공격한다. 보스는 둘이고 둘 다 방어막을 두른다(shield.js). 특수 행성은 섞지 않는다
   { id: '13', n: '독수리 성운', r: 17.8, x: .5, tier: 13, route: 'eagle', sp: [], stage: 6, boss: [34, 35], zone: 'eagle', links: ['hole'], evo: { at: [5], boss: [1, 0] }, reward: { shards: 850 } },
   { id: 'hole', kind: 'hole', n: '블랙홀 TON 618', r: 19.2, x: .5, tier: 14, sp: ['mirage', 'bomb', 'spin', 'sling', 'moon', 'binary', 'worm'], spw: { worm: 2.5 }, stage: 6, boss: [22, 23, 6], zone: 'horizon', guest: ['void', 'belt'], links: ['fog'], evo: { at: [8], boss: [0, 1, 0] }, reward: { shards: 1000 } },
-  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 20.6, x: .5, tier: 15, stage: STAGE_N, links: [], evo: { at: [8] } }
+  { id: 'fog', kind: 'fog', n: '미지의 안개', r: 20.6, x: .5, tier: 15, sp: ['lift', 'moon', 'pulse', 'bomb', 'mirage', 'sling', 'spin', 'binary', 'worm'], stage: STAGE_N, links: [], evo: { at: [8] } }
 ];
 export const nodeById = id => MAP.find(n => n.id === id);
 /** 노드의 오늘 보스 차례: boss 칸이 후보 배열이면 요일(0 일요일 ~ 6 토요일)을 후보 수로 나눈 나머지 번째 */

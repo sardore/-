@@ -1,7 +1,7 @@
 /* 항성 보스전의 진행: 프레임 갱신·이동, 기체의 충돌(피해), 격파와 다음 구간으로의 전환. 아레나는 boss-arena.js, 공격은 boss-attacks.js */
 import { G, foe } from './state.js';
 import { TAU, rnd, clamp, pickOf } from './util.js';
-import { STAGE_N } from './data.js';
+import { STAGE_N, GUEST } from './data.js';
 import { capOf, fs } from './stats.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, slowmo, addScore, lastCast } from './fx.js';
@@ -10,7 +10,7 @@ import { heatRam, heatMul, flameColor } from './heat.js';
 import { isDashing, impactDamage, bounceShip, bounceSpeed, standoff, endWorm } from './impact.js';
 import { SWAY_FROM, SWAY_Y, regrowAll, scrollArena, solidifyAll } from './boss-arena.js';
 import { queueAttack, beamAngle, updateHaz, refitZones } from './boss-attacks.js';
-import { ENDLESS, endlessBiome } from './endless.js';
+import { ENDLESS, endlessBiome, endlessGuest } from './endless.js';
 import { tutorialClear } from './tutorial.js';
 import { opsAfterBoss, opsProgress } from './ops.js';
 import { opsFinalForm } from './ops-core.js';
@@ -158,6 +158,7 @@ function finishBoss() {
   if (stageBoss() != null) { nextStageBoss(); settleAfterBoss(s); afterBoss(); return; }   // 스테이지의 다음 보스로 이어 간다
   G.biome = endlessBiome();   // 무한 모드: 바이옴은 무작위, 다음 보스는 무작위 카탈로그 보스(-1). 깊이가 차면 인력이 줄기 시작한다
   G.nextBi = -1; G.nextBoss = G.hops + ENDLESS.gap;
+  G.guest = endlessGuest(); G.guestAt = G.genI + GUEST.from;   // 스테이지처럼 구간 가운데에 공용 지대가 끼어든다
   if (G.endHop == null && G.kills - STAGE_N >= ENDLESS.gravFrom) G.endHop = G.hops;
   settleAfterBoss(s);
   afterBoss();

@@ -3,6 +3,7 @@
 import { G } from './state.js';
 import { load, save, ban } from './util.js';
 import { shardMul } from './stats.js';
+import { endlessReward } from './endless.js';
 import { STAT_INFO } from './data.js';
 import { ITEMS, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, GEAR_SLOTS, SAT, satText, GEAR_GRADES, GEAR_MERGE, gearBonus, gearLvCost, GEAR_DROP_W, GEAR_DROP, GEAR_SUBS, SUB_N, GEAR_BAG, GEAR_SALVAGE, LEGACY_SPEC_PRICE, LEGACY_SHIELD_PRICE, SHARD_RATE, LEGACY_REFUND, LEGACY_PAINT, LEGACY_GLOW, PAINT_TARGETS, UPGRADES, PAINT_PRICE, isPaint, TICKETS, TICKET_TRIES, TICKET_P } from './shop-data.js';
 
@@ -187,7 +188,7 @@ function rollGear(w, box) {
   return { s, g, k: it ? it.k : 0, it, shards: it ? 0 : GEAR_SALVAGE[g] };
 }
 /** 보스를 잡았다: 확률(또는 반드시)로 장비를 얻는다 */
-export function dropGear(sure) { if (!sure && Math.random() >= GEAR_DROP) return null; const r = rollGear(GEAR_DROP_W); persist(); return r; }
+export function dropGear(sure) { if (!sure && Math.random() >= GEAR_DROP * endlessReward()) return null; const r = rollGear(GEAR_DROP_W); persist(); return r; }
 /** 상자 n 개(1 또는 10)를 연다. free 면 값을 받지 않는다(출석 보상). 'poor' 또는 얻은 것 목록:
  *  장비 상자는 장비 {s, g, it | shards}, 장식 상자(box.cos)는 장식 {g, cos 상품 id, dup 이미 있던 것} */
 export function openBox(box, n, free) {
@@ -286,7 +287,7 @@ export function gearTotals() {
  * 디버그판은 저장하지 않는다. TON 618 을 쓰러뜨린 뒤(무한 모드)에도 계속 쌓인다. 이번에 얻은 개수를 돌려준다 */
 export function settleRun() {
   if (G.debug || G.tuto) return 0;
-  const gain = Math.max(0, Math.floor(G.starScore * SHARD_RATE * shardMul()) - G.starPaid);
+  const gain = Math.max(0, Math.floor(G.starScore * SHARD_RATE * shardMul() * endlessReward()) - G.starPaid);
   if (!gain) return 0;
   G.starPaid += gain; G.shardGain += gain; wallet(gain); persist();
   return gain;
