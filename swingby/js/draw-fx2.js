@@ -1,5 +1,5 @@
 /* 효과 그리기 v2: 빛이 번지는 꼬리·링·파티클(가산 합성)과 반짝이는 별. 예전 렌더러는 draw-world.js 에 그대로 있다 */
-import { G, g } from './state.js';
+import { G, V, g } from './state.js';
 import { TAU, clamp, easeOut } from './util.js';
 import { ringPath } from './land-fx.js';
 import { cfg, shipDef, colorAt, isDuo } from './cos.js';
@@ -76,44 +76,39 @@ function glassTile(h, sat, flash) {
   g.fillStyle = 'hsla(' + h + ',' + sat + '%,58%,.11)'; g.fillRect(-.75, -.75, 1.5, 1.5);
 }
 
-// 같은 열은 아래에서 위로 채운다. 마지막 조각이 내려올 때 다른 조각과 겹치지 않는다.
-const stack = ['444666555', '444666555', '141363255', '111363222', '111333222'];
-const landings = [0, .48, .68, .89, 1.14, 1.34, 1.83];
+// 화면 양끝부터 한 줄을 채우고 중앙 조각이 안착한 뒤 한꺼번에 지운다.
 export function drawBlockFinish(b) {
   if (cfg().trail?.style !== 'tetris') return;
-  const t = b.st, lock = landings.at(-1), still = reducedMotion();
-  const hull = shipDef().L, size = clamp(b.R * .38, 12, 20), sat = (hull.hs ?? 1) * 94;
+  const lock = 1.83, clear = b.st - lock - .29;
+  if (clear >= .32) return;
+  const still = reducedMotion(), hull = shipDef().L, sat = (hull.hs ?? 1) * 94;
+  const half = 10, width = V.VW / ((1 + G.zoom) * G.vz), size = width / (2 * half + 1);
+  const fade = clamp(clear / .32, 0, 1);
   g.save();
-  g.translate(b.x, b.y); g.scale(size, size);
-  for (let row = 0; row < stack.length; row++) {
-    const clear = t - lock - .16 - (4 - row) * .06;
-    if (clear >= .28) continue;
-    for (let col = 0; col < stack[row].length; col++) {
-      const id = Number(stack[row][col]), dt = t - landings[id], fall = id === 6 ? .42 : .29;
-      const x = col - 4, y = row - 2;
-      if (dt < -fall) continue;
-      const drop = Math.max(0, -dt / fall);
-      if (id === 6 && drop && !still) {
-        g.strokeStyle = 'rgba(255,245,197,.75)'; g.lineWidth = .055;
-        g.strokeRect(x - .43, y - .43, .86, .86);
-      }
-      const fade = clamp(clear / .28, 0, 1);
-      g.save();
-      g.translate(x, y - (still ? 0 : 7 * drop * drop));
-      g.scale(1, still ? 1 : 1 - fade * fade);
-      g.globalAlpha *= (1 - fade) * Math.min(1, (1 - drop) * 4);
-      const flash = still ? 0 : Math.max(0, 1 - Math.abs(clear) / .12, 1 - Math.abs(dt) / .09);
-      glassTile(hull.h + (id - 3) * 6, sat, flash);
-      g.restore();
+  g.translate(G.camX, b.y); g.scale(size, size);
+  for (let x = -half; x <= half; x++) {
+    const edge = Math.abs(x), land = edge ? .4 + (half - edge) / (half - 1) * .96 : lock;
+    const dt = b.st - land, fall = edge ? .23 : .43;
+    if (!edge && dt < 0 && b.st >= 1.36) {
+      g.fillStyle = 'rgba(6,10,28,.84)'; g.fillRect(-.5, -.5, 1, 1);
+      g.strokeStyle = '#ffeba8'; g.lineWidth = .06; g.strokeRect(-.44, -.44, .88, .88);
     }
-    if (!still && clear > 0 && clear < .22) {
-      g.save(); g.globalCompositeOperation = 'lighter';
-      g.fillStyle = 'rgba(255,245,211,' + (1 - clear / .22) + ')';
-      const w = 4.5 + clear * 9;
-      g.fillRect(-w, row - 2.07, 2 * w, .14);
-      g.beginPath(); glintPath(w, row - 2, 1.4, .13); glintPath(-w, row - 2, 1.4, .13); g.fill();
-      g.restore();
-    }
+    if (dt <= -fall) continue;
+    const drop = Math.max(0, -dt / fall);
+    g.save();
+    g.translate(x, still ? 0 : -(edge ? 2 : 5) * drop * drop);
+    g.scale(1, still ? 1 : 1 - fade * fade);
+    g.globalAlpha *= (1 - fade) * Math.min(1, (1 - drop) * 4);
+    const flash = still ? 0 : Math.max(0, 1 - Math.abs(clear) / .12, 1 - Math.abs(dt) / .09);
+    glassTile(hull.h + 14 * Math.sin(edge * .8), sat, flash);
+    g.restore();
+  }
+  if (!still && clear > 0) {
+    g.globalCompositeOperation = 'lighter';
+    g.fillStyle = 'rgba(255,245,211,' + (1 - fade) + ')';
+    const w = half + .5, front = w * easeOut(fade);
+    g.fillRect(-w, -.075, w * 2, .15);
+    g.beginPath(); glintPath(front, 0, 1.65, .16); glintPath(-front, 0, 1.65, .16); g.fill();
   }
   g.restore();
 }
