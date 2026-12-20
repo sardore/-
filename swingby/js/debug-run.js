@@ -25,7 +25,7 @@ export function applyDebugRun() {
   if (!pickShip()) { G.tier = 4; G.shipId = 'dbg'; G.stats = statsAfter(baseStats(), SHIPS.dbg); }
   if (zone && BIOMES[zone] && !q.has('boss')) { G.biome = zone; G.stats.ram = 100; return; }   // 지형 구경: 보스 조건은 건드리지 않는다
   const sl = bossSlot(target); G.node = sl.node; G.kills = sl.kills; G.nextBi = target;   // 그 보스가 나오는 노드와 그 차례
-  G.hops = 1; G.nextBoss = 0; G.nextOffer = Infinity;
+  G.hops = 1; G.nextBoss = 0;
 }
 
 /** 체험판 기체: 첫 기체에서 첫 갈래로만 진화한 마지막 단계(TIER_MAX) 기체(그 무렵의 평범한 기체) */
@@ -52,5 +52,5 @@ function stageRun() {
 function escapeRun() {
   plainShip();
   const bi = BOSSES.findIndex(b => b.escape), sl = bossSlot(bi);
-  G.node = sl.node; G.kills = sl.kills; G.nextBi = bi; G.hops = 1; G.nextBoss = 0; G.nextOffer = Infinity; G.tryEscape = true;
+  G.node = sl.node; G.kills = sl.kills; G.nextBi = bi; G.hops = 1; G.nextBoss = 0; G.tryEscape = true;
 }

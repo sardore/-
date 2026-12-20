@@ -40,5 +40,3 @@ export const BOSS_GAP = 10;
 export const TIER_MAX = 3;
 /** 튜토리얼의 첫 보스 전 진화 차례(행성 수) */
 export const TUTO_EVO = [4];
-/** 끝 단계에 닿은 뒤 행성을 몇 개 지날 때마다 강화 카드를 줄지 */
-export const CARD_EVERY = 8;

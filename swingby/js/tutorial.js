@@ -14,7 +14,7 @@ import { startRun } from './progress.js';
 export function startTutorial() {
   newRun();
   G.tuto = { step: 'launch', st: 0, t: 0, h0: 0, od: 0, flags: {}, shown: {}, bh: null };
-  G.stats.shield = 99; G.nextBoss = 8; G.nextOffer = Infinity; G.st = 'play'; G.ship.grace = 9;
+  G.stats.shield = 99; G.nextBoss = 8; G.st = 'play'; G.ship.grace = 9;
   beep(520, .1);
 }
 

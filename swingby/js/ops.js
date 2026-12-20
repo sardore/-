@@ -45,7 +45,7 @@ export function startOps() {
   newRun();
   G.ops = freshOps();
   G.stats = baseStats(); G.tier = 1; G.shipId = OPS_ROOT; G.biome = OPS_ZONES[0];
-  G.nextBoss = OPS.first; G.nextBi = -3; G.nextOffer = Infinity; G.st = 'play';
+  G.nextBoss = OPS.first; G.nextBi = -3; G.st = 'play';
   resetTrail();
   G.banner = { t: 0, dur: 2.6, a: 'OPERATION', b: '블랙쉽', c: '#e6d8b0', sub: OPS_BIOMES[G.biome].n };
   beep(520, .1);

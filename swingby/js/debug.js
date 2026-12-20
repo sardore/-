@@ -151,7 +151,7 @@ export function installDebug() {
     ev: () => ({ freeze: G.freeze, ts: G.ts, shake: G.shake, zoom: G.zoom, flashA: G.flashA }),
     /** 지정한 단계까지 진화시킨다. path 는 각 단계에서 고를 후보 번호 */
     tier(n, path) { path = path || [0, 0, 0]; while (G.tier < n) { const o = SHIPS[SHIPS[G.shipId].kids[path[G.tier - 1] || 0]]; if (!o) break; evolveTo(o); } },
-    ship: () => ({ tier: G.tier, shipId: G.shipId, stats: Object.assign({}, G.stats), nextOffer: G.nextOffer, dash: curDef().dash }),
+    ship: () => ({ tier: G.tier, shipId: G.shipId, stats: Object.assign({}, G.stats), dash: curDef().dash }),
     atk: (k, t) => forceTele(k, t), turn: () => bossTurn(), knock: (nx, ny, mul) => knock(nx, ny, mul),
     down: () => pressStart(), up: () => pressEnd(), tapDown: () => pointerDown(0, 0, true), tapUp: () => pointerUp(),
     /** 상점 테스트: give(n) 별 조각 지급 · own(id) 공짜로 보유+장착 · open() 상점 열기 · settle() 정산 */
