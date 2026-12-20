@@ -97,6 +97,12 @@ export function upUse(k, lv) {
 /** 지금 사야 하는 가격 */
 export const priceOf = it => it.price;
 export const owned = it => !!SHOP.own[it.id];
+/** 출석 등에서 지정한 장식은 처음 한 번만 지급한다. */
+export function grantFirstCos(it) {
+  if (!it || it.tab !== 'fx' || owned(it)) return false;
+  SHOP.own[it.id] = 1;
+  persist(); return true;
+}
 /** 페인트는 부위(target)마다 따로 칠한다: 그 부위에 칠해져 있는지. 다른 상품은 자기 칸에 장착돼 있는지 */
 export const equipped = (it, target) => it.slot === 'pt' ? SHOP.eq[target] === it.id : SHOP.eq[it.slot] === it.id;
 /** 이 페인트가 칠해진 부위들 */

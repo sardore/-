@@ -4,7 +4,8 @@ import { G, V, g } from './state.js';
 import { TAU, PI, clamp, easeOut, rnd } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon, reducedMotion } from './gfx.js';
 import { DAILY, GEAR_BOXES } from './shop-data.js';
-import { DAY, dailyReady, dailyDone, untilMidnight, claimDaily } from './daily.js';
+import { drawCosIcon } from './cos-art.js';
+import { DAY, dailyReward, dailyReady, dailyDone, untilMidnight, claimDaily } from './daily.js';
 import { drawCrate } from './gear-art.js';
 import { openReveal, popShown, popTap, drawPop, closePop } from './shop-gear-pop.js';
 import { pushed } from './press.js';
@@ -67,7 +68,7 @@ export function drawDaily() {
     g.beginPath(); g.moveTo(cx - 5, cy - 5); g.lineTo(cx + 5, cy + 5); g.moveTo(cx + 5, cy - 5); g.lineTo(cx - 5, cy + 5); g.stroke(); g.lineCap = 'butt';
   });
   // 칸
-  DAILY.forEach((r, i) => drawCell(L.cells[i], r, i, i < done, ready && i === done, T));
+  DAILY.forEach((_, i) => drawCell(L.cells[i], dailyReward(i, done), i, i < done, ready && i === done, T));
   // 받기 단추 · 다음 보상까지 남은 시간
   const B = L.btn;
   if (ready) pushed(B, 12, () => {
@@ -106,7 +107,10 @@ function drawCell(c, r, i, got, today, T) {
   } else { g.strokeStyle = big ? 'rgba(159,216,255,.4)' : 'rgba(147,129,92,.55)'; g.lineWidth = 1; g.stroke(); }
   telemetry('DAY ' + (i + 1), c.x + 10, c.y + 18, 10, today ? GOLD : 'rgba(201,212,231,.62)', 'left');
   // 보상 그림
-  if (box) {
+  if (r.cos) {
+    drawCosIcon(r.cos, cx, cy - 2, 1.6);
+    txt(r.cos.n, cx, c.y + c.h - 12, 11, GOLD, 'center', 800);
+  } else if (box) {
     const bx = big ? c.x + 62 : cx, by = big ? cy + 2 : cy - 2;
     drawCrate(bx, by, big ? 26 : 19, box, 0, today ? 1 : .55);
     if (big) { txt(box.n, c.x + 112, cy - 4, 17, '#fff', 'left', 900); txt(box.d, c.x + 112, cy + 18, 12, box.band, 'left', 700); }
