@@ -1,4 +1,4 @@
-/* 소리: 효과음(WebAudio 합성) + 절차 생성 배경음악. 파일 없음.
+/* 소리: 효과음(WebAudio 합성) + 절차 생성 배경음악과 녹음 음원.
  * 게임 쪽은 musicSet({mode,song,idx,tier,phase}) 로 원하는 곡 상태만 알려 준다. */
 import { load, save, clamp, mod } from './util.js';
 import { orchestra } from '../samples/orchestra.js';
@@ -174,6 +174,7 @@ function lane(name, pan) {
   return (bus.lane[key] = n);
 }
 function closeBus(bus, now) {
+  if (bus.source) bus.source.stop(now + FADE_OUT * 8);
   for (const k of ['d', 'r', 'e']) { bus[k].gain.cancelScheduledValues(now); bus[k].gain.setValueAtTime(bus[k].gain.value, now); bus[k].gain.setTargetAtTime(0, now, FADE_OUT); }
   setTimeout(() => { for (const k of ['d', 'r', 'e']) bus[k].disconnect(); }, FADE_OUT * 8000);
 }
@@ -317,17 +318,54 @@ function songOf(w) {
   }, base.fight || {});
 }
 
+// 로딩 완료 콜백은 재생하지 않는다. 다음 틱에서 여전히 같은 곡일 때만 시작한다.
+let recording = null;
+async function loadRecording(entry) {
+  const timeout = setTimeout(() => entry.request.abort(), 10000);
+  try {
+    const response = await fetch(entry.url, { signal: entry.request.signal });
+    if (!response.ok) throw new Error(String(response.status));
+    entry.buffer = await AC.decodeAudioData(await response.arrayBuffer());
+  } catch {
+    entry.failed = true;  // 기존 합성곡으로 복귀
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 function musicTick() {
   if (!AC || !MU.g) return;
   const now = AC.currentTime, w = MU.want;
   MU.g.gain.value = muted ? 0 : MUSIC_VOL;
+  const url = w.recording || w.preload;
+  if (recording && recording.url !== url) {
+    recording.request.abort();
+    recording = null;
+  }
+  if (MU.bus?.source && !w.recording) {
+    closeBus(MU.bus, now);
+    MU.bus = null; MU.key = '';
+  }
   if (muted || AC.state !== 'running') { MU.next = now + .1; return; }
-  const key = w.mode === 'off' ? 'off' : w.mode + ':' + w.song + (w.mode === 'boss' ? ':' + w.idx + ':' + w.tier : '');
+  if (url && !recording) {
+    recording = { url, request: new AbortController() };
+    loadRecording(recording);
+  }
+  const recorded = w.recording && !recording.failed;
+  const key = recorded ? w.recording : w.mode === 'off' ? 'off' : w.mode + ':' + w.song + (w.mode === 'boss' ? ':' + w.idx + ':' + w.tier : '');
   if (key !== MU.key) {
     if (MU.cur && !MU.cur.boss) MU.pos[MU.key] = MU.step;   // 항해곡은 보스전이 끝나고 돌아오면 멈춘 자리(다음 마디)부터 이어 간다
     MU.key = key; if (MU.bus) closeBus(MU.bus, now);
-    MU.cur = key === 'off' ? null : songOf(w); MU.bus = null;
+    MU.cur = recorded || key === 'off' ? null : songOf(w); MU.bus = null;
     if (MU.cur) { MU.next = now + .3; MU.bus = newBus(MU.next, MU.cur.vol || 1, MU.cur.fadeIn, MU.cur.bpm); MU.step = MU.cur.boss ? 0 : (n => Math.ceil((MU.pos[key] || 0) / n) * n)(16 * MU.cur.bars); MU.ai = 0; }
+  }
+  if (recorded && recording.buffer && !MU.bus) {
+    const start = now + .03;
+    MU.bus = newBus(start, 1, .08);
+    const source = MU.bus.source = AC.createBufferSource();
+    source.buffer = recording.buffer;
+    source.loop = true;
+    source.connect(MU.bus.d);
+    source.start(start);
   }
   if (!MU.cur) return;
   if (MU.next < now - 1) MU.next = now + .05;   // 오래 멈췄다 돌아오면(탭 전환 등) 박자를 지금에 다시 맞춘다
