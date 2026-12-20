@@ -4,7 +4,7 @@ import { G, g } from './state.js';
 import { PI, TAU, easeOut, frac } from './util.js';
 import { capOf } from './stats.js';
 import { hash, drawPlanet, capRing } from './draw-planet.js';
-import { icosphere, rotMat, drawMesh, drawBand, noise3, hslRgb, shade, lit, faceBatch, qk } from './geo3d.js';
+import { icosphere, rotMat, drawMesh, drawBand, noise3, hslRgb, shade, lit } from './geo3d.js';
 import { drawOpsPlanet } from './ops-planet-art.js';
 import { OPS_PLANET_TYPES } from './ops-data.js';
 import { drawPoleAura } from './draw-polar.js';
@@ -125,12 +125,12 @@ function drawShards(p, x, y, R, M, G3, k, alpha) {
   }
   list.sort((a, b) => a.z - b.z);
   g.save(); g.globalAlpha *= alpha; g.lineJoin = 'round';
-  const bt = faceBatch(g, false);
-  for (const it of list) {
-    const col = it.col, sh = qk(shade(it.nm, .4, .35));
-    bt.face(it.pts, lit(col, col[3] ? col[3] + sh * (1 - col[3]) : sh), it.e > .98 ? lit(col, 1.15, .5) : 'rgba(225,250,255,' + (.2 + .4 * Math.round((1 - it.e) * 10) / 10).toFixed(2) + ')', .7);
+  for (const it of list) {   // 뒤에서 앞으로 한 장씩(흩어진 조각은 서로 겹친다)
+    const P = it.pts, col = it.col;
+    g.beginPath(); g.moveTo(P[0], P[1]); g.lineTo(P[2], P[3]); g.lineTo(P[4], P[5]); g.closePath();
+    g.fillStyle = lit(col, col[3] ? col[3] + shade(it.nm, .4, .35) * (1 - col[3]) : shade(it.nm, .4, .35)); g.fill();
+    g.strokeStyle = it.e > .98 ? lit(col, 1.15, .5) : 'rgba(225,250,255,' + (.2 + .4 * (1 - it.e)) + ')'; g.lineWidth = .7; g.stroke();
   }
-  bt.end();
   g.restore();
 }
 

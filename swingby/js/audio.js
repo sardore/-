@@ -4,14 +4,17 @@ import { load, save, clamp, mod } from './util.js';
 import { orchestra } from '../samples/orchestra.js';
 import { SONGS, SCALES, DRUMS, BOSS_MUSIC } from './data.js';
 
-let AC = null, NB = null;
+let AC = null, NB = null, OUT = null;   // OUT: 모든 소리(효과음·음악)가 마지막으로 지나는 리미터 — 겹쳐도 찢어지지 않게
 let muted = load('swingby_mute', '0') === '1';
 export const isMuted = () => muted;
 
 /** 첫 입력에서 호출: 오디오 컨텍스트 생성/재개 */
 export function audioUnlock() {
   if (!AC) {
-    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* 오디오 불가 */ }
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      OUT = AC.createDynamicsCompressor(); OUT.threshold.value = -3; OUT.knee.value = 2; OUT.ratio.value = 20; OUT.attack.value = .002; OUT.release.value = .12; OUT.connect(AC.destination);
+    } catch (e) { /* 오디오 불가 */ }
     musicInit();
   } else if (AC.state === 'suspended') AC.resume();
 }
@@ -28,7 +31,7 @@ export function beep(f, d, type, vol) {
     const o = AC.createOscillator(), ga = AC.createGain(), t = AC.currentTime;
     o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t);
     ga.gain.setValueAtTime(vol || .11, t); ga.gain.exponentialRampToValueAtTime(.001, t + d + .08);
-    o.connect(ga); ga.connect(AC.destination); o.start(t); o.stop(t + d + .1);
+    o.connect(ga); ga.connect(OUT); o.start(t); o.stop(t + d + .1);
   } catch (e) { /* 무시 */ }
 }
 /** 피치가 뚝 떨어지는 묵직한 타격음 */
@@ -38,7 +41,7 @@ export function thump(f0, f1, d, vol, type) {
     const o = AC.createOscillator(), ga = AC.createGain(), t = AC.currentTime;
     o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
     ga.gain.setValueAtTime(vol || .3, t); ga.gain.exponentialRampToValueAtTime(.001, t + d + .05);
-    o.connect(ga); ga.connect(AC.destination); o.start(t); o.stop(t + d + .08);
+    o.connect(ga); ga.connect(OUT); o.start(t); o.stop(t + d + .08);
   } catch (e) { /* 무시 */ }
 }
 /** 피치가 오르내리는 경고·충전음 */
@@ -48,7 +51,7 @@ export function sweep(f0, f1, d, vol, type) {
     const o = AC.createOscillator(), ga = AC.createGain(), t = AC.currentTime;
     o.type = type || 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
     ga.gain.setValueAtTime(.001, t); ga.gain.linearRampToValueAtTime(vol || .1, t + d * .25); ga.gain.exponentialRampToValueAtTime(.001, t + d + .04);
-    o.connect(ga); ga.connect(AC.destination); o.start(t); o.stop(t + d + .06);
+    o.connect(ga); ga.connect(OUT); o.start(t); o.stop(t + d + .06);
     return () => { // 도중에 끊는 함수 (짧게 줄여서 딱 소리가 나지 않게)
       try { const n = AC.currentTime; ga.gain.cancelScheduledValues(n); ga.gain.setValueAtTime(Math.max(.001, ga.gain.value), n); ga.gain.linearRampToValueAtTime(.0001, n + .05); o.stop(n + .06); } catch (e) { /* 이미 끝남 */ }
     };
@@ -66,7 +69,7 @@ export function noise(d, vol, f0, f1) {
     s.buffer = noiseBuf(); s.loop = true; fl.type = 'lowpass'; fl.frequency.setValueAtTime(f0, t);
     fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1 || f0 * .15), t + d);
     ga.gain.setValueAtTime(vol, t); ga.gain.exponentialRampToValueAtTime(.001, t + d);
-    s.connect(fl); fl.connect(ga); ga.connect(AC.destination); s.start(t); s.stop(t + d + .05);
+    s.connect(fl); fl.connect(ga); ga.connect(OUT); s.start(t); s.stop(t + d + .05);
   } catch (e) { /* 무시 */ }
 }
 export const vibe = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* 무시 */ } };
@@ -77,7 +80,7 @@ export const vibe = ms => { try { navigator.vibrate && navigator.vibrate(ms); } 
  * 평소 곡은 16마디를 한 바퀴로 앞 8마디는 종소리, 뒤 8마디는 주선율이 나온다. 보스곡은 8마디마다 뒤 4마디에 주선율.
  * 곡이 바뀌면 앞 곡의 버스를 줄여 끊고 새 버스로 첫 마디부터 연다. 게임 난수(Math.random)는 쓰지 않는다 */
 const MU = { g: null, comp: null, rev: null, echo: null, bus: null, next: 0, step: 0, ai: 0, key: '', cur: null, pos: {}, seed: 1, want: { mode: 'calm', song: 'title', idx: 0, tier: 0, phase: 0 } };
-const MUSIC_VOL = .42;   // 효과음보다 한발 뒤에 깔린다
+const MUSIC_VOL = .8;    // 음악 전체 크기(압축기 뒤). 효과음과 비슷한 크기로 깔린다
 const LOOK = .7;         // 몇 초 앞까지 미리 예약하는가. 그림이 무거워 타이머가 늦어도 음이 끊기지 않게 넉넉히
 const LOOK_BG = 3;       // 화면이 가려졌을 때(다른 앱·탭). 브라우저가 타이머를 1초 이상 간격으로 늦추므로 그보다 멀리 예약해 둔다
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -121,7 +124,7 @@ export function musicSet(w) { MU.want = w; }
 function musicInit() {
   if (!AC || MU.g) return;
   try {
-    MU.g = AC.createGain(); MU.g.gain.value = muted ? 0 : MUSIC_VOL; MU.g.connect(AC.destination);
+    MU.g = AC.createGain(); MU.g.gain.value = muted ? 0 : MUSIC_VOL; MU.g.connect(OUT);
     MU.comp = AC.createDynamicsCompressor(); MU.comp.threshold.value = -16; MU.comp.ratio.value = 3; MU.comp.attack.value = .01; MU.comp.release.value = .25; MU.comp.connect(MU.g);
     MU.rev = AC.createConvolver(); MU.rev.buffer = roomBuf(2); const rg = AC.createGain(); rg.gain.value = .55; MU.rev.connect(rg); rg.connect(MU.comp);
     const dl = AC.createDelay(1); dl.delayTime.value = .36; const fb = AC.createGain(); fb.gain.value = .38;

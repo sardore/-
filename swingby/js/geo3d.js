@@ -94,33 +94,16 @@ export function drawMesh(mesh, M, x, y, R, color, { sort = false, amb = .2, rim 
   }
   if (sort) list.sort((p, q) => p.z - q.z);
   ctx.lineJoin = 'round';
-  const bt = faceBatch(ctx, sort), sk = !edge && seam && ctx.globalAlpha === 1;
-  for (const { i, nm } of list) {
+  for (const { i, nm } of list) {   // 면마다 순서대로 칠하고 바로 테두리를 긋는다(색을 묶어 칠하면 순서가 프레임마다 바뀌어 면 경계가 일렁인다)
     const col = color(i, nm); if (!col) continue;
-    const k = col[3] ? col[3] + shade(nm, amb, rim) * (1 - col[3]) : shade(nm, amb, rim), s = lit(col, qk(k), col[4]);
-    const f = mesh.f[i], pts = [];
-    for (const vi of f) pts.push(x + scratch[vi][0] * R, y + scratch[vi][1] * R);
-    bt.face(pts, s, edge || (sk ? s : null), edge ? ew : .7);   // seam: 같은 색으로 면 사이 틈을 메운다
+    const k = col[3] ? col[3] + shade(nm, amb, rim) * (1 - col[3]) : shade(nm, amb, rim), s = lit(col, k, col[4]);
+    const f = mesh.f[i];
+    ctx.beginPath(); ctx.moveTo(x + scratch[f[0]][0] * R, y + scratch[f[0]][1] * R);
+    for (let j = 1; j < f.length; j++) ctx.lineTo(x + scratch[f[j]][0] * R, y + scratch[f[j]][1] * R);
+    ctx.closePath(); ctx.fillStyle = s; ctx.fill();
+    if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = ew; ctx.stroke(); }
+    else if (seam && ctx.globalAlpha === 1) { ctx.strokeStyle = s; ctx.lineWidth = .7; ctx.stroke(); }   // 같은 색으로 면 사이 틈을 메운다
   }
-  bt.end();
-}
-
-/** 면 밝기를 1/32 단계로 맞춘다: 로우폴리라 눈에 띄지 않고, 같은 색 면이 많아져 한 번에 칠할 수 있다 */
-export const qk = k => Math.round(k * 32) / 32;
-/** 면을 칠하는 붓: 같은 채움·테두리의 면을 한 경로로 모아 fill/stroke 호출 수를 줄인다.
- *  ordered(뒤→앞 순서가 중요한 겹치는 면)면 이웃한 같은 색끼리만 묶고, 아니면(겹치지 않는 앞면) 색마다 다 모은다 */
-export function faceBatch(ctx, ordered) {
-  const groups = new Map(); let cur = null;
-  const draw = gr => { ctx.fillStyle = gr.fill; ctx.fill(gr.path); if (gr.stroke) { ctx.strokeStyle = gr.stroke; ctx.lineWidth = gr.lw; ctx.stroke(gr.path); } };
-  return {
-    face(pts, fill, stroke, lw) {
-      const key = fill + '|' + stroke + '|' + lw;
-      let gr = ordered ? (cur && cur.key === key ? cur : null) : groups.get(key);
-      if (!gr) { if (ordered && cur) draw(cur); gr = { key, fill, stroke, lw, path: new Path2D() }; if (ordered) cur = gr; else groups.set(key, gr); }
-      const P = gr.path; P.moveTo(pts[0], pts[1]); for (let j = 2; j < pts.length; j += 2) P.lineTo(pts[j], pts[j + 1]); P.closePath();
-    },
-    end() { if (ordered) { if (cur) draw(cur); cur = null; } else { for (const gr of groups.values()) draw(gr); groups.clear(); } }
-  };
 }
 
 /** 기울어진 고리(가스행성 고리): 띠를 seg 조각으로 나눠 앞쪽(front) 또는 뒤쪽 절반만 한 경로로 채운다(조각 사이 이음선이 없다).
