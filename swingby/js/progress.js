@@ -48,14 +48,6 @@ export function evolveTo(d) {
   burst(s.x, s.y, col, 40, 320); burst(s.x, s.y, '#fff', 22, 240); ringFx(s.x, s.y, '#fff', 6, 170, .7, 5); ringFx(s.x, s.y, col, 6, 120, .55, 3);
   thump(90, 30, .5, .4); noise(.6, .25, 6000, 200); [0, 1, 2, 3].forEach(i => setTimeout(() => beep(520 * Math.pow(1.26, i), .16, 'triangle', .1), i * 90));
   if (G.tier >= tierMax() && !G.ops && curNode().kind === 'fog') G.nextOffer = G.hops + CARD_EVERY;   // 무한 모드는 끝 단계에 닿으면 CARD_EVERY 행성마다 카드. 스테이지는 보스마다 진화나 카드 하나, 블랙쉽은 보스를 쓰러뜨릴 때만
-  else midCard();
-}
-/** 무한 모드에서 진화한 뒤 바로 다음 보스에서 또 진화한다면, 그 사이 가운데 행성에 강화 카드 한 장(진화 · 카드 · 진화 · 카드로 번갈아 받는다).
- *  다음 보스가 카드를 주면(진화가 보스 둘 뒤) 이미 번갈아 받으므로 더 넣지 않는다 */
-function midCard() {
-  if (G.ops || curNode().kind !== 'fog' || ENDLESS.evolve[G.tier] !== G.ckills + 1) return;
-  const gap = G.nextBoss - G.hops;
-  if (gap > 1) G.nextOffer = G.hops + Math.ceil(gap / 2);
 }
 
 /* ---------- 성도(지도) ---------- */
@@ -180,7 +172,7 @@ export function checkProgress() {
   if (G.ops) { if (!opsCheck() && G.hops >= G.nextBoss && G.st === 'play') startBoss(); return; }   // 블랙쉽: 진화는 보스 격파·보급 부두, 카드 주기는 없다
   const hop = preEvoHop();
   if (hop != null && G.hops >= hop) startEvo();          // 첫 보스 전 진화: 스테이지마다 한두 번(MAP 의 evo.at)
-  else if (G.hops >= G.nextOffer) { G.nextOffer = G.tier >= tierMax() ? G.nextOffer + CARD_EVERY : Infinity; offer('강화 선택'); }   // 진화가 남은 동안의 카드는 진화 사이에 한 장만(midCard)
+  else if (G.hops >= G.nextOffer) { G.nextOffer += CARD_EVERY; offer('강화 선택'); }
   else if (G.hops >= G.nextBoss && G.st === 'play') startBoss();
 }
 
