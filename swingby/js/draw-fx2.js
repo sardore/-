@@ -76,39 +76,46 @@ function glassTile(h, sat, flash) {
   g.fillStyle = 'hsla(' + h + ',' + sat + '%,58%,.11)'; g.fillRect(-.75, -.75, 1.5, 1.5);
 }
 
-// 화면 양끝부터 한 줄을 채우고 중앙 조각이 안착한 뒤 한꺼번에 지운다.
-export function drawBlockFinish(b) {
+// 세 칸 폭의 조각 쌍이 서로 다른 높이에서 맞물린다. 가운데 홈은 마지막까지 모든 줄에 남긴다.
+const seams = [[2, 3, 2], [3, 2, 1], [2, 1, 3], [2, 0, 2], [1, 3, 2], [1, 2, 3], [3, 2, 3]];
+export function drawBlockFinish(b, shakeX) {
   if (cfg().trail?.style !== 'tetris') return;
-  const lock = 1.83, clear = b.st - lock - .29;
-  if (clear >= .32) return;
+  const lock = 1.83, rows = 5, cols = seams.length * 3;
   const still = reducedMotion(), hull = shipDef().L, sat = (hull.hs ?? 1) * 94;
-  const half = 10, width = V.VW / ((1 + G.zoom) * G.vz), size = width / (2 * half + 1);
-  const fade = clamp(clear / .32, 0, 1);
+  const size = V.VW / ((1 + G.zoom) * G.vz * cols);
   g.save();
-  g.translate(G.camX, b.y); g.scale(size, size);
-  for (let x = -half; x <= half; x++) {
-    const edge = Math.abs(x), land = edge ? .4 + (half - edge) / (half - 1) * .96 : lock;
-    const dt = b.st - land, fall = edge ? .23 : .43;
-    if (!edge && dt < 0 && b.st >= 1.36) {
-      g.fillStyle = 'rgba(6,10,28,.84)'; g.fillRect(-.5, -.5, 1, 1);
-      g.strokeStyle = '#ffeba8'; g.lineWidth = .06; g.strokeRect(-.44, -.44, .88, .88);
+  g.translate(G.camX - shakeX, b.y); g.scale(size, size);
+  for (let row = 0; row < rows; row++) {
+    const clear = b.st - lock - .19 - row * .06;
+    if (clear >= .30) continue;
+    const fade = clamp(clear / .30, 0, 1), y = (rows - 1) / 2 - row;
+    for (let col = 0; col < cols; col++) {
+      const group = Math.floor(col / 3), distance = Math.abs(group - (seams.length - 1) / 2);
+      const upper = row >= seams[group][col % 3], last = upper && !distance;
+      const land = last ? lock : (upper ? 1.55 : .95) - distance * .18;
+      const dt = b.st - land, fall = last ? .40 : .31, x = col - (cols - 1) / 2;
+      if (last && dt < 0 && b.st >= 1.37) {
+        g.fillStyle = 'rgba(6,10,28,.84)'; g.fillRect(x - .5, y - .5, 1, 1);
+        g.strokeStyle = '#ffeba8'; g.lineWidth = .055; g.strokeRect(x - .44, y - .44, .88, .88);
+      }
+      if (dt <= -fall) continue;
+      const drop = Math.max(0, -dt / fall);
+      g.save();
+      g.translate(x, y - (still ? 0 : 6 * drop * drop));
+      g.scale(1, still ? 1 : 1 - fade * fade);
+      g.globalAlpha *= (1 - fade) * Math.min(1, (1 - drop) * 4);
+      const flash = still ? 0 : Math.max(0, 1 - Math.abs(clear) / .12, 1 - Math.abs(dt) / .09);
+      glassTile(hull.h + 9 * Math.sin(group * 2) + (upper ? 10 : -10), sat, flash);
+      g.restore();
     }
-    if (dt <= -fall) continue;
-    const drop = Math.max(0, -dt / fall);
-    g.save();
-    g.translate(x, still ? 0 : -(edge ? 2 : 5) * drop * drop);
-    g.scale(1, still ? 1 : 1 - fade * fade);
-    g.globalAlpha *= (1 - fade) * Math.min(1, (1 - drop) * 4);
-    const flash = still ? 0 : Math.max(0, 1 - Math.abs(clear) / .12, 1 - Math.abs(dt) / .09);
-    glassTile(hull.h + 14 * Math.sin(edge * .8), sat, flash);
-    g.restore();
-  }
-  if (!still && clear > 0) {
-    g.globalCompositeOperation = 'lighter';
-    g.fillStyle = 'rgba(255,245,211,' + (1 - fade) + ')';
-    const w = half + .5, front = w * easeOut(fade);
-    g.fillRect(-w, -.075, w * 2, .15);
-    g.beginPath(); glintPath(front, 0, 1.65, .16); glintPath(-front, 0, 1.65, .16); g.fill();
+    if (!still && clear > 0) {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      g.fillStyle = 'rgba(255,245,211,' + (1 - fade) + ')';
+      const front = cols / 2 * easeOut(fade);
+      g.fillRect(-cols / 2, y - .075, cols, .15);
+      g.beginPath(); glintPath(front, y, 1.65, .16); glintPath(-front, y, 1.65, .16); g.fill();
+      g.restore();
+    }
   }
   g.restore();
 }

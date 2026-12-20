@@ -60,7 +60,7 @@ export function draw() {
   if (G.ops && G.st !== 'dead') drawOpsFleet();   // 동행 함선은 본체 뒤에
   if (G.st !== 'dead') drawPlayers();
   drawFx();
-  if (b?.state === 'dying') drawBlockFinish(b);
+  if (b?.state === 'dying') drawBlockFinish(b, sx);
   drawTutoWorld();
   if (G.pole) { drawPoleWorld(); if (G.pole.bwA > .01) polarNight(); }   // 북극성 항구: 항로 개입 · 흑백 극야(draw-polar.js)
   g.restore();
