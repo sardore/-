@@ -238,7 +238,8 @@ export function drawZone(h) {
       g.fillStyle = rg; disc(h.x, h.y, h.r * (.85 + .3 * k));
       g.strokeStyle = hexA('#ffffff', 1 - k); g.lineWidth = 5 * (1 - k) + 1; ring(h.x, h.y, h.r * (.7 + .4 * k));
     } else if (h.shape !== 'w') { // 띠·도넛·고리 조각: 켜질 때·꺼질 때 서서히, 한가운데는 하얗게
-      const ap = clamp(Math.min(t < t1 + .08 ? (t - t1) / .08 : 1, (t2 - t) / .2), 0, 1);
+      const inT = Math.min(.08, h.blast * .25), outT = Math.min(.2, h.blast * .6);   // 짧은 폭발(광압 고리)도 끝까지 밝게 번쩍이게 폭발 길이에 맞춘다
+      const ap = clamp(Math.min(t < t1 + inT ? (t - t1) / inT : 1, (t2 - t) / outT), 0, 1);
       if (h.shape === 'b') {   // 띠 광선: 가장자리 밖으로 빛이 번져 사라진다
         const hz = h.w > h.hh, th = hz ? h.hh : h.w, sp = th * 1.6 + 14, gl = hz ? g.createLinearGradient(0, h.y - th - sp, 0, h.y + th + sp) : g.createLinearGradient(h.x - th - sp, 0, h.x + th + sp, 0), e = sp / (2 * (th + sp));
         gl.addColorStop(0, hexA(col, 0)); gl.addColorStop(e, hexA(col, .45 * ap)); gl.addColorStop(1 - e, hexA(col, .45 * ap)); gl.addColorStop(1, hexA(col, 0));

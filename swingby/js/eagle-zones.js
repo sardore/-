@@ -83,7 +83,7 @@ export function eagleZones(k, b, pl, tg, fk, K, mem = {}) {
         const r0 = r1 + (side ? gap / 2 : 0) + rnd(0, gap * .25), a = Math.atan2(D, G.w * (side ? .75 : .25) - b.x);
         for (let i = 0, r = r0; i < n && r <= rmax; r += gap * .2) {   // 서 있을 줄을 지나는 반지름은 비껴 바깥으로 민다
           const z = { shape: 'a', rel: true, x: 0, y: 0, r, th, a, half: .38 };
-          if (ok(z)) { zs.push(Object.assign(z, { delay: i * .55 + side * lag, fuse: 1.0, blast: .3 })); i++; r += gap * .8; }
+          if (ok(z)) { zs.push(Object.assign(z, { delay: i * .55 + side * lag, fuse: 1.0, blast: .08, fade: .3 })); i++; r += gap * .8; }   // 터지는 순간만 맞고, 해 없는 잔광도 짧게
         }
       }
       break;
