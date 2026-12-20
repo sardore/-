@@ -391,7 +391,7 @@ const LOOKS = {
     g.globalCompositeOperation = 'source-over';
   },
   /** 시리우스 쌍성계: 푸른 흰 시리우스 A(로우폴리 별, 쌀알 무늬 표면)와 겹겹의 빛무리 고리 · 네 갈래 회절 빛살과 무지개 번짐.
-   *  기울어진 타원 궤도를 바늘 끝처럼 작고 날카로운 백색 왜성 시리우스 B 가 돌며 빛 꼬리를 끈다(A 뒤로 갈 때는 가려진다).
+   *  기울어진 타원 궤도를 바늘 끝처럼 작고 날카로운 백색 왜성 시리우스 B 가 돌며 빛 꼬리를 끈다(A 뒤로 갈 때는 B 의 몸만 가려지고 빛은 겹쳐 보인다).
    *  B 둘레에는 휘어진 별빛의 가는 고리(아인슈타인 고리). 둘레에 큰개자리의 별 몇이 옅은 선으로 이어진다.
    *  움직임: B 가 궤도를 돌고, 빛살이 숨 쉬며, A 의 표면이 천천히 자전하고, 빛무리 고리가 바깥으로 퍼진다 */
   sirius(x, y, R, T) {
@@ -416,8 +416,11 @@ const LOOKS = {
     for (let k = 1; k < CMA.length; k++) { const [px, py] = P(k), tw = .7 + .3 * Math.sin(T * (1.4 + k * .4) + k); glow(px, py, R * .16, 212, 70, 90, .5 * tw); dots([[px, py, 1.1]], 'rgba(240,246,255,' + tw + ')'); }
     glow(x, y, R * 2.8, 208, 90, 78, .32);
     for (let i = 0; i < 3; i++) { const k = (T * .25 + i / 3) % 1; g.strokeStyle = hsl(208, 100, 88, .22 * (1 - k)); g.lineWidth = 1.6 * (1 - k) + .4; g.beginPath(); g.arc(x, y, R * (1.2 + 1.3 * k), 0, TAU); g.stroke(); }   // 바깥으로 퍼지는 빛무리 고리
-    g.strokeStyle = 'rgba(200,225,255,.18)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, rx, rx * sq, tilt, 0, TAU); g.stroke();
-    const dwarf = () => {
+    const orbit = (a0, a1) => { g.strokeStyle = 'rgba(200,225,255,.18)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, rx, rx * sq, tilt, a0, a1); g.stroke(); };
+    orbit(PI, TAU);   // 궤도의 뒤쪽 반은 A 밑으로
+    const core = () => { g.fillStyle = '#fff'; circlePath(bx, by, R * .085); g.fill(); };
+    /** B 의 빛: 꼬리 · 광휘 · 아인슈타인 고리 · 빛살은 A 뒤에 있어도 A 위에 겹쳐 보인다(가려지는 건 B 의 몸뿐) */
+    const shine = () => {
       g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
       for (let k = 0; k < 16; k++) { const [x0, y0] = at(a - k * .045), [x1, y1] = at(a - (k + 1) * .045); g.strokeStyle = 'rgba(220,236,255,' + .5 * (1 - k / 16) + ')'; g.lineWidth = R * .07 * (1 - k / 16) + .3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }   // 빛 꼬리
       const tw = .8 + .2 * Math.sin(T * 6);
@@ -425,9 +428,8 @@ const LOOKS = {
       g.strokeStyle = 'rgba(225,240,255,' + .55 * tw + ')'; g.lineWidth = .9; g.beginPath(); g.arc(bx, by, R * .2, 0, TAU); g.stroke();   // 아인슈타인 고리
       for (let j = 0; j < 3; j++) spike(bx, by, j * PI / 3 + PI / 6, R * (j ? .3 : .48) * tw, R * .022, 'rgba(235,245,255,' + .75 * tw + ')');
       g.globalCompositeOperation = 'source-over';
-      g.fillStyle = '#fff'; circlePath(bx, by, R * .085); g.fill();
     };
-    if (!front) dwarf();
+    if (!front) core();
     g.globalCompositeOperation = 'lighter';
     for (let j = 0; j < 2; j++) {
       const an = j * PI / 2 + PI / 4 + .04 * Math.sin(T * .3), L = R * (2.7 + .15 * Math.sin(T * 1.2 + j));
@@ -439,7 +441,9 @@ const LOOKS = {
     starBall(x, y, Rb, T, .2, [[218, 70, 62], [212, 75, 72], [206, 70, 82], [200, 50, 92]], .55);
     surface(x, y, Rb, T, .2, { cell: [205, 90, 88], lane: [218, 75, 45], spot: false, hot: [200, 60, 97], blob: true, grain: .6, ga: .45 });
     glow(x - Rb * .2, y - Rb * .25, Rb * .55, 205, 60, 96, .3);
-    if (front) dwarf();
+    orbit(0, PI);   // 앞쪽 반은 A 위로
+    shine();
+    if (front) core();
   },
   /** 은하 중심: 노드 행성만 한 금빛 팽대부, 그 앞을 지나는 먼지띠, 빽빽한 두 나선팔과 팔 위의 푸른 별 무리·분홍 별 탄생 구역 */
   galcenter(x, y, R, T) {
