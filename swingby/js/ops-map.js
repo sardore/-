@@ -1,18 +1,21 @@
-/* 블랙쉽 작전 지도(OPS_NODE_PLAN.md): 판마다 새로 만드는 3막 노드 지도. 이 파일은 지도 데이터만 만든다(그리기는 ops-map-ui.js).
- * 막마다 9층: 1층 출발 · 2~8층 무작위 노드 · 5층 보스 층(모든 길이 지난다) · 9층 막 최종 보스(고정). 3막 최종 보스 뒤에 탈출(핵 응축선).
- * 층과 층 사이 선은 서로 엇갈리지 않는다(두 층을 왼쪽부터 같이 훑으며 잇는다). 모든 노드는 위로 가는 길과 아래에서 오는 길을 가진다 */
+/* 블랙쉽 작전 지도 데이터(OPS_NODE_PLAN.md): 판마다 새로 만드는 3막 지도. 그리기는 ops-map-ui.js.
+ * 지도는 나아가면서 만든다: 처음엔 출격 지점과 그 다음 갈래만 있고, 노드에 들어설 때마다 그 노드에서 갈 수 있는 다음 갈래를 만든다(expand).
+ * 고르지 않은 갈래는 그 자리에 남지만(흐리게 그린다) 그 뒤 길은 만들지 않는다.
+ * 막마다 9층: 1층 진입 · 2~4층 무작위 · 5층 보스(후보 보스마다 한 갈래) · 6~8층 무작위(8층에는 보급이 하나 이상) · 9층 막 최종 보스(고정). 3막 최종 보스 뒤에 탈출(핵 응축선).
+ * 막 최종 보스와 탈출은 처음부터 정해져 있다(목적지로 멀리 보인다) */
 import { OPS_BOSSES } from './ops-data.js';
 
-/** 막: 이름 · 영문 · 쓰는 구역 · 일반 보스 후보(OPS_BOSSES 인덱스, 새 보스는 아직 없어 기존으로 채운다) · 최종 보스 */
+/** 막: 이름 · 영문 · 쓰는 구역(층이 오를수록 다음 구역) · 일반 보스 후보(OPS_BOSSES 인덱스, 새 보스는 아직 없어 기존으로 채운다) · 최종 보스 */
 export const ACTS = [
   { n: '정찰', e: 'RECON', zones: ['o1', 'o2', 'o3'], pool: [0, 1], last: 2 },
   { n: '침투', e: 'INFILTRATION', zones: ['o4', 'o5', 'o6'], pool: [3, 4], last: 5 },
   { n: '사령부', e: 'COMMAND', zones: ['o7', 'o8'], pool: [6], last: 7 }
 ];
 export const LAYERS = 9, BOSS_LAYER = 5;
-/** 노드 종류: 이름 · 색. 무작위 층에서 나오는 비율은 pickType 이 정한다 */
+/** 노드 종류: 이름 · 색 */
 export const KINDS = {
   start: { n: '출격', c: '#cfd8e8' },
+  entry: { n: '진입', c: '#cfd8e8' },
   nav: { n: '항해', c: '#8fd0ff' },
   rescue: { n: '구출', c: '#7fe0a0' },
   supply: { n: '보급', c: '#ffcf6a' },
@@ -23,67 +26,53 @@ export const KINDS = {
   escape: { n: '탈출', c: '#ffe8a0' }
 };
 
-/** 판 시드로 같은 지도를 다시 만들 수 있는 난수 */
+/** 시드로 같은 값을 다시 만드는 난수(노드마다 시드 ^ 노드 번호로 따로 돌린다) */
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-/** 무작위 층의 노드 종류. 아래 노드(부모)들과 같은 특수 종류(보급·정예)가 연달아 오지 않게 고른다 */
-function pickType(r, layer, parents) {
+/** 무작위 층의 노드 종류. 바로 앞 노드와 같은 특수 종류(보급·정예)는 연달아 오지 않는다 */
+function pickType(r, layer, from) {
   const bag = [['nav', 50], ['event', 10]];
-  if (layer >= 3) bag.push(['rescue', 12]);
-  if (layer >= 3) bag.push(['supply', 10]);
+  if (layer >= 3) bag.push(['rescue', 12], ['supply', 10]);
   if (layer >= 4) bag.push(['elite', 8]);
-  const ok = bag.filter(([t]) => !((t === 'supply' || t === 'elite') && parents.some(p => p.t === t)));
+  const ok = bag.filter(([t]) => !((t === 'supply' || t === 'elite') && from.t === t));
   let x = r() * ok.reduce((a, b) => a + b[1], 0);
   for (const [t, w] of ok) if ((x -= w) <= 0) return t;
   return 'nav';
 }
+/** 그 층의 구역: 막의 구역을 층 순서대로 나눠 쓴다 */
+export const zoneOf = nd => { const z = ACTS[nd.a].zones; return z[Math.min(z.length - 1, Math.floor((Math.min(nd.l, LAYERS) - 1) / LAYERS * z.length))]; };
 
-/** 두 층을 잇는다: 왼쪽부터 같이 훑으며 (i, j) 를 잇고, 다음 노드가 더 왼쪽에 있는 쪽이 한 칸 나아간다(가까우면 가끔 둘 다).
- * 가로 위치를 따라 이으므로 선이 엇갈리지 않고 짧으며, 한 노드에 선이 몰리지 않는다. 모든 노드가 위·아래로 이어진다 */
-function link(A, B, r) {
-  let i = 0, j = 0; const add = () => { if (!A[i].up.includes(B[j])) A[i].up.push(B[j]); };
-  add();
-  while (i < A.length - 1 || j < B.length - 1) {
-    if (i === A.length - 1) j++;
-    else if (j === B.length - 1) i++;
-    else { const d = A[i + 1].x - B[j + 1].x; if (Math.abs(d) < .1 && r() < .6) { i++; j++; } else if (d < 0) i++; else j++; }
-    add();
-  }
-}
-
-/** 판 하나의 지도. 노드: { id, a 막, l 층(1~9), x 가로 0~1, t 종류, boss OPS_BOSSES 인덱스, up 위층으로 이어진 노드들 } */
+/** 판 하나의 지도. 노드: { id, a 막, l 층(1~9), x 가로 0~1, t 종류, boss OPS_BOSSES 인덱스, from 들어온 노드, kids 다음 갈래(들어선 노드만 가진다) } */
 export function makeOpsMap(seed = Date.now()) {
-  const r = rng(seed), acts = [];
-  let id = 0, prevTop = null;
-  ACTS.forEach((act, a) => {
-    const layers = [];
-    for (let l = 1; l <= LAYERS; l++) {
-      let n = l === 1 || l === LAYERS ? 1 : l === BOSS_LAYER ? Math.min(3, act.pool.length + 1) : 2 + Math.floor(r() * 4);
-      if (l === BOSS_LAYER) n = Math.max(2, n);
-      const row = [];
-      for (let k = 0; k < n; k++) {
-        const half = Math.min(.4, .15 * (n - 1)), base = n === 1 ? .5 : .5 - half + 2 * half * k / (n - 1), jit = n === 1 ? 0 : (r() - .5) * half / (n - 1) * .6;   // 노드 수만큼만 벌려 고르게 놓고 조금 흔든다
-        row.push({ id: id++, a, l, x: base + jit, t: 'nav', up: [] });
-      }
-      layers.push(row);
-    }
-    // 종류
-    layers[0][0].t = a === 0 ? 'start' : 'nav';
-    const bosses = act.pool.concat(act.pool).sort(() => r() - .5);
-    layers[BOSS_LAYER - 1].forEach((nd, k) => { nd.t = 'boss'; nd.boss = bosses[k % bosses.length]; });
-    layers[LAYERS - 1][0].t = 'final'; layers[LAYERS - 1][0].boss = act.last;
-    for (let l = 0; l < LAYERS - 1; l++) link(layers[l], layers[l + 1], r);
-    for (let l = 1; l < LAYERS - 1; l++) {
-      if (l === BOSS_LAYER - 1) continue;
-      for (const nd of layers[l]) nd.t = pickType(r, l + 1, layers[l - 1].filter(p => p.up.includes(nd)));
-    }
-    const pre = layers[LAYERS - 2]; if (!pre.some(nd => nd.t === 'supply')) pre[Math.floor(r() * pre.length)].t = 'supply';   // 최종 보스 바로 앞에는 보급이 하나 이상
-    if (prevTop) prevTop.up.push(layers[0][0]);   // 앞 막의 최종 보스 → 이 막의 출발
-    prevTop = layers[LAYERS - 1][0];
-    acts.push({ act, layers });
-  });
-  const esc = { id: id++, a: 2, l: LAYERS + 1, x: .5, t: 'escape', up: [] };
-  prevTop.up.push(esc);
-  return { seed, acts, escape: esc, at: acts[0].layers[0][0], path: [acts[0].layers[0][0]] };
+  const M = { seed: seed >>> 0, id: 0, nodes: [], at: null, path: [] };
+  M.finals = ACTS.map((act, a) => node(M, { a, l: LAYERS, x: .5, t: 'final', boss: act.last }));
+  M.escape = node(M, { a: ACTS.length - 1, l: LAYERS + 1, x: .5, t: 'escape' });
+  enter(M, node(M, { a: 0, l: 1, x: .5, t: 'start' }));
+  return M;
 }
+function node(M, o) { const nd = Object.assign({ id: M.id++, kids: [], from: null }, o); M.nodes.push(nd); return nd; }
+
+/** 노드에 들어선다: 지금 자리를 옮기고 그 노드의 다음 갈래를 만든다 */
+export function enter(M, nd) { M.at = nd; M.path.push(nd); expand(M, nd); }
+/** 거쳐 온 노드인가 */
+export const visited = (M, nd) => M.path.includes(nd);
+
+function expand(M, nd) {
+  if (nd.kids.length || nd.t === 'escape') return;
+  const { a, l } = nd, r = rng(M.seed ^ Math.imul(nd.id + 1, 0x9e3779b1));
+  if (l === LAYERS) { nd.kids.push(link(a < ACTS.length - 1 ? node(M, { a: a + 1, l: 1, x: .5, t: 'entry' }) : M.escape, nd)); return; }   // 막 최종 보스 → 다음 막 진입 / 탈출
+  if (l === LAYERS - 1) { nd.kids.push(link(M.finals[a], nd)); return; }   // 막 최종 보스는 모든 길의 끝
+  const act = ACTS[a], boss = l + 1 === BOSS_LAYER;
+  const n = boss ? act.pool.length : 2 + (r() < .45 ? 1 : 0);   // 보스 층은 후보 보스마다 한 갈래(같은 보스가 두 번 나오지 않는다)
+  const half = n === 1 ? 0 : n === 2 ? .2 : .32, c = Math.min(.88 - half, Math.max(.12 + half, nd.x));   // 지금 자리 둘레로 벌리되 가장자리를 넘지 않게
+  const bosses = act.pool.slice().sort(() => r() - .5);
+  for (let k = 0; k < n; k++) {
+    const kid = node(M, { a, l: l + 1, x: (n === 1 ? c : c - half + 2 * half * k / (n - 1)) + (r() - .5) * .06, t: boss ? 'boss' : pickType(r, l + 1, nd) });
+    if (boss) kid.boss = bosses[k];
+    nd.kids.push(link(kid, nd));
+  }
+  if (l + 1 === LAYERS - 1 && !nd.kids.some(k => k.t === 'supply')) nd.kids[Math.floor(r() * n)].t = 'supply';   // 최종 보스 바로 앞에는 보급이 하나 이상
+}
+function link(kid, from) { if (!kid.from) kid.from = from; return kid; }
+
 export const bossOf = nd => nd.boss != null ? OPS_BOSSES[nd.boss] : null;
