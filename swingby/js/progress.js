@@ -137,7 +137,7 @@ export function startRun() {
 /** 노드 n 의 처음에 선다: 첫 보스 차례·지대·첫 보스까지의 길(판 시작, ?stage 체험 공용) */
 export function enterNode(n) {
   G.node = MAP.indexOf(n); G.kills = n.stage;
-  if (n.kind === 'fog') { G.nextBi = -1; G.endHop = null; return; }
+  if (n.kind === 'fog') { G.nextBi = -1; G.endHop = null; G.endBag = null; return; }
   G.nextBi = stageBoss();
   G.biome = n.zone; if (BIOMES[n.zone].mons) G.nextBoss = MONSTER_ZONE.len;   // 독 행성이 떠다니는 지대는 지대를 다 지나야 보스
   eagleRoute(0);   // 독수리 성운: 정해진 항로(eagle.js)
