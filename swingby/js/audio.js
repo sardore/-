@@ -102,7 +102,8 @@ const INST = {
   bell:   { w: 'sine', fm: [3.5, 2.4, 1.1], a: .002, sus: 0, decay: 2.4, vol: .06, rev: .75, echo: .4 },
   bubble: { w: 'sine', drop: -7, a: .004, sus: 0, decay: .22, lp: 1400, vol: .14, rev: .4, echo: .3 },
   soft:   { w: 'triangle', lp: 4200, a: .05, sus: .8, r: .35, vol: .099, rev: .5, echo: .4, vib: [9, 5] },
-  bite:   { w: 'sawtooth', uni: 2, det: 5, lp: [6100, 1300, .095], a: .004, sus: .62, r: .085, vol: .054, rev: .13, echo: .06 },
+  chip:   { w: 'square', lp: [4900, 2450, .08], a: .003, sus: .72, r: .04, vol: .085, rev: .07 },
+  trumpet: { w: 'sawtooth', lp: [4100, 970, .105], q: 1.6, a: .005, sus: .55, r: .046, fm: [1, .52, .05], vol: .13, rev: .05 },
   snap:   { w: 'sine', fm: [3, 2, .044], a: .002, sus: 0, decay: .14, vol: .074, rev: .06 },
   horn:   { w: 'sawtooth', uni: 2, det: 6, lp: [500, 1700, .18], a: .07, sus: .85, r: .35, vol: .047, rev: .45, echo: .25, vib: [11, 5.5] },
   reed:   { w: 'square', lp: 1500, q: 3, a: .03, sus: .8, r: .22, vol: .04, rev: .4, echo: .3, vib: [16, 6] },
@@ -260,7 +261,7 @@ function motifOf(id) {
 function songOf(w) {
   const base = SONGS[w.song] || SONGS.title;
   if (w.mode !== 'boss') return Object.assign({ id: w.song }, base);
-  if (base.melody) return { ...base, boss: true, di: BOSS_MUSIC.drum.indexOf(base.drum) };
+  if (base.melody) return { ...base, boss: true };
   const B = BOSS_MUSIC, i = clamp(w.idx, 0, 2), bi = base.bass[1] === 'sub' || base.bass[1] === 'pluckBass' ? 'sawBass' : base.bass[1];
   return Object.assign({}, base, {
     id: w.song, boss: true, di: i, vol: (base.vol || 1) * B.vol, bpm: B.bpm[clamp(w.tier, 0, B.bpm.length - 1)], pad: B.pad, bass: [B.bass[i], bi],
@@ -285,6 +286,23 @@ function musicTick() {
   const S = MU.cur, ph = S.boss ? w.phase || 0 : 0, sd = 60 / (S.bpm + ph * BOSS_MUSIC.phase) / 4;
   while (MU.next < now + (document.hidden ? LOOK_BG : LOOK)) { if (MU.next > now + .01) songStep(S, MU.next, sd, ph); MU.step++; MU.next += sd; }   // 이미 늦은 칸은 건너뛴다: 지난 시각으로 예약한 음은 엔벨로프가 깨져 딱 소리가 난다
 }
+// 짧은 저음 뒤에 쉼을 남긴다. 분노 시 엇박에 하이햇을 더한다.
+function brassStep(pattern, k, t, sd, root, phase) {
+  const hit = pattern.line[k], note = hit.toUpperCase(), strong = hit === note;
+  const len = sd * (strong ? 1.16 : .78);
+  if (note === 'R' || note === 'F') {
+    const pitch = root + (note === 'F' ? 7 : 0);
+    DRUM_HIT.k(t, strong ? .95 : .52);
+    voice(t, pitch, len, 'trumpet', strong ? 1 : .67, -.08);
+    voice(t, pitch - 12, len, 'sub', strong ? .84 : .48, 0);
+  } else if (note === 'C') {
+    voice(t, root + 7, len, 'trumpet', .48, -.2);
+    voice(t, root + 12, len, 'trumpet', .42, .2);
+  }
+  if (pattern.snare[k] !== '.') DRUM_HIT.s(t, pattern.snare[k] === 'X' ? .73 : .34);
+  if (pattern.hat[k] !== '.') DRUM_HIT.h(t, pattern.hat[k] === 'X' ? 1 : .68);
+  else if (phase > 0 && k % 4 === 0) DRUM_HIT.h(t, .48);
+}
 function songStep(S, t, sd, phase) {
   const st = MU.step, k = st % 16, bar = (st / 16) | 0, boss = !!S.boss;
   let d = S.prog[Math.floor(bar / S.bars) % S.prog.length];
@@ -294,18 +312,19 @@ function songStep(S, t, sd, phase) {
   const tt = t + (k % 2 ? (S.swing || 0) * sd : 0);
   const L = boss ? bar % 8 : bar % 16, leadOn = !!S.melody || (boss ? L >= 4 : L >= 8);
   // 화음
-  if (k === 0 && bar % S.bars === 0) [0, 2, 4, 6].forEach((s, i) => voice(t, S.key + dg(d + s), sd * 16 * S.bars, S.pad, 1, (i - 1.5) * .3));
+  if (S.pad && k === 0 && bar % S.bars === 0) [0, 2, 4, 6].forEach((s, i) => voice(t, S.key + dg(d + s), sd * 16 * S.bars, S.pad, 1, (i - 1.5) * .3));
   const accent = S.accent && k % 8 === 0;
   // 베이스: 다음 침까지 끈다
-  const bp = S.bass[0];
-  if (bp[k] !== '.') {
+  if (S.brass) brassStep(S.brass[S.rhythm[bar % S.rhythm.length]], k, tt, sd, S.key - 12 + dg(d), phase);
+  const bp = S.bass?.[0];
+  if (bp && bp[k] !== '.') {
     let gap = 1; while (gap < 16 && bp[(k + gap) % 16] === '.') gap++;
     let m = S.key - 24 + dg(d) + (bp[k] === '-' ? 12 : 0); while (m < 28) m += 12; while (m > 47) m -= 12;
     voice(tt, m, sd * gap * .92, S.bass[1], accent ? 1.22 : 1, 0);
   }
   // 화음 펼침
-  const ap = S.arp[0];
-  if ((boss || bar >= 2) && ap[k] !== '.') {
+  const ap = S.arp?.[0];
+  if (ap && (boss || bar >= 2) && ap[k] !== '.') {
     const T = [0, 2, 4, 6, 7, 9], o = S.arp[1][MU.ai++ % S.arp[1].length];
     voice(tt, S.key + 12 * (S.arp[2] - 1) + dg(d + T[o]), sd * 1.8, S.arp[3], (leadOn ? .7 : 1) * (k % 4 === 0 ? 1.15 : .9), MU.ai % 2 ? .28 : -.28);
   }
@@ -327,6 +346,6 @@ function songStep(S, t, sd, phase) {
   // 바람
   if (S.wind && k === 0 && bar % 2 === 0) wind(t, sd * 32, S.wind);
   // 드럼: 보스가 분노하면 한 단계 빽빽한 리듬
-  const dn = boss ? BOSS_MUSIC.drum[Math.min(2, S.di + (phase > 0 ? 1 : 0))] : S.drum;
+  const dn = boss && !S.brass ? BOSS_MUSIC.drum[Math.min(2, S.di + (phase > 0 ? 1 : 0))] : S.drum;
   if (dn && (boss || bar >= 4)) { const D = DRUMS[dn], dv = boss ? 1 : .55; for (const c in D) { const x = D[c][k]; if (x !== '.') DRUM_HIT[c](tt, dv * (x === 'X' ? 1 : .65)); } }
 }
