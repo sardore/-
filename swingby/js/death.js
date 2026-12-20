@@ -2,6 +2,7 @@
 import { G } from './state.js';
 import { save } from './util.js';
 import { maxOrbit } from './stats.js';
+import { endWorm } from './impact.js';
 import { viewTop, viewBot } from './camera.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, ringFx, hitstop, flashScreen, slowmo, popText } from './fx.js';
@@ -23,7 +24,7 @@ function relocate(label, col) {
   }
   bp = bp || s.p;
   let a = Math.atan2(s.y - bp.y, s.x - bp.x); if (!isFinite(a)) a = 0;
-  s.mode = 'orb'; s.p = bp; s.r = maxOrbit(bp) - 4; s.a = a; s.swept = 0; s.air = 0; s.last = null; s.trail.length = 0; s.inv = 1.5; s.boost = 1; s.gd = 0; s.charging = false; s.heat = 0; s.worm = false; s.wormTo = null;
+  s.mode = 'orb'; s.p = bp; s.r = maxOrbit(bp) - 4; s.a = a; s.swept = 0; s.air = 0; s.last = null; s.trail.length = 0; s.inv = 1.5; s.boost = 1; s.gd = 0; s.charging = false; s.heat = 0; endWorm(s);
   s.x = bp.x + Math.cos(a) * s.r; s.y = bp.y + Math.sin(a) * s.r;
   if (!G.boss && !bp.seen) { bp.seen = true; G.hops++; }
   if (!G.boss) landGim(bp);   // 내려앉은 것과 같다: 밝음·어둠 행성이면 그 색으로 바뀐다(polar.js poleLand) — 안 바꾸면 앞쪽 짝이 잔해로 남아 길이 막힌다

@@ -7,7 +7,7 @@ import { beep, thump, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, slowmo, addScore, lastCast } from './fx.js';
 import { afterBoss, nodeEnds, stageBoss, nextStageBoss } from './progress.js';
 import { heatRam, heatMul, flameColor } from './heat.js';
-import { isDashing, impactDamage, bounceShip, bounceSpeed, standoff } from './impact.js';
+import { isDashing, impactDamage, bounceShip, bounceSpeed, standoff, endWorm } from './impact.js';
 import { SWAY_FROM, SWAY_Y, regrowAll, scrollArena, solidifyAll } from './boss-arena.js';
 import { queueAttack, beamAngle, updateHaz, refitZones } from './boss-attacks.js';
 import { ENDLESS, endlessBiome } from './endless.js';
@@ -117,7 +117,7 @@ export function zapBoss(dmg) {
 /** 피해를 받은 뒤: 분노 단계 진입 · 체력 0 이면 격파(블랙쉽의 기함은 핵 응축선으로 한 번 더) */
 function afterHit(b) {
   if (b.pre) return;   // 미리 나온 보스는 분노·격파하지 않는다
-  if (b.d.flee && b.hp <= b.max / 2) { b.hp = Math.max(1, Math.ceil(b.max / 2)); startFlee(b); return; }   // 북극성 1·2번째: 절반에서 달아난다
+  if (b.d.flee && b.hp <= b.max / 2) { b.hp = Math.max(1, Math.ceil(b.max / 2)); startFlee(b); fightOver(G.ship); return; }   // 북극성 1·2번째: 절반에서 달아난다
   const phases = b.tw ? [] : b.d.kind === 'quasar' ? [.66, .33] : [.5];   // 카펠라는 체력 절반 분노 대신 한 별이 쓰러질 때 남은 별이 분노한다(boss-twin.js)
   if (b.phase < phases.length && b.hp <= b.max * phases[b.phase] && b.hp > 0) {
     b.phase++;
@@ -140,14 +140,15 @@ export function bossShot(dmg) {
 /* ---------- 격파 ---------- */
 function bossDefeat() {
   const b = G.boss; b.state = 'dying'; b.st = 0; b.sv = 0; G.haz = []; b.q = []; G.kills++;
+  fightOver(G.ship);
   hitstop(.3); slowmo(.28, 1.5); G.shake = 24; flashScreen(.9, '#fff'); punch(.12); vibe([80, 40, 160]); thump(80, 20, 1.4, .5); noise(1.6, .35, 5000, 60);
 }
 function finishBoss() {
   const b = G.boss, s = G.ship, stage = b.stage;
-  if (G.tuto) { regrowAll(); solidifyAll(); G.boss = null; G.haz = []; tutorialClear(); return; }   // 튜토리얼의 태양: 보상을 주고 끝낸다
+  if (G.tuto) { regrowAll(); solidifyAll(); fightOver(s); G.boss = null; G.haz = []; tutorialClear(); return; }   // 튜토리얼의 태양: 보상을 주고 끝낸다
   addScore(400 * (stage + 1) + b.loop * 500, s.x, s.y - 30, '#ffe27a', b.d.n + (b.fled ? ' 퇴각!' : ' 격파!'), 24);
   if (b.fled) poleAfterFlee(b);   // 다음 구간: 흑백 극야 또는 항로 개입
-  regrowAll(); solidifyAll(); shieldEnd();   // 아레나 웜홀(shield.js)도 평범한 행성으로
+  regrowAll(); solidifyAll(); fightOver(s);
   G.boss = null; G.haz = [];
   if (G.ops) { // 블랙쉽: 무한 모드가 없다. 구출·기록·다음 구역은 ops.js
     if (opsAfterBoss(b)) return;   // 마지막 보스: 클리어
@@ -161,10 +162,15 @@ function finishBoss() {
   settleAfterBoss(s);
   afterBoss();
 }
+/** 싸움이 끝난 순간(쓰러져 터지기 시작할 때 · 달아났을 때): 아레나 웜홀은 평범한 행성으로 돌아가고, 웜홀로 쏘아져 날던 중이면 그 비행도 끝난다.
+ *  보스를 겨눈 웜홀 비행은 출구 행성이 없어 그대로 두면 아무 행성도 붙잡지 못하고 떠내려간다. 웜홀이던 행성을 돌던 중이면 빨리 줄던 궤도를 넓혀 둔다 */
+function fightOver(s) {
+  shieldEnd(); endWorm(s);
+  if (s.mode === 'orb') s.r = Math.max(s.r, (s.p.R + capOf(s.p)) / 2);
+}
 /** 보스전이 끝난 직후엔 궤도가 무너지지 않게 보호하고, 월드 생성을 아레나의 가장 높은 행성 위에서 이어 간다 */
 function settleAfterBoss(s) {
   s.grace = 4; s.air = s.mode === 'free' ? -2.5 : 0; s.inv = Math.max(s.inv, 1.5);
-  if (s.mode === 'orb') s.r = Math.max(s.r, (s.p.R + capOf(s.p)) / 2);
   G.genY = Math.min(...G.planets.map(p => p.y)) - 30;
   G.safeGen = 3;   // 격파 직후 새로 만들어지는 첫 행성 3개 구간에는 블랙홀·독 행성을 두지 않는다: 날아가던 경로에 갑자기 놓이지 않게
 }
