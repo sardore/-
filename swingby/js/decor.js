@@ -61,7 +61,11 @@ export const TRAIL_EMIT = {
 
 // 비행 줄과 독립된 잔해. 각 점은 태어난 자리와 방향을 유지하고, 두 기체는 같은 기록을 거울로 그린다.
 // 초당 생성 수와 수명(초). 프레임 수와 무관하게 같은 간격으로 찍는다.
+<<<<<<< HEAD
 const debris = { tetris: [9, .92], note: [10, .88], dust: [34, .65], comet: [36, .6], galaxy: [72, .65], glitch: [48, .4] };
+=======
+const debris = { note: [10, .88], dust: [34, .65], comet: [36, .6], galaxy: [72, .65], glitch: [48, .4] };
+>>>>>>> cd4a68f1b66f0d0d5da746b56eccef21e0b782c0
 export function stepDebris(owner, style, x, y, dt) {
   const spec = debris[style];
   if (!spec) { owner.debris = null; return; }

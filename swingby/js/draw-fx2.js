@@ -14,7 +14,11 @@ export function drawTrail2(s, def, sp) {
   const duo = isDuo(sp), c0 = duo ? null : colorAt(sp, def.L.h, G.T), wm = (s.mode === 'free' ? 5 : 3) * (1 + (s.boost - 1) * .8 + s.heat * .15);
   const st = sp && sp.style, own = STYLES[st], points = s.debris?.points || [];
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+<<<<<<< HEAD
   if (own) { own(tr, n, k => duo ? colorAt(sp, 0, G.T, 1 - k) : c0, wm, points, def.L); g.restore(); return; }
+=======
+  if (own) { own(tr, n, k => duo ? colorAt(sp, 0, G.T, 1 - k) : c0, wm, points); g.restore(); return; }
+>>>>>>> cd4a68f1b66f0d0d5da746b56eccef21e0b782c0
   for (let i = 2; i < n; i += 2) {
     const k = i / n, c = duo ? colorAt(sp, 0, G.T, 1 - k) : c0;   // 다색: 머리 쪽이 색 A, 꼬리 끝이 색 B (경계가 오간다)
     g.strokeStyle = 'hsla(' + c.h + ',' + c.s * .9 + '%,58%,' + k * .2 + ')'; g.lineWidth = 2 + k * wm * 2.6;
@@ -213,6 +217,7 @@ const STYLES = {
       const x = p.x + Math.sin(p.age * 3 + i) * 3, y = p.y - (1 - k) * 26, two = i % 2;
       g.fillStyle = hsl(c, 82, k); g.strokeStyle = g.fillStyle; g.lineWidth = s * .45;
       g.save(); g.translate(x, y); g.rotate(Math.sin(p.age * 4 + i) * .25);
+<<<<<<< HEAD
       // 머리를 채울 때 경로가 초기화되므로 두 머리를 모두 그린 뒤 줄기를 긋는다.
       head(0, 0, s);
       if (two) head(s * 3.4, -s * .5, s);
@@ -221,6 +226,11 @@ const STYLES = {
         g.moveTo(s * 4.5, -s * .5); g.lineTo(s * 4.5, -s * 4.7); g.stroke();
         g.lineWidth = s * .9; g.beginPath(); g.moveTo(s * 1.1, -s * 4.2); g.lineTo(s * 4.5, -s * 4.7);
       } else g.quadraticCurveTo(s * 2.8, -s * 3, s * 2.4, -s * 1.6);
+=======
+      head(0, 0, s); g.beginPath(); g.moveTo(s * 1.1, 0); g.lineTo(s * 1.1, -s * 4.2);
+      if (two) { head(s * 3.4, -s * .5, s); g.moveTo(s * 4.5, -s * .5); g.lineTo(s * 4.5, -s * 4.7); g.stroke(); g.lineWidth = s * .9; g.beginPath(); g.moveTo(s * 1.1, -s * 4.2); g.lineTo(s * 4.5, -s * 4.7); }
+      else g.quadraticCurveTo(s * 2.8, -s * 3, s * 2.4, -s * 1.6);
+>>>>>>> cd4a68f1b66f0d0d5da746b56eccef21e0b782c0
       g.stroke(); g.restore();
     }
   },
