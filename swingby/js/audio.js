@@ -77,7 +77,7 @@ export const vibe = ms => { try { navigator.vibrate && navigator.vibrate(ms); } 
  * 평소 곡은 16마디를 한 바퀴로 앞 8마디는 종소리, 뒤 8마디는 주선율이 나온다. 보스곡은 8마디마다 뒤 4마디에 주선율.
  * 곡이 바뀌면 앞 곡의 버스를 줄여 끊고 새 버스로 첫 마디부터 연다. 게임 난수(Math.random)는 쓰지 않는다 */
 const MU = { g: null, comp: null, rev: null, echo: null, bus: null, next: 0, step: 0, ai: 0, key: '', cur: null, pos: {}, seed: 1, want: { mode: 'calm', song: 'title', idx: 0, tier: 0, phase: 0 } };
-const MUSIC_VOL = .42;   // 효과음보다 한발 뒤에 깔린다
+const MUSIC_VOL = .8;    // 음악 전체 크기(압축기 뒤). 효과음과 비슷한 크기로 깔린다
 const LOOK = .7;         // 몇 초 앞까지 미리 예약하는가. 그림이 무거워 타이머가 늦어도 음이 끊기지 않게 넉넉히
 const LOOK_BG = 3;       // 화면이 가려졌을 때(다른 앱·탭). 브라우저가 타이머를 1초 이상 간격으로 늦추므로 그보다 멀리 예약해 둔다
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
