@@ -1,5 +1,4 @@
 /* 한 프레임 그리기 순서: 배경 → 월드(줌/흔들림 적용) → 화면 효과 → UI → 오버레이 */
-import { drawArena } from './siege-view.js';
 import { G, V, g, hereZone } from './state.js';
 import { rnd } from './util.js';
 import { drawBackdrop2, drawWalls2 } from './draw-backdrop2.js';
@@ -42,7 +41,6 @@ function bloom() {
 export function draw() {
   const { VW, VH, S, DPR } = V;
   g.setTransform(DPR * S, 0, 0, DPR * S, 0, 0);
-  if (G.st === 'siege') { drawArena(); drawMuteButton(); return; }
   drawBackdrop2();
   if (G.st === 'shop') { drawShop(); drawMuteButton(); drawTaps(); return; }   // 상점은 배경 위에 화면 전체를 덮는다
   if (G.st === 'map') { drawMap(); drawMuteButton(); drawTaps(); return; }     // 성도도 화면 전체를 덮는다
