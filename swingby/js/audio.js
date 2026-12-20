@@ -102,6 +102,8 @@ const INST = {
   bell:   { w: 'sine', fm: [3.5, 2.4, 1.1], a: .002, sus: 0, decay: 2.4, vol: .06, rev: .75, echo: .4 },
   bubble: { w: 'sine', drop: -7, a: .004, sus: 0, decay: .22, lp: 1400, vol: .14, rev: .4, echo: .3 },
   soft:   { w: 'triangle', lp: 4200, a: .05, sus: .8, r: .35, vol: .099, rev: .5, echo: .4, vib: [9, 5] },
+  bite:   { w: 'sawtooth', uni: 2, det: 5, lp: [6100, 1300, .095], a: .004, sus: .62, r: .085, vol: .054, rev: .13, echo: .06 },
+  snap:   { w: 'sine', fm: [3, 2, .044], a: .002, sus: 0, decay: .14, vol: .074, rev: .06 },
   horn:   { w: 'sawtooth', uni: 2, det: 6, lp: [500, 1700, .18], a: .07, sus: .85, r: .35, vol: .047, rev: .45, echo: .25, vib: [11, 5.5] },
   reed:   { w: 'square', lp: 1500, q: 3, a: .03, sus: .8, r: .22, vol: .04, rev: .4, echo: .3, vib: [16, 6] },
   square: { w: 'square', lp: 2300, a: .01, sus: .6, r: .16, vol: .043, rev: .35, echo: .4 }
@@ -137,8 +139,8 @@ function roomBuf(sec) {
 }
 /** 곡 하나의 출구: 원음 · 잔향 · 메아리로 가는 세 갈래. 곡이 바뀌면 앞 곡은 서서히 줄고 새 곡은 서서히 올라온다 */
 const FADE_IN = .5, FADE_OUT = .5;   // 초. 줄어드는 쪽은 시간상수(약 3배면 거의 사라진다)
-function newBus(at, lv) {
-  const mk = to => { const n = AC.createGain(); n.gain.setValueAtTime(0, AC.currentTime); n.gain.setValueAtTime(0, at); n.gain.linearRampToValueAtTime(lv, at + FADE_IN); n.connect(to); return n; };
+function newBus(at, lv, fade = FADE_IN) {
+  const mk = to => { const n = AC.createGain(); n.gain.setValueAtTime(0, AC.currentTime); n.gain.setValueAtTime(0, at); n.gain.linearRampToValueAtTime(lv, at + fade); n.connect(to); return n; };
   return { d: mk(MU.comp), r: mk(MU.rev), e: mk(MU.echo), lane: {} };
 }
 /** 음색·좌우 자리 하나의 공용 입구: 좌우 배치와 잔향·메아리 보내기를 곡마다 한 번만 만든다(음마다 만들면 노드가 너무 많아 폰에서 소리가 튄다) */
@@ -276,7 +278,7 @@ function musicTick() {
     if (MU.cur && !MU.cur.boss) MU.pos[MU.key] = MU.step;   // 항해곡은 보스전이 끝나고 돌아오면 멈춘 자리(다음 마디)부터 이어 간다
     MU.key = key; if (MU.bus) closeBus(MU.bus, now);
     MU.cur = key === 'off' ? null : songOf(w); MU.bus = null;
-    if (MU.cur) { MU.next = now + .3; MU.bus = newBus(MU.next, MU.cur.vol || 1); MU.step = MU.cur.boss ? 0 : (n => Math.ceil((MU.pos[key] || 0) / n) * n)(16 * MU.cur.bars); MU.ai = 0; }
+    if (MU.cur) { MU.next = now + .3; MU.bus = newBus(MU.next, MU.cur.vol || 1, MU.cur.fadeIn); MU.step = MU.cur.boss ? 0 : (n => Math.ceil((MU.pos[key] || 0) / n) * n)(16 * MU.cur.bars); MU.ai = 0; }
   }
   if (!MU.cur) return;
   if (MU.next < now - 1) MU.next = now + .05;   // 오래 멈췄다 돌아오면(탭 전환 등) 박자를 지금에 다시 맞춘다
@@ -293,12 +295,13 @@ function songStep(S, t, sd, phase) {
   const L = boss ? bar % 8 : bar % 16, leadOn = !!S.melody || (boss ? L >= 4 : L >= 8);
   // 화음
   if (k === 0 && bar % S.bars === 0) [0, 2, 4, 6].forEach((s, i) => voice(t, S.key + dg(d + s), sd * 16 * S.bars, S.pad, 1, (i - 1.5) * .3));
+  const accent = S.accent && k % 8 === 0;
   // 베이스: 다음 침까지 끈다
   const bp = S.bass[0];
   if (bp[k] !== '.') {
     let gap = 1; while (gap < 16 && bp[(k + gap) % 16] === '.') gap++;
     let m = S.key - 24 + dg(d) + (bp[k] === '-' ? 12 : 0); while (m < 28) m += 12; while (m > 47) m -= 12;
-    voice(tt, m, sd * gap * .92, S.bass[1], 1, 0);
+    voice(tt, m, sd * gap * .92, S.bass[1], accent ? 1.22 : 1, 0);
   }
   // 화음 펼침
   const ap = S.arp[0];
@@ -309,7 +312,11 @@ function songStep(S, t, sd, phase) {
   // 주선율
   if (S.melody) {
     for (const [at, len, semis] of S.melody[bar % S.melody.length]) {
-      if (at === k) voice(tt, S.key + 12 * S.lead[1] + semis, sd * len * (boss ? .76 : .95), S.lead[0], 1, .08);
+      if (at !== k) continue;
+      const pitch = S.key + 12 * S.lead[1] + semis;
+      const weight = !S.accent ? 1 : accent ? 1.32 : k % 4 === 0 ? 1 : .78;
+      voice(tt, pitch, sd * len * (S.accent ? .62 : boss ? .76 : .95), S.lead[0], weight, .08);
+      if (accent) voice(tt, pitch + 12, sd, S.accent, 1, -.08);
     }
   } else if (leadOn) {
     const p = boss ? (L - 4) >> 1 : (L - 8) >> 1, mo = motifOf(S.id)[p % 2], s = (bar % 2) * 16 + k, up = !boss && p === 2 ? 2 : 0;
