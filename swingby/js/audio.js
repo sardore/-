@@ -114,6 +114,9 @@ const INST = {
   grand: { vol: .52, rev: .68, reflection: .42 },
   taiko: { vol: .39, rev: .34 },
   timpani: { vol: .42, rev: .58 },
+  strings: { w: 'sawtooth', uni: 4, det: 12, lp: 2600, q: .8, a: .22, sus: .9, r: 1.1, vol: .03, rev: .75, vib: [7, 5.2] },   // 현악 합주: 느리게 부푸는 긴 음
+  contra: { w: 'sawtooth', uni: 2, det: 6, lp: 520, q: .9, a: .12, sus: .9, r: .7, vol: .075, rev: .4 },   // 콘트라베이스 합주: 길게 긋는 저음
+  spicc:  { w: 'sawtooth', uni: 3, det: 9, lp: [3600, 900, .1], q: 1.2, a: .004, sus: 0, decay: .2, vol: .05, rev: .45 },   // 현악 스피카토: 짧게 끊어 몰아치는 음
   horn:   { w: 'sawtooth', uni: 2, det: 6, lp: [500, 1700, .18], a: .07, sus: .85, r: .35, vol: .047, rev: .45, echo: .25, vib: [11, 5.5] },
   reed:   { w: 'square', lp: 1500, q: 3, a: .03, sus: .8, r: .22, vol: .04, rev: .4, echo: .3, vib: [16, 6] },
   square: { w: 'square', lp: 2300, a: .01, sus: .6, r: .16, vol: .043, rev: .35, echo: .4 }
@@ -269,7 +272,8 @@ function dSnare(t, v) {
 }
 const DRUM_HIT = {
   k: (t, v) => dKick(t, .32 * v), s: (t, v) => dSnare(t, .3 * v), h: (t, v) => dNoise(t, .04, .034 * v, 'highpass', 6800, .5),
-  r: (t, v) => dNoise(t, .035, .09 * v, 'bandpass', 2700, 6, .4), t: (t, v) => dTom(t, .2 * v)
+  r: (t, v) => dNoise(t, .035, .09 * v, 'bandpass', 2700, 6, .4), t: (t, v) => dTom(t, .2 * v),
+  c: (t, v) => { dNoise(t, 2.4, .09 * v, 'highpass', 4200, .4, .7); dNoise(t, 1.2, .05 * v, 'bandpass', 7800, 1.2, .5); }   // 크래시 심벌
 };
 /** 바람: 두 마디에 걸쳐 부풀었다 가라앉는 노이즈 */
 function wind(t, d, v) {
@@ -361,7 +365,15 @@ function songStep(S, t, sd, phase) {
   const tt = t + (k % 2 ? (S.swing || 0) * sd : 0);
   const L = boss ? bar % 8 : bar % 16, leadOn = !!S.melody || (boss ? L >= 4 : L >= 8);
   // 화음
-  if (S.pad && k === 0 && bar % S.bars === 0) [0, 2, 4, 6].forEach((s, i) => voice(t, S.key + dg(d + s), sd * 16 * S.bars, S.pad, 1, (i - 1.5) * .3));
+  if (k === 0 && bar % S.bars === 0) for (const pad of S.pads || (S.pad ? [S.pad] : [])) [0, 2, 4, 6].forEach((s, i) => voice(t, S.key + dg(d + s), sd * 16 * S.bars, pad, 1, (i - 1.5) * .3));
+  // 팀파니: 화음 근음을 낮게 친다(대문자는 세게)
+  if (S.timp && S.timp[k] !== '.') { let m = S.key - 12 + dg(d); while (m > 50) m -= 12; while (m < 38) m += 12; sampleVoice(t, m, 0, 'timpani', S.timp[k] === 'X' ? 1 : .55, -.2); }
+  // 큰 단락(swell 마디마다): 첫 박에 크래시와 큰북, 앞 마디 마지막 박엔 스네어 롤
+  if (S.swell) {
+    const sb = bar % S.swell;
+    if (sb === 0 && k === 0 && bar > 0) { DRUM_HIT.c(t, 1); sampleVoice(t, 36, 0, 'taiko', 1, 0); }
+    if (sb === S.swell - 1 && k >= 12) DRUM_HIT.s(tt, .35 + (k - 12) * .2);
+  }
   const accent = S.accent && k % 8 === 0;
   // 베이스: 다음 침까지 끈다
   if (S.brass) brassStep(S.brass[S.rhythm[bar % S.rhythm.length]], k, tt, sd, S.key - 12 + dg(d), phase);
@@ -377,6 +389,9 @@ function songStep(S, t, sd, phase) {
     const T = [0, 2, 4, 6, 7, 9], o = S.arp[1][MU.ai++ % S.arp[1].length];
     voice(tt, S.key + 12 * (S.arp[2] - 1) + dg(d + T[o]), sd * 1.8, S.arp[3], (leadOn ? .7 : 1) * (k % 4 === 0 ? 1.15 : .9), MU.ai % 2 ? .28 : -.28);
   }
+  // 현악 오스티나토: 화음 근음·5도·옥타브를 16분으로 몰아친다
+  const os = S.ostinato?.[0];
+  if (os && os[k] !== '.') { const T = [0, 4, 7, 4]; voice(tt, S.key + 12 * (S.ostinato[2] - 1) + dg(d + T[k % 4]), sd * .9, S.ostinato[1], os[k] === 'X' ? 1.25 : .9, k % 2 ? .35 : -.35); }
   // 주선율
   if (S.melody) {
     for (const [at, len, semis] of S.melody[bar % S.melody.length]) {
@@ -385,6 +400,7 @@ function songStep(S, t, sd, phase) {
       const weight = !S.accent ? 1 : accent ? 1.32 : k % 4 === 0 ? 1 : .78;
       voice(tt, pitch, sd * len * (S.accent ? .84 : boss ? .76 : .95), S.lead[0], weight, .08);
       if (S.accent) voice(tt, pitch - 12, sd * len * .78, accent ? S.accent : S.harmony, accent ? 1.1 : .68, -.18);
+      for (const [inst, oct, v, pn] of S.layers || []) voice(tt, pitch + 12 * oct, sd * len * .95, inst, v, pn);   // 선율을 다른 악기로 옥타브 겹쳐 두껍게
     }
   } else if (leadOn) {
     const p = boss ? (L - 4) >> 1 : (L - 8) >> 1, mo = motifOf(S.id)[p % 2], s = (bar % 2) * 16 + k, up = !boss && p === 2 ? 2 : 0;

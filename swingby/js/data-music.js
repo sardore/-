@@ -4,7 +4,9 @@
  *  key   으뜸음(MIDI) · sc 음계(SCALES) · prog 화음(음계 도수, 0부터) · bars 화음 하나의 마디 수 · bpm 빠르기
  *  pad   깔리는 화음 음색 · bass [리듬 16칸('x' 침 · '-' 한 옥타브 위), 음색] · arp [리듬 16칸, 화음음 차례, 옥타브, 음색]
  *  vol   곡 크기(없으면 1) · lead  주선율 [음색, 옥타브] · bell 반짝이는 종소리(마디마다 확률) · wind 바람 소리 크기 · drum 리듬(DRUMS) · swing 엇박 밀기(0~.3)
- *  fight 이 곡이 보스전에 따로 바뀌는 것(BOSS_MUSIC 기본 위에 덮는다) */
+ *  fight 이 곡이 보스전에 따로 바뀌는 것(BOSS_MUSIC 기본 위에 덮는다)
+ *  오케스트라 편성(테트리스 곡): pads 여러 화음 음색을 겹친다 · timp 팀파니 리듬 16칸(화음 근음) · swell 이 마디마다 크래시·큰북, 앞 마디 끝엔 스네어 롤
+ *        ostinato [리듬 16칸, 음색, 옥타브] 근음·5도·옥타브를 몰아치는 현악 · layers [[음색, 옥타브, 크기, 좌우]…] 주선율을 겹치는 악기들 */
 export const SCALES = {
   ion: [0, 2, 4, 5, 7, 9, 11], lyd: [0, 2, 4, 6, 7, 9, 11], mix: [0, 2, 4, 5, 7, 9, 10], dor: [0, 2, 3, 5, 7, 9, 10],
   aeo: [0, 2, 3, 5, 7, 8, 10], phr: [0, 1, 3, 5, 7, 8, 10], hmin: [0, 2, 3, 5, 7, 8, 11], pdom: [0, 1, 4, 5, 7, 8, 10],
@@ -47,16 +49,20 @@ const theme = [4, 0, 4, 0, 3, 0, 4, 0], bridge = [0, 3, 5, 4];
 const folk = { chordScales: { 4: 'hmin' }, key: 57, sc: 'aeo', bars: 1, vol: .88 };
 
 export const SONGS = {
-  noteLobby: { ...folk, bpm: 76, pad: 'glass', bass: ['x...............', 'sub'],
-    arp: ['....x.....x...x.', [2, 4, 1, 3, 2, 1], 1, 'mallet'], lead: ['soft', 1],
+  // 로비: 느린 찬가. 합창과 현악 위로 호른이 선율을 부르고 현악이 한 옥타브 위에서 받친다
+  noteLobby: { ...folk, vol: 1, bpm: 68, pads: ['choir', 'strings', 'dark'], bass: ['x.......x.......', 'contra'], timp: 'X.......x.......', swell: 8,
+    arp: ['x.....x.....x...', [0, 2, 4, 3, 2, 1], 1, 'grand'], lead: ['resonantHorn', 1], layers: [['strings', 1, .9, .25], ['french', 0, .5, -.25], ['french', -1, .55, 0]], bell: .25,
     prog: [...bridge, ...theme, ...bridge],
     melody: score([...answer, ...refrain, 'E---.cE-', 'd---.bd-', 'c--ba---', 'b---#-e-']) },
-  noteFlight: { ...folk, bpm: 116, pad: 'warm', drum: 'drive', bass: ['x.....-.x..-..x.', 'pluckBass'],
-    arp: ['..x.x..x..x.x..x', [0, 2, 4, 3, 2, 1], 1, 'pluck'], lead: ['reed', 1],
+  // 비행: 행진. 현악이 16분으로 몰아치고, 트럼펫 선율을 호른(옥타브 아래)과 현악(옥타브 위)이 겹친다
+  noteFlight: { ...folk, vol: 1, bpm: 120, pads: ['strings', 'choir'], drum: 'drive', bass: ['X.....-.x..-..x.', 'sawBass'], timp: 'X.......x.....x.', swell: 8,
+    ostinato: ['X.xxX.xxX.xxX.xx', 'spicc', 0], lead: ['trumpet', 1], layers: [['french', -1, .75, -.25], ['strings', 1, .7, .3]],
     prog: [...theme, ...bridge, 3, 5, 4, 0],
     melody: score([...refrain, 'E--.c-E-', 'd--.b-d-', 'c--.a-c-', '#-b-E---',
       '.d.FA-GF', 'E--c.Edc', 'b.cdE-b#', 'a---.ace']) },
-  noteBoss: { ...folk, fadeIn: .006, accent: 'resonantHorn', harmony: 'french', bpm: 148, lead: ['trumpet', 1],
+  // 보스: 금관 강타·태고·팀파니(brass) 위로 합창·현악 화음과 16분 현악, 선율은 트럼펫+호른에 현악·합창을 옥타브로 겹친다
+  noteBoss: { ...folk, vol: 1, fadeIn: .006, accent: 'resonantHorn', harmony: 'french', bpm: 148, lead: ['trumpet', 1],
+    pads: ['choir', 'strings'], ostinato: ['XxxxXxxxXxxxXxxx', 'spicc', 0], swell: 4, layers: [['strings', 1, .8, .3], ['trumpet', 1, .35, -.3]],
     // 대문자는 강세. R은 근음, F는 5도, C는 짧은 화음. 저음과 킥은 같은 악보를 쓴다.
     brass: [
       { line: 'R...f.R.F...r.c.', toms: '....X.......X...', hat: '..x...x...x...x.' },
