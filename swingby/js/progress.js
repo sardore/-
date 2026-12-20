@@ -83,6 +83,10 @@ export function loadMap() {
       if (MS.done.includes('7') && !MS.used.includes('8A') && !MS.used.includes('8B')) MS.keys++;
       saveMap();
     }
+    if (MS.done.includes('7') && !MS.un.includes('siege')) {
+      MS.un.push('siege');   // 기존 7스테이지 클리어 기록에는 모드만 소급 지급
+      saveMap();
+    }
     MS.keys = Math.min(MS.keys, locksAhead());   // 예전 규칙으로 쌓인 열쇠: 보이는 잠긴 노드 수까지만(모자라면 갈래 앞 노드가 준다)
     return;
   }

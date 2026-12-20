@@ -1,5 +1,6 @@
 /* 입력: 터치/마우스/키보드를 게임 동작으로 연결한다.
  * 누르는 동안 차지하고 떼면 발사. */
+import { openArena, arenaDown, arenaUp, arenaBack } from './siege.js';
 import { G, V, cv } from './state.js';
 import { audioUnlock, toggleMute, beep } from './audio.js';
 import { pressStart, pressEnd, cancelCharge } from './player.js';
@@ -27,6 +28,7 @@ export function pointerDown(px, py, key, id = key ? 'key' : 'pointer') {
   if (G.st === 'pause') { G.st = 'play'; return; }   // 일시정지: 누르면 이어 간다(이 누름으로는 발사하지 않는다). 음소거 단추는 그대로 음소거
   if (G.st === 'play' && G.held) return;
   owners.set(id, G.st);
+  if (G.st === 'siege') { arenaDown(x, y, key, id); return; }
   if (G.st === 'play') G.held = true;
   else if (!key) pressDown(x, y);   // UI 화면의 누름 반응(press.js)
   switch (G.st) {
@@ -35,7 +37,8 @@ export function pointerDown(px, py, key, id = key ? 'key' : 'pointer') {
       const mk = key ? null : titleMenuHit(x, y);
       if (mk === 'shop') openShop();
       else if (mk === 'daily') openDaily();
-      else if (mk === 'ops') { if (hasUnlock('ops') || MODE.ops) toggleMode(); else beep(160, .12, 'square', .05); }   // 블랙쉽은 2-1 을 깨야 열린다
+      else if (mk === 'siege') openArena(hasUnlock('siege'));
+      else if (mk === 'ops') { if (hasUnlock('ops') || MODE.ops) toggleMode(); else beep(160, .12, 'square', .05); }   // 블랙쉽은 3 스테이지를 깨야 열린다
       else if (MODE.ops) startOps(); else { openMap(); beep(520, .08); }   // 일반 모드: 성도에서 스테이지를 고른다
       break;
     }
@@ -60,6 +63,7 @@ export function pointerDown(px, py, key, id = key ? 'key' : 'pointer') {
 export function pointerUp(px, py, cancel, id = px === undefined ? 'key' : 'pointer') {
   const owner = owners.get(id);
   if (!owners.delete(id)) return;
+  if (owner === 'siege') { if (G.st === owner) arenaUp(id, cancel); return; }
   if (owner === 'play') {
     G.held = false;
     if (cancel || G.st !== owner) cancelCharge();
@@ -92,6 +96,7 @@ export function bindInput() {
   window.addEventListener('blur', () => { for (const id of owners.keys()) pointerUp(null, null, true, id); });
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
+    if (G.st === 'siege' && e.key === 'Escape') { arenaBack(); return; }
     if (e.key === 'm' || e.key === 'M') { toggleMute(); return; }
     if (G.st === 'shop') { if (e.key === 'Escape') closeShop(); return; }
     if (G.st === 'title' && dailyShown() && e.key === 'Escape') { closeDaily(); return; }
