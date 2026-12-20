@@ -71,7 +71,7 @@ function aimed() {
 
 /** 행성 q(둘로 나뉘었으면 그 거울 짝도)의 궤도가 다음 착지에 터질 예고(남은 턴 1)나 지금 차오르는 존 안에 드는가: 사람은 그런 행성에 내리지 않는다 */
 function nextBlast(q) {
-  const f = foe(); if (!f || f.state !== 'fight') return false;
+  const f = foe(); if (!f || (f.state !== 'fight' && !f.pre)) return false;   // 가는 길(미리 나온 보스)도 예고를 미리 그린다
   const ro = capOf(q) * .6, pts = [];
   for (const sx of G.twin ? [q.x, G.w - q.x] : [q.x]) { pts.push({ x: sx, y: q.y }); for (const rr of [ro, capOf(q)]) for (let i = 0; i < 12; i++) pts.push({ x: sx + Math.cos(i * Math.PI / 6) * rr, y: q.y + Math.sin(i * Math.PI / 6) * rr }); }   // 궤도 안쪽·바깥쪽 둘 다
   for (const a of f.q) {

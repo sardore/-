@@ -1,6 +1,6 @@
 /* 가는 길(미리 나온 보스)의 공격 자리: 모든 패턴이 같은 규칙을 따른다.
- *  - 자리는 터질 때(그때 선 행성 기준) 정한다 — 기체는 계속 나아가므로 예고 때 정한 자리는 엉뚱한 길목을 막는다
- *  - 지금 선 행성(나뉘었으면 그 거울 짝도)의 궤도는 절대 치지 않는다: 서서 기다리면 산다
+ *  - 자리는 착지할 때마다 그때 선 행성 기준으로 다시 정해 예고에 그리고, 마지막으로 그린 자리 그대로 터진다(boss-attacks.js prePlace)
+ *  - 지금 선 행성(나뉘었으면 그 거울 짝도)과 다음 줄의 행성 하나의 궤도는 절대 치지 않는다: 서서 기다리거나 그 행성으로 가면 산다
  *  - 판 전체를 가르는 패턴(십자 섬광 · 부채꼴 광선)은 가는 길 가운데에 행성(허브)이 있을 때만 쓰고, 그 허브의 궤도는 비워 둔다.
  *    좌우로 나뉜 길에서 이런 패턴은 양쪽 길을 한꺼번에 막아 피할 수 없는 길목이 된다 */
 import { G } from './state.js';
@@ -42,6 +42,9 @@ export function frame(b, K, fk) {
   const s = G.ship, rs = rows(K), hub = hubOf(rs, fk), safe = [];
   if (s.mode === 'orb' && s.p) { safe.push(s.p); if (s.p.mir && s.p.mir !== s.p) safe.push(s.p.mir); }
   if (hub && !safe.includes(hub)) safe.push(hub);
+  // 다음 줄에 내려앉을 행성 하나(나뉘었으면 그 짝도)는 늘 비워 둔다: 자리는 착지할 때 미리 그려 두므로, 앞 줄이 다 덮이면 내릴 곳이 없다
+  const land = rs[0] && rs[0].find(p => safe.includes(p)) ? null : rs[0] && pickOf(rs[0]);
+  if (land) { safe.push(land); if (land.mir && land.mir !== land && !safe.includes(land.mir)) safe.push(land.mir); }
   return { rs, hub, safe, near: rs.slice(0, 2).flat(), ok: z => safe.every(p => !orbitHit(z, p, b)) };
 }
 /** 이 패턴을 지금 예고해도 되는가(queueAttack 이 고를 때) */
