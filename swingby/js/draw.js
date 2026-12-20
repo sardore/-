@@ -5,6 +5,7 @@ import { drawBackdrop2, drawWalls2 } from './draw-backdrop2.js';
 import { BIOMES } from './data.js';
 import { viewTop, viewBot } from './camera.js';
 import { drawWorld, drawPlayers, drawFx } from './draw-world.js';
+import { drawBlockFinish } from './draw-fx2.js';
 import { drawShield } from './draw-eagle.js';
 import { drawBoss, drawTele, drawHaz, drawFloorWarn } from './draw-boss.js';
 import { drawEscapeBack, drawEscapeFront } from './draw-escape.js';
@@ -59,6 +60,7 @@ export function draw() {
   if (G.ops && G.st !== 'dead') drawOpsFleet();   // 동행 함선은 본체 뒤에
   if (G.st !== 'dead') drawPlayers();
   drawFx();
+  if (b?.state === 'dying') drawBlockFinish(b);
   drawTutoWorld();
   if (G.pole) { drawPoleWorld(); if (G.pole.bwA > .01) polarNight(); }   // 북극성 항구: 항로 개입 · 흑백 극야(draw-polar.js)
   g.restore();
