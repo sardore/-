@@ -13,6 +13,12 @@ export const DAY = { n: 0, cos: '', last: '', box: '', gift: [] };
   let o; try { o = JSON.parse(load(KEY, '{}')) || {}; } catch (e) { o = {}; }
   DAY.cos = typeof o.cos === 'string' ? o.cos : '';
   DAY.n = Math.max(0, o.n | 0); DAY.last = typeof o.last === 'string' ? o.last : ''; DAY.box = typeof o.box === 'string' ? o.box : ''; DAY.gift = Array.isArray(o.gift) ? o.gift.filter(s => typeof s === 'string') : [];
+  // 6일차 보상이 바뀐 날 이미 조각을 받은 경우, 다음 접속이 늦어도 출석 기록을 기준으로 보충한다.
+  const reward = DAILY[(DAY.n - 1) % DAILY.length];
+  if (DAY.last === '2026-12-20' && reward?.firstCos === 'trail_tetris' && grantFirstCos(ITEMS[reward.firstCos])) {
+    DAY.cos = reward.firstCos;
+    save(KEY, JSON.stringify(DAY));
+  }
 })();
 
 const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
