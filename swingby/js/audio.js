@@ -105,9 +105,11 @@ const INST = {
   soft:   { w: 'triangle', lp: 4200, a: .05, sus: .8, r: .35, vol: .099, rev: .5, echo: .4, vib: [9, 5] },
   trumpet: { loop: true, release: .065, vol: .33, rev: .22 },
   french: { loop: true, release: .115, vol: .29, rev: .38 },
-  grand: { vol: .52, rev: .25 },
+  // 강박에서만 호른의 울림을 길게 남겨 약박의 쉼을 살린다.
+  resonantHorn: { sample: 'french', loop: true, release: .52, vol: .29, rev: .88, reflection: .48 },
+  grand: { vol: .52, rev: .68, reflection: .42 },
   taiko: { vol: .39, rev: .34 },
-  timpani: { vol: .42, rev: .43 },
+  timpani: { vol: .42, rev: .58 },
   horn:   { w: 'sawtooth', uni: 2, det: 6, lp: [500, 1700, .18], a: .07, sus: .85, r: .35, vol: .047, rev: .45, echo: .25, vib: [11, 5.5] },
   reed:   { w: 'square', lp: 1500, q: 3, a: .03, sus: .8, r: .22, vol: .04, rev: .4, echo: .3, vib: [16, 6] },
   square: { w: 'square', lp: 2300, a: .01, sus: .6, r: .16, vol: .043, rev: .35, echo: .4 }
@@ -143,9 +145,9 @@ function roomBuf(sec) {
 }
 /** 곡 하나의 출구: 원음 · 잔향 · 메아리로 가는 세 갈래. 곡이 바뀌면 앞 곡은 서서히 줄고 새 곡은 서서히 올라온다 */
 const FADE_IN = .5, FADE_OUT = .5;   // 초. 줄어드는 쪽은 시간상수(약 3배면 거의 사라진다)
-function newBus(at, lv, fade = FADE_IN) {
+function newBus(at, lv, fade = FADE_IN, bpm) {
   const mk = to => { const n = AC.createGain(); n.gain.setValueAtTime(0, AC.currentTime); n.gain.setValueAtTime(0, at); n.gain.linearRampToValueAtTime(lv, at + fade); n.connect(to); return n; };
-  return { d: mk(MU.comp), r: mk(MU.rev), e: mk(MU.echo), lane: {} };
+  return { bpm, d: mk(MU.comp), r: mk(MU.rev), e: mk(MU.echo), lane: {} };
 }
 /** 음색·좌우 자리 하나의 공용 입구: 좌우 배치와 잔향·메아리 보내기를 곡마다 한 번만 만든다(음마다 만들면 노드가 너무 많아 폰에서 소리가 튄다) */
 function lane(name, pan) {
@@ -157,6 +159,14 @@ function lane(name, pan) {
   out.connect(bus.d);
   if (I.rev) { const s = AC.createGain(); s.gain.value = I.rev; out.connect(s); s.connect(bus.r); }
   if (I.echo) { const s = AC.createGain(); s.gain.value = I.echo; out.connect(s); s.connect(bus.e); }
+  // 한 번만 되돌아오는 어두운 반사음. 곡이 바뀌면 원음과 같이 사라진다.
+  if (I.reflection && bus.bpm) {
+    const delay = AC.createDelay(), tone = AC.createBiquadFilter(), level = AC.createGain();
+    delay.delayTime.value = 15 / bus.bpm;
+    tone.frequency.value = 1450;
+    level.gain.value = I.reflection;
+    out.connect(delay); delay.connect(tone); tone.connect(level); level.connect(bus.d);
+  }
   return (bus.lane[key] = n);
 }
 function closeBus(bus, now) {
@@ -167,7 +177,7 @@ function closeBus(bus, now) {
 // 원본 PCM을 처음 쓰는 시점에 한 번만 풀고, 관악기는 지속 구간만 반복한다.
 const buffers = new Map();
 function sampleVoice(t, m, dur, name, vol, pan) {
-  const inst = INST[name], bank = orchestra[name];
+  const inst = INST[name], bank = orchestra[inst.sample || name];
   const sample = bank.reduce((a, b) => Math.abs(b.key - m) < Math.abs(a.key - m) ? b : a);
   if (!buffers.has(sample)) {
     const bytes = atob(sample.pcm), buffer = AC.createBuffer(1, bytes.length / 2, sample.rate);
@@ -196,7 +206,7 @@ function sampleVoice(t, m, dur, name, vol, pan) {
 
 /** 음 하나. pan -1(왼쪽) ~ 1(오른쪽) */
 function voice(t, m, dur, name, vol, pan) {
-  if (orchestra[name]) return sampleVoice(t, m, dur, name, vol, pan);
+  if (orchestra[name] || INST[name].sample) return sampleVoice(t, m, dur, name, vol, pan);
   const I = INST[name], v = vol * I.vol, f = mtof(m), n = I.uni || 1, a = Math.min(I.a, dur * .6);
   const fl = AC.createBiquadFilter(), ga = AC.createGain(), gg = ga.gain;
   fl.type = 'lowpass'; fl.Q.value = I.q || .7;
@@ -313,7 +323,7 @@ function musicTick() {
     if (MU.cur && !MU.cur.boss) MU.pos[MU.key] = MU.step;   // 항해곡은 보스전이 끝나고 돌아오면 멈춘 자리(다음 마디)부터 이어 간다
     MU.key = key; if (MU.bus) closeBus(MU.bus, now);
     MU.cur = key === 'off' ? null : songOf(w); MU.bus = null;
-    if (MU.cur) { MU.next = now + .3; MU.bus = newBus(MU.next, MU.cur.vol || 1, MU.cur.fadeIn); MU.step = MU.cur.boss ? 0 : (n => Math.ceil((MU.pos[key] || 0) / n) * n)(16 * MU.cur.bars); MU.ai = 0; }
+    if (MU.cur) { MU.next = now + .3; MU.bus = newBus(MU.next, MU.cur.vol || 1, MU.cur.fadeIn, MU.cur.bpm); MU.step = MU.cur.boss ? 0 : (n => Math.ceil((MU.pos[key] || 0) / n) * n)(16 * MU.cur.bars); MU.ai = 0; }
   }
   if (!MU.cur) return;
   if (MU.next < now - 1) MU.next = now + .05;   // 오래 멈췄다 돌아오면(탭 전환 등) 박자를 지금에 다시 맞춘다
@@ -329,7 +339,7 @@ function brassStep(pattern, k, t, sd, root, phase) {
     sampleVoice(t, strong ? 36 : 41, 0, 'taiko', strong ? 1 : .6, .14);
     if (strong) sampleVoice(t, 44, 0, 'grand', 1, 0);
     voice(t, pitch, len, 'trumpet', strong ? 1 : .67, -.08);
-    voice(t, pitch, len, 'french', strong ? .72 : .45, -.22);
+    voice(t, pitch, len, strong ? 'resonantHorn' : 'french', strong ? .72 : .45, -.22);
   } else if (note === 'C') {
     voice(t, root + 7, len, 'trumpet', .48, -.2);
     voice(t, root + 12, len, 'trumpet', .42, .2);
@@ -370,7 +380,7 @@ function songStep(S, t, sd, phase) {
       const pitch = S.key + 12 * S.lead[1] + semis;
       const weight = !S.accent ? 1 : accent ? 1.32 : k % 4 === 0 ? 1 : .78;
       voice(tt, pitch, sd * len * (S.accent ? .84 : boss ? .76 : .95), S.lead[0], weight, .08);
-      if (S.accent) voice(tt, pitch - 12, sd * len * .78, S.accent, accent ? 1.1 : .68, -.18);
+      if (S.accent) voice(tt, pitch - 12, sd * len * .78, accent ? S.accent : S.harmony, accent ? 1.1 : .68, -.18);
     }
   } else if (leadOn) {
     const p = boss ? (L - 4) >> 1 : (L - 8) >> 1, mo = motifOf(S.id)[p % 2], s = (bar % 2) * 16 + k, up = !boss && p === 2 ? 2 : 0;
