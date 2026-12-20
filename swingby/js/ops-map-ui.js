@@ -1,7 +1,7 @@
 /* 블랙쉽 작전 지도 화면: 아래(출격)에서 위(탈출)로 오르는 세로 지도. 데이터는 ops-map.js, 스크롤은 성도와 같은 scroll.js.
  * 성도(map-ui.js)와 같은 문법: 행성 노드 · 흐르는 점선 · 지역 빛 · 궤도를 도는 내 기체(map-cursor.js) · 흐린 노드 장막(map-veil.js).
  * 보이는 것은 지나온 길, 지금 고를 수 있는 갈래, 고르지 않은 갈래(흐리고 번지게), 막의 목적지(최종 보스, 멀리 흐리게)뿐이다.
- * 갈래 너머는 아직 없는 길이라 그리지 않고 미탐사 띠로 덮는다 */
+ * 갈래 너머는 아직 없는 길이라 그리지 않고 미탐사 띠로 덮는다. 보급·구출은 본길 옆 막다른 샛길: 들르면 기체가 다녀와 제자리로 돌아온다 */
 import { G, V, g } from './state.js';
 import { TAU, PI, clamp, easeOut, hexA } from './util.js';
 import { hash } from './draw-planet.js';
@@ -14,7 +14,7 @@ import { drawOpsBoss } from './ops-boss-art.js';
 import { cut, poly, txt, telemetry } from './gfx.js';
 import { pushed } from './press.js';
 import { beep } from './audio.js';
-import { makeOpsMap, enter, visited, zoneOf, ACTS, LAYERS, KINDS, bossOf } from './ops-map.js';
+import { makeOpsMap, enter, visited, visitSpur, choices, zoneOf, ACTS, LAYERS, KINDS, bossOf } from './ops-map.js';
 import { newScroll, scrollDown, scrollMove, scrollWheel, scrollStep, scrollUp } from './scroll.js';
 import { orbitCursor } from './map-cursor.js';
 import { veilQueue } from './map-veil.js';
@@ -23,11 +23,12 @@ import { OPS_ROOT } from './ops-data.js';
 const GAP = 132, BASE = 190, PR = 27, ACT_GAP = 1.7, TOPBAR = 104;   // 층 간격 · 아래 여백 · 노드 반지름 · 막 사이 여백(층 단위) · 제목 줄
 const ROMAN = ['I', 'II', 'III'];
 const SIZE = { final: 1.45, escape: 1.2 };
-const OM = { map: null, sc: newScroll(1), glide: null, planets: new Map() };
+const OM = { map: null, sc: newScroll(1), glide: null, hold: null, planets: new Map() };   // hold: 샛길에 다녀오는 중(기체가 그 노드에 잠시 머문다)
+const SPUR_STAY = 2.2;   // 샛길로 날아가 머무는 시간(초). 그 뒤 본길 노드로 돌아온다
 
 /* ---------- 좌표 ---------- */
-const rowOf = nd => nd.a * (LAYERS + ACT_GAP) + nd.l - 1 + (nd.t === 'final' ? .25 : nd.t === 'escape' ? .6 : 0);
-const colW = () => Math.min(V.VW, 440) - 130;
+const rowOf = nd => nd.a * (LAYERS + ACT_GAP) + nd.l - 1 + (nd.spur ? .5 : nd.t === 'final' ? .25 : nd.t === 'escape' ? .6 : 0);
+const colW = () => Math.min(V.VW, 440) - 150;   // 샛길은 이 폭 바깥 가장자리에 놓인다
 const wx = nd => V.VW / 2 + (nd.x - .5) * colW();
 const wy = nd => V.VH - BASE - rowOf(nd) * GAP;   // 스크롤과 무관한 월드 y
 const sy = y => y + OM.sc.pos;
@@ -36,14 +37,14 @@ const actCol = a => BIOMES[ACTS[a].zones[0]].c;
 
 /** 이 막의 목적지: 막 최종 보스(이미 닿았으면 그 다음 노드) */
 const goal = () => { const at = OM.map.at; return at.t === 'final' || at.t === 'escape' ? (at.kids[0] || at) : OM.map.finals[at.a]; };
-/** 지금 그릴 노드: 지나온 길 · 지나온 노드에서 갈 수 있던 갈래 전부 · 이 막의 목적지 */
+/** 지금 그릴 노드: 지나온 길 · 지나온 노드에서 갈 수 있던 갈래와 샛길 전부 · 이 막의 목적지 */
 function known() {
   const M = OM.map, out = new Set(M.path);
-  for (const p of M.path) for (const k of p.kids) out.add(k);
+  for (const p of M.path) { for (const k of p.kids) out.add(k); if (p.side) out.add(p.side); }
   out.add(goal());
   return [...out];
 }
-const options = () => OM.map.at.kids;
+const options = () => choices(OM.map);
 const topRow = () => Math.max(...known().map(rowOf));
 const maxPos = () => Math.max(0, topRow() * GAP + BASE + TOPBAR + 80 - V.VH);
 /** 그 노드와 다음 갈래 사이가 화면 가운데(조금 아래)에 오는 스크롤 위치 */
@@ -53,7 +54,7 @@ const inRect = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y +
 
 /* ---------- 열기·조작 ---------- */
 export function openOpsMap(seed) {
-  OM.map = makeOpsMap(seed); OM.planets.clear(); OM.sc = newScroll(1); OM.glide = null; G.st = 'opsmap';
+  OM.map = makeOpsMap(seed); OM.planets.clear(); OM.sc = newScroll(1); OM.glide = null; OM.hold = null; G.st = 'opsmap';
   OM.sc.pos = posFor(OM.map.at); CUR.reset();
 }
 export const opsMapDown = (x, y) => { OM.glide = null; scrollDown(OM.sc, x, y); };
@@ -63,7 +64,10 @@ export function opsMapUp(x, y) {
   if (!scrollUp(OM.sc, x)) return;
   if (inRect(backRect(), x, y)) { closeOpsMap(); return; }
   const hit = options().find(nd => Math.hypot(x - wx(nd), y - sy(wy(nd))) < rOf(nd) + 16);
-  if (hit && !CUR.flying()) { enter(OM.map, hit); OM.glide = { a: OM.sc.pos, b: posFor(hit), t: 0 }; beep(620, .05); }
+  if (!hit || CUR.flying() || OM.hold) return;
+  if (hit.spur) { visitSpur(hit); OM.hold = { nd: hit, t: 0 }; }
+  else { enter(OM.map, hit); OM.glide = { a: OM.sc.pos, b: posFor(hit), t: 0 }; }
+  beep(620, .05);
 }
 export const closeOpsMap = () => { G.st = 'title'; };
 
@@ -80,7 +84,8 @@ export function drawOpsMap() {
   drawUncharted(T);
   drawLinks(T);
   for (const nd of nodes) if (nd.t === 'entry') drawActHeader(nd.a);
-  CUR.step(T, Math.max(dt, 1e-3), M.at);
+  if (OM.hold && (OM.hold.t += dt) > SPUR_STAY) OM.hold = null;
+  CUR.step(T, Math.max(dt, 1e-3), OM.hold ? OM.hold.nd : M.at);
   CUR.draw(T, false);
   for (const nd of nodes) drawNode(nd, T);
   VEIL.flush(PR * 4.5);
@@ -115,8 +120,8 @@ function drawRegion(a) {
 }
 /** 왼쪽 눈금자: 보이는 층마다 좌표(막·층), 구역이 바뀌는 층엔 구역 이름(세로) */
 function drawRail(nodes) {
-  const x = V.VW / 2 - colW() / 2 - 26, M = OM.map, rows = new Map();
-  for (const nd of nodes) if (nd.t !== 'escape') rows.set(nd.a * 100 + nd.l, nd);
+  const x = V.VW / 2 - colW() / 2 - 58, M = OM.map, rows = new Map();
+  for (const nd of nodes) if (nd.t !== 'escape' && !nd.spur) rows.set(nd.a * 100 + nd.l, nd);
   g.fillStyle = 'rgba(160,190,230,.16)'; g.fillRect(x, 0, 1, V.VH);
   for (let r = 0; r <= topRow() + 1; r += .25) {   // 잔눈금
     const y = sy(V.VH - BASE - r * GAP); if (y < 0 || y > V.VH) continue;
@@ -126,9 +131,9 @@ function drawRail(nodes) {
     const y = sy(V.VH - BASE - (nd.a * (LAYERS + ACT_GAP) + nd.l - 1) * GAP); if (y < -20 || y > V.VH + 20) continue;
     const here = nd.a === M.at.a && nd.l === M.at.l, c = here ? actCol(nd.a) : 'rgba(190,210,240,.38)';
     g.fillStyle = c; g.fillRect(x - (here ? 8 : 5), y, here ? 16 : 10, 1);
-    telemetry(ROMAN[nd.a] + '·' + nd.l, x - 10, y + 4, 9, c, 'right');
+    telemetry(ROMAN[nd.a] + '·' + nd.l, x + 6, y - 4, 9, c, 'left');
     const z = zoneOf(nd);
-    if (nd.l === 1 || z !== zoneOf({ a: nd.a, l: nd.l - 1 })) { g.save(); g.translate(x + 9, y - 10); g.rotate(-PI / 2); telemetry(BIOMES[z].n, 0, 0, 9, hexA(BIOMES[z].c, .75), 'left'); g.restore(); }   // 구역 이름은 눈금자를 따라 세로로
+    if (nd.l === 1 || z !== zoneOf({ a: nd.a, l: nd.l - 1 })) { g.save(); g.translate(x - 5, y - 4); g.rotate(-PI / 2); telemetry(BIOMES[z].n, 0, 0, 9, hexA(BIOMES[z].c, .75), 'left'); g.restore(); }   // 구역 이름은 눈금자를 따라 세로로
   }
 }
 /** 갈래 위부터 목적지 아래까지: 아직 없는 길. 측량 격자만 희미하게 */
@@ -169,12 +174,13 @@ function drawLinks(T) {
   for (let i = 0; i < M.path.length; i++) {
     const p = M.path[i], next = M.path[i + 1];
     for (const k of p.kids) link(p, k, k === next ? 'trail' : p === M.at ? 'live' : 'dead', T);
+    if (p.side) link(p, p.side, p.side.done ? 'trail' : p === M.at ? 'live' : 'dead', T);   // 샛길
   }
 }
 function link(a, b, kind, T) {
   const x0 = wx(a), y0 = sy(wy(a)), x1 = wx(b), y1 = sy(wy(b));
   if (Math.max(y0, y1) < -60 || Math.min(y0, y1) > V.VH + 60) return;
-  const d = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / d, uy = (y1 - y0) / d, ra = rOf(a) + 10, rb = rOf(b) + 46;   // 위 노드의 이름 아래에서 멈춘다
+  const d = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / d, uy = (y1 - y0) / d, ra = rOf(a) + 10, rb = rOf(b) + (b.spur ? 14 : 46);   // 위 노드의 이름 아래에서 멈춘다(옆으로 난 샛길은 원판 앞에서)
   g.beginPath(); g.moveTo(x0 + ux * ra, y0 + uy * ra); g.lineTo(x1 - ux * rb, y1 - uy * rb);
   if (kind === 'trail') { g.setLineDash([]); g.lineWidth = 1.6; g.strokeStyle = 'rgba(220,236,255,.5)'; }
   else if (kind === 'live') { g.setLineDash([6, 8]); g.lineDashOffset = -T * 22; g.lineWidth = 2.2; g.strokeStyle = hexA(KINDS[b.t].c, .8); }
@@ -200,9 +206,9 @@ function planetOf(nd) {
 function drawNode(nd, T) {
   const M = OM.map, x = wx(nd), y = sy(wy(nd)), r = rOf(nd);
   if (y < -r * 5 || y > V.VH + r * 5) return;
-  const here = nd === M.at, opt = M.at.kids.includes(nd), past = visited(M, nd);
+  const here = nd === M.at, opt = options().includes(nd), past = visited(M, nd);
   const state = here ? 'here' : opt ? 'opt' : past ? 'past' : nd === goal() ? 'goal' : 'side';
-  if (opt) { g.strokeStyle = KINDS[nd.t].c; g.globalAlpha = .7; g.lineWidth = 1.5; g.setLineDash([3, 5]); g.lineDashOffset = -T * 10; g.beginPath(); g.arc(x, y, r + 14 + Math.sin(T * 3 + nd.id) * 1.5, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+  if (opt) { g.strokeStyle = KINDS[nd.t].c; g.globalAlpha = .7; g.lineWidth = 1.5; g.setLineDash([3, 5]); g.lineDashOffset = -T * 10; g.beginPath(); g.arc(x, y, r + 10 + Math.sin(T * 3 + nd.id) * 1.5, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
   const body = () => { art(nd, x, y, r, T, state === 'opt'); label(nd, x, y, r, state === 'here' || state === 'opt'); };
   if (state === 'side' || state === 'goal') VEIL.add(y, DIM[state], body); else body();
   if (past && !here) badge(x + r * .92, y - r * .83);
