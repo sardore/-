@@ -57,6 +57,50 @@ export function glintPath(x, y, L, w, rot = 0) {
   }
 }
 const STYLES = {
+  /** 각 잔해는 생성 지점에서 두 조각으로 맞물리고, 완성된 줄을 따라 빛이 지나간다. */
+  tetris(tr, n, col, wm, points) {
+    const c = col(1);
+    taper(tr, n, k => k * wm * 1.6, [[0, hsl(c, 50, 0)], [1, hsl(c, 56, .32)]]);
+    taper(tr, n, k => k * wm * .36, [[0, hsl(c, 70, 0)], [1, hsl(c, 85, .94)]]);
+    for (const p of points) {
+      const u = p.age / p.life, id = p.id, side = id % 2 ? 1 : -1;
+      const gap = Math.max(0, 1 - u / .44) ** 2, burst = Math.max(0, (u - .6) / .4);
+      const offset = side * (5 + 11 * u), size = 4 + wm * .35;
+      const hue = (id * 137.5 + 175) % 360;
+      g.save();
+      g.translate(p.x + p.nx * offset, p.y + p.ny * offset);
+      g.rotate(side * (.6 * gap + .16 * Math.sin(id) + .4 * burst));
+      g.scale(size, size);
+      const alpha = g.globalAlpha * Math.min(1, u * 9) * (1 - burst);
+      for (let j = 0; j < 6; j++) {
+        const x = j % 3 - 1, y = j < 3 ? -.5 : .5;
+        const half = x || (id % 3 === 0 ? -2 : 2) * y;
+        const split = Math.sign(half), h = hue + split * 32;
+        const flash = Math.max(0, 1 - Math.abs(u - .51 - x * .055) * 13);
+        const drift = burst * burst;
+        g.save();
+        g.translate(x + split * gap * .6 + drift * (rnd(id, j) - .5) * 5,
+          y - split * gap * 1.35 + drift * (y * 4 + rnd(j, id)));
+        g.rotate(split * drift * 2);
+        const r = 1 - burst * .8;
+        g.scale(r, r);
+        g.globalAlpha = alpha;
+        g.globalCompositeOperation = 'source-over';
+        g.fillStyle = 'hsl(' + h + ',90%,32%)'; g.fillRect(-.49, -.49, .98, .98);
+        g.fillStyle = 'hsl(' + h + ',94%,' + (54 + flash * 43) + '%)'; g.fillRect(-.43, -.43, .86, .77);
+        g.fillStyle = '#ffffffad'; g.fillRect(-.42, -.43, .84, .13); g.fillRect(-.42, -.3, .11, .48);
+        g.fillStyle = '#ffffff45'; g.beginPath(); g.moveTo(-.3, -.3); g.lineTo(.38, -.3); g.lineTo(-.3, .25); g.fill();
+        g.globalCompositeOperation = 'lighter';
+        g.fillStyle = 'hsla(' + h + ',100%,58%,.11)'; g.fillRect(-.75, -.75, 1.5, 1.5);
+        if (flash && j < 3) {
+          g.fillStyle = 'rgba(220,250,255,' + flash + ')';
+          g.beginPath(); glintPath(0, .5, 2.3 * flash, .16); g.fill();
+        }
+        g.restore();
+      }
+      g.restore();
+    }
+  },
   /** 리본: 폭이 사인으로 뒤집히며 꼬이는 넓은 띠. 앞면(밝음)·뒷면(어두움)이 번갈아 보인다 */
   ribbon(tr, n, col, wm) {
     for (let i = 4; i < n; i += 2) {

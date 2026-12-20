@@ -53,13 +53,13 @@ export function pauseGame() { if (G.st === 'play') { G.st = 'pause'; G.held = fa
 const OFF = { mode: 'off' };
 function musicWant() {
   if (G.st === 'dead') return OFF;   // 일시정지 중에는 하던 곡을 그대로 튼다
-  const notes = SHOP.eq.trail === 'trail_note';
-  if (G.st === 'title' || G.st === 'map' || G.st === 'opsmap' || G.st === 'shop') return { mode: 'calm', song: notes ? 'noteLobby' : 'title' };
-  const b = G.boss, song = notes ? 'noteFlight' : G.ops ? 'ops' : G.tuto ? 'sun' : curNode().id;
+  const musicTrail = SHOP.eq.trail === 'trail_tetris';
+  if (G.st === 'title' || G.st === 'map' || G.st === 'opsmap' || G.st === 'shop') return { mode: 'calm', song: musicTrail ? 'noteLobby' : 'title' };
+  const b = G.boss, song = musicTrail ? 'noteFlight' : G.ops ? 'ops' : G.tuto ? 'sun' : curNode().id;
   if (!b) return { mode: 'calm', song };
   if (b.state === 'dying') return OFF;   // 격파 연출 동안은 음악을 비운다
-  if (escaping(b)) return { mode: 'calm', song: notes ? 'noteFlight' : 'escape' };
-  return { mode: 'boss', song: notes ? 'noteBoss' : song, idx: G.ops ? 1 : G.kills - curNode().stage, tier: b.stage, phase: b.phase };
+  if (escaping(b)) return { mode: 'calm', song: musicTrail ? 'noteFlight' : 'escape' };
+  return { mode: 'boss', song: musicTrail ? 'noteBoss' : song, idx: G.ops ? 1 : G.kills - curNode().stage, tier: b.stage, phase: b.phase };
 }
 
 /** 한 프레임의 논리 갱신. 그리기에 쓸 dt(G.gdt)도 여기서 정한다 */
