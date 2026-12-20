@@ -56,7 +56,7 @@ export const SONGS = {
     prog: [...theme, ...bridge, 3, 5, 4, 0],
     melody: score([...refrain, 'E--.c-E-', 'd--.b-d-', 'c--.a-c-', '#-b-E---',
       '.d.FA-GF', 'E--c.Edc', 'b.cdE-b#', 'a---.ace']) },
-  noteBoss: { ...folk, fadeIn: .006, accent: 'french', bpm: 148, lead: ['trumpet', 1],
+  noteBoss: { ...folk, fadeIn: .006, accent: 'resonantHorn', harmony: 'french', bpm: 148, lead: ['trumpet', 1],
     // 대문자는 강세. R은 근음, F는 5도, C는 짧은 화음. 저음과 킥은 같은 악보를 쓴다.
     brass: [
       { line: 'R...f.R.F...r.c.', toms: '....X.......X...', hat: '..x...x...x...x.' },
