@@ -1,3 +1,7 @@
+## [DICEKEEP · 주사위 성채 — 지금 플레이](https://raw.githack.com/sardore/-/main/dicekeep/index.html)
+
+심장 한 칸에서 출발해 타일을 연결하고 주사위 눈을 개조하는 턴제 로그라이크. 용광로와 시계의 연쇄 효과를 조합해 여덟 전투를 돌파하세요. PC·모바일 지원. [소스](dicekeep/)
+
 ## [THE GHOST CITY — 웹 게임 플레이](https://raw.githack.com/sardore/-/main/ghostcity/index.html)
 
 원래 Pygame 게임의 **격자 이동·방향 직선 공격·시간 간격에 따른 적 행동**을 살린 웹 복원판. 튜토리얼, 7칸 통합 인벤토리, 무기 강화, 보석·상점, 10·20층 보스, 절차 생성 맵과 안개 시야를 구현했다. 마우스 자유 이동 액션 게임이 아닌 원작 조작 방식 중심.
