@@ -11,6 +11,7 @@ import { updateGim } from './zone-gim.js';
 import { poleUpdate } from './polar.js';
 import { checkProgress, curNode } from './progress.js';
 import { updateFx } from './fx.js';
+import { endlessNext } from './endless.js';
 import { musicSet } from './audio.js';
 import { escaping } from './escape.js';
 import { orbSpd } from './stats.js';
@@ -51,15 +52,16 @@ export function pauseGame() { if (G.st === 'play') { G.st = 'pause'; G.held = fa
 /** 곡 상태(audio.js): 타이틀·성도·정비소는 타이틀 곡, 판 중엔 스테이지 곡, 보스전엔 그 스테이지의 보스곡,
  *  베텔게우스 탈출 중엔 탈출곡. 사망·격파·일시정지 중엔 끈다 */
 const OFF = { mode: 'off' };
+const finale = new URL('../samples/Korobeiniki-Grand-Finale.mp3', import.meta.url).href;
 function musicWant() {
   if (G.st === 'dead') return OFF;   // 일시정지 중에는 하던 곡을 그대로 튼다
   const musicTrail = SHOP.eq.trail === 'trail_tetris';
   if (G.st === 'title' || G.st === 'map' || G.st === 'opsmap' || G.st === 'shop') return { mode: 'calm', song: musicTrail ? 'noteLobby' : 'title' };
   const b = G.boss, song = musicTrail ? 'noteFlight' : G.ops ? 'ops' : G.tuto ? 'sun' : curNode().id;
-  if (!b) return { mode: 'calm', song };
+  if (!b) return { mode: 'calm', song, preload: musicTrail && !G.ops && !G.tuto && endlessNext() ? finale : null };
   if (b.state === 'dying') return OFF;   // 격파 연출 동안은 음악을 비운다
   if (escaping(b)) return { mode: 'calm', song: musicTrail ? 'noteFlight' : 'escape' };
-  return { mode: 'boss', song: musicTrail ? 'noteBoss' : song, idx: G.ops ? 1 : G.kills - curNode().stage, tier: b.stage, phase: b.phase };
+  return { mode: 'boss', recording: musicTrail && b.d.endless ? finale : null, song: musicTrail ? 'noteBoss' : song, idx: G.ops ? 1 : G.kills - curNode().stage, tier: b.stage, phase: b.phase };
 }
 
 /** 한 프레임의 논리 갱신. 그리기에 쓸 dt(G.gdt)도 여기서 정한다 */
