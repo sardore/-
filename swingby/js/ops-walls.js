@@ -18,6 +18,8 @@ const KINDS = {
   slab:      { hp: 75,  fill: '#2c1618', edge: '#e0705a', dark: '#140a0b' },
   bars:      { hp: 65,  fill: '#202c3a', edge: '#9db6cf', dark: '#0b1118' },
   barricade: { hp: 95,  fill: '#1c1c26', edge: '#e9e5d5', dark: '#0a0a10' },
+  cargo:     { hp: 60,  fill: '#4a3222', edge: '#d8a878', dark: '#1e130a' },   // 원두 항로의 화물
+  rack:      { hp: 90,  fill: '#3c3f44', edge: '#c4c9d0', dark: '#141518' },   // 부품 창고의 선반 잔해
   junk:      { hp: 70,  fill: '#4a4a4a', edge: '#d0d0d0', dark: '#161616' }   // 무단 투하로 떨어지는 쓰레기
 };
 const list = () => G.ops.walls;
@@ -25,7 +27,7 @@ const list = () => G.ops.walls;
 /** 지역(kind)마다 많이 나오는 쓰레기 모양(ops-junk-art.js) */
 const THEME = {
   plate: ['panel', 'tank', 'container', 'pod', 'dish'], wreck: ['hull', 'engine', 'truss', 'satellite', 'hull', 'drum'], slab: ['hull', 'engine', 'drum', 'tank', 'container'],
-  bars: ['container', 'truss', 'satellite', 'panel', 'pod'], barricade: ['container', 'drum', 'truss', 'dish', 'tank'], junk: ['container', 'panel', 'tank', 'hull', 'engine', 'satellite', 'drum', 'pod', 'truss', 'dish']
+  bars: ['container', 'truss', 'satellite', 'panel', 'pod'], cargo: ['container', 'drum', 'pod', 'container', 'tank'], rack: ['truss', 'container', 'drum', 'truss', 'panel'], barricade: ['container', 'drum', 'truss', 'dish', 'tank'], junk: ['container', 'panel', 'tank', 'hull', 'engine', 'satellite', 'drum', 'pod', 'truss', 'dish']
 };
 export function mkWall(kind, x, y, a, hl, th) {
   const K = KINDS[kind], k = fs();
