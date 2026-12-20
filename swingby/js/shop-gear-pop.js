@@ -7,7 +7,7 @@ import { G, V, g } from './state.js';
 import { TAU, FONT, easeOut } from './util.js';
 import { cut, poly, txt, telemetry, shardIcon, chip, chipWidth } from './gfx.js';
 import { GEAR_GRADES, GEAR_MERGE, GEAR_SUBS, SUB_N, gearSlot, gearName, ITEMS, COS_BOX, cosShort, UPGRADES, COS_POOL, COS_TOP, COS_TK_TOP, COS_MERGE, SLOTS, TICKET_TRIES, TICKET_P } from './shop-data.js';
-import { SHOP, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearMain, openBox, cosMerge, upNext, upTry, upUse, ticketTry, ticketPick, cosSpares, equipped, equip, unequip } from './shop.js';
+import { SHOP, salvageInfo, salvage, gearOn, gearEquip, gearUnequip, gearNextCost, gearLvUp, mergeMates, gearMerge, gearMain, openBox, cosMerge, upNext, upTry, upUse, ticketTry, ticketPick, cosSpares, equipped, equip, unequip } from './shop.js';
 import { pushed } from './press.js';
 import { beep } from './audio.js';
 import { drawGearIcon, drawCrate, gradeGlow } from './gear-art.js';
@@ -100,7 +100,7 @@ function drawWin(S) {
       RL[i].ls.forEach((ln, j) => txt(ln, L.x + 42, y + 18 + j * LINE_H, 11.5, r.lc || 'rgba(255,255,255,.45)', 'left', 700));
     }
   }
-  S.btns.forEach((b, i) => button(L.btn(i, S.btns.length), !b.ok ? 'off' : b.main ? 'main' : 'sub', b.top, { price: b.price, sub: b.sub, poor: b.price != null && SHOP.shards < b.price, size: 15 }));
+  S.btns.forEach((b, i) => button(L.btn(i, S.btns.length), !b.ok ? 'off' : b.main ? 'main' : 'sub', b.top, { tone: b.tone, price: b.price, sub: b.sub, poor: b.price != null && SHOP.shards < b.price, size: S.btns.length > 3 ? 13 : 15 }));
   if (W.res && T >= W.res.t && T - W.res.t < 1.3) { // 결과 띠: 성공 금빛 / 실패 붉게
     const R = W.res, e = T - R.t, k = 1 + .25 * Math.max(0, 1 - e / .2);
     g.save(); g.globalAlpha *= Math.min(1, (1.3 - e) / .3); g.translate(ix, iy + 58); g.scale(k, k);
@@ -203,7 +203,44 @@ function cosSpec(it) {
     ]
   };
 }
-const spec = () => W.k === 'item' ? gearSpec(W.it) : W.k === 'cos' ? cosSpec(W.it) : W.k === 'ticket' ? ticketSpec() : upSpec(W.up);
+// 상세 창과 같은 레이아웃을 쓴다. 분해 진입과 확정 버튼은 서로 반대쪽에 둔다.
+function spec() {
+  if (W.k === 'ticket') return ticketSpec();
+  if (W.k === 'up') return upSpec(W.up);
+  const { it, count, received } = W;
+  const S = W.k === 'item' ? gearSpec(it) : cosSpec(it);
+  const { cos, max, unit } = salvageInfo(it);
+  if (!count) {
+    S.btns.push({ top: '분해', tone: '#ff9482', ok: max > 0,
+      sub: max ? '' : cos ? '여분 없음' : '장착 중',
+      act: () => { W.count = 1; W.res = null; beep(440, .05); } });
+    return S;
+  }
+  S.kind = received ? '분해 완료' : '분해 확인';
+  S.mainL = received ? '획득' : '분해 보상';
+  S.mainV = '별 조각 +' + (received || count * unit);
+  S.rowsT = '분해 내역';
+  S.rows = [{ n: cos ? '이펙트 여분' : '장비', v: count + '개' },
+    { n: '개당 별 조각', v: unit + '개' }];
+  if (cos) S.rows.push({ n: '남는 수량', v: (SHOP.own[it.id] - (received ? 0 : count)) + '개' });
+  if (received) {
+    S.rows.push({ n: '보유 별 조각', v: String(SHOP.shards) });
+    S.btns = [{ top: '확인', main: true, ok: true, act: close }];
+    return S;
+  }
+  if (!cos && it.lv > 1) S.rows.push({ lock: '강화 비용은 돌려받을 수 없습니다.' });
+  S.rows.push({ lock: '분해하면 되돌릴 수 없습니다.', lc: '#ff9989' });
+  S.btns = [{ top: '분해 확정', tone: '#ff9482', ok: count <= max, act: () => {
+    const amount = salvage(it, count);
+    if (!amount) { W.count = 0; return; }
+    W.received = amount; popBurst('up', GOLD); beep(880, .08);
+  } }];
+  if (max > 1) S.btns.push({ top: count === 1 ? '여분 전부' : '1개만', ok: true,
+    act: () => { W.count = count === 1 ? max : 1; } });
+  S.btns.push({ top: '취소', main: true, ok: true, act: () => { W.count = 0; } });
+  return S;
+}
+
 
 /* ---------- 티켓 고르기: 최종 희귀도의 이펙트 칸 격자 · 고른 것의 이름과 설명 · 받기 ---------- */
 const PICK_COLS = 5;

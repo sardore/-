@@ -217,7 +217,23 @@ export function cosMerge(gi) {
   const r = grantCos(gi + 1, new Set(src.map(it => it.id)));
   persist(); return Object.assign(r, { from });
 }
-/** 디자인 탭에서 합성할 수 있는 희귀도가 있는지 (목록의 합성 줄 표시용) */
+/** 장착 장비와 이펙트 원본은 보존한다. 가방 초과 시와 같은 등급별 환산가를 쓴다. */
+export function salvageInfo(it) {
+  const cos = COS_POOL[it.g]?.includes(it);
+  const max = cos ? Math.max(0, (SHOP.own[it.id] || 0) - 1)
+    : gearById(it.id) === it && !gearOn(it) ? 1 : 0;
+  return { cos, max, unit: GEAR_SALVAGE[it.g] };
+}
+export function salvage(it, count) {
+  const { cos, max, unit } = salvageInfo(it);
+  if (!Number.isInteger(count) || count < 1 || count > max || !unit) return 0;
+  if (cos) SHOP.own[it.id] -= count;
+  else SHOP.gear.bag.splice(SHOP.gear.bag.indexOf(it), 1);
+  const amount = count * unit;
+  wallet(amount); persist();
+  return amount;
+}
+
 export function gearEquip(it) { SHOP.gear.on[it.s] = it.id; persist(); }
 export function gearUnequip(it) { if (gearOn(it)) { delete SHOP.gear.on[it.s]; persist(); } }
 /** 다음 단계 비용. 최대 단계면 null */
