@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DICEKEEP · 주사위 성채</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#ffcf78;--mint:#69e4cb;--red:#ff8479;--line:#383a51}
+body{margin:0;color:#f5eee1;background:radial-gradient(ellipse at 50% 10%,#29223e,#0e0f1c 75%) fixed;font:15px/1.5 system-ui,sans-serif;word-break:keep-all}
+button{background:#282940;color:inherit;font:inherit;font-weight:700;border:1px solid #464760;border-radius:8px;padding:9px 14px;cursor:pointer;touch-action:manipulation}
+button:enabled:hover{filter:brightness(1.21);border-color:var(--gold)}
+button:active{transform:translateY(2px)}
+button:disabled{cursor:default;opacity:.42}
+main{width:min(960px,96%);margin:auto;padding-bottom:22px}
+header,.row,.stats,.actions,.dice{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:68px}
+header b{font:900 24px Georgia;letter-spacing:3px;color:var(--gold)}
+header button{padding:5px 10px;font-size:13px}
+small,.muted{color:#b8b6cd;font-size:13px}
+.scene{position:relative;border-radius:13px;overflow:hidden;border:1px solid #705274;background:#282340}
+canvas{width:100%;height:164px;display:block;image-rendering:pixelated}
+.enemy{position:absolute;top:0;left:0;height:100%;width:52%;padding:20px 26px;background:linear-gradient(90deg,#100e23fa,#171027cc 60%,transparent)}
+h2{font-size:24px;margin:2px 0 6px}
+.gold{color:var(--gold)}.red{color:var(--red)}.mint{color:var(--mint)}
+.bar{height:8px;background:#090c19;border-radius:5px;overflow:hidden;margin:5px 0 9px;width:75%}
+.bar div{background:linear-gradient(90deg,#c63e62,#ff9276);height:100%}
+.stats{padding:13px 4px;flex-wrap:wrap}
+.panel{background:#191b2d;border:1px solid var(--line);border-radius:14px;padding:18px}
+.layout{display:grid;grid-template-columns:1.08fr 1fr;gap:14px}
+#board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px}
+.cell{position:relative;aspect-ratio:1.14;min-width:0;display:grid;place-content:center;padding:0;font-size:12px;line-height:1.15;background:#121425;border:1px dashed #30334a}
+.cell:disabled{opacity:1}
+.tile{border:2px solid var(--t);background:linear-gradient(#ffffff0d,#0001),color-mix(in srgb,var(--t) 16%,#181929);color:var(--t);box-shadow:inset 0 -4px #0003}
+.icon{font-size:25px;line-height:1.2;font-family:Georgia,serif}
+.hot{border:2px solid var(--gold);box-shadow:0 0 12px #ffc97044,inset 0 0 14px #ffcb5730}
+.num{position:absolute;right:1px;top:1px;background:#fff2d6;color:#241c31;padding:3px 5px;border-radius:4px}
+.block{background:repeating-linear-gradient(45deg,#341828,#341828 6px,#48263a 6px,#48263a 12px);color:#ffa998}
+.side{display:flex;flex-direction:column;gap:14px}
+.dice{justify-content:center;gap:7%;margin:6px 0 1px}
+.die{width:23%;max-width:82px;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;padding:9px;border-radius:15%;background:#fff0d1;box-shadow:0 5px #bca380;color:#241e34;border:2px solid #ffe7c2;font:bold 28px Georgia}
+.die i{width:64%;aspect-ratio:1;background:currentColor;border-radius:50%}
+.die strong{grid-column:1/4}
+.selected{outline:2px solid var(--gold);outline-offset:5px;transform:translateY(-4px);background:#ffce73}
+.used{opacity:.42;box-shadow:0 4px #67547a}
+#guide{min-height:46px;text-align:center;font-size:14px}
+.result{display:flex;text-align:center;border:1px solid var(--line);background:#101222;padding:11px 0;border-radius:9px}
+.result div{flex:1;border-right:1px solid var(--line)}
+.result div:last-child{border:0}
+.result b{display:block;font:bold 26px Georgia}
+.actions{margin-top:auto}
+.actions button{flex:1;white-space:nowrap}
+.primary{background:#ffd17b;color:#251b29;border-color:#ffde99;box-shadow:0 3px #a86b39}
+#log{font-size:13px;color:#cbc5db;min-height:20px}
+dialog{background:#1c1d32;color:inherit;width:min(510px,95%);border:1px solid #686181;border-radius:16px;padding:22px;max-height:90dvh}
+dialog::backdrop{background:#050412c9;backdrop-filter:blur(4px)}
+dialog button{margin-top:9px;width:100%}
+.choice{text-align:left;display:flex;align-items:center;gap:14px}
+.choice small{display:block;font-weight:400}
+.faces{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.faces button{padding:8px 0}
+@keyframes pulse{50%{transform:scale(1.1);filter:brightness(1.8)}}
+.pulse{animation:pulse .28s}
+@media(max-width:720px){
+main{max-width:480px}header{height:48px}header b{font-size:17px;letter-spacing:1px}
+.layout{grid-template-columns:1fr;gap:7px}
+.panel{padding:10px}.side{gap:9px}canvas{height:116px}
+.enemy{width:67%;padding:7px 10px;font-size:13px}
+h2{font-size:18px;margin:0}.bar{margin:3px 0;width:71%}
+.stats{font-size:13px;padding:7px 2px;gap:5px}
+.cell{aspect-ratio:1.38;font-size:10px}.icon{font-size:20px}
+#board{margin-top:5px;gap:3px}
+.die{width:16%;padding:5px}.result{padding:4px}.result b{font-size:21px}
+#guide{min-height:20px;font-size:13px}.row{font-size:13px}
+.actions button{padding:7px 4px;font-size:14px}#log{font-size:12px}
+}
+</style>
+<main>
+<header><b>⚄ DICEKEEP</b><div><button onclick="sound()">♫ 켬</button> <button onclick="help()">? 규칙</button></div></header>
+<div class="scene"><canvas></canvas><div class="enemy" id="enemy"></div></div>
+<div class="stats" id="stats"></div>
+<div class="layout">
+<section class="panel"><div class="row"><b id="caption"></b><small id="sub"></small></div><div id="board"></div></section>
+<section class="panel side"><div class="row"><b>내 주사위</b><small id="turn"></small></div>
+<div class="dice" id="dice"></div><div id="guide"></div>
+<div id="result" class="result"></div>
+<div id="log"></div>
+<div class="actions"><button id="roll" onclick="reroll()"></button><button class="primary" id="go" onclick="resolveTurn()">턴 실행 ▶</button></div>
+</section></div>
+</main>
+<dialog id="modal"></dialog>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d')
+const tiles={
+ core:['♥','심장','#ff9587','공격 눈+2, 방어 7−눈 (최소 0)'],
+ blade:['⚔','쌍검','#ffbb65','눈의 2배 공격'],
+ wall:['⬟','성벽','#77d5ff','눈+3 방어'],
+ fang:['♠','독니','#9bdf88','눈만큼 중독. 매 턴 피해 후 1 감소'],
+ forge:['♨','용광로','#ff9470','인접 칸 공격 2배. 직접 배치 시 눈만큼 공격'],
+ echo:['◷','시계','#ceabff','인접 칸 한 번 더 발동. 직접 배치 시 눈만큼 방어'],
+ moon:['☾','달빛','#99baff','공격 10−눈, 방어 9−눈 (최소 0)'],
+ prism:['✦','수정','#69e4cb','같은 눈이 둘 이상 배치되면 4배 공격, 아니면 눈만큼 공격'],
+ lance:['➶','창','#ffbc98','눈만큼 공격. 상하좌우 타일당 공격 +3'],
+ sun:['☀','태양','#ffe48a','홀수는 눈의 3배 공격, 짝수는 눈의 2배 방어']
+}
+const relics={
+ armor:['철갑','매 턴 방어 +3'],ruby:['핏빛 루비','전투 승리 시 체력 6 추가 회복'],dice:['황금 주사위','매 턴 다시 굴리기 +1'],thorn:['가시 왕관','방어의 절반만큼 추가 공격'],pair:['쌍둥이별','같은 눈을 둘 이상 배치하면 공격 +12'],venom:['뱀의 이빨','매 턴 중독 +2'],six:['육각 인장','6 이상 배치할 때마다 공격 +6']
+}
+const foes=[
+ ['잿빛 파수꾼',20,5],['녹슨 창병',36,8],['수정 감시자',55,10],['황혼의 기사',84,13],
+ ['침묵의 사제',104,15],['핏빛 사냥꾼',135,17],['망각의 군주',168,19],['해를 삼킨 왕',230,22]
+]
+const pick=a=>a[Math.floor(Math.random()*a.length)]
+function sample(obj){let pool=Object.keys(obj),list=[];while(pool.length&&list.length<3)list.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);return list}
+let s,busy=false,ac,muted=false
+function beep(f=480){
+ if(muted||!window.AudioContext)return
+ ac??=new AudioContext()
+ let o=ac.createOscillator(),g=ac.createGain()
+ o.type='triangle';o.frequency.value=f;g.gain.value=.1;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18)
+ o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.19)
+}
+function sound(){muted=!muted;document.querySelector('header button').textContent=muted?'♫ 끔':'♫ 켬';beep()}
+function near(i){return [i-5,i+5,i-1,i+1].filter(j=>j>=0&&j<25&&Math.abs(i%5-j%5)<2)}
+function has(k){return s.items.includes(k)}
+function fresh(){
+ s={hp:42,stage:0,board:{12:'core'},items:[],faces:Array.from({length:3},()=>[1,2,3,4,5,6])}
+ battle()
+}
+function battle(){
+ s.enemy=foes[s.stage][1];s.turn=1;s.poison=0;s.log='';newTurn()
+}
+function newTurn(){
+ s.phase='fight';s.last=-1;s.dice=s.faces.map(pick);s.sel=0;s.slots=[-1,-1,-1];s.rolls=1+Number(has('dice'))
+ const other=Object.keys(s.board).map(Number).filter(i=>i!==12)
+ s.lock=s.stage>=2&&s.turn%3===2?pick(other):-1
+ render()
+}
+function reroll(){
+ if(busy||s.phase!=='fight'||!s.rolls)return
+ s.rolls--;s.dice=s.dice.map((n,i)=>s.slots[i]<0?pick(s.faces[i]):n);beep(800);render()
+}
+function choose(i){
+ if(busy||s.phase!=='fight')return
+ if(s.slots[i]>=0)s.slots[i]=-1
+ s.sel=i;beep();render()
+}
+function free(){return Object.keys(s.board).some(i=>+i!==s.lock&&!s.slots.includes(+i))}
+function place(i){
+ if(busy)return
+ if(s.phase==='build'){
+ if(s.board[i]||!near(i).some(j=>s.board[j]))return
+ s.board[i]=s.build;beep(740);reward();return
+ }
+ if(s.phase!=='fight'||!s.board[i]||i===s.lock)return
+ let old=s.slots.indexOf(i)
+ if(old>=0){s.sel=old;s.slots[old]=-1}
+ else if(s.sel>=0){s.last=i;s.slots[s.sel]=i;s.sel=s.slots.indexOf(-1)}
+ beep(570);render()
+}
+function calc(){
+ let atk=0,def=has('armor')?3:0,poison=has('venom')?2:0,chain=[]
+ const used=s.dice.filter((v,i)=>s.slots[i]>=0)
+ const pairs=new Set(used).size<used.length
+ s.slots.forEach((i,d)=>{
+ if(i<0)return
+ const v=s.dice[d],adj=near(i).filter(j=>s.board[j]&&j!==s.lock)
+ let a=0,b=0,z=0
+ switch(s.board[i]){
+ case 'core':a=v+2;b=Math.max(0,7-v);break
+ case 'blade':a=v*2;break
+ case 'wall':b=v+3;break
+ case 'fang':z=v;break
+ case 'forge':a=v;break
+ case 'echo':b=v;break
+ case 'moon':a=Math.max(0,10-v);b=Math.max(0,9-v);break
+ case 'prism':a=v*(pairs?4:1);break
+ case 'lance':a=v+adj.length*3;break
+ case 'sun':if(v%2)a=v*3;else b=v*2
+ }
+ const boosts=adj.filter(j=>s.board[j]==='forge'&&a||s.board[j]==='echo')
+ let repeat=1
+ for(let j of boosts){if(s.board[j]==='forge')a*=2;else repeat++}
+ chain.push(i,...boosts);atk+=a*repeat;def+=b*repeat;poison+=z*repeat
+ if(has('six')&&v>=6)atk+=6
+ })
+ if(pairs&&has('pair'))atk+=12
+ if(has('thorn'))atk+=Math.floor(def/2)
+ atk+=s.poison+poison
+ const intent=foes[s.stage][2]+[0,3,-2][(s.turn-1)%3]+Math.floor((s.turn-1)/3)*3
+ return {atk,def,poison,intent,chain,loss:atk>=s.enemy?0:Math.max(0,intent-def)}
+}
+async function resolveTurn(){
+ if(busy||s.phase!=='fight')return
+ const r=calc()
+ if(!r.chain.length)return
+ busy=true;$('go').disabled=true
+ for(let i of r.chain){
+ const el=$('b'+i);el.classList.add('pulse');beep(360+i*18)
+ await new Promise(done=>setTimeout(done,135));el.classList.remove('pulse')
+ }
+ s.hp-=r.loss;s.enemy=Math.max(0,s.enemy-r.atk);s.poison=Math.max(0,s.poison+r.poison-1)
+ s.log='지난 턴   ·   피해 '+r.atk+'   /   방어 '+r.def+'   /   체력 −'+r.loss
+ document.querySelector('canvas').animate([{transform:'translateX(-6px)',filter:'brightness(2)'},{transform:'none'}],190)
+ busy=false
+ if(!s.enemy||!s.hp){
+ s.phase='end';render()
+ if(!s.hp||s.stage===7){
+ popup('<h2>'+(s.hp?'성채를 지켜냈다!':'성채 함락')+'</h2>'+(s.stage+Number(s.hp>0))+' / 8 승리 · 타일 '+Object.keys(s.board).length+'개 · 유물 '+s.items.length+'개<button class="primary" onclick="fresh()">새 원정</button>');return
+ }
+ s.hp=Math.min(42,s.hp+4+(has('ruby')?6:0))
+ s.options=sample(Object.fromEntries(Object.entries(tiles).filter(([k])=>k!=='core')))
+ offer()
+ }else{s.turn++;newTurn()}
+}
+function popup(html){
+ $('modal').innerHTML=html
+ if(!$('modal').open)$('modal').showModal()
+}
+$('modal').oncancel=e=>{if(s.phase!=='fight'&&s.phase!=='build')e.preventDefault()}
+function offer(){
+ s.phase='offer'
+ popup('<small class="gold">전투 승리 · 체력 '+s.hp+'/42</small><h2>성채에 붙일 타일 선택</h2>용광로와 시계는 주사위 없이도 인접 칸을 강화합니다.'+s.options.map((k,i)=>{
+ const [icon,name,color,desc]=tiles[k]
+ return '<button class="choice" onclick="build('+i+')"><span class="icon" style="color:'+color+'">'+icon+'</span><span>'+name+'<small>'+desc+'</small></span></button>'
+ }).join(''))
+}
+function build(i){
+ s.build=s.options[i];s.phase='build';s.slots=[-1,-1,-1];s.lock=-1;s.sel=-1;render()
+}
+function reward(){
+ if(s.stage%2===0){
+ s.phase='edit'
+ popup('<small class="gold">대장간</small><h2>한 면을 골라 눈 +3</h2>주사위마다 여섯 면이 있어. 바꾼 눈은 이번 원정 내내 유지돼.'+s.faces.map((a,i)=>'<p>주사위 '+(i+1)+'</p><div class="faces">'+a.map((v,j)=>'<button onclick="upgrade('+i+','+j+')">'+v+'</button>').join('')+'</div>').join(''))
+ }else{
+ s.phase='relic'
+ s.options=sample(Object.fromEntries(Object.entries(relics).filter(([k])=>!has(k))))
+ popup('<small class="gold">보물 창고</small><h2>유물 하나 선택</h2>'+s.options.map((k,i)=>'<button class="choice" onclick="take('+i+')"><span class="gold">✦</span><span>'+relics[k][0]+'<small>'+relics[k][1]+'</small></span></button>').join(''))
+ }
+}
+function upgrade(i,j){s.faces[i][j]+=3;advance()}
+function take(i){s.items.push(s.options[i]);advance()}
+function advance(){s.stage++;battle();beep(880)}
+function help(){
+ if(busy)return
+ popup('<h2>주사위 성채</h2>체력 42로 여덟 전투를 통과하세요. 적을 먼저 처치하면 반격을 받지 않습니다.<p>① 주사위 선택 → 타일 선택. 놓은 칸을 다시 누르면 회수합니다. 한 칸에 하나씩, 남은 주사위는 버립니다.</p><p>② 각 전투에서 승리하면 체력 4를 회복합니다. 다시 굴리기는 배치하지 않은 눈만 바꿉니다. 턴이 끝나면 방어는 사라집니다.</p><p>③ 상하좌우 용광로와 시계는 자동 적용됩니다. 시계는 다른 시계를 재발동하지 않습니다. 3전부터 적이 3턴마다 한 칸을 봉인합니다.</p><b class="gold">보유 타일과 유물</b>'+[...new Set(Object.values(s.board))].map(k=>'<p>'+tiles[k][0]+' '+tiles[k][1]+' · '+tiles[k][3]+'</p>').join('')+s.items.map(k=>'<p>'+relics[k].join(' · ')+'</p>').join('')+'<button onclick="$(\'modal\').close()">돌아가기</button><button onclick="restart()">원정 다시 시작</button>')
+}
+function restart(){if(confirm('현재 원정을 끝내고 처음부터 시작할까요?'))fresh()}
+function die(v){
+ const pattern=['','4','08','048','0268','02468','023568'][v]
+ return pattern?Array.from({length:9},(_,i)=>pattern.includes(i)?'<i></i>':'<span></span>').join(''):'<strong>'+v+'</strong>'
+}
+function render(){
+ $('modal').close()
+ const r=calc(),f=foes[s.stage],building=s.phase==='build',active=s.phase==='fight'
+ $('enemy').innerHTML='<small class="gold">전투 '+(s.stage+1)+' / 8　'+(s.stage===7?'BOSS':'')+'</small><h2>'+f[0]+'</h2>'+s.enemy+' / '+f[1]+' <span class="mint">'+(s.poison?'중독 '+s.poison:'')+'</span><div class="bar"><div style="width:'+s.enemy/f[1]*100+'%"></div></div><b class="red">'+(s.enemy?'⚔ 공격 예정 '+r.intent+(s.lock>=0?' · 봉인':''):'격파 완료')+'</b>'
+ $('stats').innerHTML='<b class="red">♥ 체력 '+s.hp+' / 42</b><span class="gold">✦ '+(s.items.map(k=>relics[k][0]).join(' · ')||'유물 없음')+'</span>'
+ $('caption').textContent=building?tiles[s.build][1]+' 붙일 위치 선택':'내 성채'
+ $('sub').innerHTML=building?'<button onclick="offer()">다시 선택</button>':'배치 '+s.slots.filter(i=>i>=0).length+' / 3'
+ $('board').innerHTML=Array.from({length:25},(_,i)=>{
+ const t=tiles[s.board[i]],d=s.slots.indexOf(i),locked=s.lock===i
+ const possible=building?!t&&near(i).some(j=>s.board[j]):active&&t&&!locked&&(d>=0||s.sel>=0)
+ return '<button id="b'+i+'" onclick="place('+i+')" class="cell '+(t?'tile ':'')+(possible&&d<0?'hot ':'')+(locked?'block':'')+'" '+(possible?'':'disabled')+' style="--t:'+(t?t[2]:'')+'" title="'+(t?t[3]:'')+'">'+(locked?'봉인':t?'<span class="icon">'+t[0]+'</span>'+t[1]+(d>=0?'<span class="num">'+s.dice[d]+'</span>':''):possible?'＋':'')+'</button>'
+ }).join('')
+ $('turn').textContent=s.turn+' 턴'
+ $('dice').innerHTML=s.dice.map((v,i)=>'<button aria-label="주사위 '+(i+1)+', 눈 '+v+'" title="'+s.faces[i].join(' · ')+'" class="die '+(s.sel===i?'selected':s.slots[i]>=0?'used':'')+'" onclick="choose('+i+')">'+die(v)+'</button>').join('')
+ const last=s.last>=0&&s.slots.includes(s.last)?s.last:s.slots.filter(i=>i>=0).at(-1)
+ $('guide').innerHTML=building?tiles[s.build][3]:!free()||s.sel<0?'배치 완료 · 놓은 주사위를 누르면 회수':s.stage===0?'선택한 눈을 <b class="gold">♥ 심장</b>에 놓으세요. 높으면 공격, 낮으면 방어':'눈 '+s.dice[s.sel]+' 선택 중 · 빛나는 칸에 배치'
+ $('result').innerHTML=['공격','방어','받을 피해'].map((n,i)=>'<div><small>'+n+'</small><b class="'+['gold','mint','red'][i]+'">'+[r.atk,r.def,r.loss][i]+'</b></div>').join('')
+ $('log').textContent=building?'상하좌우로 연결된 빈칸에 붙이세요.':last!==undefined?tiles[s.board[last]][1]+' · '+tiles[s.board[last]][3]+(r.chain.length>s.slots.filter(i=>i>=0).length?' ✦ 연쇄!':''):s.log||'미배치 주사위만 다시 굴릴 수 있어요.'
+ $('go').disabled=!active||!r.chain.length
+ $('roll').disabled=!active||!s.rolls||!s.slots.includes(-1)
+ $('roll').textContent='다시 굴리기 ('+s.rolls+')'
+ paint()
+}
+// Pixel panorama with a mirrored suit of armour.
+function paint(){
+ const c=ctx,w=c.canvas.width=Math.round(c.canvas.clientWidth/2),h=c.canvas.height=Math.round(c.canvas.clientHeight/2)
+ let seed=12,rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ function rect(x,y,a,b,col){c.fillStyle=col;c.fillRect(Math.floor(x),Math.floor(y),Math.ceil(a),Math.ceil(b))}
+ const hue=[267,218,186,320,246,353,202,8][s.stage]
+ for(let y=0;y<h;y++)rect(0,y,w,1,'hsl('+(hue+y*.92)+' 52% '+(20+50*y/h)+'%)')
+ for(let i=0;i<95;i++)rect(rand()*w,rand()*h*.62,1,1,'#fff6bb')
+ const x=w*.755
+ for(let j=-21;j<=21;j++){
+ let r=Math.sqrt(450-j*j);rect(x-r,h*.46+j,2*r,1,'#ffe2a3')
+ }
+ for(let i=0;i<28;i++)rect(rand()*w,rand()*h*.7,rand()*39,1,'#ffd9bc55')
+ for(let l=0;l<3;l++)for(let i=0;i<w;i++){
+ let t=h*(.51+l*.145)+Math.sin(i*.071+l)*6+Math.cos(i*.16)*3+rand()*2
+ rect(i,t,1,h,['#583864','#322648','#17162d'][l])
+ }
+ for(let i of [w*.48,w*.54,w*.58,w*.94,w*.98]){
+ let y=rand()*15+h*.29
+ rect(i-4,y,9,h,'#181630')
+ for(let j=0;j<10;j++)rect(i-j/2,y-10+j,j+1,1,'#181630')
+ for(let j=3;j<23;j+=6)rect(i-1,y+j,2,3,'#ffa96e')
+ }
+ const colors={K:'#100e23',L:'#fff0bd',S:['#98a1ce','#f49255','#8efffa','#f595cb','#b9a4ff','#ff6f6a','#61cbea','#ffd463'][s.stage],D:'#403653',R:'#ff395c',G:'#ffa645'}
+ const figure=[
+ '         K  ','        KGK ','        KLK ','       KSLK ','  KK   KSGK ',' KLSKKKSGK  ','KLSSSDSGK   ','SLSSSSDK    ','GLLLLGGK    ','SSGSSDDK    ','DSKKKKSK    ','SDKRRKKK    ','SDDKKKSK    ','SDKDKDSK KK ','KSKDKSK KLGK','KDSKSKKKSLGK','KKDDKGGSSSGK','RGGGKDSDSSSK','DRRKKDDDDSSK','SDKLKSDSDDDK','SSKGKDKSSSDK','GSGGKDKKKKKK','DSDDDKDDSSSK','KSDDKKKDSSDK','DKKKKDKDDDKK','SSSGKDKDDDDK','DDDDSKKDDDKK']
+ let scale=Math.max(1,Math.floor(h/28))
+ if(s.stage===7){
+ for(let j=-2;j<=2;j++){
+ const height=5-Math.abs(j)
+ rect(x+j*3*scale-scale,h-(24+height)*scale,2*scale,height*scale,'#ffbe49')
+ rect(x+j*3*scale-scale,h-(24+height)*scale,2*scale,scale,'#fff2c6')
+ }
+ }
+ figure.forEach((row,j)=>[...row].forEach((v,i)=>{
+ if(!colors[v])return
+ for(let d of [-1,1])rect(x+(d===1?i:-i-1)*scale,h-(27-j)*scale,scale,scale,colors[v])
+ }))
+ for(let i=0;i<34;i++)rect(x+rand()*100-50,h-rand()*19,1,2,'#ffab64')
+}
+window.onresize=paint
+fresh()
+</script>
+</html>
