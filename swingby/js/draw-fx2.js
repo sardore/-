@@ -111,9 +111,14 @@ const STYLES = {
       const x = p.x + Math.sin(p.age * 3 + i) * 3, y = p.y - (1 - k) * 26, two = i % 2;
       g.fillStyle = hsl(c, 82, k); g.strokeStyle = g.fillStyle; g.lineWidth = s * .45;
       g.save(); g.translate(x, y); g.rotate(Math.sin(p.age * 4 + i) * .25);
-      head(0, 0, s); g.beginPath(); g.moveTo(s * 1.1, 0); g.lineTo(s * 1.1, -s * 4.2);
-      if (two) { head(s * 3.4, -s * .5, s); g.moveTo(s * 4.5, -s * .5); g.lineTo(s * 4.5, -s * 4.7); g.stroke(); g.lineWidth = s * .9; g.beginPath(); g.moveTo(s * 1.1, -s * 4.2); g.lineTo(s * 4.5, -s * 4.7); }
-      else g.quadraticCurveTo(s * 2.8, -s * 3, s * 2.4, -s * 1.6);
+      // 머리를 채울 때 경로가 초기화되므로 두 머리를 모두 그린 뒤 줄기를 긋는다.
+      head(0, 0, s);
+      if (two) head(s * 3.4, -s * .5, s);
+      g.beginPath(); g.moveTo(s * 1.1, 0); g.lineTo(s * 1.1, -s * 4.2);
+      if (two) {
+        g.moveTo(s * 4.5, -s * .5); g.lineTo(s * 4.5, -s * 4.7); g.stroke();
+        g.lineWidth = s * .9; g.beginPath(); g.moveTo(s * 1.1, -s * 4.2); g.lineTo(s * 4.5, -s * 4.7);
+      } else g.quadraticCurveTo(s * 2.8, -s * 3, s * 2.4, -s * 1.6);
       g.stroke(); g.restore();
     }
   },
