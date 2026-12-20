@@ -146,7 +146,7 @@ function bossDefeat() {
 function finishBoss() {
   const b = G.boss, s = G.ship, stage = b.stage;
   if (G.tuto) { regrowAll(); solidifyAll(); fightOver(s); G.boss = null; G.haz = []; tutorialClear(); return; }   // 튜토리얼의 태양: 보상을 주고 끝낸다
-  addScore(400 * (stage + 1) + b.loop * 500, s.x, s.y - 30, '#ffe27a', b.d.n + (b.fled ? ' 퇴각!' : ' 격파!'), 24);
+  addScore((400 * (stage + 1) + b.loop * 500) * (b.fled ? 1 : b.d.killMul || 1), s.x, s.y - 30, '#ffe27a', b.d.n + (b.fled ? ' 퇴각!' : ' 격파!'), 24);
   if (b.fled) poleAfterFlee(b);   // 다음 구간: 흑백 극야 또는 항로 개입
   regrowAll(); solidifyAll(); fightOver(s);
   G.boss = null; G.haz = [];
