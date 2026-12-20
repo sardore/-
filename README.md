@@ -1,3 +1,9 @@
+## [AFTERME — 지금 플레이](https://raw.githack.com/sardore/-/main/afterme/index.html)
+
+30초마다 과거의 내가 붉은 분신으로 돌아온다. 지난 회차의 총탄을 피하고 폭탄을 역이용해 10회차까지 살아남는 픽셀 슈팅 게임.
+
+WASD 이동 · 마우스 사격 · F 자동 사격 · Space 대시 · E 폭탄 · Esc 일시 정지. 모바일 터치 지원. [소스](afterme/)
+
 ## [THE GHOST CITY — 웹 게임 플레이](https://raw.githack.com/sardore/-/main/ghostcity/index.html)
 
 원래 Pygame 게임의 **격자 이동·방향 직선 공격·시간 간격에 따른 적 행동**을 살린 웹 복원판. 튜토리얼, 7칸 통합 인벤토리, 무기 강화, 보석·상점, 10·20층 보스, 절차 생성 맵과 안개 시야를 구현했다. 마우스 자유 이동 액션 게임이 아닌 원작 조작 방식 중심.
