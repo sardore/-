@@ -25,7 +25,42 @@ export const DRUMS = {
 };
 
 const A8 = 'x.x.x.x.x.x.x.x.', A16 = 'xxxxxxxxxxxxxxxx', A4 = 'x...x...x...x...';
+// 코로베이니키 민요 선율. 한 칸은 8분음표, -는 앞 음 연장, .은 쉼표.
+// 화음이 바뀌어도 선율은 조의 으뜸음 기준으로 유지한다. 대문자는 위 옥타브, #은 솔♯.
+const pitches = { e: -5, '#': -1, a: 0, b: 2, c: 3, d: 5, E: 7, F: 8, G: 10, A: 12 };
+const refrain = ['E-bcd-cb', 'a-acE-dc', 'b--cd-E-', 'c-a-a---',
+  'd-dFA-GF', 'E-cEE-dc', 'b-bcd-#-', 'a---a---'];
+const answer = ['E---c---', 'd---b---', 'c---a---', '#---b---'];
+function score(lines) {
+  return lines.map(line => {
+    const events = [];
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '-' || line[i] === '.') continue;
+      let end = i + 1;
+      while (line[end] === '-') end++;
+      events.push([i * 2, (end - i) * 2, pitches[line[i]]]);
+    }
+    return events;
+  });
+}
+const theme = [4, 0, 4, 0, 3, 0, 4, 0], bridge = [0, 3, 5, 4];
+const folk = { chordScales: { 4: 'hmin' }, key: 57, sc: 'aeo', bars: 1, vol: .88 };
+
 export const SONGS = {
+  noteLobby: { ...folk, bpm: 76, pad: 'glass', bass: ['x...............', 'sub'],
+    arp: ['....x.....x...x.', [2, 4, 1, 3, 2, 1], 1, 'mallet'], lead: ['soft', 1],
+    prog: [...bridge, ...theme, ...bridge],
+    melody: score([...answer, ...refrain, 'E---.cE-', 'd---.bd-', 'c--ba---', 'b---#-e-']) },
+  noteFlight: { ...folk, bpm: 116, pad: 'warm', drum: 'drive', bass: ['x.....-.x..-..x.', 'pluckBass'],
+    arp: ['..x.x..x..x.x..x', [0, 2, 4, 3, 2, 1], 1, 'pluck'], lead: ['reed', 1],
+    prog: [...theme, ...bridge, 3, 5, 4, 0],
+    melody: score([...refrain, 'E--.c-E-', 'd--.b-d-', 'c--.a-c-', '#-b-E---',
+      '.d.FA-GF', 'E--c.Edc', 'b.cdE-b#', 'a---.ace']) },
+  noteBoss: { ...folk, bpm: 152, pad: 'dark', drum: 'boss2', bass: ['x.x.-.x.x..x-.-.', 'sawBass'],
+    arp: [A8, [0, 2, 1, 4, 0, 3, 2, 1], 1, 'pluck'], lead: ['horn', 1],
+    prog: [...theme.slice(4), ...bridge, ...theme],
+    melody: score(['d.dFA-GF', 'E.cEE.dc', 'b.bcdE#b', 'a.a.ea.c',
+      'E.E.c.ac', 'd.d.b.db', 'c.c.a.Ec', '#b#bE---', ...refrain]) },
   title: { key: 62, sc: 'lyd', prog: [0, 4, 5, 3], bars: 2, bpm: 70, pad: 'glass', bass: ['x.......x.......', 'sub'], arp: [A8, [0, 2, 1, 3, 2, 1, 0, 1], 1, 'mallet'], lead: ['soft', 1], bell: .35 },
   sun:   { key: 60, sc: 'ion', prog: [0, 5, 3, 4], bars: 2, bpm: 80, pad: 'warm', bass: ['x.......x...x...', 'sub'], arp: [A8, [0, 1, 2, 1], 1, 'pluck'], lead: ['soft', 1], bell: .2 },
   '1':   { key: 64, sc: 'mix', prog: [0, 6, 3, 0], bars: 2, bpm: 84, pad: 'warm', bass: ['x.....x...x.....', 'sub'], arp: [A8, [0, 1, 2, 3, 2, 1], 1, 'pluck'], lead: ['soft', 1], bell: .2 },

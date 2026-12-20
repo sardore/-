@@ -258,6 +258,7 @@ function motifOf(id) {
 function songOf(w) {
   const base = SONGS[w.song] || SONGS.title;
   if (w.mode !== 'boss') return Object.assign({ id: w.song }, base);
+  if (base.melody) return { ...base, boss: true, di: BOSS_MUSIC.drum.indexOf(base.drum) };
   const B = BOSS_MUSIC, i = clamp(w.idx, 0, 2), bi = base.bass[1] === 'sub' || base.bass[1] === 'pluckBass' ? 'sawBass' : base.bass[1];
   return Object.assign({}, base, {
     id: w.song, boss: true, di: i, vol: (base.vol || 1) * B.vol, bpm: B.bpm[clamp(w.tier, 0, B.bpm.length - 1)], pad: B.pad, bass: [B.bass[i], bi],
@@ -283,11 +284,13 @@ function musicTick() {
   while (MU.next < now + (document.hidden ? LOOK_BG : LOOK)) { if (MU.next > now + .01) songStep(S, MU.next, sd, ph); MU.step++; MU.next += sd; }   // 이미 늦은 칸은 건너뛴다: 지난 시각으로 예약한 음은 엔벨로프가 깨져 딱 소리가 난다
 }
 function songStep(S, t, sd, phase) {
-  const st = MU.step, k = st % 16, bar = (st / 16) | 0, sc = SCALES[S.sc], n = sc.length, boss = !!S.boss;
+  const st = MU.step, k = st % 16, bar = (st / 16) | 0, boss = !!S.boss;
+  let d = S.prog[Math.floor(bar / S.bars) % S.prog.length];
+  const sc = SCALES[S.chordScales?.[d] || S.sc], n = sc.length;
   const dg = i => sc[mod(i, n)] + 12 * Math.floor(i / n);
-  let d = S.prog[Math.floor(bar / S.bars) % S.prog.length]; if (d > n / 2) d -= n;
+  if (d > n / 2) d -= n;
   const tt = t + (k % 2 ? (S.swing || 0) * sd : 0);
-  const L = boss ? bar % 8 : bar % 16, leadOn = boss ? L >= 4 : L >= 8;
+  const L = boss ? bar % 8 : bar % 16, leadOn = !!S.melody || (boss ? L >= 4 : L >= 8);
   // 화음
   if (k === 0 && bar % S.bars === 0) [0, 2, 4, 6].forEach((s, i) => voice(t, S.key + dg(d + s), sd * 16 * S.bars, S.pad, 1, (i - 1.5) * .3));
   // 베이스: 다음 침까지 끈다
@@ -304,7 +307,11 @@ function songStep(S, t, sd, phase) {
     voice(tt, S.key + 12 * (S.arp[2] - 1) + dg(d + T[o]), sd * 1.8, S.arp[3], (leadOn ? .7 : 1) * (k % 4 === 0 ? 1.15 : .9), MU.ai % 2 ? .28 : -.28);
   }
   // 주선율
-  if (leadOn) {
+  if (S.melody) {
+    for (const [at, len, semis] of S.melody[bar % S.melody.length]) {
+      if (at === k) voice(tt, S.key + 12 * S.lead[1] + semis, sd * len * (boss ? .76 : .95), S.lead[0], 1, .08);
+    }
+  } else if (leadOn) {
     const p = boss ? (L - 4) >> 1 : (L - 8) >> 1, mo = motifOf(S.id)[p % 2], s = (bar % 2) * 16 + k, up = !boss && p === 2 ? 2 : 0;
     for (const [at, len, m] of mo) if (at === s) { let x = S.key + 12 * S.lead[1] + dg(d + m + up); while (x > 91) x -= 12; voice(tt, x, sd * len * .94, S.lead[0], 1, .08); }
   }
