@@ -103,6 +103,9 @@ function latch(p, dx, dy, d) {
 }
 
 /* ---------- 프레임 이동 ---------- */
+/** 이 프레임에 죽었다: 비상 추진기로 다른 행성에 되살아났어도 이 프레임의 나머지 검사는 하지 않는다
+ *  (되살아난 자리로 같은 프레임에 다른 사망 조건을 또 따져 추진기가 한 번에 둘 깎이던 문제). 판이 끝났으면 false */
+function died(why) { die(why); return G.st === 'play'; }
 /** 기체를 dt 만큼 움직이고 충돌·산소·별을 처리한다. 판이 끝났으면 false */
 export function stepShip(dt) {
   const s = G.ship, v = spd(), boss = G.boss, bf = boss && boss.state === 'fight';
@@ -116,8 +119,8 @@ export function stepShip(dt) {
     advanceOrbit(s, dt);
     if (s.charging) chargeFx(dt);
     else if (G.held && canAct()) pressStart();   // 누르고 있는데 충전 중이 아니면(비행 중 선입력·보스 연출·피격으로 풀림) 행동 가능해진 순간부터 충전
-    if (s.r <= p.R + 3 && !wormGo(p)) { die('궤도가 붕괴해 행성에 추락'); if (G.st !== 'play') return false; }   // 웜홀은 추락 대신 화살표 방향으로 쏘아진다
-    if (bf && s.y > G.arenaBot + 40) { die('행성과 함께 뒤로 밀려나 표류'); if (G.st !== 'play') return false; }   // 행성이 화면 아래로 사라졌다
+    if (s.r <= p.R + 3 && !wormGo(p)) return died('궤도가 붕괴해 행성에 추락');   // 웜홀은 추락 대신 화살표 방향으로 쏘아진다
+    if (bf && s.y > G.arenaBot + 40) return died('행성과 함께 뒤로 밀려나 표류');   // 행성이 화면 아래로 사라졌다
   } else {
     regulateSpeed(s, dt, v);
     if (!boss) megaPull(s, dt);   // 메가 블랙홀(웜홀로 쏘아진 동안은 받지 않는다)
@@ -146,17 +149,15 @@ export function stepShip(dt) {
     if (hit) latch(hit.p, hit.dx, hit.dy, hit.d);
     if (G.st !== 'play') return false;
     if (s.mode === 'free') {
-      if (boss) { if (boss.state === 'fight') { G.bo2 -= dt; if (G.bo2 <= 0) { G.bo2 = 0; die('산소 고갈'); } } }
-      else if (s.air > o2max()) die('산소 고갈');
-      if (G.st !== 'play') return false;
+      if (boss) { if (boss.state === 'fight') { G.bo2 -= dt; if (G.bo2 <= 0) { G.bo2 = 0; return died('산소 고갈'); } } }
+      else if (s.air > o2max()) return died('산소 고갈');
       if (boss && !bf) { if (s.y > G.arenaBot - 12 && s.vy > 0) { s.y = G.arenaBot - 12; s.vy *= -1; } }   // 등장·격파 연출 중에만 바닥이 막아 준다
       else if (bf && s.net && s.y > G.arenaBot + 24 && s.vy > 0) { s.y = G.arenaBot + 24; s.vy = -Math.abs(s.vy) * .8; s.net = false; }   // 안전망의 마지막 수단: 이미 화면 밖이라 눈에 띄지 않는다
-      else if (s.y > (boss ? G.arenaBot : viewBot()) + 40 && !(s.fallT > 0)) die(boss ? '뒤처져 심우주로 표류' : '심우주로 표류');   // 보스전도 일반 지형과 같은 낙사
-      if (G.st !== 'play') return false;
+      else if (s.y > (boss ? G.arenaBot : viewBot()) + 40 && !(s.fallT > 0)) return died(boss ? '뒤처져 심우주로 표류' : '심우주로 표류');   // 보스전도 일반 지형과 같은 낙사
     }
   }
   // 보스 격파 직후(grace)·피격 직후(inv)에는 블랙홀에 흡수되지 않는다
-  if (!boss && !(s.grace > 0) && !(s.inv > 0)) for (const h of G.holes) { if (Math.hypot(s.x - h.x, s.y - h.y) < h.r + 6) { die('블랙홀에 흡수'); if (G.st !== 'play') return false; break; } }
+  if (!boss && !(s.grace > 0) && !(s.inv > 0)) for (const h of G.holes) { if (Math.hypot(s.x - h.x, s.y - h.y) < h.r + 6) return died('블랙홀에 흡수'); }
   collectStars(); collectCargo(); satStep(dt);
   pushTrail(s, dt);
   return true;
