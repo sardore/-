@@ -1,3 +1,4 @@
+import { drawSiegeIcon } from './siege-view.js';
 /* 성도(星圖): 스테이지를 고르는 세로 지도. 행성 하나가 스테이지 하나이고 점선으로 이어진다.
  * 노드 표는 data.js 의 MAP, 깬 기록·열쇠·출발 규칙은 progress.js. 이 파일은 그리기·스크롤·노드 고르기·정보 시트만 맡는다.
  * 새 파일인 이유: 이 화면을 맡는 기존 모듈이 없다(타이틀은 한 화면짜리). 스크롤은 상점과 같은 scroll.js 를 쓴다. */
@@ -272,6 +273,7 @@ export function drawLock(x, y, c) {
 }
 /** 새 기능 그림: 4단 진화는 4단 기체, 블랙쉽은 블랙쉽 함선 */
 export function drawUnlockIcon(k, x, y, T) {
+  if (k === 'siege') return drawSiegeIcon(x,y);
   const d = k === 'ops' ? SHIPS.os2 : Object.values(SHIPS).find(s => s.t === 4 && !s.L.ops);
   g.save(); g.translate(x, y); g.rotate(-PI / 2); drawShip(g, d, .8, T, k === 'ops' ? .9 : .62); g.restore();
 }

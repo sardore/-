@@ -1,3 +1,4 @@
+import { drawSiegeIcon } from './siege-view.js';
 /* 별 조각 상점 화면과 시작·사망 화면의 상점 버튼. 상품·가격은 shop-data.js, 저장·구매 규칙은 shop.js.
  * 위쪽 미리보기에서 고른 상품을 실제 기체에 입혀 보여 주고, 아래 목록에서 고른 뒤 막대의 버튼으로 구매·장착한다. 장비 탭은 shop-gear-ui.js 가 그린다. */
 import { G, V, g } from './state.js';
@@ -371,8 +372,8 @@ function devTap(R, x, y) {
 /** 블랙쉽 버튼 그림: 하양·검정 선체의 해방선이 비스듬히 떠 있다 */
 function drawOpsIcon(x, y) { g.save(); g.translate(x, y); g.rotate(-.55); drawShip(g, SHIPS.os2, .8, reducedMotion() ? 0 : G.T, .62); g.restore(); }
 /** 시작화면 왼쪽 위 아이콘 메뉴 (앞으로 도감·기록 같은 메뉴를 같은 줄에 더 놓을 수 있다) */
-const MENU = [{ k: 'shop', n: '상점' }, { k: 'ops', n: '블랙쉽' }, { k: 'daily', n: '출석' }];
-const menuRect = i => ({ x: V.OX + 14, y: 14 + i * 76, w: 46, h: 46 });   // 왼쪽에 세로로 쌓는다(상점 · 블랙쉽 모드 · 출석). 튜토리얼은 성도의 태양
+const MENU = [{ k: 'shop', n: '상점' }, { k: 'ops', n: '블랙쉽' }, { k: 'daily', n: '출석' }, { k: 'siege', n: '공성전' }];
+const menuRect = i => ({ x: V.OX + 14, y: 14 + i * 76, w: 46, h: 46 });   // 왼쪽에 세로로 쌓는다(상점 · 블랙쉽 모드 · 출석 · 공성전). 튜토리얼은 성도의 태양
 let menuX = -1, menuY = -1;
 export function moveTitlePointer(x, y) { menuX = x; menuY = y; }
 function titleMenuContains(r, x, y) {
@@ -383,7 +384,7 @@ export function drawTitleMenu() {
   MENU.forEach((m, i) => {
     const r = menuRect(i);
     const on = m.k === 'ops' && MODE.ops;   // 블랙쉽 버튼은 모드 전환 스위치: 켜져 있으면 테두리가 밝고 ON 표시가 붙는다
-    const locked = m.k === 'ops' && !on && !hasUnlock('ops');   // 2-1 을 깨기 전에는 자물쇠
+    const locked = (m.k === 'ops' || m.k === 'siege') && !on && !hasUnlock(m.k);   // 모드별 성도 해금 보상
     const hover = titleMenuContains(r, menuX, menuY);
     const face = g.createLinearGradient(0, r.y, 0, r.y + r.h);
     face.addColorStop(0, on ? '#343237' : hover ? '#292e48' : '#202539');
@@ -393,11 +394,12 @@ export function drawTitleMenu() {
     g.lineWidth = on ? 1.8 : 1;
     g.strokeStyle = on || hover ? '#ffe7a4' : '#93815c'; g.stroke();
     if (locked) g.globalAlpha = .35;
-    if (m.k === 'shop') shard(r.x + r.w / 2, r.y + r.h / 2 - 1, 11); else if (m.k === 'daily') drawDailyIcon(r.x + r.w / 2, r.y + r.h / 2 + 1); else drawOpsIcon(r.x + r.w / 2, r.y + r.h / 2);
+    if (m.k === 'siege') drawSiegeIcon(r.x+23,r.y+23);
+    else if (m.k === 'shop') shard(r.x + r.w / 2, r.y + r.h / 2 - 1, 11); else if (m.k === 'daily') drawDailyIcon(r.x + r.w / 2, r.y + r.h / 2 + 1); else drawOpsIcon(r.x + r.w / 2, r.y + r.h / 2);
     g.globalAlpha = 1;
     if (locked) drawLock(r.x + r.w - 6, r.y + 6, '#c9d4e7');
     if (m.k === 'daily') drawDailyBadge(r.x + r.w - 2, r.y + 2); else if (m.k === 'shop') drawDailyBadge(r.x + r.w - 2, r.y + 2, freeAny()); });   // 상점: 무료 열기가 남았다(오늘 1회·화물 캡슐·기간 한정 선물)
-    txt(m.n, r.x + r.w / 2, r.y + r.h + 13, 11, on || hover ? '#ffe8b0' : '#c9d4e7', 'center', 700);
+    txt(locked && m.k === 'siege' ? '공성전 · 7' : m.n, r.x + r.w / 2, r.y + r.h + 13, 11, on || hover ? '#ffe8b0' : '#c9d4e7', 'center', 700);
     if (on) { cut(r.x + r.w - 20, r.y - 6, 26, 14, 7); g.fillStyle = '#e6dcc0'; g.fill(); txt('ON', r.x + r.w - 7, r.y + 5, 10, '#14110a', 'center', 900); }
   });
   const balanceX = V.OX + 420 - 14;
