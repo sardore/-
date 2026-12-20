@@ -26,9 +26,12 @@ import { shieldTurn } from './shield.js';
 function zoneArgs(b) { const fk = fs(), K = arenaK(); return { fk, K, ymin: b.y + b.hr + 40 * fk, ymax: G.arenaBot - 125 * K, al: aliveP() }; }
 /** REFIT 패턴의 자리를 지금 아레나·행성 기준으로 다시 정한다(고른 과녁·방향은 a.mem 그대로) */
 export function refitZones(a, b) { const z = zoneArgs(b); a.zones = uniqueZones(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax, a.mem); }
+/** 가는 길의 공격 자리: 기체가 계속 나아가므로 착지할 때마다 그때 선 행성 기준으로 다시 정해 예고에 그린다(bossTurn).
+ *  터질 때는 다시 정하지 않고 마지막으로 그린 자리 그대로 터진다 — 예고가 곧 공격이다 */
+function prePlace(a, b) { const z = zoneArgs(b); a.zones = preZones(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); a.late = true; a.wait = a.wait || 0; }
 function mkTele(k) {
   const b = foe(), o = { k, t: 2, age: 0 }, { fk, K, ymin, ymax, al } = zoneArgs(b);
-  if (b.pre && preOwns(k)) { o.zones = []; o.late = true; o.wait = 0; }   // 가는 길(미리 나온 보스): 기체가 계속 나아가므로 자리는 터질 때 정한다(pre-zones.js)
+  if (b.pre && preOwns(k)) prePlace(o, b);   // 가는 길(미리 나온 보스): 착지할 때마다 그 자리 기준으로 다시 정해 보여 준다(pre-zones.js)
   else if (k === 'meteor') {
     const n = 2 + (b.phase > 0 ? 1 : 0) + (Math.random() < .4 ? 1 : 0), r = (58 + (b.phase > 0 ? 6 : 0)) * fk; o.zs = [];
     for (let tr = 0; o.zs.length < n && tr < 80; tr++) {
@@ -55,7 +58,7 @@ function mkTele(k) {
   } else if (k === 'dump') Object.assign(o, dumpLanes(al.length ? al : G.planets, fk));   // 블랙쉽: 쓰레기가 쏟아지고 비워 둔 길(gaps)만 안전하다(화면에는 쏟아질 길만 표시)
   else if (isSkill(k)) Object.assign(o, skillTele(k, b, al, fk, K, ymin, ymax));   // 블랙쉽 보스 전용 스킬(ops-skills.js)
   else if (isStar(k)) { const up = al.filter(p => p.y < ymax); Object.assign(o, starTele(k, b, up.length ? up : al)); }   // 항성 보스의 장치형 패턴(star-skills.js). 곧 화면 아래로 밀려나 사라질 행성은 고르지 않는다
-  else if (b.pre) { o.zones = []; o.late = true; }
+  else if (b.pre) prePlace(o, b);
   else if (REFIT.has(k)) { o.refit = true; o.mem = {}; refitZones(o, b); }   // REFIT: 예고하는 동안 흐르는 아레나에 맞춰 계속 다시 정한다(boss.js) — 그린 자리가 곧 터지는 자리
   else { o.zones = uniqueZones(k, b, al, fk, K, ymin, ymax); if (k === 'nova') o.t = 3; }
   return o;
@@ -145,9 +148,9 @@ export function bossTurn() {
   }
   shieldTurn(b);   // 깨진 방어막이 다시 선다(shield.js)
   // 가는 길: 터질 자리가 지금 없으면(가운데 허브를 지나쳤다 등) 이름만 외치고 헛치지 않는다 — 다음 착지까지 미룬다(최대 PRE_WAIT 번, 그래도 없으면 다른 패턴으로 바꾼다)
-  if (b.pre) for (const a of b.q) if (a.t <= 0 && a.late) {
-    const z = zoneArgs(b); a.zones = preZones(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); a.set = true;
-    if (!a.zones.length) { a.t = 1; a.set = false; if (++a.wait > PRE_WAIT) { a.dead = true; queueAttack().t = 1; } }
+  if (b.pre) for (const a of b.q) if (a.late) {
+    if (a.t > 0) prePlace(a, b);   // 아직 남은 예고는 지금 자리 기준으로 다시 그린다. 터질 차례인 것은 그려 둔 자리 그대로 터진다
+    else if (!a.zones.length) { prePlace(a, b); a.t = 1; if (++a.wait > PRE_WAIT) { a.dead = true; queueAttack().t = 1; } }   // 그린 자리가 없었으면 지금 자리로 그려 두고 한 턴 미룬다(보여 주지 않은 자리로는 치지 않는다)
   }
   b.q = b.q.filter(a => !a.dead);
   const due = b.q.filter(a => a.t <= 0); b.q = b.q.filter(a => a.t > 0);
@@ -213,8 +216,6 @@ function execAttack(a) {
     case 'scan': case 'turret': case 'crate': case 'arc': case 'homing': case 'ricochet': case 'quake': skillExec(a, b, c, pow); break;
     default: if (isStar(a.k)) starExec(a, b, c, pow);   // 항성 보스의 장치형 패턴과 그 변형(star-skills.js)
       else if (a.zones) {
-        if (a.late && !a.set)   // REFIT 은 예고하는 동안 이미 맞춰 두었다(boss.js) — 화면에 그린 자리 그대로 터진다
-          { const z = zoneArgs(b); a.zones = (b.pre ? preZones : uniqueZones)(a.k, b, z.al, z.fk, z.K, z.ymin, z.ymax); }
         const fxw = volleyW(a.zones.length);
         a.zones.forEach(z => zone(Object.assign({ kind: a.k, col: c, pow, fxw }, place(z, b), { anchor: !!(z.rel || z.vert) })));
       }
