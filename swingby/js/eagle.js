@@ -17,7 +17,7 @@ import { pole, polePair } from './polar.js';
 import { aimAt, SPECIAL } from './special.js';
 import { addStars } from './scatter.js';
 import { midX, mirX, shipViews, toPrime } from './twin.js';
-import { queueAttack, bossTurn, updateHaz } from './boss-attacks.js';
+import { queueAttack, bossTurn, updateHaz, disarmAll } from './boss-attacks.js';
 import { bossHp, bossState } from './boss-arena.js';
 import { tickBoss } from './boss.js';
 import { thump, noise, vibe } from './audio.js';
@@ -175,8 +175,8 @@ function startPre() {
   G.banner = { t: 0, dur: 2.4, a: 'WARNING', b: d.n, c: 'hsl(' + d.hue + ',100%,70%)', sub: d.line };
   thump(70, 28, 1.2, .4); noise(1.2, .2, 900, 60); vibe([40, 30, 80]); flashScreen(.25, 'hsl(' + d.hue + ',100%,70%)');
 }
-/** 위로 물러난다: 남은 예고는 거두고, 이미 터지고 있는 공격은 끝까지 간다 */
-export function endPre() { const b = G.pre; if (b && b.state !== 'leave') { b.state = 'leave'; b.st = 0; b.q = []; } }
+/** 위로 물러난다(합치는 웜홀에 닿았을 때·보스전 직전): 남은 예고도, 이미 깔린 공격도 모두 거둔다 — 합쳐진 기체가 곧장 위로 쏘아지므로 물러나는 보스의 공격에 맞지 않게 */
+export function endPre() { const b = G.pre; if (b && b.state !== 'leave') { b.state = 'leave'; b.st = 0; b.q = []; disarmAll(); } }
 
 /** 매 프레임(보스전이 아닐 때, game.js) */
 export function updatePre(dt) {
