@@ -12,7 +12,7 @@ import { mkPlanet } from './planets.js';
 import { viewBot, viewTop } from './camera.js';
 import { endlessRun } from './endless.js';
 import { beep, thump, sweep, noise, vibe } from './audio.js';
-import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, popText } from './fx.js';
+import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, popText, slowmo } from './fx.js';
 
 const own = id => G.skills.find(k => k.id === id);
 const ready = id => { const k = own(id); return k && k.cd <= 0 ? k : null; };
@@ -124,11 +124,12 @@ function stepThrow(o, dt) {
   if (Math.random() < dt * 60) G.parts.push({ x: p.x, y: p.y, vx: rnd(-20, 20), vy: rnd(-20, 20), t: 0, l: .3, c: skillHsl('hurl', 70, .9), s: 3 });
   if (u < 1) return;
   o.dead = true;
-  const hit = G.boss ? zapBoss(o.dmg, p) : null, x = hit ? hit.x : p.x, y = hit ? hit.y : p.y, col = 'hsl(' + p.hue + ',75%,62%)';
+  const hit = G.boss ? zapBoss(o.dmg, p, { c: skillHsl('hurl', 68), k: 1, label: '행성 투척' }) : null, x = hit ? hit.x : p.x, y = hit ? hit.y : p.y, col = 'hsl(' + p.hue + ',75%,62%)';
   burst(x, y, col, 34, 380); burst(x, y, skillHsl('hurl', 70), 20, 300); burst(x, y, '#fff', 12, 220);
   sparks(x, y, '#ffe0b0', 18, 520, Math.atan2(o.hy - y, o.hx - x), 1.4);
   ringFx(x, y, '#fff', p.R * .6, p.R * 3.4, .45, 5); ringFx(x, y, skillHsl('hurl'), p.R, p.R * 5, .6, 3);
-  hitstop(.09); shakeAdd(14); punch(.06); flashScreen(.25, skillHsl('hurl', 70)); thump(55, 25, .6, .5); noise(.6, .35, 2400, 90); vibe([20, 20, 50]);
+  for (let i = 0; i < 14; i++) { const a = Math.atan2(o.hy - y, o.hx - x) + rnd(-1.6, 1.6), v = rnd(160, 520); G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, l: rnd(.5, .9), c: 'hsl(' + p.hue + ',50%,' + rnd(30, 55) + '%)', s: rnd(4, 7), fall: 260 }); }   // 행성 파편 덩어리
+  hitstop(.12); slowmo(.35, .22); shakeAdd(18); thump(55, 25, .6, .5); noise(.6, .35, 2400, 90); vibe([20, 20, 50]);
   p.x = o.hx; p.y = o.hy; p.noCap = false; p.hurl = false; p.spin = 0;
   if (G.boss) { p.dead = true; p.re = 2; }   // 제자리에서 부서진 채 두 턴 뒤 다시 자란다(보스 턴 boss-attacks.js)
 }
@@ -139,7 +140,7 @@ function swarm(k) {
   const dmg = impactDamage(L.dmg), a0 = Math.atan2(s.y - s.p.y, s.x - s.p.x);
   for (let i = 0; i < L.shots; i++) {
     const a = a0 + (i - (L.shots - 1) / 2) * .55 + rnd(-.1, .1), v = 420;
-    G.sk.push({ k: 'shot', x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: -i * .04, dmg, tgt: null, pts: [], seed: Math.random() * TAU });
+    G.sk.push({ k: 'shot', i, last: i === L.shots - 1, x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: -i * .04, dmg, tgt: null, pts: [], seed: Math.random() * TAU });
   }
   beep(1250, .05, 'square', .05); setTimeout(() => beep(1500, .05, 'square', .05), 50); ringFx(s.x, s.y, skillHsl('swarm'), 4, 46, .3, 2);
 }
@@ -171,7 +172,7 @@ function stepShot(o, dt) {
   if (o.t > 2.2) { o.dead = true; if (T && T.st) T.st.claim = false; burst(o.x, o.y, skillHsl('swarm'), 5, 80); return; }
   if (T && Math.hypot(T.x - o.x, T.y - o.y) < T.r + 6) {
     o.dead = true; const c = skillHsl('swarm', 72);
-    if (T.boss) zapBoss(o.dmg, o);
+    if (T.boss) { zapBoss(o.dmg, o, { c: skillHsl('swarm', 74), k: o.last ? .5 : .2, label: o.last ? '위성탄' : null }); beep(900 * Math.pow(1.12, o.i), .06, 'square', .06); }   // 맞을수록 음이 오른다
     else if (T.m) hurtMonster(T.m, o.dmg, Math.atan2(o.y - T.m.y, o.x - T.m.x));
     else { T.st.claim = false; if (!T.st.got) grabStar(T.st); }
     burst(o.x, o.y, c, 10, 160); ringFx(o.x, o.y, c, 2, 26, .25, 2); beep(1700, .03, 'square', .04);
@@ -193,8 +194,8 @@ function stepWave(o, dt) {
   for (const m of G.mons.slice()) if (!o.hit.has(m) && Math.hypot(m.x - o.x, m.y - o.y) < r + m.R) { o.hit.add(m); hurtMonster(m, o.dmg, Math.atan2(o.y - m.y, o.x - m.x)); }
   const b = !o.hit.has('boss') && bossBody(o);
   if (b && Math.hypot(b.x - o.x, b.y - o.y) < r + b.r) {
-    o.hit.add('boss'); const d = Math.hypot(b.x - o.x, b.y - o.y) || 1, h = zapBoss(o.dmg, { x: b.x + (o.x - b.x) / d * (b.r + 20), y: b.y + (o.y - b.y) / d * (b.r + 20) });
-    if (h) { const c = skillHsl('nova', 72); burst(h.x, h.y, c, 26, 300); ringFx(h.x, h.y, c, 6, b.r * 1.6, .4, 4); hitstop(.07); shakeAdd(10); punch(.04); }
+    o.hit.add('boss'); const d = Math.hypot(b.x - o.x, b.y - o.y) || 1, h = zapBoss(o.dmg, { x: b.x + (o.x - b.x) / d * (b.r + 20), y: b.y + (o.y - b.y) / d * (b.r + 20) }, { c: skillHsl('nova', 68), k: .85, label: '초신성' });
+    if (h) { const c = skillHsl('nova', 72); burst(h.x, h.y, c, 26, 300); ringFx(h.x, h.y, c, 6, b.r * 1.6, .4, 4); }
   }
   if (u >= 1 && o.t > o.dur + .35) o.dead = true;
 }
@@ -208,7 +209,7 @@ function lance(k) {
     G.sk.push({ k: 'lance', x: s.x, y: s.y, x0: s.x, y0: s.y, a, t: 0, v: 1100 * Math.sqrt(fs()), dmg, hit: new Set(), w: (8 + k.lv * 1.5) * fs() });
   }
   const c = skillHsl('lance', 70);
-  thump(140, 40, .3, .3); sweep(2000, 200, .35, .1, 'sawtooth'); noise(.3, .22, 9000, 1500); flashScreen(.12, c); shakeAdd(4);
+  thump(140, 40, .3, .3); sweep(2000, 200, .35, .1, 'sawtooth'); noise(.3, .22, 9000, 1500); flashScreen(.12, c); shakeAdd(5); hitstop(.04); punch(.025);
   sparks(s.x, s.y, c, 16, 520, a0, .25);
 }
 function stepLance(o, dt) {
@@ -217,7 +218,7 @@ function stepLance(o, dt) {
   if (run) { o.x += Math.cos(o.a) * o.v * dt; o.y += Math.sin(o.a) * o.v * dt; }
   if (run) {
     const b = bossBody(o);
-    if (b && !o.hit.has('boss') && segDist(b.x, b.y, px, py, o.x, o.y) < b.r + o.w) { o.hit.add('boss'); const h = zapBoss(o.dmg, { x: o.x - Math.cos(o.a) * 40, y: o.y - Math.sin(o.a) * 40 }); if (h) lanceHit(h.x, h.y, o.a); }
+    if (b && !o.hit.has('boss') && segDist(b.x, b.y, px, py, o.x, o.y) < b.r + o.w) { o.hit.add('boss'); const h = zapBoss(o.dmg, { x: o.x - Math.cos(o.a) * 40, y: o.y - Math.sin(o.a) * 40 }, { c: skillHsl('lance', 72), k: 1, label: '관통' }); if (h) { lanceHit(h.x, h.y, o.a); slowmo(.3, .25); } }
     for (const m of G.mons.slice()) if (!o.hit.has(m) && Math.hypot(m.x - o.x, m.y - o.y) < m.R + o.w) { o.hit.add(m); hurtMonster(m, o.dmg, o.a + PI); lanceHit(o.x, o.y, o.a); }
     for (const t of G.stars) if (!t.got && Math.hypot(t.x - o.x, t.y - o.y) < o.w + 22 * fs()) grabStar(t);
     if (o.x < -60 || o.x > G.w + 60 || o.y < viewTop() - 200) o.t = Math.max(o.t, .9);
@@ -265,6 +266,10 @@ function collapse(p) {
 function bendChase(dt) {
   const s = G.ship; if (!(s.bendT > 0)) return;
   const b = bossBody();
+  if (b && s.ramT > 0) {   // 꺾어 돌진해 부딪혔다: 충돌 위에 한 겹 더
+    const c = skillHsl('bend', 74), a = Math.atan2(s.y - b.y, s.x - b.x), hx = b.x + Math.cos(a) * b.r, hy = b.y + Math.sin(a) * b.r;
+    sparks(hx, hy, c, 18, 460, a, .7); ringFx(hx, hy, c, 6, 80, .4, 4); slowmo(.4, .18); popText(hx + Math.cos(a) * 46, hy + Math.sin(a) * 46, '꺾기 돌진', c, 16); sweep(1400, 300, .2, .08, 'triangle');
+  }
   if (!b || s.mode !== 'free' || s.ramT > 0 || (s.bendT -= dt) <= 0) { s.bendT = 0; return; }
   const want = Math.atan2(b.y - s.y, b.x - s.x), cur = Math.atan2(s.vy, s.vx), v = Math.max(Math.hypot(s.vx, s.vy), spd() * 2);
   let da = want - cur; while (da > PI) da -= TAU; while (da < -PI) da += TAU;
