@@ -3,6 +3,7 @@ import { G, newRun } from './state.js';
 import { CARDS, STAT_INFO, TIER_MAX, TUTO_EVO, CARD_EVERY, MAP, nodeById, nodeBosses, MONSTER_ZONE, BOSS_GAP, GUEST, THEMES, BIOMES } from './data.js';
 import { SHIPS } from './ships.js';
 import { GEAR_GRADES, gearFull } from './shop-data.js';
+import { includeSkill, learnSkill } from './endless-skills.js';
 import { ENDLESS } from './endless.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, ringFx, flashScreen, punch, slowmo, shakeAdd, popText } from './fx.js';
@@ -23,6 +24,7 @@ export function offer(title, bossClear) {
   const pool = CARDS.filter(c => canTake(c) && (bossClear || c.k !== 'shield')); G.cards = [];
   while (G.cards.length < 3 && pool.length) G.cards.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
   if (!G.cards.length) return;
+  includeSkill(G.cards);
   G.st = 'pick'; G.pickMode = 'card'; G.pickTitle = title || '강화 선택'; G.pickT = 0;
   beep(660, .12); setTimeout(() => beep(880, .14), 90);
 }
@@ -146,6 +148,7 @@ export function enterNode(n) {
 export function choose(i) {
   if (G.pickMode === 'rescue') { closeRescue(); return; }
   if (G.pickMode === 'evo') { if (G.evoOpts[i]) evolveTo(G.evoOpts[i]); }
+  else if (G.cards[i]?.skill) learnSkill(G.cards[i]);
   else if (G.cards[i]) pickCard(G.cards[i]);
 }
 

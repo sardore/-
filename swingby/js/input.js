@@ -2,6 +2,7 @@
  * 누르는 동안 차지하고 떼면 발사. */
 import { G, V, cv } from './state.js';
 import { audioUnlock, toggleMute, beep } from './audio.js';
+import { beginAim, turnInAir, cycleSkill } from './endless-skills.js';
 import { pressStart, pressEnd, cancelCharge } from './player.js';
 import { choose, startRun, hasUnlock } from './progress.js';
 import { startTutorial, tutoPress } from './tutorial.js';
@@ -42,11 +43,14 @@ export function pointerDown(px, py, key, id = key ? 'key' : 'pointer') {
     case 'map': if (key) mapKey(); else mapDown(x, y); break;
     case 'opsmap': if (!key) opsMapDown(x, y); break;
     case 'shop': if (!key) shopDown(x, y); break;
-    case 'play': pressStart(); break;
+    case 'play': beginAim(); pressStart(); break;
     case 'pick': {
       if (G.pickMode === 'rescue') { if (G.pickT > .8) choose(0); return; }   // 구출 안내: 어디를 눌러도(키 포함) 넘어간다
       if (G.pickT < .45 || key) return;
-      pickLayout().rects.forEach((r, i) => { if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) choose(i); });
+      pickLayout().rects.forEach((r, i) => { if (x < r.x || x > r.x+r.w || y < r.y || y > r.y+r.h) return;
+        const c = G.pickMode === 'card' && G.cards[i];
+        if (c?.skill && c.options.length > 1 && (x < r.x+48 || x > r.x+r.w-48)) cycleSkill(c, x < r.x+48 ? -1 : 1);
+        else choose(i); });
       break;
     }
     case 'clear': // 튜토리얼·스테이지 클리어는 성도로(새로 닿은 스테이지로 카메라가 간다), 블랙쉽은 타이틀로
@@ -63,7 +67,7 @@ export function pointerUp(px, py, cancel, id = px === undefined ? 'key' : 'point
   if (owner === 'play') {
     G.held = false;
     if (cancel || G.st !== owner) cancelCharge();
-    else pressEnd();
+    else if (!turnInAir(px, py)) pressEnd();
     return;
   }
   pressUp();
@@ -92,6 +96,9 @@ export function bindInput() {
   window.addEventListener('blur', () => { for (const id of owners.keys()) pointerUp(null, null, true, id); });
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
+    if (G.st === 'pick' && G.pickMode === 'card' && G.pickT > .45 && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+      cycleSkill(G.cards.find(c=>c.skill), e.key === 'ArrowLeft' ? -1 : 1); return;
+    }
     if (e.key === 'm' || e.key === 'M') { toggleMute(); return; }
     if (G.st === 'shop') { if (e.key === 'Escape') closeShop(); return; }
     if (G.st === 'title' && dailyShown() && e.key === 'Escape') { closeDaily(); return; }

@@ -1,4 +1,5 @@
 /* 선택 화면: 기체 진화(상위 기체 비교 + 능력치 다각형) · 강화 카드 */
+import { drawSkillCard } from './draw-endless-skills.js';
 import { G, V, g } from './state.js';
 import { PI, TAU, clamp, easeOut } from './util.js';
 import { STAT_INFO } from './data.js';
@@ -98,6 +99,7 @@ function drawCards() {
   txt(G.pickTitle, cx, top + 20, 20, '#fff', 'center', 800);
   drawRadar(cx, top + 98, 46, [{ stats: G.stats, color: shipHsl(SHIPS[G.shipId]), fill: .24 }], { labels: true, fs: 10 });
   G.cards.forEach((c, i) => {
+    if (c.skill) { g.save(); enterChoice(i); drawSkillCard(rects[i], c, i); g.restore(); return; }
     const r = rects[i], info = STAT_INFO[c.k], now = G.stats[c.k], next = Math.min(c.cap, now + c.step);
     const after = Object.assign({}, G.stats, { [c.k]: next });
     g.save();

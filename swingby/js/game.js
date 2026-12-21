@@ -3,7 +3,8 @@ import { SHOP } from './shop.js';
 import { G } from './state.js';
 import { viewBot, updateCamera } from './camera.js';
 import { stepShip, cancelCharge, pushTrail } from './player.js';
-import { updateBoss } from './boss.js';
+import { tickSkills } from './endless-skills.js';
+import { updateBoss, bossShot } from './boss.js';
 import { gen, growField } from './world.js';
 import { animatePlanets } from './planets.js';
 import { updateMonsters } from './monsters.js';
@@ -24,6 +25,8 @@ import { stepTwin, gatePlanet } from './twin.js';
 function update(dt) {
   if (G.tuto) updateTutorial(dt);
   if (G.boss) updateBoss(dt);
+  if (G.endlessKit && G.st !== 'play') return;
+  if (G.endlessKit) tickSkills(dt, bossShot);
   if (!stepShip(dt)) return;
   updateCamera(dt);
   if (G.ops) updateOps(dt);
