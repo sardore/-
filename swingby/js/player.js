@@ -151,7 +151,7 @@ export function stepShip(dt) {
     if (pb) { ram(null, pb); s.net = true; }
     if (!boss) hitMonsters();
     if (G.ops) hitOps();
-    const hit = contact(s);
+    const hit = !(s.bendT > 0) && contact(s);   // 보스로 꺾은 돌진 중(skills.js)엔 행성에 붙잡히지 않는다
     if (hit) latch(hit.p, hit.dx, hit.dy, hit.d);
     if (G.st !== 'play') return false;
     if (s.mode === 'free') {

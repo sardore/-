@@ -66,7 +66,7 @@ export function regulateSpeed(s, dt, base) {
   if (s.boost > 1.003) {
     s.boost = 1 + (s.boost - 1) * Math.exp(-dt / DASH_TAU);
     if (m > 0) { const k = base * s.boost * heatMul(s) / m; s.vx *= k; s.vy *= k; }
-  } else if (G.boss && !s.worm) {   // 보스전에서 웜홀로 쏘아진 동안은 그 속도 그대로(shield.js)
+  } else if (G.boss && !s.worm && !(s.bendT > 0)) {   // 보스전에서 웜홀로 쏘아진 동안·보스로 꺾은 돌진(skills.js) 동안은 그 속도 그대로
     const mx = base * 1.25 * heatMul(s); if (m > mx) { s.vx *= mx / m; s.vy *= mx / m; }
   }
 }

@@ -9,7 +9,7 @@ import { bossBody, zapBoss } from './boss.js';
 import { hurtMonster } from './monsters.js';
 import { grabStar } from './player.js';
 import { mkPlanet } from './planets.js';
-import { viewBot } from './camera.js';
+import { viewBot, viewTop } from './camera.js';
 import { endlessRun } from './endless.js';
 import { beep, thump, sweep, noise, vibe } from './audio.js';
 import { burst, sparks, ringFx, hitstop, punch, shakeAdd, flashScreen, popText } from './fx.js';
@@ -51,7 +51,10 @@ export function skillLand(p, close, counted) {
   let k;
   if (bf && (k = ready('hurl'))) hurl(k, p);
   if (close && (bf || counted) && (k = ready('swarm'))) swarm(k);
-  if (!G.boss && counted && (k = own('nova'))) { const L = skillVals('nova', k.lv); if (G.combo % L.every === 0) nova(k, L); }
+  if ((k = own('nova'))) {   // 보스전: 보스를 연속으로 때린 착지 every 번마다 · 평소: 콤보 every + 3 마다
+    const L = skillVals('nova', k.lv);
+    if (bf ? G.bcombo > 0 && G.bcombo % L.every === 0 : !G.boss && counted && G.combo % (L.every + 3) === 0) nova(k, L);
+  }
 }
 /** 발사(player.js release): full 은 다 모은 차지 */
 export function skillRelease(from, full) {
@@ -65,9 +68,11 @@ export function skillTap() {
   if (!k || G.st !== 'play' || s.mode !== 'free' || k.cd > 0 || s.worm) return false;
   const L = skillVals('bend', k.lv); if (k.n >= L.n2) return false;
   const t = bendTarget(); if (!t) return false;
+  const toBoss = !!bossBody();
   k.n++; if (k.n >= L.n2) fire(k, L.cd); else k.fl = 1;
-  const a0 = Math.atan2(s.vy, s.vx), a1 = Math.atan2(t.y - s.y, t.x - s.x), v = Math.max(Math.hypot(s.vx, s.vy), spd()) * L.kick;
-  s.vx = Math.cos(a1) * v; s.vy = Math.sin(a1) * v; s.last = null;
+  const a0 = Math.atan2(s.vy, s.vx), a1 = Math.atan2(t.y - s.y, t.x - s.x), v = Math.max(Math.hypot(s.vx, s.vy), spd() * (toBoss ? 2 : 1)) * L.kick;
+  s.vx = Math.cos(a1) * v; s.vy = Math.sin(a1) * v;
+  if (toBoss) s.bendT = 2;   // 보스로 꺾었으면 부딪힐 때까지 행성에 붙잡히지 않고 보스를 쫓는다
   G.sk.push({ k: 'kink', x: s.x, y: s.y, a0, a1, t: 0, tx: t.x, ty: t.y });
   const c = skillHsl('bend');
   sparks(s.x, s.y, '#fff', 10, 360, a0 + PI, .6); sparks(s.x, s.y, c, 14, 300, a1, .35); ringFx(s.x, s.y, c, 4, 40, .3, 3);
@@ -176,7 +181,8 @@ function stepShot(o, dt) {
 /** 초신성 고리: 기체에서 퍼지는 충격파가 별을 쓸어 담고 독 행성을 때린다 */
 function nova(k, L) {
   const s = G.ship; k.fl = 1;
-  G.sk.push({ k: 'wave', x: s.x, y: s.y, t: 0, dur: .55, R: L.r * fs(), dmg: impactDamage(L.dmg), hit: new Set() });
+  const b = bossBody(), R = Math.max(L.r * fs(), b ? Math.hypot(b.x - s.x, b.y - s.y) + b.r : 0);   // 보스전은 보스까지 반드시 닿는다
+  G.sk.push({ k: 'wave', x: s.x, y: s.y, t: 0, dur: b ? .7 : .55, R, dmg: impactDamage(L.dmg), hit: new Set() });
   const c = skillHsl('nova', 70);
   flashScreen(.22, c); punch(.04); shakeAdd(7); hitstop(.05); thump(70, 30, .45, .4); sweep(1600, 300, .5, .09, 'sine'); noise(.5, .2, 8000, 600); vibe(30);
   burst(s.x, s.y, '#fff', 20, 260); burst(s.x, s.y, c, 30, 340);
@@ -185,13 +191,18 @@ function stepWave(o, dt) {
   o.t += dt; const u = Math.min(1, o.t / o.dur), r = o.R * (1 - Math.pow(1 - u, 3));
   for (const t of G.stars) if (!t.got && !o.hit.has(t) && Math.hypot(t.x - o.x, t.y - o.y) < r) { o.hit.add(t); grabStar(t); }
   for (const m of G.mons.slice()) if (!o.hit.has(m) && Math.hypot(m.x - o.x, m.y - o.y) < r + m.R) { o.hit.add(m); hurtMonster(m, o.dmg, Math.atan2(o.y - m.y, o.x - m.x)); }
+  const b = !o.hit.has('boss') && bossBody(o);
+  if (b && Math.hypot(b.x - o.x, b.y - o.y) < r + b.r) {
+    o.hit.add('boss'); const d = Math.hypot(b.x - o.x, b.y - o.y) || 1, h = zapBoss(o.dmg, { x: b.x + (o.x - b.x) / d * (b.r + 20), y: b.y + (o.y - b.y) / d * (b.r + 20) });
+    if (h) { const c = skillHsl('nova', 72); burst(h.x, h.y, c, 26, 300); ringFx(h.x, h.y, c, 6, b.r * 1.6, .4, 4); hitstop(.07); shakeAdd(10); punch(.04); }
+  }
   if (u >= 1 && o.t > o.dur + .35) o.dead = true;
 }
 
-/** 중력 창: 다 모은 차지로 쏠 때 발사 방향으로 꿰뚫는 창이 앞서 나간다 */
+/** 중력 창: 다 모은 차지로 쏠 때 꿰뚫는 창이 나간다. 보스전은 보스를 겨누고, 평소엔 발사 방향 */
 function lance(k) {
-  const L = skillVals('lance', k.lv), s = G.ship; fire(k, L.cd);
-  const a0 = Math.atan2(s.vy, s.vx), dmg = impactDamage(L.dmg);
+  const L = skillVals('lance', k.lv), s = G.ship, b = bossBody(); fire(k, L.cd);
+  const a0 = b ? Math.atan2(b.y - s.y, b.x - s.x) : Math.atan2(s.vy, s.vx), dmg = impactDamage(L.dmg);
   for (let i = 0; i < L.n2; i++) {
     const a = a0 + (L.n2 > 1 ? (i ? .13 : -.13) : 0);
     G.sk.push({ k: 'lance', x: s.x, y: s.y, x0: s.x, y0: s.y, a, t: 0, v: 1100 * Math.sqrt(fs()), dmg, hit: new Set(), w: (8 + k.lv * 1.5) * fs() });
@@ -201,16 +212,22 @@ function lance(k) {
   sparks(s.x, s.y, c, 16, 520, a0, .25);
 }
 function stepLance(o, dt) {
-  o.t += dt; const run = o.t < .6;
+  o.t += dt; const run = o.t < .9;
+  const px = o.x, py = o.y;
   if (run) { o.x += Math.cos(o.a) * o.v * dt; o.y += Math.sin(o.a) * o.v * dt; }
   if (run) {
     const b = bossBody(o);
-    if (b && !o.hit.has('boss') && Math.hypot(b.x - o.x, b.y - o.y) < b.r + o.w) { o.hit.add('boss'); const h = zapBoss(o.dmg, { x: o.x - Math.cos(o.a) * 40, y: o.y - Math.sin(o.a) * 40 }); if (h) lanceHit(h.x, h.y, o.a); }
+    if (b && !o.hit.has('boss') && segDist(b.x, b.y, px, py, o.x, o.y) < b.r + o.w) { o.hit.add('boss'); const h = zapBoss(o.dmg, { x: o.x - Math.cos(o.a) * 40, y: o.y - Math.sin(o.a) * 40 }); if (h) lanceHit(h.x, h.y, o.a); }
     for (const m of G.mons.slice()) if (!o.hit.has(m) && Math.hypot(m.x - o.x, m.y - o.y) < m.R + o.w) { o.hit.add(m); hurtMonster(m, o.dmg, o.a + PI); lanceHit(o.x, o.y, o.a); }
     for (const t of G.stars) if (!t.got && Math.hypot(t.x - o.x, t.y - o.y) < o.w + 22 * fs()) grabStar(t);
-    if (o.x < -60 || o.x > G.w + 60) o.t = Math.max(o.t, .6);
+    if (o.x < -60 || o.x > G.w + 60 || o.y < viewTop() - 200) o.t = Math.max(o.t, .9);
   }
-  if (o.t > 1) o.dead = true;
+  if (o.t > 1.3) o.dead = true;
+}
+/** 점(x,y)과 선분 사이 거리: 빠른 창이 한 틱에 보스를 건너뛰지 않게 */
+function segDist(x, y, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = clamp(((x - ax) * dx + (y - ay) * dy) / l, 0, 1);
+  return Math.hypot(x - ax - dx * t, y - ay - dy * t);
 }
 function lanceHit(x, y, a) {
   const c = skillHsl('lance', 72);
@@ -244,9 +261,21 @@ function collapse(p) {
   noise(.25, .12, 2500, 300);
 }
 
+/** 보스로 꺾은 돌진: 움직이는 보스를 쫓아 부딪힌다. 부딪히거나(ram 의 ramT) 착지·시간이 다 되면 끝 */
+function bendChase(dt) {
+  const s = G.ship; if (!(s.bendT > 0)) return;
+  const b = bossBody();
+  if (!b || s.mode !== 'free' || s.ramT > 0 || (s.bendT -= dt) <= 0) { s.bendT = 0; return; }
+  const want = Math.atan2(b.y - s.y, b.x - s.x), cur = Math.atan2(s.vy, s.vx), v = Math.max(Math.hypot(s.vx, s.vy), spd() * 2);
+  let da = want - cur; while (da > PI) da -= TAU; while (da < -PI) da += TAU;
+  const a = cur + da * Math.min(1, dt * 10); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v;
+  if (Math.random() < dt * 60) G.parts.push({ x: s.x, y: s.y, vx: -s.vx * .1, vy: -s.vy * .1, t: 0, l: .3, c: skillHsl('bend', 75, .9), s: 3 });
+}
+
 /* ---------- 매 틱 ---------- */
 const STEP = { throw: stepThrow, shot: stepShot, wave: stepWave, lance: stepLance };
 export function skillStep(dt) {
+  bendChase(dt);
   for (const k of G.skills) { if (k.cd > 0) k.cd = Math.max(0, k.cd - dt); if (k.fl > 0) k.fl = Math.max(0, k.fl - dt * 2.2); }
   if (own('summon')) summonCheck();
   const s = G.ship;
