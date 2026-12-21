@@ -1,4 +1,5 @@
 /* 플레이어 기체: 입력 동작(발사·차지), 포획, 사망, 매 프레임의 이동·충돌 */
+import { launchSkills, wallSkill, comboSkill } from './endless-skills.js';
 import { G } from './state.js';
 import { PI, TAU, rnd } from './util.js';
 import { spd, capOf, o2max, magRange, shipR, minOrbit, fs, TRAIL_PTS } from './stats.js';
@@ -56,6 +57,7 @@ function release(charge) {
   const s = G.ship; if (s.mode !== 'orb') return;
   if (G.boss && G.boss.state !== 'fight') return;
   const from = s.p, boost = launch(s, charge); G.starChain = 0;
+  launchSkills(from, charge);
   const back = Math.atan2(-s.vy, -s.vx);
   beep(620, .04); noise(.22, .16, 5000, 400);
   sparks(s.x, s.y, '#bfeaff', 9, 260, back, .5); ringFx(s.x, s.y, 'rgba(190,235,255,.8)', 4, 26, .3, 2); shakeAdd(2.2);
@@ -98,6 +100,7 @@ function latch(p, dx, dy, d) {
     addScore((p.t === 'r' ? 20 : 10) * combo + (close ? 10 : 0), p.x, p.y - p.R - 16, combo > 1 ? '#7dd3ff' : '#fff', close ? '근접 스윙!' : combo > 1 ? 'x' + combo + ' 콤보' : null, close ? 19 : 15);
     beep(420 + Math.min(combo, 12) * 55, .1); burst(s.x, s.y, 'hsl(' + p.hue + ',90%,72%)', 12 + Math.min(combo, 10));
     if (close) { hitstop(.045); punch(.025); shakeAdd(3.5); sparks(s.x, s.y, '#fff', 10, 300, TAU * Math.random(), PI); }
+    comboSkill(combo, grabStar);
     if (combo >= 5 && combo % 5 === 0) { flashScreen(.18, '#7dd3ff'); punch(.03); toast('x' + combo + ' 콤보!', '#7dd3ff'); }
   } else beep(300, .06);
 }
@@ -166,7 +169,7 @@ export function stepShip(dt) {
 /** 옆 벽에 튕김. 보스전에서는 열기가 쌓인다 */
 function wallHit(x, y, dir, bf) {
   G.ship.gd = 0;
-  if (bf) { endWorm(); heatUp(x, y, dir); return; }
+  if (bf) { wallSkill(x,y); endWorm(); heatUp(x, y, dir); return; }
   beep(170, .05); sparks(x, y, '#bfeaff', 7, 220, dir, .8); shakeAdd(2.5);
 }
 

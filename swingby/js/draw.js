@@ -4,6 +4,7 @@ import { rnd } from './util.js';
 import { drawBackdrop2, drawWalls2 } from './draw-backdrop2.js';
 import { BIOMES } from './data.js';
 import { viewTop, viewBot } from './camera.js';
+import { drawSkillWorld, drawSkillHud } from './draw-endless-skills.js';
 import { drawWorld, drawPlayers, drawFx } from './draw-world.js';
 import { drawBlockFinish } from './draw-fx2.js';
 import { drawShield } from './draw-eagle.js';
@@ -59,6 +60,7 @@ export function draw() {
   if (f) { if (f.state === 'fight') for (const a of f.q) drawTele(a, f); drawBoss(f); if (f.sh) drawShield(f); for (const h of G.haz) drawHaz(h); if (b && b.esc) drawEscapeFront(b); }
   if (G.ops && G.st !== 'dead') drawOpsFleet();   // 동행 함선은 본체 뒤에
   if (G.st !== 'dead') drawPlayers();
+  drawSkillWorld();
   drawFx();
   if (b?.state === 'dying') drawBlockFinish(b, sx);
   drawTutoWorld();
@@ -70,6 +72,7 @@ export function draw() {
   drawFloorWarn();
   drawLowO2();
   drawHud();
+  drawSkillHud();
   drawOverlays();
   drawScreens();
   drawMuteButton();

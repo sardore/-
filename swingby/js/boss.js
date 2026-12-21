@@ -1,4 +1,5 @@
 /* 항성 보스전의 진행: 프레임 갱신·이동, 기체의 충돌(피해), 격파와 다음 구간으로의 전환. 아레나는 boss-arena.js, 공격은 boss-attacks.js */
+import { ramSkill } from './endless-skills.js';
 import { G, foe } from './state.js';
 import { TAU, rnd, clamp, pickOf } from './util.js';
 import { STAGE_N, GUEST } from './data.js';
@@ -93,6 +94,7 @@ export function ram(tw, at) {
   thump(190, 38, .3, .42); noise(.22, .3, 6000, 300); beep(820 + Math.min(G.bcombo, 6) * 60, .05, 'square', .07);
   G.texts.push({ x: o.x + nx * (o.r + 22), y: o.y + ny * (o.r + 22), t: 0, s: '-' + dmg, c: '#ffe27a', sz: clamp(18 + dmg * .45, 20, 40) });
   addScore(dmg * 3, s.x, s.y - 14, '#ffe27a', dashing ? '돌격!' : '충돌', 16);
+  if (b === G.boss) ramSkill();
   afterHit(b);
 }
 /** 보스(카펠라면 맞은 별 tw)의 체력을 깎고 실제로 깎인 양을 돌려준다(충돌 · 위성 레이저 공용). 두 별이 다 쓰러지면 보스 자리를 마지막 별로.
