@@ -1,6 +1,7 @@
 /* 소리: 효과음(WebAudio 합성) + 절차 생성 배경음악과 녹음 음원.
  * 게임 쪽은 musicSet({mode,song,idx,tier,phase}) 로 원하는 곡 상태만 알려 준다. */
 import { load, save, clamp, mod } from './util.js';
+import { bossTheme } from './boss-classics.js';
 import { orchestra } from '../samples/orchestra.js';
 import { SONGS, SCALES, DRUMS, BOSS_MUSIC } from './data.js';
 
@@ -92,6 +93,16 @@ const mpick = a => a[(mrnd() * a.length) | 0];
  *  a 올라오는 시간 · sus 지속 비율(0 이면 decay 동안 사라지는 타악) · r 놓은 뒤 꼬리 · vib [센트, 빠르기] · fm [배율, 깊이, 깊이가 사라지는 초]
  *  vol 크기 · rev 잔향 · echo 메아리 · drop 처음 반음 몇 개 위에서 미끄러져 내려온다 */
 const INST = {
+  // 보스 독주 악기. 배음의 크기와 발음·감쇠를 독립적으로 조절한다.
+  piano: { harmonics:[1,.54,.23,.18,.08,.06,.04], lp:[6100,1800,.24], a:.002, decay:1.48, vol:.18, rev:.32 },
+  guitar: { w:'sawtooth', uni:2, det:7, lp:[3700,1450,.16], q:2, drop:-.4, a:.003, sus:.78, r:.09, vol:.072, rev:.19, echo:.15 },
+  accordion: { harmonics:[1,.65,.43,.22,.17,.12,.09], uni:2, det:12, lp:3800, a:.016, sus:.91, r:.1, vol:.074, rev:.28 },
+  cembalo: { w:'sawtooth', lp:[7200,1200,.11], a:.001, decay:.73, vol:.145, rev:.33, echo:.17 },
+  strings: { w:'sawtooth', uni:3, det:9, lp:[1350,4600,.085], a:.036, sus:.92, r:.22, vib:[17,5.9], vol:.052, rev:.48 },
+  clarinet: { harmonics:[1,.03,.61,.05,.25,.04,.09], lp:3600, a:.018, sus:.87, r:.12, vib:[9,5], vol:.115, rev:.26 },
+  organ: { harmonics:[1,.86,.14,.65,.05,.23,.04,.36], lp:5500, a:.009, sus:.91, r:.18, vol:.165, rev:.65 },
+  piccolo: { w:'sine', fm:[1,.38,.12], lp:5700, a:.016, sus:.81, r:.09, vib:[14,6], vol:.086, rev:.44 },
+  celeste: { w:'sine', fm:[3.01,2.1,.25], lp:6700, a:.002, decay:1.55, vol:.135, rev:.53, echo:.21 },
   warm:   { w: 'sawtooth', uni: 3, det: 9,  lp: 1400,  a: 1.2, sus: .85, r: 1.8, vol: .035, rev: .5 },
   glass:  { w: 'triangle', uni: 2, det: 7,  lp: 2600, a: 1.6, sus: .8,  r: 2.4, vol: .066, rev: .75, vib: [6, .35] },
   choir:  { w: 'sawtooth', uni: 3, det: 14, lp: 1800, q: 1.4, a: 1.8, sus: .9, r: 2.2, vol: .031, rev: .75, vib: [9, 5] },
@@ -225,7 +236,11 @@ function voice(t, m, dur, name, vol, pan) {
   if (I.vib) { lfo = AC.createOscillator(); lfo.frequency.value = I.vib[1]; lg = AC.createGain(); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(I.vib[0], t + Math.min(.6, dur)); lfo.connect(lg); src.push(lfo); }
   if (I.fm) { mod = AC.createOscillator(); mod.frequency.value = f * I.fm[0]; const mg = AC.createGain(); mg.gain.setValueAtTime(f * I.fm[1], t); mg.gain.exponentialRampToValueAtTime(f * .01, t + I.fm[2]); mod.connect(mg); src.push(mod); mod = mg; }
   for (let i = 0; i < n; i++) {
-    const o = AC.createOscillator(); o.type = I.w;
+    const o = AC.createOscillator();
+    if (I.harmonics) {
+      I.wave ??= AC.createPeriodicWave(new Float32Array(I.harmonics.length + 1), new Float32Array([0, ...I.harmonics]));
+      o.setPeriodicWave(I.wave);
+    } else o.type = I.w;
     if (I.drop) { o.frequency.setValueAtTime(mtof(m - I.drop), t); o.frequency.exponentialRampToValueAtTime(f, t + .08); } else o.frequency.value = f;
     if (n > 1) o.detune.value = (i / (n - 1) - .5) * 2 * I.det;
     if (lg) lg.connect(o.detune); if (mod) mod.connect(o.frequency);
@@ -310,9 +325,18 @@ function motifOf(id) {
 function songOf(w) {
   const base = SONGS[w.song] || SONGS.title;
   if (w.mode !== 'boss') return Object.assign({ id: w.song }, base);
+  const index = w.song === 'fog' ? mod(w.idx ?? 0, 3) : w.idx ?? 0;
+  const theme = bossTheme(w.song, index);
+  if (theme) {
+    const di = clamp(index, 0, 2);
+    // 주제 8마디 → 항로 고유 선율 8마디 → 주제 변주 8마디.
+    const bridge = { ...base, boss:true, di, lead:[theme.answer, 1] };
+    return { ...base, ...theme, boss:true, di, bridge, bpm:theme.bpm + di * 3,
+      melody:[...theme.verse, ...base.melody.slice(8,16), ...theme.reprise],
+      pad:theme.sc === 'ion' ? 'warm' : 'dark', swing:0, vol:.86, fadeIn:.012 };
+  }
   if (base.groove) {
-    const di = clamp(w.idx, 0, 2);
-    return { ...base, ...base.fight, boss: true, di, bpm: base.fight.bpm + di * 2 };
+    return { ...base, boss:true, di:0 };
   }
   if (base.melody) return { ...base, boss: true };
   const B = BOSS_MUSIC, i = clamp(w.idx, 0, 2), bi = base.bass[1] === 'sub' || base.bass[1] === 'pluckBass' ? 'sawBass' : base.bass[1];
@@ -396,12 +420,13 @@ function brassStep(pattern, k, t, sd, root, phase) {
 }
 function songStep(S, t, sd, phase) {
   const st = MU.step, k = st % 16, bar = (st / 16) | 0, boss = !!S.boss;
+  const section = bar % 24;
+  if (S.bridge && section >= 8 && section < 16) S = S.bridge;
   let d = S.prog[Math.floor(bar / S.bars) % S.prog.length];
   const sc = SCALES[S.chordScales?.[d] || S.sc], n = sc.length;
   const dg = i => sc[mod(i, n)] + 12 * Math.floor(i / n);
   if (d > n / 2) d -= n;
   const tt = t + (k % 2 ? (S.swing || 0) * sd : 0);
-  const section = bar % 24;
   const breakdown = S.groove && section >= 8 && section < 12;
   const finale = S.groove && section >= 16;
   const L = boss ? bar % 8 : bar % 16, leadOn = !!S.melody || (boss ? L >= 4 : L >= 8);
@@ -432,7 +457,9 @@ function songStep(S, t, sd, phase) {
         sampleVoice(tt, 44, 0, 'grand', boss ? .84 : .52, 0);
       if (finale && !boss && k % 4 === 0)
         voice(tt, pitch - 12, sd * len * .74, 'french', .69, -.22);
-      voice(tt, pitch, sd * len * (S.accent ? .84 : boss ? .76 : .95), breakdown ? 'soft' : S.lead[0], weight, .08);
+      if (S.answer && (finale || phase > 0) && k % 4 === 0)
+        voice(tt, pitch - 12, sd * len * .68, S.answer, .58, -.28);
+      voice(tt, pitch, sd * len * (S.accent ? .84 : boss ? .76 : .95), breakdown && !boss ? 'soft' : S.lead[0], weight, .08);
       if (S.accent) voice(tt, pitch - 12, sd * len * .78, accent ? S.accent : S.harmony, accent ? 1.1 : .68, -.18);
     }
   } else if (leadOn) {
@@ -452,7 +479,7 @@ function songStep(S, t, sd, phase) {
       return;
     }
     const intensity = Math.min(2, (S.di || 0) + (phase > 0 || finale ? 1 : 0));
-    const rhythm = breakdown ? 'soft' : boss ? BOSS_MUSIC.drum[intensity] : finale ? 'drive' : S.groove;
+    const rhythm = breakdown ? 'soft' : boss ? (S.answer && !phase && !finale ? S.drum : BOSS_MUSIC.drum[intensity]) : finale ? 'drive' : S.groove;
     const level = boss ? .94 : finale ? .81 : .7;
     for (const [part, line] of Object.entries(DRUMS[rhythm])) {
       if (line[k] !== '.') DRUM_HIT[part](tt, level * (line[k] === 'X' ? 1 : .67));

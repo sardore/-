@@ -11,7 +11,7 @@ function param() {
 function node(type) {
   const n = { kind: type, type, gain: param(), playbackRate: param(), frequency: param(), detune: param(), pan: param(),
     Q: param(), delayTime: param(), threshold: param(), ratio: param(), attack: param(), release: param(),
-    connect(to) { this.to = to; }, start(t) { starts.push(t); }, stop: noop, disconnect: noop };
+    setPeriodicWave: noop, connect(to) { this.to = to; }, start(t) { starts.push(t); }, stop: noop, disconnect: noop };
   nodes.push(n);
   return n;
 }
@@ -23,6 +23,7 @@ class AudioContext {
     for (const type of ['Gain','WaveShaper','DynamicsCompressor','Convolver','Delay','BiquadFilter',
       'Oscillator','BufferSource','StereoPanner']) this['create' + type] = () => node(type);
   }
+  createPeriodicWave(real, imag) { assert.equal(real.length, imag.length); return {real,imag}; }
   async resume() { this.state = 'running'; }
   createBuffer(channels, n) { return { duration: n / this.sampleRate, getChannelData: () => new Float32Array(n) }; }
 }
@@ -57,22 +58,43 @@ for (const id of ['1', 'sun', 'title', 'noteFlight', 'noteBoss', 'noteLobby']) a
 for (const id of routes) {
   const s = SONGS[id];
   assert.ok(DRUMS[s.groove], id);
-  assert.ok(s.fight.bpm > s.bpm);
   assert.equal(s.prog.length, 24);
-  assert.notDeepEqual(s.melody, s.fight.melody);
-  for (const score of [s, s.fight]) {
-    assert.equal(score.bass[0].length, 16);
-    assert.equal(score.arp[0].length, 16);
-    assert.equal(score.melody.length, s.prog.length);
-    for (const bar of score.melody) {
-      let end = 0;
-      for (const [at, duration, semis] of bar) {
-        assert.ok(at >= end && duration > 0 && Number.isFinite(semis), id);
-        end = at + duration;
-      }
-      assert.ok(end > 0 && end <= 16, id);
+
+  assert.equal(s.bass[0].length, 16);
+  assert.equal(s.arp[0].length, 16);
+  assert.equal(s.melody.length, s.prog.length);
+  for (const bar of s.melody) {
+    let end = 0;
+    for (const [at, duration, semis] of bar) {
+      assert.ok(at >= end && duration > 0 && Number.isFinite(semis), id);
+      end = at + duration;
     }
+    assert.ok(end > 0 && end <= 16, id);
   }
 }
 assert.equal(new Set(routes.map(id => JSON.stringify(SONGS[id].melody))).size, routes.length);
 console.log(routes.length, 'route scores OK');
+
+const { bossTheme } = await import('../js/boss-classics.js');
+const titles = new Set();
+for (const id of ['sun','1','noteBoss','escape']) assert.equal(bossTheme(id), undefined);
+for (const song of routes.filter(id => id !== 'escape')) {
+  const trio = [0,1,2].map(i => bossTheme(song, i));
+  assert.equal(new Set(trio.map(t => t.instrument)).size, 3);
+  assert.equal(new Set(trio.map(t => t.title)).size, 3);
+  for (const [idx, theme] of trio.entries()) {
+    if (titles.has(theme.title)) continue;
+    titles.add(theme.title);
+    assert.equal(theme.prog.length, 8);
+    for (const bar of [...theme.verse, ...theme.reprise]) {
+      assert.ok(bar.length && bar.every(([at,len,p]) => Number.isFinite(p) && at + len <= 16));
+    }
+    nodes.length = starts.length = ramps.length = 0;
+    audio.musicSet({mode:'boss',song,idx,tier:2,phase:0});
+    const loop = 24 * 240 / (theme.bpm + idx * 3), t = context.currentTime;
+    while (context.currentTime < t + loop + 1) { tick(); context.currentTime += .05; }
+    assert.ok(starts.every(Number.isFinite) && starts.some(at => at > t + loop + .3));
+  }
+}
+assert.equal(titles.size, 10);
+console.log('10 boss classics OK');
