@@ -3,6 +3,7 @@
 import { G, V, cv } from './state.js';
 import { audioUnlock, toggleMute, beep } from './audio.js';
 import { pressStart, pressEnd, cancelCharge } from './player.js';
+import { skillTap } from './skills.js';
 import { choose, startRun, hasUnlock } from './progress.js';
 import { startTutorial, tutoPress } from './tutorial.js';
 import { startOps, MODE, toggleMode } from './ops.js';
@@ -42,7 +43,7 @@ export function pointerDown(px, py, key, id = key ? 'key' : 'pointer') {
     case 'map': if (key) mapKey(); else mapDown(x, y); break;
     case 'opsmap': if (!key) opsMapDown(x, y); break;
     case 'shop': if (!key) shopDown(x, y); break;
-    case 'play': pressStart(); break;
+    case 'play': if (!skillTap()) pressStart(); break;   // 비행 중 탭: 궤도 꺾기 스킬
     case 'pick': {
       if (G.pickMode === 'rescue') { if (G.pickT > .8) choose(0); return; }   // 구출 안내: 어디를 눌러도(키 포함) 넘어간다
       if (G.pickT < .45 || key) return;

@@ -18,6 +18,7 @@ import { drawTutoWorld, drawTutoScreen } from './tutorial-draw.js';
 import { drawOpsWorld, drawOpsFleet } from './ops-draw.js';
 import { drawTaps } from './press.js';
 import { drawPoleWorld, polarNight } from './draw-polar.js';
+import { drawSkillWorld } from './skill-art.js';
 
 /** 블룸: 화면을 1/8 로 줄여(단계마다 절반씩 줄여 고르게 흐린다) 자기 자신과 두 번 곱해 밝은 곳만 남기고, 원래 화면에 더한다.
  * 별·불꽃·코로나처럼 밝은 것만 빛이 번진다. 글자(HUD)는 그 뒤에 그리므로 번지지 않는다.
@@ -57,6 +58,7 @@ export function draw() {
   drawWorld();
   if (G.ops) drawOpsWorld();   // 블랙쉽: 벽·소형함·포탄
   if (f) { if (f.state === 'fight') for (const a of f.q) drawTele(a, f); drawBoss(f); if (f.sh) drawShield(f); for (const h of G.haz) drawHaz(h); if (b && b.esc) drawEscapeFront(b); }
+  drawSkillWorld();   // 날아가는 스킬 효과(skills.js)
   if (G.ops && G.st !== 'dead') drawOpsFleet();   // 동행 함선은 본체 뒤에
   if (G.st !== 'dead') drawPlayers();
   drawFx();

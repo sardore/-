@@ -102,13 +102,19 @@ function hitBoss(b, tw, dmg) {
   if (tw) { if (twinDamage(b, tw, dmg) && b.hp <= 0) { b.x = tw.x; b.y = tw.y; } } else b.hp -= dmg;   // 이기는 별(goal, 없으면 마지막 별)이 쓰러졌으면 보스 자리를 그 별로
   return dmg;
 }
-/** 포탑 위성(sat.js)의 레이저: 싸우는 중인 보스(카펠라는 가까운 별)에 피해. 맞은 자리를 돌려주고, 쏠 수 없으면 null */
-export function zapBoss(dmg) {
-  const b = G.boss, s = G.ship; if (!b || b.state !== 'fight' || escaping(b) || G.st !== 'play') return null;
-  const tw = b.tw ? twinAlive(b).sort((p, q) => Math.hypot(s.x - p.x, s.y - p.y) - Math.hypot(s.x - q.x, s.y - q.y))[0] : null, o = tw || { x: b.x, y: b.y, r: b.hr };
-  if (b.tw && !tw) return null;
+/** 지금 때릴 수 있는 보스의 몸(카펠라는 from 에 가까운 별): { x, y, r, tw }. 싸우는 중이 아니면 null */
+export function bossBody(from = G.ship) {
+  const b = G.boss; if (!b || b.state !== 'fight' || escaping(b) || G.st !== 'play') return null;
+  if (!b.tw) return { x: b.x, y: b.y, r: b.hr, tw: null };
+  const tw = twinAlive(b).sort((p, q) => Math.hypot(from.x - p.x, from.y - p.y) - Math.hypot(from.x - q.x, from.y - q.y))[0];
+  return tw ? { x: tw.x, y: tw.y, r: tw.r, tw } : null;
+}
+/** 기체가 아닌 것(포탑 위성 sat.js 의 레이저 · 스킬 skills.js)이 보스에 피해. from 은 날아온 쪽. 맞은 자리를 돌려주고, 맞힐 수 없으면 null */
+export function zapBoss(dmg, from = G.ship) {
+  const b = G.boss, o = bossBody(from); if (!o) return null;
+  const tw = o.tw;
   dmg = hitBoss(b, tw, dmg); b.hitT = .25; if (tw) tw.flash = .12; else b.flash = .1;
-  const a = Math.atan2(s.y - o.y, s.x - o.x), hx = o.x + Math.cos(a) * o.r, hy = o.y + Math.sin(a) * o.r;
+  const a = Math.atan2(from.y - o.y, from.x - o.x), hx = o.x + Math.cos(a) * o.r, hy = o.y + Math.sin(a) * o.r;
   sparks(hx, hy, '#ffb090', 8, 260, a, .9); ringFx(hx, hy, '#fff', 3, 26, .25, 2);
   G.texts.push({ x: hx + Math.cos(a) * 18, y: hy + Math.sin(a) * 18, t: 0, s: '-' + dmg, c: '#ffb090', sz: 15 });
   afterHit(b);

@@ -19,12 +19,14 @@ import { updateTutorial } from './tutorial.js';
 import { updateOps, cullOps } from './ops.js';
 import { updatePre } from './eagle.js';
 import { stepTwin, gatePlanet } from './twin.js';
+import { skillStep } from './skills.js';
 
 /** 플레이 중 한 틱 */
 function update(dt) {
   if (G.tuto) updateTutorial(dt);
   if (G.boss) updateBoss(dt);
   if (!stepShip(dt)) return;
+  if (G.skills.length || G.sk.length) skillStep(dt);
   updateCamera(dt);
   if (G.ops) updateOps(dt);
   if (!G.boss) { growField(dt); gen(); updateMonsters(dt); updateGim(dt); updatePre(dt); cull(); }
