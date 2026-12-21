@@ -310,6 +310,10 @@ function motifOf(id) {
 function songOf(w) {
   const base = SONGS[w.song] || SONGS.title;
   if (w.mode !== 'boss') return Object.assign({ id: w.song }, base);
+  if (base.groove) {
+    const di = clamp(w.idx, 0, 2);
+    return { ...base, ...base.fight, boss: true, di, bpm: base.fight.bpm + di * 2 };
+  }
   if (base.melody) return { ...base, boss: true };
   const B = BOSS_MUSIC, i = clamp(w.idx, 0, 2), bi = base.bass[1] === 'sub' || base.bass[1] === 'pluckBass' ? 'sawBass' : base.bass[1];
   return Object.assign({}, base, {
@@ -397,6 +401,9 @@ function songStep(S, t, sd, phase) {
   const dg = i => sc[mod(i, n)] + 12 * Math.floor(i / n);
   if (d > n / 2) d -= n;
   const tt = t + (k % 2 ? (S.swing || 0) * sd : 0);
+  const section = bar % 24;
+  const breakdown = S.groove && section >= 8 && section < 12;
+  const finale = S.groove && section >= 16;
   const L = boss ? bar % 8 : bar % 16, leadOn = !!S.melody || (boss ? L >= 4 : L >= 8);
   // 화음
   if (S.pad && k === 0 && bar % S.bars === 0) [0, 2, 4, 6].forEach((s, i) => voice(t, S.key + dg(d + s), sd * 16 * S.bars, S.pad, 1, (i - 1.5) * .3));
@@ -404,14 +411,14 @@ function songStep(S, t, sd, phase) {
   // 베이스: 다음 침까지 끈다
   if (S.brass) brassStep(S.brass[S.rhythm[bar % S.rhythm.length]], k, tt, sd, S.key - 12 + dg(d), phase);
   const bp = S.bass?.[0];
-  if (bp && bp[k] !== '.') {
+  if (bp && (!breakdown || k % 8 === 0) && bp[k] !== '.') {
     let gap = 1; while (gap < 16 && bp[(k + gap) % 16] === '.') gap++;
     let m = S.key - 24 + dg(d) + (bp[k] === '-' ? 12 : 0); while (m < 28) m += 12; while (m > 47) m -= 12;
     voice(tt, m, sd * gap * .92, S.bass[1], accent ? 1.22 : 1, 0);
   }
   // 화음 펼침
   const ap = S.arp?.[0];
-  if (ap && (boss || bar >= 2) && ap[k] !== '.') {
+  if (ap && !breakdown && (boss || S.groove || bar >= 2) && ap[k] !== '.') {
     const T = [0, 2, 4, 6, 7, 9], o = S.arp[1][MU.ai++ % S.arp[1].length];
     voice(tt, S.key + 12 * (S.arp[2] - 1) + dg(d + T[o]), sd * 1.8, S.arp[3], (leadOn ? .7 : 1) * (k % 4 === 0 ? 1.15 : .9), MU.ai % 2 ? .28 : -.28);
   }
@@ -421,7 +428,11 @@ function songStep(S, t, sd, phase) {
       if (at !== k) continue;
       const pitch = S.key + 12 * S.lead[1] + semis;
       const weight = !S.accent ? 1 : accent ? 1.32 : k % 4 === 0 ? 1 : .78;
-      voice(tt, pitch, sd * len * (S.accent ? .84 : boss ? .76 : .95), S.lead[0], weight, .08);
+      if (S.groove && (finale || boss) && k === 0 && section % 2 === 0)
+        sampleVoice(tt, 44, 0, 'grand', boss ? .84 : .52, 0);
+      if (finale && !boss && k % 4 === 0)
+        voice(tt, pitch - 12, sd * len * .74, 'french', .69, -.22);
+      voice(tt, pitch, sd * len * (S.accent ? .84 : boss ? .76 : .95), breakdown ? 'soft' : S.lead[0], weight, .08);
       if (S.accent) voice(tt, pitch - 12, sd * len * .78, accent ? S.accent : S.harmony, accent ? 1.1 : .68, -.18);
     }
   } else if (leadOn) {
@@ -433,6 +444,21 @@ function songStep(S, t, sd, phase) {
   // 바람
   if (S.wind && k === 0 && bar % 2 === 0) wind(t, sd * 32, S.wind);
   // 드럼: 보스가 분노하면 한 단계 빽빽한 리듬
+  // 8마디마다 드럼 필, 브리지에서 반박으로 비운 뒤 마지막 후렴에 다시 합류.
+  if (S.groove) {
+    const fill = section % 8 === 7 && k >= 10;
+    if (fill) {
+      if (k % 2 === 0 || k === 15) sampleVoice(tt, k < 14 ? 41 : 38, 0, 'timpani', .44 + (k - 10) * .09, -.24);
+      return;
+    }
+    const intensity = Math.min(2, (S.di || 0) + (phase > 0 || finale ? 1 : 0));
+    const rhythm = breakdown ? 'soft' : boss ? BOSS_MUSIC.drum[intensity] : finale ? 'drive' : S.groove;
+    const level = boss ? .94 : finale ? .81 : .7;
+    for (const [part, line] of Object.entries(DRUMS[rhythm])) {
+      if (line[k] !== '.') DRUM_HIT[part](tt, level * (line[k] === 'X' ? 1 : .67));
+    }
+    return;
+  }
   const dn = boss && !S.brass ? BOSS_MUSIC.drum[Math.min(2, S.di + (phase > 0 ? 1 : 0))] : S.drum;
   if (dn && (boss || bar >= 4)) { const D = DRUMS[dn], dv = boss ? 1 : .55; for (const c in D) { const x = D[c][k]; if (x !== '.') DRUM_HIT[c](tt, dv * (x === 'X' ? 1 : .65)); } }
 }
