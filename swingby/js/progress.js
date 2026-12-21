@@ -3,7 +3,9 @@ import { G, newRun } from './state.js';
 import { CARDS, STAT_INFO, TIER_MAX, TUTO_EVO, CARD_EVERY, MAP, nodeById, nodeBosses, MONSTER_ZONE, BOSS_GAP, GUEST, THEMES, BIOMES } from './data.js';
 import { SHIPS } from './ships.js';
 import { GEAR_GRADES, gearFull } from './shop-data.js';
-import { ENDLESS } from './endless.js';
+import { ENDLESS, endlessRun } from './endless.js';
+import { offerSkills, pickSkill } from './skills.js';
+import { SKILL_EVERY } from './skills-data.js';
 import { beep, thump, noise, vibe } from './audio.js';
 import { burst, ringFx, flashScreen, punch, slowmo, shakeAdd, popText } from './fx.js';
 import { startBoss } from './boss-arena.js';
@@ -20,6 +22,7 @@ import { eagleRoute } from './eagle.js';
 const canTake = c => G.stats[c.k] < c.cap;
 /** 비상 추진기 카드(사망 방지)는 쌓이면 죽질 않아서 보스를 쓰러뜨렸을 때(bossClear)만 후보에 든다 */
 export function offer(title, bossClear) {
+  if (endlessRun() && G.offerN++ % SKILL_EVERY === 0 && offerSkills()) return;   // 무한 모드: 강화 선택 3번 중 1번(첫 번째부터)은 스킬 선택
   const pool = CARDS.filter(c => canTake(c) && (bossClear || c.k !== 'shield')); G.cards = [];
   while (G.cards.length < 3 && pool.length) G.cards.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
   if (!G.cards.length) return;
@@ -145,6 +148,7 @@ export function enterNode(n) {
 
 export function choose(i) {
   if (G.pickMode === 'rescue') { closeRescue(); return; }
+  if (G.pickMode === 'skill') { if (G.skillOpts[i]) pickSkill(G.skillOpts[i]); return; }
   if (G.pickMode === 'evo') { if (G.evoOpts[i]) evolveTo(G.evoOpts[i]); }
   else if (G.cards[i]) pickCard(G.cards[i]);
 }

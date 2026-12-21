@@ -8,6 +8,7 @@ import { drawRadar } from './radar.js';
 import { cut, txt, chip, chipWidth, reducedMotion, telemetry } from './gfx.js';
 import { statsFor } from './ops-fleet.js';
 import { OPS } from './ops-data.js';
+import { drawSkillPick, skillLayout } from './skill-art.js';
 
 const EVO = { w: 372, h: 104, gap: 8, head: 160 };
 const CARD = { w: 372, h: 84, gap: 8, head: 170 };
@@ -35,6 +36,7 @@ function evoH() {
   return EVO.h + (rows - 2) * 20;
 }
 export function pickLayout() {
+  if (G.pickMode === 'skill') return skillLayout();
   const evo = G.pickMode === 'evo', L = evo ? Object.assign({}, EVO, { h: evoH() }) : CARD, n = evo ? G.evoOpts.length : G.cards.length;
   const total = L.head + n * L.h + (n - 1) * L.gap, top = Math.max(14, (V.VH - total) / 2);
   const rects = []; for (let i = 0; i < n; i++) rects.push({ x: V.VW / 2 - L.w / 2, y: top + L.head + i * (L.h + L.gap), w: L.w, h: L.h });
@@ -43,7 +45,7 @@ export function pickLayout() {
 
 export function drawPick() {
   g.fillStyle = G.pickMode === 'rescue' ? 'rgba(5,6,15,.93)' : 'rgba(7,12,18,.87)'; g.fillRect(0, 0, V.VW, V.VH);
-  if (G.pickMode === 'rescue') drawRescue(); else if (G.pickMode === 'evo') drawEvo(); else drawCards();
+  if (G.pickMode === 'rescue') drawRescue(); else if (G.pickMode === 'evo') drawEvo(); else if (G.pickMode === 'skill') drawSkillPick(); else drawCards();
   g.globalAlpha = 1;
 }
 

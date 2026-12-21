@@ -68,15 +68,20 @@ export function hitMonsters() {
 }
 
 function bump(m, nx, ny) {
-  const s = G.ship, dmg = impactDamage();
-  m.hp -= dmg; m.flash = .16; m.sq = 1; s.ramT = HIT_COOLDOWN; s.bumped = true; s.last = null; s.gd = 0;
+  const s = G.ship; s.ramT = HIT_COOLDOWN; s.bumped = true; s.last = null; s.gd = 0;
   bounceShip(m.x, m.y, nx, ny, standoff(reachOf(m), 4), bounceSpeed());
-  const col = 'hsl(' + m.hue + ',90%,62%)', ang = Math.atan2(ny, nx), bx = m.x + nx * m.R, by = m.y + ny * m.R;
-  sparks(s.x, s.y, '#fff', 10, 380, ang, .9); sparks(bx, by, col, 12, 300, ang, 1.2);
+  sparks(s.x, s.y, '#fff', 10, 380, Math.atan2(ny, nx), .9);
+  hurtMonster(m, impactDamage(), Math.atan2(ny, nx));
+}
+/** 독 행성에 피해(기체의 돌진 · 스킬 skills.js 공용). a: 맞은 쪽 방향(독 행성 중심에서). 0 이 되면 터진다 */
+export function hurtMonster(m, dmg, a) {
+  m.hp -= dmg; m.flash = .16; m.sq = 1;
+  const col = 'hsl(' + m.hue + ',90%,62%)', nx = Math.cos(a), ny = Math.sin(a), bx = m.x + nx * m.R, by = m.y + ny * m.R;
+  sparks(bx, by, col, 12, 300, a, 1.2);
   ringFx(bx, by, '#fff', 4, 46, .3, 3); hitstop(.06 + Math.min(dmg, 40) / 900); shakeAdd(6 + dmg * .08); punch(.03); vibe(25);
   thump(170, 40, .22, .35); noise(.18, .22, 4500, 300); beep(520 + (1 - m.hp / m.max) * 300, .05, 'square', .06);
   popText(bx + nx * 18, by + ny * 18, '-' + dmg, '#d6ff9a', clamp(15 + dmg * .3, 16, 30));
-  if (m.hp <= 0) kill(m);
+  if (m.hp <= 0 && !m.dead) kill(m);
 }
 
 function kill(m) {

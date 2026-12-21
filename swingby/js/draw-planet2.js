@@ -155,7 +155,7 @@ export function drawPlanet2(p) {
   const s = G.ship, cur = s.mode === 'orb' && s.p === p, T = G.T, h = p.hue, t = p.t;
   const sc = easeOut(p.born) * (1 + .12 * Math.sin(p.sq * PI * 2) * p.sq), R = p.R * sc, x = p.x, y = p.y;
   // 포획 범위: 점선 + 지금 도는 행성은 안쪽이 살짝 차오른다. cap 이 없는 행성(성도의 노드 그림)은 본체만
-  const cr = p.cap && !(sh && p.ghost) ? capOf(p) : 0;   // 아직 모이지 않은 얼음 조각은 붙잡을 수 없다
+  const cr = p.cap && !(sh && p.ghost) && !p.hurl ? capOf(p) : 0;   // 날아가는 행성(행성 투척)은 붙잡을 수 없다   // 아직 모이지 않은 얼음 조각은 붙잡을 수 없다
   if (cr) capRing(x, y, cr, h, (cur ? .55 : p.seen ? .16 : .34) + p.pulse * .4, t === 'm' ? 2 : 1.5);
   if (cur && cr) { const f = g.createRadialGradient(x, y, R, x, y, cr); f.addColorStop(0, hsl(h, 90, 65, 0)); f.addColorStop(1, hsl(h, 90, 65, .1)); g.fillStyle = f; circlePath(x, y, cr); g.fill(); }
   if (R < 2) return;                    // 막 생겨나는 중
@@ -171,7 +171,7 @@ export function drawPlanet2(p) {
     g.globalCompositeOperation = 'lighter'; g.fillStyle = at; circlePath(x, y, R * 1.25); g.fill(); g.globalCompositeOperation = 'source-over';
   }
   if (OPS_PLANET_TYPES.includes(t)) { drawOpsPlanet(p, R); return; }   // 블랙쉽 전용 행성은 본체를 따로 그린다
-  const G3 = geo(p), M = rotMat(T * G3.sp + p.ph, G3.tilt, G3.lean);
+  const G3 = geo(p), M = rotMat(T * G3.sp + p.ph + (p.spin || 0), G3.tilt, G3.lean);   // spin: 던져진 행성(skills.js)이 더 빨리 돈다
   const RM = rotMat(0, G3.tilt * .6 - .3, -.38);   // 고리는 자전하지 않고, 위에서 살짝 내려다본다(아래쪽 절반이 앞)
   if (t === 'g') gasRing(p, R, RM, false);
   // 본체: 면마다 빛을 받는 로우폴리 구. 적색왜성은 스스로 빛나서 어두운 면이 거의 없다

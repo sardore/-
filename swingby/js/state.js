@@ -37,6 +37,7 @@ function freshRun() {
     ship: null, stats: baseStats(), tier: 1, shipId: 'base',
     // 선택 화면
     cards: [], evoOpts: [], pickMode: 'card', pickTitle: '', pickT: 0,
+    skills: [], skillOpts: [], sk: [], offerN: 0,   // 무한 모드 스킬(skills.js): 지닌 스킬 { id, lv, cd } · 스킬 선택지 · 날아가는 스킬 효과 · 지금까지 받은 강화 선택 수
     deadT: 0, deadWhy: '', clearT: 0, held: false,   // 지금 누르고 있는가(비행 중에 미리 눌러 두면 궤도에 안착할 때부터 충전)
     // 보스전
     pole: null,                        // 북극성 항구의 밝음·어둠 행성과 구간 효과(polar.js)

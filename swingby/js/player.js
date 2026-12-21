@@ -30,6 +30,7 @@ import { satStep, satStarMul } from './sat.js';
 import { shipViews } from './twin.js';
 import { eagleLand, preBody } from './eagle.js';
 import { shieldTouch } from './shield.js';
+import { skillLand, skillRelease } from './skills.js';
 
 /* ---------- 입력 동작 ---------- */
 const canAct = () => G.st === 'play' && G.ship.mode === 'orb' && !(G.boss && G.boss.state !== 'fight');
@@ -55,7 +56,7 @@ export function pressEnd() {
 function release(charge) {
   const s = G.ship; if (s.mode !== 'orb') return;
   if (G.boss && G.boss.state !== 'fight') return;
-  const from = s.p, boost = launch(s, charge); G.starChain = 0;
+  const from = s.p, full = s.chFull && charge >= 1, boost = launch(s, charge); G.starChain = 0;
   const back = Math.atan2(-s.vy, -s.vx);
   beep(620, .04); noise(.22, .16, 5000, 400);
   sparks(s.x, s.y, '#bfeaff', 9, 260, back, .5); ringFx(s.x, s.y, 'rgba(190,235,255,.8)', 4, 26, .3, 2); shakeAdd(2.2);
@@ -71,6 +72,7 @@ function release(charge) {
     burst(from.x, from.y, 'hsl(' + from.hue + ',50%,60%)', 22, 220); sparks(from.x, from.y, '#e8d0b0', 12, 260, rnd(0, TAU), PI);
     ringFx(from.x, from.y, 'rgba(230,200,160,.8)', from.R, from.R + 36, .4, 3); noise(.35, .2, 3000, 300);
   }
+  skillRelease(from, full);
 }
 
 /* ---------- 포획 ---------- */
@@ -87,19 +89,23 @@ function latch(p, dx, dy, d) {
   if (G.ops && p.gim) onLand(p);
   if (!G.boss) landGim(p);
   eagleLand(p);   // 독수리 성운: 거울 짝 행성 · 항로 신호 · 미리 나온 보스의 턴(eagle.js)   // 앞쪽 얼음 조각 구름이 모인다(zone-gim.js)   // 거대 행성 기믹(보급 부두의 보상)
+  const close = d < p.R + 24;   // 근접 스윙
   if (G.boss) {
     if (G.boss.state === 'fight') { G.bcombo = s.hitF ? G.bcombo + 1 : 0; s.hitF = false; beep(330, .07); bossTurn(); }
+    skillLand(p, close, false);
     return;
   }
+  const counted = !p.seen;
   if (!p.seen) {
     if (was && p.z !== was) toast(BIOMES[p.z].n, BIOMES[p.z].c);   // 다른 지대에 들어섰다(공용 지대 구간의 시작과 끝)
     p.seen = true; G.hops++; G.combo = quick ? G.combo + 1 : 1; G.maxCombo = Math.max(G.maxCombo, G.combo);
-    const close = d < p.R + 24, combo = G.combo;
+    const combo = G.combo;
     addScore((p.t === 'r' ? 20 : 10) * combo + (close ? 10 : 0), p.x, p.y - p.R - 16, combo > 1 ? '#7dd3ff' : '#fff', close ? '근접 스윙!' : combo > 1 ? 'x' + combo + ' 콤보' : null, close ? 19 : 15);
     beep(420 + Math.min(combo, 12) * 55, .1); burst(s.x, s.y, 'hsl(' + p.hue + ',90%,72%)', 12 + Math.min(combo, 10));
     if (close) { hitstop(.045); punch(.025); shakeAdd(3.5); sparks(s.x, s.y, '#fff', 10, 300, TAU * Math.random(), PI); }
     if (combo >= 5 && combo % 5 === 0) { flashScreen(.18, '#7dd3ff'); punch(.03); toast('x' + combo + ' 콤보!', '#7dd3ff'); }
   } else beep(300, .06);
+  skillLand(p, close, counted);
 }
 
 /* ---------- 프레임 이동 ---------- */

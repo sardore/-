@@ -20,6 +20,7 @@ import { curNode, MS, bossTag, evoHint } from './progress.js';
 import { drawKey, drawUnlockIcon } from './map-ui.js';
 import { hudHide, escaping, escProgress } from './escape.js';
 import { eagleLeft } from './eagle.js';
+import { drawSkillHud } from './skill-art.js';
 
 export const MUTE_HIT = 58;      // 오른쪽 아래 음소거 버튼의 터치 영역(월드 단위)
 
@@ -61,6 +62,7 @@ export function drawHud() {
     if (G.cargoHeld) { const y = G.stats.shield > 0 ? 70 : 50; txt('화물 ×' + G.cargoHeld, OX + W0 - 14, y, 12, CARGO.box.band, 'right', 700); drawCrate(OX + W0 - 72, y - 3, 6, CARGO.box, 0, .5); }
   }
   if (b && b.state !== 'intro') drawBossHud(b);
+  drawSkillHud();
 }
 
 function drawBossHud(b) {
