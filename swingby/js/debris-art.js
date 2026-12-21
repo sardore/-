@@ -4,6 +4,7 @@
  * 그리기: 면을 깊이 순서로 칠하고(뒤 → 앞), 면 법선과 빛(왼쪽 위 앞)으로 밝기, 반사광, 뒤쪽 푸른 테두리 빛을 얹는다.
  * 한 변형을 FR 각도로 한 줄 스프라이트에 굽고, 처음 쓸 때 프레임마다 하나씩 만든다(첫 장면이 끊기지 않게) */
 import { TAU, h01 } from './util.js';
+import { keep } from './sprite-keep.js';
 import { noise3 } from './geo3d.js';
 
 export const FR = 16, CELL = 88, BLUR = 2.2;   // 각도 수 · 칸 크기(px, 모형 반지름 1 → CELL*.36)
@@ -112,7 +113,7 @@ const SPR = [];
 /** 변형 vi 의 스프라이트(없으면 하나씩 만든다: 한 프레임에 하나) */
 let madeThisFrame = -1;
 export function sprite(vi, frameNo) {
-  if (SPR[vi]) return SPR[vi];
+  if (SPR[vi] && SPR[vi].ok()) return SPR[vi].c;   // 폰에서 그림만 비면 다시 굽는다(sprite-keep.js)
   if (madeThisFrame === frameNo) return null;
   madeThisFrame = frameNo;
   const V = VARIANTS[vi], F = []; V.make(F);
@@ -124,5 +125,6 @@ export function sprite(vi, frameNo) {
   }
   const out = document.createElement('canvas'); out.width = c.width; out.height = c.height; const ox = out.getContext('2d');
   ox.filter = 'blur(' + BLUR + 'px)'; ox.drawImage(c, 0, 0);   // 배경임이 드러나게 초점을 흐린다(크게 그리는 가까운 층일수록 더 흐려 보인다)
-  return (SPR[vi] = out);
+  SPR[vi] = { c: out, ok: keep(out) };
+  return out;
 }

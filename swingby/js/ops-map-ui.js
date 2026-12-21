@@ -19,6 +19,7 @@ import { newScroll, scrollDown, scrollMove, scrollWheel, scrollStep, scrollUp } 
 import { orbitCursor } from './map-cursor.js';
 import { veilQueue } from './map-veil.js';
 import { OPS_ROOT } from './ops-data.js';
+import { keep } from './sprite-keep.js';
 
 const GAP = 132, BASE = 190, PR = 27, ACT_GAP = 1.7, TOPBAR = 104;   // 층 간격 · 아래 여백 · 노드 반지름 · 막 사이 여백(층 단위) · 제목 줄
 const ROMAN = ['I', 'II', 'III'];
@@ -94,16 +95,17 @@ export function drawOpsMap() {
 }
 
 // 별 먼지는 한 번만 굽고 스크롤보다 느리게 흘린다
-let sky;
+let sky, skyOk;
 function drawSky() {
   const { VW, VH } = V;
-  if (!sky) {
+  if (!sky || !skyOk()) {   // 폰에서 그림만 비면 다시 굽는다(sprite-keep.js)
     sky = document.createElement('canvas'); sky.width = sky.height = 1024;
     const c = sky.getContext('2d'), seed = { ph: 17 };
     for (let i = 0; i < 4200; i++) {
       const x = hash(seed, i * 4) * 1024, y = hash(seed, i * 4 + 1) * 1024, k = hash(seed, i * 4 + 2), r = .3 + k ** 9 * 1.2;
       c.fillStyle = hexA(i % 5 ? '#b7d9ff' : '#ffd2a6', .12 + hash(seed, i * 4 + 3) * .5); c.fillRect(x - r, y - r, 2 * r, 2 * r);
     }
+    skyOk = keep(sky);
   }
   const tile = 640;
   for (let y = OM.sc.pos * .35 % tile - tile; y < VH; y += tile) for (let x = 0; x < VW; x += tile) g.drawImage(sky, x, y, tile, tile);
