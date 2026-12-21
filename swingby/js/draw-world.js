@@ -18,6 +18,7 @@ import { drawTrail2, drawFxLayers2, drawStar2 } from './draw-fx2.js';
 import { drawCargo } from './cargo.js';
 import { drawSatWorld } from './sat.js';
 import { twinBlocked } from './twin.js';
+import { keep } from './sprite-keep.js';
 
 
 function drawHole(h) {
@@ -121,11 +122,11 @@ function drawFlames(s, hx, hy) {
 const ghostCache = new Map(), GR = 80;
 function ghostSprite(def, opts, k) {
   const key = def.id + '|' + k.toFixed(2) + '|' + def.L.h + '|' + (def.L.hs == null ? '' : def.L.hs) + '|' + (opts.fh == null ? '' : opts.fh + ',' + opts.fs) + (opts.nobay ? 'n' : '') + (opts.art || '');
-  let sp = ghostCache.get(key); if (sp) return sp;
+  const sp = ghostCache.get(key); if (sp && sp.ok()) return sp.c;   // 폰에서 그림만 비면 다시 굽는다(sprite-keep.js)
   const cv = document.createElement('canvas'); cv.width = cv.height = GR * 4;
   const c = cv.getContext('2d'); c.scale(2, 2); c.translate(GR, GR);
   c.shadowColor = 'hsl(' + def.L.h + ',100%,70%)'; c.shadowBlur = 8; drawShip(c, def, 1, 1, k, opts);
-  ghostCache.set(key, cv); if (ghostCache.size > 48) ghostCache.delete(ghostCache.keys().next().value);
+  ghostCache.delete(key); ghostCache.set(key, { c: cv, ok: keep(cv) }); if (ghostCache.size > 48) ghostCache.delete(ghostCache.keys().next().value);
   return cv;
 }
 const drawChargeRing = (s, def) => drawCharge(s.x, s.y, cfg(), def.L.h, s.charge, G.T);

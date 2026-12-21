@@ -5,6 +5,7 @@
  *  순서: 인력 우물 → 빨려드는 불씨 → 원반 뒤쪽 반 → 렌즈 → 원반 앞쪽 반 → 번짐 */
 import { G, g } from './state.js';
 import { TAU, PI, clamp } from './util.js';
+import { baked } from './sprite-keep.js';
 
 const DISK = { tilt: -.22, sq: .3, rin: 1.4, rout: 3.2, spin: .35, fast: 1.1 };   // 기울기 · 납작함(cos 기울기) · 안쪽·바깥 반지름(몸 배수) · 도는 빠르기(바깥 층 · 안쪽 층)
 const P = 64;                                                                     // 질감 해상도: 몸 반지름 1 = 64px
@@ -67,8 +68,8 @@ function lensSprite() {
   });
 }
 
-let ART = null;   // 처음 그릴 때 한 번 만든다
-const art = () => ART || (ART = { outer: diskLayer(.25, 1.1, 1, 1), inner: diskLayer(-.1, .5, 5, .75), lens: lensSprite(), buf: canvas(Math.ceil(DISK.rout * 2 * P)) });
+// 처음 그릴 때 한 번 굽는다. 폰에서 그림이 비면(sprite-keep.js) 다시 굽는다 — 안 그러면 원반·그림자가 사라진 블랙홀이 된다
+const art = baked(() => ({ outer: diskLayer(.25, 1.1, 1, 1), inner: diskLayer(-.1, .5, 5, .75), lens: lensSprite(), buf: canvas(Math.ceil(DISK.rout * 2 * P)) }), A => [A.lens, A.outer, A.inner]);
 
 /** 이번 프레임의 원반(정면): 두 층을 각자 빠르기로 돌리고, 다가오는 오른쪽은 희게 · 멀어지는 왼쪽은 붉고 어둡게 물들인다 */
 function diskFrame(h) {

@@ -4,6 +4,7 @@
  * draw-backdrop-ops.js 의 LOOK.o10 이 부른다. 난수는 고정 시드 */
 import { G, V, g } from './state.js';
 import { TAU, mod } from './util.js';
+import { baked } from './sprite-keep.js';
 
 const S = 3, TH = 768;   // 굽는 배율 · 타일 높이(게임 px)
 const SW = 58, PW = 46;  // 선반 폭 · 벽판 폭
@@ -157,8 +158,7 @@ function bakeWall() {
   return cv;
 }
 
-let ART = null;
-const art = () => ART || (ART = { shelf: bakeShelf(), shelf2: bakeShelf(), board: bakeBoard(), board2: bakeBoard(), wall: bakeWall() });
+const art = baked(() => ({ shelf: bakeShelf(), shelf2: bakeShelf(), board: bakeBoard(), board2: bakeBoard(), wall: bakeWall() }), A => [A.wall, A.shelf, A.shelf2, A.board, A.board2]);   // 그림이 비면 다시 굽는다(sprite-keep.js)
 /** 타일을 세로로 이어 그린다(z: 시차) */
 function strip(cv, x, w, z, flip) {
   const { VH } = V, h = TH, y0 = mod(-G.camY * z, h) - h;

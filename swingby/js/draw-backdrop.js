@@ -5,6 +5,7 @@ import { G, V, g, hereZone } from './state.js';
 import { TAU, rnd, lerp } from './util.js';
 import { icosphere, rotMat, drawMesh, noise3, hslRgb, rot, LIGHT } from './geo3d.js';
 import { BIOMES } from './data.js';
+import { keep } from './sprite-keep.js';
 import { stageTheme } from './progress.js';
 import { drawSkyFx } from './draw-theme.js';
 import { abyssK, abyssLook } from './draw-theme-deep.js';
@@ -126,7 +127,7 @@ function drawPuffs(VW, VH, T, cx, cy, R) {
  * 색이 바뀔 때는 하늘처럼 서서히 넘어가도록 이전 판 위에 새 판을 겹쳐 밝힌다(fade). 보간 중인 색마다 다시 그리면
  * 메시 면이 많아 스테이지 시작 몇 초 동안 프레임이 크게 끊긴다. 시차로 가라앉는 만큼은 판을 내려서 얹는다 */
 const plate = () => { const c = document.createElement('canvas'); return { c, ctx: c.getContext('2d') }; };
-const GC = { c: null, ctx: null, old: null, fade: 1, size: '', key: '', puff: null, pk: '' };
+const GC = { c: null, ctx: null, old: null, fade: 1, size: '', key: '', puff: null, pk: '', ok: null };
 function drawGround(VW, VH, T, th, to, k) {
   const R = Math.max(VW, VH) * GROUND.size, base = VH * GROUND.top, pad = Math.ceil(R * .14) + 4, H = VH - base + pad + VH * GROUND.sink, dk = V.DPR * V.S;
   const y0 = VH * (GROUND.top + Math.min(GROUND.sink, Math.max(0, -G.camY) * GROUND.par / VH));
@@ -138,10 +139,11 @@ function drawGround(VW, VH, T, th, to, k) {
     paintGround(P.ctx, VW, VH + VH * GROUND.sink, base, th && th.ground, haze);
   };
   if (!GC.c) { Object.assign(GC, plate()); GC.puff = document.createElement('canvas'); GC.puff.width = GC.puff.height = 64; }
-  if (size !== GC.size) { paint(GC, cur.haze); GC.old = null; GC.fade = 1; GC.size = size; GC.key = keyOf(cur.haze); }   // 처음·화면 크기 변경: 지금 색으로 바로 그린다
+  if (GC.ok && !GC.ok()) { GC.size = GC.pk = ''; GC.old = null; }   // 폰에서 그림만 비면 다시 그린다(sprite-keep.js)
+  if (size !== GC.size) { paint(GC, cur.haze); GC.old = null; GC.fade = 1; GC.size = size; GC.key = keyOf(cur.haze); GC.ok = keep(GC.c); }   // 처음·화면 크기 변경: 지금 색으로 바로 그린다
   if (key !== GC.key) {   // 테마·대기 색 변경: 지금 판을 이전 판으로 돌리고 새 판을 그려 서서히 밝힌다
     const prev = GC.old || plate(); GC.old = { c: GC.c, ctx: GC.ctx }; GC.c = prev.c; GC.ctx = prev.ctx;
-    paint(GC, to.haze); GC.fade = 0; GC.key = key;
+    paint(GC, to.haze); GC.fade = 0; GC.key = key; GC.ok = keep(GC.c);
   }
   const pk = String(Math.round(cur.haze[0] / 6)); if (pk !== GC.pk) { paintPuff(GC.puff.getContext('2d'), cur.haze[0]); GC.pk = pk; }
   if (GC.fade < 1) {

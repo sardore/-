@@ -4,6 +4,7 @@
  * 몸 안의 밝고 어두운 구름 덩이, 머리에서 빛 쪽으로 피어오르는 증발 가스. 한 번 칠한 기둥은 스프라이트로 구워 두고 그대로 찍는다 */
 import { G, g, V } from './state.js';
 import { TAU, h01 } from './util.js';
+import { keep } from './sprite-keep.js';
 
 /** 기둥 셋: 가로 자리 · 높이 · 폭 · 기울기(모두 h 에 대한 비율). 왼쪽이 가장 높고 오른쪽이 가장 낮다 */
 export const PILLARS = [{ x: -.4, h: 1, w: .3, lean: -.05 }, { x: .04, h: .64, w: .25, lean: .05 }, { x: .4, h: .44, w: .21, lean: .1 }];
@@ -67,17 +68,6 @@ function paint(c, bx, by, h, w, lean, seed, tone) {
   c.restore();
 }
 
-// 캔버스 객체가 살아 있어도 배경 복귀나 메모리 회수 뒤 그림만 비어 있을 수 있다.
-// 매 프레임 GPU를 읽지 않고, 몸통 안쪽 한 픽셀만 주기적으로 확인한다.
-const CHECK_MS = 1000;
-function intact(entry) {
-  const { sp, ctx, px, py } = entry;
-  if (!sp.width || !sp.height || ctx.isContextLost?.()) return false;
-  const now = performance.now();
-  if (now < entry.nextCheck) return true;
-  entry.nextCheck = now + CHECK_MS;
-  return ctx.getImageData(px, py, 1, 1).data[3] !== 0;
-}
 
 /** 기둥 하나. (x, base) 밑동 가운데, h 높이, w 밑동 폭, lean 기울기(h 에 대한 비율), seed 모양.
  *  tone: { body [h,s,l] 몸 색, rim [h,s,l] 이온화된 가장자리 색, a 진하기, knots 머리의 반짝이는 별 탄생 매듭 수, lit 빛이 오는 쪽(-1 왼쪽 기본, 1 오른쪽) }.
@@ -87,17 +77,12 @@ export function pillar(x, base, h, w, lean, seed, tone) {
   const k = Math.min(3, V.S * V.DPR * (tone.res || 1)), pad = w * 1.2, left = pad + Math.max(0, -lean * h), cw = left + pad + Math.max(0, lean * h), ch = h + w * 1.3;
   const key = [Math.round(h), Math.round(w * 2), Math.round(lean * 100), seed, tone.body, tone.rim, tone.lit || -1, Math.round(k * 4)].join('|');
   let entry = CACHE.get(key);
-  if (!entry || !intact(entry)) {
+  if (!entry || !entry.ok()) {   // 폰에서 그림만 비는 경우 다시 굽는다(sprite-keep.js)
     const sp = document.createElement('canvas'); sp.width = Math.ceil(cw * k); sp.height = Math.ceil(ch * k);
     const ctx = sp.getContext('2d');
     if (!ctx || ctx.isContextLost?.()) return;
     ctx.scale(k, k); paint(ctx, left, ch, h, w, lean, seed, tone);
-    // 가운데 단면의 중심은 윤곽의 흔들림과 밑동 투명 처리에서 벗어난다.
-    entry = { sp, ctx, px: Math.floor((left + lean * h / 2) * k), py: Math.floor((ch - h / 2) * k),
-      nextCheck: performance.now() + CHECK_MS * h01(seed) };
-    sp.addEventListener('contextlost', () => {
-      if (CACHE.get(key) === entry) CACHE.delete(key);
-    }, { once: true });
+    entry = { sp, ok: keep(sp) };
     CACHE.set(key, entry); if (CACHE.size > CACHE_MAX) CACHE.delete(CACHE.keys().next().value);
   }
   const a0 = g.globalAlpha; g.globalAlpha = a0 * (tone.a == null ? 1 : tone.a);
