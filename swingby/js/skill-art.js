@@ -240,8 +240,8 @@ export function drawSkillHud() {
       g.fillStyle = 'rgba(4,6,14,.45)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, -PI / 2, -PI / 2 + TAU * cd); g.closePath(); g.fill();
       telemetry(k.cd < 10 ? k.cd.toFixed(1) : String(Math.ceil(k.cd)), x, y + 5, 13, '#fff');
     }
-    if (k.id === 'nova') {   // 다음 충격파까지 콤보
-      const f = G.boss ? 0 : (G.combo % L.every) / L.every;
+    if (k.id === 'nova') {   // 다음 충격파까지: 보스전은 연속 타격, 평소엔 콤보
+      const n = G.boss ? L.every : L.every + 3, f = ((G.boss ? G.bcombo : G.combo) % n) / n;
       g.strokeStyle = 'rgba(255,255,255,.15)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r + 4, 0, TAU); g.stroke();
       if (f) { g.strokeStyle = skillHsl('nova', 66); g.beginPath(); g.arc(x, y, r + 4, -PI / 2, -PI / 2 + TAU * f); g.stroke(); }
     }
@@ -277,10 +277,10 @@ const DRAW = {
     if (u < .5) { const c = 1 - u * 2; const cg = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, 50 * c + 10); cg.addColorStop(0, 'rgba(255,250,225,' + c + ')'); cg.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = cg; g.beginPath(); g.arc(o.x, o.y, 50 * c + 10, 0, TAU); g.fill(); }
   },
   lance(o) {
-    const f = o.t < .6 ? 1 : 1 - (o.t - .6) / .4, dx = Math.cos(o.a), dy = Math.sin(o.a), nx = -dy, ny = dx, w = o.w;
+    const f = o.t < .9 ? 1 : 1 - (o.t - .9) / .4, dx = Math.cos(o.a), dy = Math.sin(o.a), nx = -dy, ny = dx, w = o.w;
     const sl = g.createLinearGradient(o.x0, o.y0, o.x, o.y); sl.addColorStop(0, skillHsl('lance', 60, 0)); sl.addColorStop(1, skillHsl('lance', 75, .55 * f));
     g.fillStyle = sl; g.beginPath(); g.moveTo(o.x0, o.y0); g.lineTo(o.x + nx * w * .6, o.y + ny * w * .6); g.lineTo(o.x - nx * w * .6, o.y - ny * w * .6); g.closePath(); g.fill();
-    if (o.t >= .6) return;
+    if (o.t >= .9) return;
     for (let i = 1; i <= 3; i++) { const bx = o.x - dx * i * 34, by = o.y - dy * i * 34; g.strokeStyle = skillHsl('lance', 80, .7 / i); g.lineWidth = 1.5; g.beginPath(); g.ellipse(bx, by, w * .5, w * (1.6 - i * .2), o.a, 0, TAU); g.stroke(); }
     const L = w * 5, F = [[L, 0], [L * .25, -w], [-L * .45, -w * .5], [-L * .55, 0], [-L * .45, w * .5], [L * .25, w]], cs = [88, 70, 52, 34, 46, 62];
     g.save(); g.translate(o.x, o.y); g.rotate(o.a);
