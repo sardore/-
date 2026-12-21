@@ -109,16 +109,32 @@ export function bossBody(from = G.ship) {
   const tw = twinAlive(b).sort((p, q) => Math.hypot(from.x - p.x, from.y - p.y) - Math.hypot(from.x - q.x, from.y - q.y))[0];
   return tw ? { x: tw.x, y: tw.y, r: tw.r, tw } : null;
 }
-/** 기체가 아닌 것(포탑 위성 sat.js 의 레이저 · 스킬 skills.js)이 보스에 피해. from 은 날아온 쪽. 맞은 자리를 돌려주고, 맞힐 수 없으면 null */
-export function zapBoss(dmg, from = G.ship) {
+/** 기체가 아닌 것(포탑 위성 sat.js 의 레이저 · 스킬 skills.js)이 보스에 피해. from 은 날아온 쪽.
+ *  맞은 자리 { x, y, a(맞은 쪽 방향), dmg }를 돌려주고, 맞힐 수 없으면 null. fx 를 주면 strikeFx 로 충돌급 타격감 */
+export function zapBoss(dmg, from = G.ship, fx = null) {
   const b = G.boss, o = bossBody(from); if (!o) return null;
   const tw = o.tw;
-  dmg = hitBoss(b, tw, dmg); b.hitT = .25; if (tw) tw.flash = .12; else b.flash = .1;
-  const a = Math.atan2(from.y - o.y, from.x - o.x), hx = o.x + Math.cos(a) * o.r, hy = o.y + Math.sin(a) * o.r;
-  sparks(hx, hy, '#ffb090', 8, 260, a, .9); ringFx(hx, hy, '#fff', 3, 26, .25, 2);
-  G.texts.push({ x: hx + Math.cos(a) * 18, y: hy + Math.sin(a) * 18, t: 0, s: '-' + dmg, c: '#ffb090', sz: 15 });
+  dmg = hitBoss(b, tw, dmg); b.hitT = fx ? .5 : .25; if (tw) tw.flash = .12; else b.flash = fx ? .18 : .1;
+  const a = Math.atan2(from.y - o.y, from.x - o.x), hx = o.x + Math.cos(a) * o.r, hy = o.y + Math.sin(a) * o.r, h = { x: hx, y: hy, a, dmg };
+  if (fx) strikeFx(b, o, h, fx);
+  else {
+    sparks(hx, hy, '#ffb090', 8, 260, a, .9); ringFx(hx, hy, '#fff', 3, 26, .25, 2);
+    G.texts.push({ x: hx + Math.cos(a) * 18, y: hy + Math.sin(a) * 18, t: 0, s: '-' + dmg, c: '#ffb090', sz: 15 });
+  }
   afterHit(b);
-  return { x: hx, y: hy };
+  return h;
+}
+/** 스킬 적중의 타격감(충돌 ram 과 같은 틀, k 0~1 세기): 보스가 찌그러지고 멈칫하고 흔들리고, 맞은 쪽 반대로 파편이 뚫고 나간다. 피해 숫자는 스킬 색으로 크게 */
+function strikeFx(b, o, h, { c = '#fff', k = 1, label = null }) {
+  const { x, y, a, dmg } = h, back = a + Math.PI;
+  if (!o.tw) b.sq = Math.max(b.sq || 0, .4 + .6 * k);
+  hitstop(.025 + .08 * k + Math.min(dmg, 80) / 1400); shakeAdd(3 + 11 * k + Math.min(dmg, 80) * .1); punch(.015 + .045 * k); flashScreen(.06 + .2 * k, c); vibe(Math.round(10 + 30 * k));
+  sparks(x, y, '#fff', Math.round(6 + 14 * k), 260 + 320 * k, a, .8); sparks(x, y, c, Math.round(8 + 16 * k), 220 + 280 * k, a, 1.3);
+  if (k >= .6) { const ex = o.x + Math.cos(back) * o.r, ey = o.y + Math.sin(back) * o.r; sparks(ex, ey, c, Math.round(12 * k), 420, back, .35); }   // 뚫고 나가는 파편
+  ringFx(x, y, '#fff', 4, 30 + 50 * k, .3, 2 + 2 * k); ringFx(o.x, o.y, c, o.r, o.r + 20 + 50 * k, .45, 2 + k);
+  thump(150 + 60 * (1 - k), 34, .15 + .2 * k, .25 + .2 * k); noise(.12 + .15 * k, .15 + .15 * k, 5000, 300);
+  G.texts.push({ x: x + Math.cos(a) * (22 + 10 * k), y: y + Math.sin(a) * (22 + 10 * k), t: 0, s: '-' + dmg, c, sz: clamp(15 + dmg * .4 * (.5 + .5 * k), 16, 44) });
+  if (label) addScore(dmg * 3, G.ship.x, G.ship.y - 14, c, label, 16);   // 연달아 맞는 작은 타(위성탄)는 점수 글자를 띄우지 않는다
 }
 /** 피해를 받은 뒤: 분노 단계 진입 · 체력 0 이면 격파(블랙쉽의 기함은 핵 응축선으로 한 번 더) */
 function afterHit(b) {
