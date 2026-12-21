@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>스윙바이 사운드룸</title>
+<title>스윙바이 BGM 디버그</title>
 <!-- 배경음악 확인용 페이지: 게임과 같은 audio.js 로 곡마다 항해곡·보스곡(1~3번째·분노)을 틀어 본다 -->
 <style>
   :root { --bg: #0b0d1a; --card: #161a2e; --line: #2a3150; --tx: #e8ecff; --dim: #8b93b8; --acc: #ffd36a; --boss: #ff7a6a; }
@@ -26,15 +26,12 @@
   .name b { display: block; }
   .name span { color: var(--dim); font-size: 12px; }
   .warn { color: var(--boss); font-size: 12px; }
-  .credits { width:100%; display:grid; border-top:1px solid var(--line); padding-top:5px }
-  .credits button { text-align:left; font-size:13px; border:0; background:none; padding:8px 2px; color:#cbd2ee }
-  .credits button:is(:hover,:focus-visible) { color:var(--acc);background:#222844 }
 </style>
 </head>
 <body>
 <main>
-  <h1>스윙바이 사운드룸</h1>
-  <div class="sub">항로별 비행곡과 보스전을 들어 보세요. 분노를 켜면 빠르기와 리듬이 바뀝니다.</div>
+  <h1>스윙바이 BGM 디버그</h1>
+  <div class="sub">게임과 같은 음악 엔진으로 곡을 틉니다. 항해곡과 그 스테이지의 보스곡(1·2·3번째 보스)을 들을 수 있고, 분노를 켜면 분노 단계 빠르기로 바뀝니다.</div>
   <div class="bar">
     <div class="now" id="now">재생 중이 아님<small>곡 버튼을 누르세요</small></div>
     <label><input type="checkbox" id="rage"> 분노</label>
@@ -44,7 +41,6 @@
 </main>
 <script type="module">
 import { audioUnlock, musicSet, isMuted, toggleMute } from './js/audio.js';
-import { bossTheme } from './js/boss-classics.js';
 import { SONGS, MAP } from './js/data.js';
 
 const EXTRA = { title: '타이틀 · 성도 · 정비소', sun: '태양 (튜토리얼)', ops: '블랙쉽 작전', escape: '베텔게우스 외피 탈출', fog: '미지의 안개 (무한 모드)' };
@@ -68,14 +64,6 @@ function apply() {
   if (!cur) { musicSet({ mode: 'off' }); now.innerHTML = '재생 중이 아님<small>곡 버튼을 누르세요</small>'; return; }
   const w = Object.assign({}, cur.w); if (w.mode === 'boss') w.phase = rage.checked ? 1 : 0;
   musicSet(w);
-  const theme = w.mode === 'boss' && bossTheme(w.song, w.idx);
-  if (theme) {
-    now.textContent = theme.title;
-    const detail = document.createElement('small');
-    detail.textContent = cur.label + ' · ' + theme.instrument + (w.phase ? ' · 분노' : '');
-    now.append(detail);
-    return;
-  }
   now.innerHTML = cur.label + '<small>' + (w.mode === 'boss' ? '보스곡 · 강도 ' + w.tier + (w.phase ? ' · 분노' : '') : '항해곡') + '</small>';
 }
 rage.onchange = apply;
@@ -88,18 +76,6 @@ for (const r of rows) {
   const mk = (txt, w, cls) => { const b = document.createElement('button'); b.textContent = txt; if (cls) b.className = cls; b.onclick = () => play(w, r.name + ' — ' + txt, b); el.appendChild(b); };
   mk('항해', { mode: 'calm', song });
   if (!NOBOSS.has(r.id)) for (let i = 0; i < 3; i++) mk('보스 ' + (i + 1), { mode: 'boss', song, idx: i, tier: r.stage }, 'boss');
-  if (bossTheme(song)) {
-    const credits = document.createElement('div');
-    credits.className = 'credits';
-    for (let i = 0; i < 3; i++) {
-      const t = bossTheme(song, i), item = document.createElement('button');
-      item.textContent = (i + 1) + '　' + t.title + '　·　' + t.instrument;
-      const trigger = el.querySelectorAll('.boss')[i];
-      item.onclick = () => trigger.click();
-      credits.append(item);
-    }
-    el.append(credits);
-  }
   list.appendChild(el);
 }
 </script>
