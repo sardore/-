@@ -199,10 +199,10 @@ function stepWave(o, dt) {
   if (u >= 1 && o.t > o.dur + .35) o.dead = true;
 }
 
-/** 중력 창: 다 모은 차지로 쏠 때 꿰뚫는 창이 나간다. 보스전은 보스를 겨누고, 평소엔 발사 방향 */
+/** 중력 창: 다 모은 차지로 쏠 때 발사 방향으로 꿰뚫는 창이 나간다. 조준은 직접(궤도에서 떠나는 방향) — 빗나가기 쉬운 대신 피해가 크다 */
 function lance(k) {
-  const L = skillVals('lance', k.lv), s = G.ship, b = bossBody(); fire(k, L.cd);
-  const a0 = b ? Math.atan2(b.y - s.y, b.x - s.x) : Math.atan2(s.vy, s.vx), dmg = impactDamage(L.dmg);
+  const L = skillVals('lance', k.lv), s = G.ship; fire(k, L.cd);
+  const a0 = Math.atan2(s.vy, s.vx), dmg = impactDamage(L.dmg);
   for (let i = 0; i < L.n2; i++) {
     const a = a0 + (L.n2 > 1 ? (i ? .13 : -.13) : 0);
     G.sk.push({ k: 'lance', x: s.x, y: s.y, x0: s.x, y0: s.y, a, t: 0, v: 1100 * Math.sqrt(fs()), dmg, hit: new Set(), w: (8 + k.lv * 1.5) * fs() });
