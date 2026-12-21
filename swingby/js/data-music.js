@@ -78,20 +78,13 @@ function route(key, sc, bpm, chords, tune, lead, pad, groove, arp = [0, 2, 1, 4,
   const chorus = hook.map(line => phrase(line, true));
   const verse = hook.map(line => phrase(line, false));
   const middle = bridge.map(line => phrase(line, false));
-  // 보스의 응답부는 같은 도수를 16분음표 엇박으로 받아친다.
-  const battle = chorus.map(bar => bar.flatMap(([at, len, note]) =>
-    len >= 3 ? [[at, 2, note], [at + len - 1, 1, note - 12]] : [[at, len, note]]));
   const beat = grooves[groove];
   return {
     key, sc, bpm, bars: 1, pad, vol: .9, fadeIn: .09, lead: [lead, 1],
     bass: [beat.bass, beat.tone], arp: [beat.grid, arp, 1, beat.pluck], swing: beat.swing,
     prog: [...progression, q,r,m,p, i,j,m,p, ...progression],
     melody: [...verse, ...middle, ...verse.slice(4), ...chorus],
-    groove: beat.drum,
-    fight: { bpm: Math.min(172, bpm + 18), pad: 'dark', lead: ['trumpet', 1],
-      melody: [...battle, ...middle, ...chorus.slice(4), ...battle.slice(0, 4), ...chorus.slice(4)],
-      accent: 'resonantHorn', harmony: 'french', fadeIn: .012,
-      bass: [beat.bass, 'sawBass'], arp: [A16, arp, 1, 'pluck'], swing: 0, vol: .84 }
+    groove: beat.drum
   };
 }
 const grooves = {
