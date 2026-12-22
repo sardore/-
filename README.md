@@ -1,3 +1,8 @@
+## 🏔️ [사계령 — 지금 플레이](https://raw.githack.com/sardore/-/main/sagyeryeong/index.html)
+
+고개 하나를 넘는 동안 사계절이 지나는 3D 검술 액션. 벚꽃 골짜기, 여름 숲, 노을 진 억새밭, 달밤 설산을 걸으며 쳐내고 자세를 무너뜨려 끝낸다. 우두머리 4명, 이길 때마다 커지는 검기, 산마루의 해돋이. PC·모바일·게임패드.
+[소스](sagyeryeong/)
+
 ## [THE GHOST CITY — 웹 게임 플레이](https://raw.githack.com/sardore/-/main/ghostcity/index.html)
 
 원래 Pygame 게임의 **격자 이동·방향 직선 공격·시간 간격에 따른 적 행동**을 살린 웹 복원판. 튜토리얼, 7칸 통합 인벤토리, 무기 강화, 보석·상점, 10·20층 보스, 절차 생성 맵과 안개 시야를 구현했다. 마우스 자유 이동 액션 게임이 아닌 원작 조작 방식 중심.
