@@ -46,18 +46,18 @@ function terrain(){
     const k=new T.Mesh(q,m);k.receiveShadow=true;g.add(k)}
   return g}
 /* ---------- 풀과 억새 ---------- */
-export const grassU={uC:{value:new T.Vector2()},uP:{value:56}};
+export const grassU={uPav:{value:Array.from({length:5},()=>new T.Vector4(0,1e4,0,0))},uC:{value:new T.Vector2()},uP:{value:56}};
 function blades(n){const g=new T.BufferGeometry(),pos=[],idx=[],seg=3;for(let b=0;b<n;b++){const a=hash(b,3)*6.28,ox=(hash(b,1)-.5)*.42,oz=(hash(b,2)-.5)*.42,w=.026+.018*hash(b,4),hh=.7+.5*hash(b,5),k=pos.length/3;
   for(let i=0;i<=seg;i++){const t=i/seg,ww=w*(1-t*t*.92),bend=t*t*.22;for(const s of [-1,1])pos.push(ox+Math.cos(a)*ww*s+Math.sin(a)*bend,t*hh,oz+Math.sin(a)*ww*s-Math.cos(a)*bend)}
   for(let i=0;i<seg;i++){const q=k+i*2;idx.push(q,q+1,q+2,q+1,q+3,q+2)}}
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(new Float32Array(pos.length).map((_,i)=>i%3===1?1:0),3));g.setIndex(idx);return g}
 function field(geo,count,mat){const g=new T.InstancedBufferGeometry();g.index=geo.index;for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);const a=new Float32Array(count*4);for(let i=0;i<count;i++){a[i*4]=rnd();a[i*4+1]=rnd();a[i*4+2]=rnd();a[i*4+3]=rnd()}g.setAttribute('aR',new T.InstancedBufferAttribute(a,4));g.instanceCount=count;const m=new T.Mesh(g,mat);m.frustumCulled=false;m.receiveShadow=true;return m}
-const PLACE=`vec2 c0=(fract(aR.xy-uC/uP)-.5)*uP;vec2 wp=uC+c0;vec2 fu=fuv(wp);vec4 F=(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)?vec4(0.):texture2D(uField,fu);float cut=texture2D(uCut,fu).r;float sv=seasonAt(-wp.y);
+const PLACE=`vec2 c0=(fract(aR.xy-uC/uP)-.5)*uP;vec2 wp=uC+c0;vec2 fu=fuv(wp);vec4 F=(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)?vec4(0.):texture2D(uField,fu);float cut=texture2D(uCut,fu).r;float sv=seasonAt(-wp.y);for(int i=0;i<5;i++){vec2 q=wp-uPav[i].xy;float c=cos(uPav[i].w),n=sin(uPav[i].w);q=abs(vec2(q.x*c-q.y*n,q.x*n+q.y*c));if(max(q.x,q.y)<uPav[i].z)F.g=0.;}
   float edge=1.-smoothstep(uP*.34,uP*.5,length(c0));float ro=aR.z*6.2831;mat2 R=mat2(cos(ro),sin(ro),-sin(ro),cos(ro));`;
 const BENDS=`for(int i=0;i<8;i++){vec2 q=wp-uBend[i].xz;float l=length(q);float f=(1.-smoothstep(0.,uBend[i].w,l))*step(.01,uBend[i].w);push+=q/max(l,.05)*f;}`;
 function grass(count){
   const m=patch(new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide}),{key:'grass',uniforms:{...grassU,...fieldU()},
-   vHead:`attribute vec4 aR;uniform vec2 uC;uniform float uP;varying vec3 vC;varying float vT;${FIELD}${SEASON}${WIND}`,
+   vHead:`uniform vec4 uPav[5];attribute vec4 aR;uniform vec2 uC;uniform float uP;varying vec3 vC;varying float vT;${FIELD}${SEASON}${WIND}`,
    v:[['#include <begin_vertex>',`${PLACE}
      float tall=sv<1.?mix(.5,.86,sv):sv<2.?mix(.86,.72,sv-1.):mix(.72,.3,clamp(sv-2.,0.,1.));
      float hh=F.g*edge*tall*(.65+.7*aR.w)*(1.-cut*.93);hh*=step(.12,F.g+aR.w*.1);if(sv>2.5)hh*=step(.70,aR.w);
@@ -75,7 +75,7 @@ function reeds(count){
   for(let j=0;j<4;j++){const x=(j-1.5)*.15,a=j*2.1,h=.98+(j*.37%1)*.34;strip(x,.008,.005,0,h,2,0,a,.1);strip(x,.040,.030,h-.06,h+.34,2,1,a+.4,.1)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('aPl',new T.Float32BufferAttribute(col,1));g.setIndex(idx);
   const m=patch(new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide,alphaTest:.3}),{key:'reed',uniforms:{...grassU,...fieldU(),uPl:{value:plumeTexture()}},
-   vHead:`attribute vec4 aR;attribute float aPl;uniform vec2 uC;uniform float uP;varying vec2 vU;varying float vPl,vS;${FIELD}${SEASON}${WIND}`,
+   vHead:`uniform vec4 uPav[5];attribute vec4 aR;attribute float aPl;uniform vec2 uC;uniform float uP;varying vec2 vU;varying float vPl,vS;${FIELD}${SEASON}${WIND}`,
    v:[['#include <begin_vertex>',`${PLACE}
      float zone=smoothstep(1.35,1.9,sv)*(1.-smoothstep(2.1,2.5,sv));float patchy=smoothstep(.34,.58,vn(wp*.075+3.));float hh=zone*patchy*edge*step(.32,F.g)*(.85+.45*aR.w)*(1.-cut*.8);
      vec2 pp=R*position.xz;float y=position.y;vec2 push=vec2(0.);${BENDS}vec2 wd=windAt(wp);float k=y*y*.32;vec3 transformed=vec3(wp.x+pp.x,F.r+y*hh,wp.y+pp.y);transformed.xz+=(wd*.75+push*.9)*k*hh;transformed.y-=(dot(wd,wd)*.14+length(push)*.4)*k*hh;if(hh<.05||(cut>.4&&aPl>.5)||length(wp-cameraPosition.xz)<2.4)transformed.y-=9.;vU=uv;vPl=aPl;vS=aR.w;`],
@@ -195,7 +195,7 @@ export function buildWorld(scene,nat,Q){
   const gates=[];for(let k=1;k<=4;k++){const s=k*LEN,g=gate(k);g.group.position.set(pathX(s),height(pathX(s),-s)-.05,-s);const dx=pathX(s+1)-pathX(s-1);g.group.rotation.y=-Math.atan2(dx,2);root.add(g.group);gates.push({...g,s});
     for(let i=-3;i<=3;i++)blockers.push(...[]);root.add(fenceWall(s,g.group.rotation.y));for(const sd of [-1,1])blockers.push({x:pathX(s)+sd*2.9,z:-s,r:.6})}
   const spots=[{s:58,d:-9.5,r:.9},{s:LEN+66,d:9.5,r:.95},{s:LEN*2+72,d:-10,r:.7},{s:LEN*3+70,d:9.5,r:.9},{s:TOTAL+26,d:0,r:0,big:1}],pavs=[];
-  for(const p of spots){const x=pathX(p.s)+p.d,z=-p.s,g=pavilion(p.big);const y=Math.max(height(x-2,z),height(x+2,z),height(x,z-2),height(x,z+2),height(x,z))-.02;g.position.set(x,y,z);g.rotation.y=p.r;root.add(g);blockers.push({x,z,r:p.big?0:2.75,pav:1});pavs.push({x,y,z,s:p.s,ry:p.r,big:p.big})}
+  for(const p of spots){const x=pathX(p.s)+p.d,z=-p.s,g=pavilion(p.big);const y=Math.max(height(x-2,z),height(x+2,z),height(x,z-2),height(x,z+2),height(x,z))-.02;g.position.set(x,y,z);g.rotation.y=p.r;root.add(g);blockers.push({x,z,r:p.big?0:2.75,pav:1});grassU.uPav.value[pavs.length].set(x,z,(p.big?3.1:2)+.72,p.r);pavs.push({x,y,z,s:p.s,ry:p.r,big:p.big})}
   const lamps=[];for(let s=LEN*3+8;s<TOTAL+20;s+=15)for(const sd of [-1,1]){if((s/15|0)%2===(sd>0?1:0)&&s<TOTAL-10)continue;const x=pathX(s)+sd*3.9,z=-s,g=lantern();g.position.set(x,height(x,z)-.05,z);root.add(g);lamps.push(new T.Vector3(x,g.position.y+1.25,z));blockers.push({x,z,r:.35})}
   for(const [s,d] of [[24,5.2],[118,-7],[LEN+30,-5],[LEN*2+30,6],[LEN*2+112,-6.5],[LEN*3+36,-6]]){const x=pathX(s)+d,g=cairn(s);g.position.set(x,height(x,-s)-.08,-s);root.add(g);blockers.push({x,z:-s,r:.6})}
   waterfall(root);scatter(root,nat);rocks(root);root.add(terrain(),lake());

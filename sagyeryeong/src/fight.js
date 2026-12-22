@@ -103,13 +103,13 @@ export const KIND={
   b1:{look:'b1',name:'꽃 도둑 백연',hp:420,mpost:125,boss:1,moves:[['b1a,b1b',1],['b1a,b1b,b1c',1.1],['b1c,b1a',.6],['b1d',.8,3.5],['b1b,b1d',.6]],guard:.34,walk:2.4,near:2.2,rest:.8},
   b2:{look:'b2',name:'숲을 삼킨 도깨비',hp:600,mpost:170,boss:1,moves:[['g1',1],['g2,g2,g1',1],['g3',1,3.5],['hv',.7]],guard:0,walk:2.1,near:2.8,heavy:1,rest:1.3,quake:'g1'},
   b3:{look:'b3',name:'각시탈 붉은매',hp:560,mpost:150,boss:1,moves:[['b1a,b1b,b1a,b1b',1],['b1d,b1c',.9,3],['hv',.9],['b1b,b1d',.8],['k1,b1d',.7,4]],guard:.36,walk:3.0,near:2.4,rest:.75,quick:1.12,hop:1},
-  b4:{look:'b4',name:'사계령의 주인',hp:820,mpost:195,boss:1,moves:[['w1',1],['w2,w2,w1',1.1],['b1d,w2',.9,3.5],['hv',.9]],moves2:[['w2,w1,b1d',1.2],['hv,w1',1],['b1d,b1d,w1',1,3],['w1,w2,w2',1]],guard:.3,walk:2.6,near:3.0,rest:.95,phase:1,moon:'w1'}
+  b4:{look:'b4',name:'사계령의 주인',hp:820,mpost:195,boss:1,moves:[['w1',1],['w2,w2,w1',1.1],['b1d,w2',.9,3.5],['hv',.9]],moves2:[['w2,w1,b1d',1.2],['hv,w1',1],['b1d,b1d,w1',1,3],['w1,w2,w2',1]],guard:.3,walk:2.6,near:3.0,rest:.95,phase:1,moon:'w1',last:1}
 };
 export class Foe extends Fighter{
   constructor(G,kind,x,z,yaw){const K=KIND[kind];super(G,K.look,{hp:K.hp,mpost:K.mpost});this.K=K;this.kind=kind;this.put(x,z,yaw);this.home={x,z};this.awake=false;this.cd=.6+Math.random()*1.2;this.side=Math.random()<.5?-1:1;this.queue=[];this.idle=Math.random()<.5?'Idle_FoldArms_Loop':'Idle_Loop';if(K.boss)this.idle='Idle_Loop';this.rage=K.quick||1;this.sinceHit=9;this.anger=0;this.combat=false;this.body.play(this.idle,{fade:0});this.body.mixer.update(Math.random()*2)}
   wake(){if(this.awake)return;this.awake=true;this.cd=.5+Math.random()*.9;if(this.K.boss)this.G.bossStart(this)}
   update(dt){const G=this.G,h=G.hero,K=this.K;this.st+=dt;this.sinceHit+=dt;this.act=false;this.mv.set(0,0,0);const dx=h.pos.x-this.pos.x,dz=h.pos.z-this.pos.z,d=Math.hypot(dx,dz),w=Math.atan2(dx,dz);
-    if(this.state==='dead'){this.kb.multiplyScalar(.9);this.move(dt);if(this.st>5)this.body.group.position.y-=(this.st-5)*.5;if(this.st>7)this.dispose();return}
+    if(this.state==='dead'){this.kb.multiplyScalar(.9);this.move(dt);if(this.K.last){if(this.st>7.2&&!this.down){this.down=true;this.body.play('Death01',{speed:.8,fade:.3})}return}if(this.st>5)this.body.group.position.y-=(this.st-5)*.5;if(this.st>7)this.dispose();return}
     if(this.sinceHit>2.2&&this.state!=='broken')this.post=Math.max(0,this.post-dt*(K.boss?7:12));
     if(!this.awake){if(d<(K.boss?13:12.5)&&!h.dead)G.alert(this);this.body.play(this.idle);this.move(dt);return}
     switch(this.state){
@@ -119,7 +119,7 @@ export class Foe extends Fighter{
       case 'guard':this.body.play('Sword_Block',{speed:0,from:.24,fade:.06,loop:false,key:'gd'});this.body.cur.time=.24;this.yaw=turn(this.yaw,w,dt*8);if(this.st>this.sd){this.set('idle');if(Math.random()<.6)this.cd=Math.min(this.cd,.12)}this.move(dt);return;
       case 'hop':this.pos.x-=Math.sin(this.yaw)*6.5*dt*(1-this.st/.42);this.pos.z-=Math.cos(this.yaw)*6.5*dt*(1-this.st/.42);if(this.st>.42)this.set('idle');this.move(dt);return;
       case 'exec':this.move(dt);return;
-      case 'roar':this.yaw=turn(this.yaw,w,dt*4);if(this.st>1.5)this.set('idle');this.move(dt);return}
+      case 'roar':this.yaw=turn(this.yaw,w,dt*4);if(this.st>(this.hold||1.5)){this.hold=0;this.set('idle')}this.move(dt);return}
     if(h.dead){this.loco(0,false,dt);this.move(dt);return}
     this.cd-=dt;this.yaw=turn(this.yaw,w,dt*7);const near=K.near;
     if(this.cd<=0&&G.token(this)){const L=(this.p2&&K.moves2||K.moves).filter(m=>m[2]?d>m[2]&&d<9:d<near+2.2);if(L.length){let t=L.reduce((a,m)=>a+m[1],0)*Math.random(),m=L[0];for(const q of L)if((t-=q[1])<=0){m=q;break}if(d<near+.7||m[2]||K.shy){this.queue=m[0].split(',');this.token=true;this.start(this.queue.shift(),h);return}}}
@@ -132,13 +132,13 @@ export class Foe extends Fighter{
     const dmg=a.dmg*mul*(this.state==='broken'?1.3:1);this.hp-=dmg;this.post+=a.post*mul*(arm?.55:.75);this.flash=1;play('cut',a.big?1:.8);G.fx.slash(mid,dir,env.v,a.big?22:13);G.stop(a.big?.085:.05);G.shake(a.big?.17:.07);this.kb.copy(dir).multiplyScalar((a.big?6:2.8)/(K.heavy?2.2:K.boss?1.5:1));
     if(this.hp<=0&&!(K.boss)){return this.die(dir)}
     if(K.boss&&this.hp<=0){this.hp=1;this.post=this.mpost}
-    if(K.phase&&!this.p2&&this.hp<this.mhp*.5&&this.state!=='broken'){this.p2=true;this.post=0;this.token=false;this.rage=1.12;this.set('roar');this.body.play('Sword_Block',{speed:.5,fade:.15,loop:false});G.storm();return}
+    if(K.phase&&!this.p2&&this.hp<this.mhp*.5&&this.state!=='broken'){this.p2=true;this.post=0;this.token=false;this.rage=1.12;this.set('roar');this.body.play('Sword_Block',{speed:.5,fade:.15,loop:false});G.storm(this);return}
     if(this.post>=this.mpost)return this.broke();if(this.state==='broken')return;
     if(K.boss&&!arm&&(this.chain=(this.chain||0)+1)>2){this.chain=0;this.cd=0;if(this.state!=='atk'){this.queue=['b1','b3'].includes(this.kind)?['b1c']:this.kind==='b4'?['w1']:['g2','g1'];this.token=true;this.start(this.queue.shift(),G.hero);this.steel=true;return}}
     if(!arm&&!(K.boss&&(this.steel||Math.random()<.25))){this.token=false;this.queue=[];this.set('stag');this.sd=K.boss?.3:a.big?.62:.4;this.body.play(a.big?'Hit_Head':'Hit_Chest',{speed:a.big?.75:.9,fade:.04});this.cd=Math.max(this.cd,.35)}
     if(K.hop&&this.state!=='atk'&&Math.random()<.35){this.set('hop');this.body.play('NinjaJump_Land',{speed:1.8,fade:.05,from:.1})}}
   broke(){const G=this.G;if(this.state==='broken')return;this.post=this.mpost;this.token=false;this.queue=[];this.set('broken');play('break');G.stop(.12);G.shake(.2);G.fx.sparks(this.chest(1.3),this.fwd(),30);G.fx.flare(this.chest(1.35),'#ffcf7a',2.2,.5)}
   parried(a){this.sinceHit=0;this.post+=this.K.boss?27:34;if(this.post>=this.mpost)return this.broke();if(!this.queue.length||!this.K.boss){this.token=false;this.queue=[];this.set('stag');this.sd=this.K.boss?.55:.85;this.body.play('Hit_Head',{speed:.55,fade:.05});this.cd=Math.max(this.cd,.5);const f=this.fwd();this.kb.set(-f.x*3.5,0,-f.z*3.5)}}
-  executed(p){const K=this.K;this.hp-=K.boss?this.mhp*.27:999;this.post=0;const d=p.ed;if(this.hp<=0)return this.die(d,true);this.set('stag');this.sd=1.4;this.kb.copy(d).multiplyScalar(5);this.body.play('Hit_Knockback',{speed:.9,fade:.05});this.cd=1.2;if(K.phase&&!this.p2&&this.hp<this.mhp*.5){this.p2=true;this.rage=1.12;this.G.storm()}}
-  die(dir,ex){this.hp=0;this.dead=true;this.token=false;this.set('dead');this.kb.copy(dir).multiplyScalar(4);this.body.play('Death01',{speed:ex?.9:1.15,fade:.08});this.G.killed(this)}
+  executed(p){const K=this.K;this.hp-=K.boss?this.mhp*.27:999;this.post=0;const d=p.ed;if(this.hp<=0)return this.die(d,true);this.set('stag');this.sd=1.4;this.kb.copy(d).multiplyScalar(5);this.body.play('Hit_Knockback',{speed:.9,fade:.05});this.cd=1.2;if(K.phase&&!this.p2&&this.hp<this.mhp*.5){this.p2=true;this.rage=1.12;this.G.storm(this)}}
+  die(dir,ex){this.hp=0;this.dead=true;this.token=false;this.set('dead');this.kb.copy(dir).multiplyScalar(4);this.K.last?this.body.play('Idle_Shield_Break',{speed:.16,fade:.25,loop:false,from:.35}):this.body.play('Death01',{speed:ex?.9:1.15,fade:.08});this.G.killed(this)}
 }

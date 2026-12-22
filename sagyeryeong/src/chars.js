@@ -95,7 +95,7 @@ export const LOOK={
   b1:{sex:'MALE',scale:1.05,top:'#e9dfd8',collar:'#c2566f',pants:'#d8ccc6',wrap:'#8f6a72',skirt:{c:'#e9dfd8',t:'#c2566f',len:.76,cols:15,rows:8},sleeve:{c:'#e9dfd8',t:'#c2566f',len:.32},sash:'#c2566f',hat:'gat',hair:'H_BEARD',weapon:'long',scab:1},
   b2:{sex:'MALE',scale:1.42,top:'#3e5a35',collar:'#1f2c1c',pants:'#4d4638',wrap:'#86754f',bare:1,skirt:{c:'#3e5a35',t:'#c49a3a',len:.5,cols:14,rows:6},sash:'#c49a3a',hat:'dok',hair:'H_BEARD',weapon:'club'},
   b3:{sex:'FEMALE',scale:1.08,top:'#8e1f1a',collar:'#f0c04a',pants:'#5e1512',wrap:'#8e1f1a',skirt:{c:'#8e1f1a',t:'#f0c04a',len:.78,cols:15,rows:8},sleeve:{c:'#efe3cd',t:'#2d5c86',len:.62},sash:'#2d5c86',hat:'gaksi',hair:'H_LONG',weapon:'sword',off:'sword'},
-  b4:{sex:'MALE',scale:1.14,top:'#16161c',collar:'#8d97ad',pants:'#23232b',wrap:'#4a4f5e',skirt:{c:'#16161c',t:'#8d97ad',len:.82,cols:16,rows:8},sleeve:{c:'#16161c',t:'#8d97ad',len:.38},sash:'#dfe6f2',hat:'gat',hair:'H_LONG',weapon:'wol'}
+  b4:{sex:'MALE',scale:1.14,top:'#16161c',collar:'#8d97ad',pants:'#23232b',wrap:'#4a4f5e',skirt:{c:'#16161c',t:'#8d97ad',len:.82,cols:16,rows:8},sleeve:{c:'#16161c',t:'#8d97ad',len:.38},sash:'#a8281f',hat:'gat',hair:'H_LONG',hairc:'#a9a7a3',weapon:'wol'}
 };
 export class Body{
   constructor(scene,look){const L=this.L=typeof look==='string'?LOOK[look]:look;this.scene=scene;const R=LIB.rest[L.sex];this.scale=L.scale||1;const g=this.root=skClone(LIB.proto[L.sex]);g.position.set(0,0,0);this.group=new T.Group();this.group.add(g);this.group.scale.setScalar(this.scale);scene.add(this.group);
