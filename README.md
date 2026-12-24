@@ -1,3 +1,8 @@
+## 🌊 [썰물 — 지금 플레이](https://raw.githack.com/sardore/-/main/sseolmul/index.html)
+
+19년에 한 번 바다가 물러난 바닥을 걷는 1~4명 온라인 협동 탐험. 실제 지형을 따라 차오르는 물이 시간제한이자 엘리베이터다. 부표를 모아 침몰선을 띄운다. PC·모바일.
+[설명](sseolmul/README.md) · [소스](sseolmul/)
+
 ## 🏔️ [사계령 — 지금 플레이](https://raw.githack.com/sardore/-/main/sagyeryeong/index.html)
 
 고개 하나를 넘는 동안 사계절이 지나는 3D 검술 액션. 벚꽃 골짜기, 여름 숲, 노을 진 억새밭, 달밤 설산을 걸으며 쳐내고 자세를 무너뜨려 끝낸다. 우두머리 4명, 이길 때마다 커지는 검기, 산마루의 해돋이. PC·모바일·게임패드.

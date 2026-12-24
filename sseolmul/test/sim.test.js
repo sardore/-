@@ -1,0 +1,37 @@
+import test from 'node:test'; import assert from 'node:assert';
+import { makeWorld, seaLevel, TIDES, PLACE_IDS, PLACES, inside } from '../src/world.js'; import { newState, step, act, heldBy, pack, unpack, flowOf } from '../src/sim.js'; import { newBody, stepBody, GEAR } from '../src/phys.js';
+const cell = (x, z) => Math.round(x / 2) + ',' + Math.round(z / 2);
+test('지형: 씨앗 40개에서 모든 장소와 물건에 걸어서 닿는다', () => {
+  for (let s = 1; s <= 40; s++) { const W = makeWorld(s * 7919), seen = new Set(), q = [[40, 0]]; seen.add(cell(40, 0));
+    while (q.length) { const [x, z] = q.pop(); for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const X = x + a, Z = z + b, k = cell(X, Z); if (seen.has(k) || Math.hypot(X, Z) > 330 || W.height(X, Z) < -15.6 - 1.1) continue; if (W.near(X, Z).some(o => inside(o, X, Z, .1) && o.y1 > W.height(X, Z) + .9)) continue; seen.add(k); q.push([X, Z]); } }
+    const reach = (x, z, m) => { for (let a = -m; a <= m; a += 2) for (let b = -m; b <= m; b += 2) if (seen.has(cell(x + a, z + b))) return true; return false; };
+    for (const it of W.items) if (it.k !== 'lens') assert.ok(reach(it.x, it.z, 2), `seed ${s} ${it.k} ${it.id}`);
+    for (const id of PLACE_IDS) assert.ok(reach(W.sites[id].x, W.sites[id].z, id === 'basalt' || id === 'ferry' ? 16 : 6), `seed ${s} ${id}`);
+    const lens = W.items.find(i => i.k === 'lens'); assert.ok(lens.y > .3 && lens.y < 1.6); for (const r of W.rocks) assert.ok(r.top > .8); } });
+test('전송 요약은 왕복해도 같다', () => { const W = makeWorld(5), S = newState(W, 2), Z = newState(W, 2); S.gear.pot = 1; S.shells.push(3); unpack(Z, JSON.parse(JSON.stringify(pack(S)))); assert.equal(Z.items.length, S.items.length); assert.ok(Z.gear.pot); assert.deepEqual(Z.shells, [3]); });
+test('부표를 묶은 보물은 밀물에 섬으로 온다', () => { const W = makeWorld(11), S = newState(W, 1), P = new Map([['a', { x: 200, y: 0, z: 0 }]]); const b = S.items.find(i => i.k === 'baleen'); b.n = 1; S.tide = { n: 3, ph: 2, t: 0 }; for (let i = 0; i < 20 * 82; i++) step(S, W, P, .05, () => { }); assert.ok(Math.hypot(b.x, b.z) < 130, 'r=' + Math.hypot(b.x, b.z)); });
+test('소라게는 항아리로 이사하고 가마솥을 두고 간다', () => { const W = makeWorld(3), S = newState(W, 1), ev = []; S.tide = { n: 2, ph: 1, t: 0 }; const j = S.items.find(i => i.k === 'jar'); j.n = 1; j.x = S.crab.x + 5; j.z = S.crab.z; for (let i = 0; i < 400; i++) step(S, W, new Map([['a', { x: 0, y: 6, z: 0 }]]), .05, e => ev.push(e)); assert.ok(ev.some(e => e.k === 'swap')); assert.ok(S.items.some(i => i.k === 'pot')); });
+// 혼자 하는 평범한 봇이 다섯 물때 안에 배를 띄울 수 있는지 본다
+export function playBot(seed, players = 1, novice = false) {
+  const W = makeWorld(seed), S = newState(W, players), P = new Map(), bots = [], known = new Set(), log = { swept: 0, ev: [] }, emit = e => log.ev.push([S.tide.n + 1, e.k, e.g || '']);
+  for (let i = 0; i < players; i++) { const b = newBody(18 * Math.cos(i), 5, 18 * Math.sin(i)); b.pid = 'p' + i; b.jt = 0; b.lx = 0; b.lz = 0; b.stuckT = 0; bots.push(b); P.set(b.pid, b); }
+  const dt = .05; for (let k = 0; k < 20 * 1400 && !S.end; k++) { step(S, W, P, dt, emit); const sea = seaLevel(S.tide), flow = flowOf(S.tide), T = TIDES[S.tide.n];
+    for (const b of bots) { const held = heldBy(S, b.pid), big = held.find(i => i.k !== 'buoy'), r = Math.hypot(b.x, b.z), f = S.ferry, cap = S.gear.sled ? 4 : 2; let tx = 0, tz = 0, run = false; const left = S.tide.ph === 0 ? T.ebb - S.tide.t + T.hold : S.tide.ph === 1 ? T.hold - S.tide.t : 0; const home = left < r / 5.6 - 6 && S.tide.ph <= 1 || S.tide.ph >= 2, dist = i => Math.hypot(i.x - b.x, i.z - b.z), nearFerry = Math.hypot(f.x - b.x, f.z - b.z);
+      if (f.got >= f.need) { tx = f.x; tz = f.z; if (S.tide.ph < 2 && nearFerry < 18 || S.tide.ph === 2) act(S, W, b.pid, b, { a: 'board' }, emit); if (f.aboard.includes(b.pid)) { b.x = f.x; b.z = f.z; b.y = f.y + 3; continue; } }
+      else if (held.length && !big && S.tide.n >= 3 && nearFerry < 60 + left * 5) { tx = f.x; tz = f.z; if (nearFerry < 19) act(S, W, b.pid, b, { a: 'moor' }, emit); }
+      else if (big) { tx = tz = 0; }
+      else if (home) { tx = tz = 0; if (r < 30 && held.length && S.tide.n < 3) act(S, W, b.pid, b, { a: 'drop', all: 1 }, emit); }
+      else { for (const i of S.items) if (Math.hypot(i.x - b.x, i.z - b.z) < 55) known.add(i.id); const avail = S.items.filter(i => i.st === 0 && (!novice || known.has(i.id)) && W.height(i.x, i.z) > sea - .9 && (i.k === 'buoy' ? held.length < cap && (S.tide.n >= 3 || Math.hypot(i.x, i.z) > 60) : i.k === 'sled' || i.k === 'baleen' || i.k === 'helmet') && !(held.length && i.k !== 'buoy') && !bots.some(o => o !== b && o.goal === i.id)); avail.sort((p, q) => (dist(p) - (p.k !== 'buoy' ? 60 : 0)) - (dist(q) - (q.k !== 'buoy' ? 60 : 0))); const g = avail[0]; b.goal = g?.id; if (g) { tx = g.x; tz = g.z; if (dist(g) < 2.4) act(S, W, b.pid, b, { a: 'pick', id: g.id }, emit); } else if (novice) { const R = Math.sqrt(-T.low) * 58, a = b.wa ??= seed + bots.indexOf(b) * 6.28 / players; b.wa = a + dt * .045; tx = Math.cos(b.wa) * R; tz = Math.sin(b.wa) * R; } }
+      const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz) || 1; let mx = dx / d, mz = dz / d; run = !novice && b.st > .4; b.jt -= dt; if ((k & 15) === 0) { const moved = Math.hypot(b.x - b.lx, b.z - b.lz); b.lx = b.x; b.lz = b.z; if (moved < 1.2 && d > 2) b.stuckT = 1.2; } let jump = b.stuck > 0 && (k & 3) === 0; if (b.stuckT > 0) { b.stuckT -= dt; const a = 1.25; [mx, mz] = [mx * Math.cos(a) - mz * Math.sin(a), mx * Math.sin(a) + mz * Math.cos(a)]; jump ||= (k & 7) === 0; }
+      if (d < 1) mx = mz = 0; const e = stepBody(b, { mx, mz, run, jump }, { sea, flow, held: held.filter(i => i.k === 'buoy').length, heavy: big ? GEAR[big.k]?.w || .8 : 0, help: 0, gear: S.gear, shells: 0 }, W, dt); if (e.lose) act(S, W, b.pid, b, { a: 'drop' }, emit); if (e.swept) log.swept++; if (e.wake) { b.x = 30; b.z = 0; b.y = 3; b.st = .6; } } }
+  return { win: S.end?.win, got: S.ferry.got, need: S.ferry.need, tide: S.tide.n + 1, time: Math.round(S.time), swept: log.swept, gear: Object.keys(S.gear) }; }
+test('봇: 1명·2명·4명', () => { for (const nov of [false, true]) for (const n of [1, 2, 4]) { const r = []; for (let s = 1; s <= 10; s++) r.push(playBot(s * 101, n, nov)); if (!nov) assert.ok(r.every(v => v.win), n + '명'); else assert.ok(r.filter(v => v.win).length >= 4, '서툰 ' + n + '명'); console.log(n + '명' + (nov ? ' 서툰 봇' : ''), r.map(v => `${v.win ? '승' : '패'}${v.got}/${v.need} ${v.tide}일 쓸림${v.swept}`).join(' | ')); } });
+
+test('사람이 옮긴 항아리만, 마을 어디에 놓아도 소라게가 들어간다', () => {
+  const P = new Map([['a', { x: 0, y: 6, z: 0 }]]);
+  for (let seed = 1; seed <= 6; seed++) { const W = makeWorld(seed), v = W.sites.village;
+    { const S = newState(W, 1), ev = []; for (let i = 0; i < 2400; i++) { S.tide = { n: 2, ph: 1, t: 0 }; step(S, W, P, .05, e => ev.push(e.k)); } assert.ok(!ev.includes('swap'), '혼자 이사 ' + seed); }
+    for (let k = 0; k < 40; k++) { const a = k * 2.4, r = 3 + k * .42, x = v.x + Math.cos(a) * r, z = v.z + Math.sin(a) * r; if (W.near(x, z).some(s => inside(s, x, z, .45))) continue;
+      const S = newState(W, 1), ev = [], j = S.items.find(i => i.k === 'jar'); Object.assign(j, { x, z, n: 1 }); const q = Math.atan2(v.z - z, v.x - x); S.crab.x = x + Math.cos(q) * 8; S.crab.z = z + Math.sin(q) * 8;
+      for (let i = 0; i < 500 && !ev.includes('swap'); i++) { S.tide = { n: 2, ph: 1, t: 0 }; step(S, W, P, .05, e => ev.push(e.k)); } assert.ok(ev.includes('swap'), `씨앗 ${seed} 자리 ${k} 거리 ${Math.hypot(S.crab.x - x, S.crab.z - z).toFixed(1)}`); } }
+});
