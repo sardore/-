@@ -3,6 +3,7 @@ import { Adventure } from './adventure.js';
 import { Match, cleanName } from './match.js';
 import { Host, Guest, quick, newCode, validCode, DEFAULT_RELAY } from './net.js';
 import { View } from './view.js';
+import { View3 } from './view3.js';
 import { cardArt, nodeIcon, monster } from './art.js';
 import * as sfx from './sfx.js';
 
@@ -16,13 +17,16 @@ let ID; try { ID = sessionStorage.getItem('pongdang.id') || uid(); sessionStorag
 let NAME = store.get('name') || ['첨벙이', '조약돌', '물방울', '둥실이', '개구리', '송사리'][Math.random() * 6 | 0] + (10 + Math.random() * 90 | 0);
 const PID = () => 'pongdang-' + uid(); // 릴레이용 식별자는 연결 묶음마다 새로 만든다
 
-const view = new View($('#cv'));
+let view; try { view = Q.has('2d') ? new View($('#cv')) : await View3.load($('#cv')); } catch (e) { console.warn('3D 를 쓸 수 없어 간단한 그림으로 엽니다', e); $('#gl')?.remove(); view = new View($('#cv')); }
+$('#boot')?.remove();
+const paint = (c, id, o, t) => { const g = view.cards3?.[id]; if (!g) return cardArt(c.getContext('2d'), c.width, c.height, id, o, t); const x = c.getContext('2d'), k = Math.min(c.width / g.width, c.height / g.height), b = Math.sin(t * 2.2) * c.height * 0.025; x.clearRect(0, 0, c.width, c.height); x.drawImage(g, (c.width - g.width * k) / 2, (c.height - g.height * k) / 2 + b, g.width * k, g.height * k); };
+const faces = view.face?.map(c => c.toDataURL('image/png'));
 let ses = null, S = null, me = -1, dl = 0, dlTotal = 1, queue = [], screen = '', emoOpen = false, skipSent = false, kills = [], epoch = 0;
 const I = { snd: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/></svg>', mute: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>', q: '<svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 116 .5c0 2-3 2.300-3 4.500M12 18v.1"/></svg>', chat: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11h-9l-4 4v-4H4z"/></svg>' };
 
 function toast(s, ms = 2600) { const t = $('#toast'); t.textContent = s; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, ms); }
 function sndBtn() { return `<button class="icon" data-a="snd" aria-label="소리 켜고 끄기">${sfx.isOn() ? I.snd : I.mute}</button>`; }
-const dot = i => `<span class="dot" style="--c:${COLORS[i].c};--l:${COLORS[i].l}"></span>`;
+const dot = i => faces ? `<span class="dot pic" style="--c:${COLORS[i].c};background-image:url(${faces[i]})"></span>` : `<span class="dot" style="--c:${COLORS[i].c};--l:${COLORS[i].l}"></span>`;
 
 // ── 세션 ────────────────────────────────
 const strip = s => JSON.parse(JSON.stringify(s));
@@ -136,7 +140,7 @@ function show(m) {
   if (nw) {
     const b = $('#banner'); if (b) b.remove(); if (n.ph !== 'draft') closeOver('draft'); if (n.ph !== 'final') closeOver('final');
     const adv = n.mode === 'adv'; if (adv && n.ph !== 'event') closeOver('event');
-    if (adv && n.ph === 'map' && n.round === 0) banner('안개 바다', '여의주 3개를 모아 이무기를 물리치자');
+    if (adv && n.ph === 'map' && n.round === 0) banner('안개 바다', '여의주 3개를 모아 해골 왕을 물리치자');
     if (adv && n.ph === 'event') event();
     if (adv && n.ph === 'intro') { banner(n.sea[n.cur].name, goal(n)); sfx.play('round'); meet(n); }
     else if (n.ph === 'intro') { banner(MAPS[n.map].n, MAPS[n.map].d); sfx.play('round'); kills = []; feed(); }
@@ -179,7 +183,7 @@ function game() {
   <div id="emo" class="panel" hidden>${EMOTES.map((e, i) => `<button data-a="say" data-n="${i}">${e}</button>`).join('')}</div></div>`; emoOpen = false; fit();
 }
 function fit() { if (screen !== 'game') return; const land = innerWidth > innerHeight && innerHeight <= 520; view.insets(land ? 56 : ($('#chips')?.offsetHeight || 46) + 46, land ? 14 : ($('.dock')?.offsetHeight || 110) + 16); }
-const ic = { heart: '<svg viewBox="0 0 24 24"><path d="M12 20C2 13 4 4 9 5c2 .3 3 2.500 3 2.500S13 5.300 15 5c5-1 7 8-3 15z" fill="#ff4f5e"/></svg>', star: '<svg viewBox="0 0 24 24"><path d="M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 16.800 6.400 20l1.300-6.200L3 9.500l6.300-.7z" fill="#ffd23f"/></svg>', pearl: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#bdf3ff"/><circle cx="9.500" cy="9.500" r="2.300" fill="#fff" stroke="none"/></svg>', none: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#17323a55"/></svg>' };
+const ic = { heart: '<svg viewBox="0 0 24 24"><path d="M12 20C2 13 4 4 9 5c2 .3 3 2.500 3 2.500S13 5.300 15 5c5-1 7 8-3 15z" fill="#ff4f5e"/></svg>', star: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f5a81c" stroke="#17363f" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="#ffd95a"/></svg>', pearl: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#bdf3ff"/><circle cx="9.500" cy="9.500" r="2.300" fill="#fff" stroke="none"/></svg>', none: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#17323a55"/></svg>' };
 function chips() {
   const e = $('#chips'); if (!e) return; const n = S.players.length; e.style.setProperty('--n', n > 4 ? 3 : n); const adv = S.mode === 'adv', live = i => (adv && S.ph !== 'aim' && S.ph !== 'fire') || S.ph === 'draft' || S.ph === 'final' || S.stones.some(s => s.a && s.o === i);
   e.innerHTML = S.players.map((p, i) => `<button class="chip ${i === me ? 'me' : ''} ${live(i) ? '' : 'dead'} ${p.rd && (S.ph === 'aim' || S.ph === 'draft' || S.ph === 'map') ? 'rd' : ''}" data-a="who" data-n="${i}">${dot(i)}<b>${esc(p.name)}</b><i>${+p.score}<small>${adv ? '점' : `/${+S.target}점`}</small></i></button>`).join('');
@@ -188,25 +192,25 @@ function chips() {
 function dock() {
   const h = $('#hint'); if (!h) return; const u = view.units(), aim = S.ph === 'aim', rd = S.players[me]?.rd, left = u.filter(s => !view.draft[s.i]).length, duck = !u.length; let t = '';
   const adv = S.mode === 'adv', N = adv && S.sea[S.cur], V = adv && S.sea[S.players[me]?.vote];
-  if (me < 0) t = '구경하는 중'; else if (adv && S.ph === 'map') t = V ? `${V.see ? V.name + ' · ' + NODE[V.t].n : '안개 속 섬'}(으)로!` : '어느 섬으로 갈까? 눌러서 고르세요'; else if (adv && S.ph === 'sail') t = '돛을 올려라!'; else if (adv && aim && !rd && !duck && store.get('taught')) t = goal(S).split(':')[0].replace(/^(대왕 꽃게|심술 문어|거북 장군|이무기)$/, '$1 물리치기') + (S.turn >= 11 && !S.stones.some(s => s.boss) ? ` · 밀물까지 ${16 - S.turn}턴` : ''); else if (aim) t = rd ? '준비 끝! 다시 당기면 고칠 수 있어요' : duck ? '오리가 됐다! 당겼다 놓아 조약돌을 던지세요' : u.length > 1 ? `알마다 당겼다 놓으세요 (${left}개 남음)` : '화면을 뒤로 당겼다 놓으세요';
+  if (me < 0) t = '구경하는 중'; else if (adv && S.ph === 'map') t = V ? `${V.see ? V.name + ' · ' + NODE[V.t].n : '안개 속 섬'}(으)로!` : '어느 섬으로 갈까? 눌러서 고르세요'; else if (adv && S.ph === 'sail') t = '돛을 올려라!'; else if (adv && aim && !rd && !duck && store.get('taught')) t = goal(S).split(':')[0].replace(/^(해골 대장|해골 주술사|해골 장군|해골 왕)$/, '$1 물리치기') + (S.turn >= 11 && !S.stones.some(s => s.boss) ? ` · 밀물까지 ${16 - S.turn}턴` : ''); else if (aim) t = rd ? '준비 끝! 다시 당기면 고칠 수 있어요' : duck ? '뗏목에서 조약돌을 던져 도와주세요' : u.length > 1 ? `알마다 당겼다 놓으세요 (${left}개 남음)` : '화면을 뒤로 당겼다 놓으세요';
   else if (S.ph === 'fire') t = '발사!'; h.textContent = t; $('#rest').style.visibility = adv && !aim ? 'hidden' : '';
   const r = $('#rest'); r.disabled = !aim || !!rd || me < 0; r.textContent = Object.keys(view.draft).length && !rd ? '이대로 준비' : '이번 턴 쉬기';
 }
 function closeOver(k) { if (!k || over.dataset.k === k) { over.innerHTML = ''; over.dataset.k = ''; arts = []; } }
 let arts = [];
-function sheet(k, html) { over.dataset.k = k; over.innerHTML = `<div class="scrim">${html}</div>`; arts = [...over.querySelectorAll('canvas[data-id]')].map(c => { c.width = c.clientWidth * 2; c.height = c.clientHeight * 2; return c; }); arts.forEach(c => cardArt(c.getContext('2d'), c.width, c.height, c.dataset.id, +c.dataset.o, 0)); const nd = over.querySelector('canvas[data-node]'); if (nd) { nd.width = 360; nd.height = 260; const x = nd.getContext('2d'); nodeIcon(x, S.sea[+nd.dataset.node], 180, 150, 120, 1); } const mo = over.querySelector('canvas[data-mon]'); if (mo) { mo.width = 360; mo.height = 260; monster(mo.getContext('2d'), 'drake', 180, 160, 80, 1); } }
+function sheet(k, html) { over.dataset.k = k; over.innerHTML = `<div class="scrim">${html}</div>`; arts = [...over.querySelectorAll('canvas[data-id]')].map(c => { c.width = c.clientWidth * 2; c.height = c.clientHeight * 2; return c; }); arts.forEach(c => paint(c, c.dataset.id, +c.dataset.o, 0)); const nd = over.querySelector('canvas[data-node]'); if (nd) { nd.width = 360; nd.height = 260; const x = nd.getContext('2d'); const n = S.sea[+nd.dataset.node], g = view.on3 && view.snap(view.prop({ shrine: 'building_well', tower: 'building_tower_B', shop: 'building_market' }[n.t]), 360, 260); if (g) { x.drawImage(g, 0, 0, 360, 260); view.resize(); } else nodeIcon(x, n, 180, 150, 120, 1); } const mo = over.querySelector('canvas[data-mon]'); if (mo) { mo.width = 360; mo.height = 260; if (view.on3) { const k = view.mon('drake'); view.anim(k, S.win ? 'Lie_Pose' : 'Idle', { force: 1 }); k.mx.update(0.5); mo.getContext('2d').drawImage(view.snap(k, 360, 260), 0, 0, 360, 260); view.resize(); } else monster(mo.getContext('2d'), 'drake', 180, 160, 80, 1); } }
 function busy(t) { sheet('busy', `<div class="panel light" style="width:260px;text-align:center"><div class="spin"></div><p style="margin:0 0 14px;font-size:20px">${t}</p><button class="btn" data-a="cancel">취소</button></div>`); }
 function free() { closeOver('busy'); }
 function draft(fresh) {
   const p = S.players[me], of = S.offers?.[me], pick = p && of && !p.rd, key = pick ? 'pick' : 'wait'; if (over.dataset.k === 'draft' && !fresh && over.firstChild?.dataset.m === key) { const w = $('#wl'); if (w) w.textContent = waitTxt(); return; }
   if (pick) sheet('draft', `<div class="sheet"><h2>카드 한 장 고르기</h2><p>${S.mode === 'adv' ? '남은 모험 내내 효과가 이어져요' : S.round ? `1등 ${esc(S.players[S.skip]?.name)} 님은 이번에 못 골라요` : '경기 내내 효과가 이어져요'} · <span id="cd"></span></p><div>${of.map(id => CARDS[id] ? `<button class="card" data-a="pick" data-c="${id}"><canvas data-id="${id}" data-o="${me}"></canvas><div><b>${CARDS[id].n}${p.cards.includes(id) ? '<em>겹치기</em>' : ''}</b><span>${CARDS[id].d}</span></div></button>` : '').join('')}</div></div>`);
-  else sheet('draft', `<div class="sheet"><h2>${S.skip === me ? '라운드 승리!' : '골랐어요'}</h2><p>${S.skip === me ? '이긴 사람은 카드를 고르지 않아요' : '새 카드가 알에 붙었어요'}</p><p id="wl">${waitTxt()}</p></div>`);
+  else sheet('draft', `<div class="sheet"><h2>${S.skip === me ? '라운드 승리!' : '골랐어요'}</h2><p>${S.skip === me ? '이긴 사람은 카드를 고르지 않아요' : '새 능력을 얻었어요'}</p><p id="wl">${waitTxt()}</p></div>`);
   over.firstChild.dataset.m = key;
 }
 const waitTxt = () => { const w = S.players.filter(p => !p.rd).map(p => p.name); return w.length ? w.join(', ') + ' 고르는 중' : '곧 시작해요'; };
 function finalAdv() {
   const b = +store.get('best') || 0, nb = S.found > b; if (nb) store.set('best', S.found); const host = ses?.mode !== 'guest', r = S.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.score - a.score); if (S.win) sfx.play('win');
-  sheet('final', `<div class="panel light" style="width:min(400px,100%);max-height:100%;overflow:auto;text-align:center"><canvas data-mon="1" style="width:150px;height:108px;margin-bottom:-6px;${S.win ? 'filter:grayscale(1);transform:rotate(180deg)' : ''}"></canvas><h2 style="margin:0;font-weight:400">${S.win ? '이무기를 물리쳤다!' : '모험은 여기까지'}</h2><p style="margin:4px 0 0;font-size:18px">섬 ${+S.found}/${S.sea.length}곳 탐험 · 여의주 ${+S.pearls}개${nb ? ' · 새 기록!' : ''}</p><ol class="rank" style="text-align:left">${r.map((p, k) => `<li class="${k ? '' : 'w'}">${dot(p.i)}<span>${esc(p.name)}</span><small>${+p.kills}마리</small>${+p.score}점</li>`).join('')}</ol><div class="stack">${host && !S.quick ? '<button class="btn pri" data-a="again">새 바다로</button>' : `<p class="note">${S.quick ? '잠시 뒤 새 모험이 시작돼요' : '방장이 다시 시작할 수 있어요'} <span id="cd"></span></p>`}<button class="btn" data-a="exit">나가기</button></div></div>`);
+  sheet('final', `<div class="panel light" style="width:min(400px,100%);max-height:100%;overflow:auto;text-align:center"><canvas data-mon="1" style="width:150px;height:108px;margin-bottom:-6px;"></canvas><h2 style="margin:0;font-weight:400">${S.win ? '해골 왕을 물리쳤다!' : '모험은 여기까지'}</h2><p style="margin:4px 0 0;font-size:18px">섬 ${+S.found}/${S.sea.length}곳 탐험 · 여의주 ${+S.pearls}개${nb ? ' · 새 기록!' : ''}</p><ol class="rank" style="text-align:left">${r.map((p, k) => `<li class="${k ? '' : 'w'}">${dot(p.i)}<span>${esc(p.name)}</span><small>${+p.kills}마리</small>${+p.score}점</li>`).join('')}</ol><div class="stack">${host && !S.quick ? '<button class="btn pri" data-a="again">새 바다로</button>' : `<p class="note">${S.quick ? '잠시 뒤 새 모험이 시작돼요' : '방장이 다시 시작할 수 있어요'} <span id="cd"></span></p>`}<button class="btn" data-a="exit">나가기</button></div></div>`);
 }
 function final() {
   if (S.mode === 'adv') return finalAdv();
@@ -214,7 +218,7 @@ function final() {
   sheet('final', `<div class="panel light" style="width:min(400px,100%)"><h2 style="margin:0;text-align:center;font-weight:400">${S.winner === me ? '내가 이겼다!' : esc(w?.name) + ' 승리!'}</h2><ol class="rank" style="padding:0">${r.map(p => `<li class="${p.i === S.winner ? 'w' : ''}">${dot(p.i)}<span>${esc(p.name)}</span><small>${+p.kills}번 빠뜨림</small>${+p.score}점</li>`).join('')}</ol><div class="stack">${host && !S.quick ? '<button class="btn pri" data-a="again">한 판 더</button>' : `<p class="note">${S.quick ? '잠시 뒤 새 판이 시작돼요' : '방장이 다시 시작할 수 있어요'} <span id="cd"></span></p>`}<button class="btn" data-a="exit">나가기</button></div></div>`);
 }
 function who(i) { const p = S.players[i]; if (!p) return; const n = {}; p.cards.forEach(c => { if (CARDS[c]) n[c] = (n[c] || 0) + 1; }); sheet('who', `<div class="panel light" style="width:min(360px,100%);max-height:100%;overflow:auto"><h2 style="margin:0 0 6px;font-weight:400">${esc(p.name)}${p.bot ? ' (봇)' : ''}</h2>${Object.keys(n).map(c => `<div class="mini"><canvas data-id="${c}" data-o="${i}"></canvas><div><b>${CARDS[c].n}${n[c] > 1 ? ' ×' + n[c] : ''}</b>${CARDS[c].d}</div></div>`).join('') || '<p>아직 카드가 없어요</p>'}<button class="btn" data-a="close" style="margin-top:12px">닫기</button></div>`); }
-function help() { sheet('help', `<div class="panel light" style="width:min(400px,100%);max-height:100%;overflow:auto"><h2 style="margin:0;font-weight:400">게임 방법</h2><ol><li>안개 낀 바다에서 갈 섬을 고르고, 여의주 3개를 모아 이무기를 물리치면 이겨요.</li><li>화면을 뒤로 당겼다 놓으면 조준 끝. 세게 당길수록 멀리 가요.</li><li>모두 조준하면 몬스터까지 <b>동시에</b> 움직여요. 빨간 화살표가 몬스터의 다음 행동이에요.</li><li>몬스터는 세게 부딪치거나 물에 빠뜨리면 쓰러져요. 우리가 빠지면 함께 쓰는 하트가 줄어요.</li><li>보물 섬과 석상 섬에서는 카드를 얻고, 샘물 섬에서는 하트를 채워요. 등대는 안개를 걷어 줘요.</li><li><b>난투</b>는 서로 밀어내는 대결이에요. 조준은 비밀이고, 빠지면 오리가 돼서 조약돌로 복수해요. 10점을 먼저 넘긴 1등이 이겨요.</li></ol><button class="btn" data-a="close">닫기</button></div>`); }
+function help() { sheet('help', `<div class="panel light" style="width:min(400px,100%);max-height:100%;overflow:auto"><h2 style="margin:0;font-weight:400">게임 방법</h2><ol><li>안개 낀 바다에서 갈 섬을 고르고, 여의주 3개를 모아 해골 왕을 물리치면 이겨요.</li><li>화면을 뒤로 당겼다 놓으면 조준 끝. 세게 당길수록 멀리 가요.</li><li>모두 조준하면 몬스터까지 <b>동시에</b> 움직여요. 빨간 화살표가 몬스터의 다음 행동이에요.</li><li>몬스터는 세게 부딪치거나 물에 빠뜨리면 쓰러져요. 우리가 빠지면 함께 쓰는 하트가 줄어요.</li><li>보물 섬과 석상 섬에서는 카드를 얻고, 샘물 섬에서는 하트를 채워요. 등대는 안개를 걷어 줘요.</li><li><b>난투</b>는 서로 밀어내는 대결이에요. 조준은 비밀이고, 빠지면 뗏목에서 조약돌로 복수해요. 10점을 먼저 넘긴 1등이 이겨요.</li></ol><button class="btn" data-a="close">닫기</button></div>`); }
 function codeBox() { sheet('code', `<div class="panel light" style="width:min(340px,100%)"><h2 style="margin:0 0 12px;font-weight:400">방 코드 입력</h2><div class="stack"><div class="field"><input id="rc" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="방 코드 네 글자" placeholder="ABCD"></div><button class="btn pri" data-a="join">들어가기</button><button class="btn" data-a="close">취소</button></div></div>`); $('#rc').focus(); }
 async function share() { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', ses.code); if (RELAY !== DEFAULT_RELAY) u.searchParams.set('relay', RELAY); const d = { title: '퐁당', text: `퐁당 한 판 하자! 방 코드 ${ses.code}`, url: u.href }; if (navigator.share) { try { await navigator.share(d); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(u.href); toast('초대 링크를 복사했어요'); } catch { toast('방 코드 ' + ses.code + ' 를 알려주세요'); } }
 function saveName() { const i = $('#nm'); if (i) { NAME = cleanName(i.value); store.set('name', NAME); } }
@@ -251,7 +255,7 @@ function loop(t) {
     if (S.ph === 'aim' && left < 120 && !skipSent && me >= 0) { skipSent = true; if (view.drag?.a) { const a = view.up(); pid = null; if (a) { act({ t: 'aim', a, r: 1 }); } } }
   }
   if (kills.length && t - kills[0].t > 3200) { kills.shift(); feed(); }
-  if (arts.length) arts.forEach(c => cardArt(c.getContext('2d'), c.width, c.height, c.dataset.id, +c.dataset.o, t / 1000));
+  if (arts.length) arts.forEach(c => paint(c, c.dataset.id, +c.dataset.o, t / 1000));
   requestAnimationFrame(loop);
 }
 home(); requestAnimationFrame(loop); addEventListener('pagehide', () => { ses?.host?.close(); ses?.guest?.close(); });

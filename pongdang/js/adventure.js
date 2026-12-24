@@ -1,4 +1,4 @@
-// 협동 모험. 안개 낀 바다의 섬을 골라 다니며 여의주 3개를 모아 이무기를 물리친다.
+// 협동 모험. 안개 낀 바다의 섬을 골라 다니며 여의주 3개를 모아 해골 왕을 물리친다.
 import { Match, cleanName } from './match.js';
 import { CARDS, MONS, BIOMES, BOT_NAMES, ISLE_A, ISLE_B } from './data.js';
 import { makeStone, statsOf, cloneWorld, runTurn, inside, FOE, ROCK, TILE, GRID } from './sim.js';
@@ -20,7 +20,7 @@ export function genSea(rnd) {
   const first = left.filter(i => d[i] === 1); first.forEach((i, k) => { t[i] = k % 3 === 1 ? 'chest' : 'fight'; });
   left.filter(i => !t[i]).forEach((i, k) => { t[i] = kinds.length && k % 3 !== 2 ? kinds.splice(Math.floor(rnd() * kinds.length), 1)[0] : 'fight'; });
   const A = shuffle(ISLE_A.slice(), rnd), B = shuffle(ISLE_B.slice(), rnd), ids = [...on].sort((a, b) => a - b); let pk = 0;
-  return ids.map((i, k) => ({ x: i % W + (i === START || i === BOSS ? 0 : (rnd() - 0.5) * 0.36), y: (i / W | 0) + (rnd() - 0.5) * 0.3, t: t[i], see: i === START || i === BOSS ? 1 : 0, done: i === START ? 1 : 0, d: d[i], n: near(i).filter(j => on.has(j)).map(j => ids.indexOf(j)), name: i === START ? '나루터' : i === BOSS ? '이무기 소굴' : `${A[k % 16]} ${B[(k * 7 + (k >> 4)) % 16]}섬`, b: i === BOSS ? 4 : Math.floor(rnd() * 4), pk: t[i] === 'pearl' ? pk++ : 0 }));
+  return ids.map((i, k) => ({ x: i % W + (i === START || i === BOSS ? 0 : (rnd() - 0.5) * 0.36), y: (i / W | 0) + (rnd() - 0.5) * 0.3, t: t[i], see: i === START || i === BOSS ? 1 : 0, done: i === START ? 1 : 0, d: d[i], n: near(i).filter(j => on.has(j)).map(j => ids.indexOf(j)), name: i === START ? '나루터' : i === BOSS ? '해골 왕의 성' : `${A[k % 16]} ${B[(k * 7 + (k >> 4)) % 16]}섬`, b: i === BOSS ? 4 : Math.floor(rnd() * 4), pk: t[i] === 'pearl' ? pk++ : 0 }));
 }
 
 // 섬 땅 모양: 가운데에서 자라나는 덩어리. 칸 사이가 끊기지 않는다.
@@ -65,7 +65,7 @@ export class Adventure extends Match {
     n.done = 1; let m = ''; this.after = 0;
     if (n.t === 'shrine') { const h = Math.min(3, s.maxH - s.hearts); s.hearts += h; if (h) m = `맑은 샘물을 마셨다. 하트 +${h}`; else { s.maxH++; s.hearts++; m = '기운이 넘친다. 최대 하트 +1'; } }
     if (n.t === 'tower') { this.reveal(s.cur, 3); m = '등대 불빛이 안개를 걷어 냈다. 멀리 있는 섬까지 보인다'; }
-    if (n.t === 'shop') { if (s.stars >= 5) { s.stars -= 5; m = '별 5개를 내고 모두 카드를 한 장씩 고른다'; this.after = 1; } else { s.stars += 2; m = '별이 모자라네? 너구리가 외상으로 별 2개를 쥐여 줬다'; } }
+    if (n.t === 'shop') { if (s.stars >= 5) { s.stars -= 5; m = '금화 5개를 내고 모두 카드를 한 장씩 고른다'; this.after = 1; } else { s.stars += 2; m = '금화가 모자라네? 너구리가 외상으로 금화 2개를 쥐여 줬다'; } }
     this.reveal(s.cur, 1); s.msg = m; s.shop = this.after; s.ph = 'event'; this.deadline = this.now() + 4000; this.send();
   }
   startRound() {

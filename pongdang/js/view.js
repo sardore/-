@@ -4,12 +4,13 @@ import { REVEAL } from './match.js';
 import * as A from './art.js';
 import { play } from './sfx.js';
 const MAPS = new Proxy({}, { get: (_, m) => mapOf(m) });
-const TAU = Math.PI * 2, PY = 0.84, TH = 40, INK = A.INK;
+const TAU = Math.PI * 2, INK = A.INK; let PY = 0.84, TH = 40, ZS = 1;
+export const setProj = (py, th, zs) => { const o = [PY, TH, ZS]; PY = py; TH = th; ZS = zs; return o; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const faller = { stone(c, x, y, r, o, p, f) { if (o < 6) A.stone(c, x, y, r, o, p); else if (o === 7) A.statue(c, x, y, r); else if (f.tp) A.monster(c, f.tp, x, y, r, p.t, { shadow: false }); } };
 const rng = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 
-function outline(map, s) {
+export function outline(map, s) {
   const p = [];
   if (map === 'cross') { const a = 135 * s, b = 325 * s; for (const [x, y] of [[-a, -b], [a, -b], [a, -a], [b, -a], [b, a], [a, a], [a, b], [-a, b], [-a, a], [-b, a], [-b, -a], [-a, -a]]) p.push([x, y]); }
   else if (map === 'round' || map === 'hole' || map === 'swirl') for (let i = 0; i < 72; i++) p.push([Math.cos(i / 72 * TAU) * 325 * s, Math.sin(i / 72 * TAU) * 325 * s]);
@@ -34,7 +35,7 @@ export class View {
     const g = document.createElement('canvas'); g.width = 1; g.height = 256; const c = g.getContext('2d'), l = c.createLinearGradient(0, 0, 0, 256); l.addColorStop(0, '#5fd0c2'); l.addColorStop(0.45, '#2fb0ad'); l.addColorStop(1, '#127a90'); c.fillStyle = l; c.fillRect(0, 0, 1, 256); this.bg = g;
   }
   insets(t, b) { if (Math.abs(t - this.top) > 2 || Math.abs(b - this.bot) > 2) { this.top = t; this.bot = b; this.resize(); } }
-  X(x) { return this.cx + x * this.k; } Y(y, z = 0) { return this.cy + y * this.k * PY - z * this.k; }
+  X(x) { return this.cx + x * this.k; } Y(y, z = 0) { return this.cy + y * this.k * PY - z * this.k * ZS; }
   toWorld(px, py) { return [(px - this.cx) / this.k, (py - this.cy) / this.k / PY]; }
 
   worldOf(S) { return { map: S.map, lv: S.lv, stones: S.stones, urchins: S.urchins, coin: S.coin, cards: S.players.map(p => p.cards), ...(S.mode === 'adv' ? { coop: 1, rocks: S.rocks, items: S.items, plates: S.plates } : {}) }; }
@@ -76,14 +77,14 @@ export class View {
       case 'rock': play('hit', e.p * 0.5); break;
       case 'zap': play('urchin'); this.ring(e.x, e.y, 70, '#fff27a', 0.3, 9); break;
       case 'seal': play('win'); this.confetti(e.x, e.y, 30); this.text(e.x, e.y - 50, '쏙!', '#ffd23f', 1.4, 40); break;
-      case 'loot': play('coin'); this.text(e.x, e.y - 24, { star: '별 +1', heart: '하트 +1', chest: '보물 발견!' }[e.k] || '', e.k === 'heart' ? '#ff8a9a' : '#ffd23f', 1.3, 30); if (e.k === 'chest') this.confetti(e.x, e.y, 34); break;
+      case 'loot': play('coin'); this.text(e.x, e.y - 24, { star: '금화 +1', heart: '하트 +1', chest: '보물 발견!' }[e.k] || '', e.k === 'heart' ? '#ff8a9a' : '#ffd23f', 1.3, 30); if (e.k === 'chest') this.confetti(e.x, e.y, 34); break;
       case 'out': { play('splash'); this.fall({ ...e }); if (this.S.mode === 'adv') { if (e.o < 6 && e.k === 's') this.text(Math.max(-230, Math.min(230, e.x)), e.y - 40, '하트 -1', '#ff8a70', 1.3, 32); else if (e.o === 6 && e.k === 'e') this.text(Math.max(-230, Math.min(230, e.x)), e.y - 40, '퐁당!', '#ffd23f', 1.2, 34); break; } const k = e.k === 's' && e.by >= 0 && e.by !== e.o; if (e.k === 's') this.onKill(e.o, e.by); if (k) this.text(Math.max(-230, Math.min(230, e.x)), e.y - 40, '+1', c(e.by), 1.2, 34); if (new Set(this.W.stones.filter(s => s.a && s.k !== 'p').map(s => s.o)).size === 1 && !this.slowed) { this.slowed = true; if (this.rush === 1) this.slow = 0.45; } break; }
       case 'boom': play('boom'); this.shake = 13; this.ring(e.x, e.y, e.r, '#ff8a1f', 0.45, 22); this.ring(e.x, e.y, e.r * 0.7, '#ffe06a', 0.35, 16); break;
       case 'slam': play('slam'); this.shake = Math.max(this.shake, 7); this.ring(e.x, e.y, e.r, '#fff', 0.4, 12); break;
       case 'drum': play('drum', e.p); this.drumHit = this.drumHit || {}; this.drumHit[e.x + ',' + e.y] = 1; break;
-      case 'coin': play('coin'); this.text(e.x, e.y - 20, '별 +1', c(e.o), 1.1, 28); break;
+      case 'coin': play('coin'); this.text(e.x, e.y - 20, '금화 +1', c(e.o), 1.1, 28); break;
       case 'rocket': play('rocket'); this.ring(e.x, e.y, 60, '#ff8a1f', 0.3, 10); break;
-      case 'tube': play('tube'); this.text(e.x, e.y - 30, '튜브!', '#fff', 0.9, 26); this.splash(e.x, e.y, 24); break;
+      case 'tube': play('tube'); this.text(e.x, e.y - 30, '나무통!', '#fff', 0.9, 26); this.splash(e.x, e.y, 24); break;
       case 'urchin': play('urchin'); this.ring(e.x, e.y, 60, '#c5a0ff', 0.3, 10); break;
       case 'drown': play('drown'); this.ring(e.x, e.y, e.r, '#127a90', 0.6, 16); break;
       case 'eat': play('eat'); this.text(e.x, e.y - 40, '냠!', '#fff', 0.9, 26); break;
@@ -212,9 +213,9 @@ export class View {
       if (S.stones.length) this.ducks(c, dt, true);
       if (s > 0) { const b = this.boardImg(S.map, s); if (MAPS[S.map].hole) for (const f of this.falls) if (f.hole) faller.stone(c, this.X(f.x), this.Y(f.y, f.z), f.r * k * 0.9, f.o, { mood: 'hurt', shadow: false, t: this.t }, f); c.drawImage(b.cv, this.cx - b.ox / this.d, this.cy - b.oy / this.d, b.cv.width / this.d, b.cv.height / this.d); }
       if (!adv && S.turn >= 3 && (S.ph === 'aim' || S.ph === 'fire')) this.warn(c, S.map, s, scaleAt(S.lv + 1));
-      this.drums(c, s); for (const u of W.urchins) A.urchin(c, this.X(u.x), this.Y(u.y), 20 * k, u.o, this.t);
-      if (adv) { W.plates.forEach(p => { A.plate(c, this.X(p[0]), this.Y(p[1]), 36 * k, this.t, p[2]); if (p[2]) A.statue(c, this.X(p[0]), this.Y(p[1]) - 8 * k, 30 * k, 1); }); W.items.forEach(u => A.thing(c, u.k, this.X(u.x), this.Y(u.y), 19 * k, this.t)); }
-      if (W.coin) A.coin(c, this.X(W.coin.x), this.Y(W.coin.y), 19 * k, this.t);
+      this.drums(c, s); if (!this.on3) for (const u of W.urchins) A.urchin(c, this.X(u.x), this.Y(u.y), 20 * k, u.o, this.t);
+      if (adv && !this.on3) { W.plates.forEach(p => { A.plate(c, this.X(p[0]), this.Y(p[1]), 36 * k, this.t, p[2]); if (p[2]) A.statue(c, this.X(p[0]), this.Y(p[1]) - 8 * k, 30 * k, 1); }); W.items.forEach(u => A.thing(c, u.k, this.X(u.x), this.Y(u.y), 19 * k, this.t)); }
+      if (W.coin && !this.on3) A.coin(c, this.X(W.coin.x), this.Y(W.coin.y), 19 * k, this.t);
       if (S.ph === 'aim' || (S.ph === 'fire' && !this.begun)) this.aims(c);
       this.stones(c, dt, adv); this.drawFalls(c, false); if (S.stones.length) this.ducks(c, dt, false);
     }
@@ -255,7 +256,7 @@ export class View {
     }
     for (const d of trees) this.drawTree(c, d);
   }
-  label(c, s, x, y, size, col = '#fff') { c.font = `${size}px Jua,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = size * 0.28; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
+  label(c, s, x, y, size, col = '#fff') { if (this.nolabel) return; c.font = `${size}px Jua,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = size * 0.28; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
   isDuck(o) { return !this.W.stones.some(s => s.a && s.o === o && s.k !== 'p') && !this.falls.some(f => f.o === o); }
   ducks(c, dt, back) {
     this.S.players.forEach((p, o) => {
