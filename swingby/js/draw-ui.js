@@ -1,4 +1,4 @@
-/* 화면 위 UI: HUD, 보스 체력·산소, 배너·시전 문구·토스트, 타이틀/사망/클리어 화면, 음소거 버튼 */
+/* 화면 위 UI: HUD, 보스 체력·산소, 배너·시전 문구·토스트, 타이틀/사망/클리어 화면, 우하단 버튼(음소거·전체 화면) */
 import { G, V, g, hereZone } from './state.js';
 import { W0, PI, FONT, clamp, easeOut } from './util.js';
 import { CAST_ROW } from './fx.js';
@@ -6,6 +6,7 @@ import { drawShip } from './ship-art.js';
 import { ATK, BIOMES, BOSSES, UNLOCKS, nodeById } from './data.js';
 import { SHIPS } from './ships.js';
 import { isMuted } from './audio.js';
+import { canFullscreen, isFullscreen } from './fullscreen.js';
 import { cut, poly, txt, reducedMotion, telemetry, shardIcon } from './gfx.js';
 import { drawTitleMenu, drawDeadShopBtn } from './shop-ui.js';
 import { drawGearIcon, drawCrate } from './gear-art.js';
@@ -22,7 +23,9 @@ import { hudHide, escaping, escProgress } from './escape.js';
 import { eagleLeft } from './eagle.js';
 import { drawSkillHud } from './skill-art.js';
 
-export const MUTE_HIT = 58;      // 오른쪽 아래 음소거 버튼의 터치 영역(월드 단위)
+const CORNER = 58, FULL_W = 40;   // 우하단 버튼의 누름 영역(월드 단위): 음소거는 구석의 정사각형, 전체 화면은 그 왼쪽
+/** 누른 자리의 우하단 버튼: 'mute' · 'full' · null */
+export const cornerHit = (x, y) => y <= V.VH - CORNER ? null : x > V.VW - CORNER ? 'mute' : canFullscreen() && x > V.VW - CORNER - FULL_W ? 'full' : null;
 
 export function drawHud() {
   const { VW, OX } = V, b = G.boss || G.pre;   // 길 중간에 미리 나온 보스(eagle.js)도 보스전과 같은 HUD
@@ -137,9 +140,18 @@ export function drawLowO2() {
   vg.addColorStop(0, 'rgba(255,40,40,0)'); vg.addColorStop(1, 'rgba(255,40,40,' + (.45 * G.lowO2) + ')'); g.fillStyle = vg; g.fillRect(0, 0, VW, VH);
 }
 
-export function drawMuteButton() {
+export function drawCornerButtons() { drawMuteButton(); if (canFullscreen()) drawFullButton(); }
+function cornerPlate(bx, by) { g.fillStyle = 'rgba(255,255,255,.1)'; poly(bx, by, 16, 6); g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.stroke(); }
+/** 네 모서리 꺾쇠: 창 모드면 바깥으로, 전체 화면이면 안쪽으로 꺾인다 */
+function drawFullButton() {
+  const bx = V.VW - 68, by = V.VH - 30, [o, i] = isFullscreen() ? [2.5, 7] : [7, 2.5];
+  cornerPlate(bx, by); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.8; g.lineCap = 'round'; g.beginPath();
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) { g.moveTo(bx + sx * i, by + sy * o); g.lineTo(bx + sx * o, by + sy * o); g.lineTo(bx + sx * o, by + sy * i); }
+  g.stroke(); g.lineCap = 'butt';
+}
+function drawMuteButton() {
   const bx = V.VW - 30, by = V.VH - 30, muted = isMuted();
-  g.fillStyle = 'rgba(255,255,255,.1)'; poly(bx, by, 16, 6); g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.stroke();
+  cornerPlate(bx, by);
   g.strokeStyle = muted ? 'rgba(255,255,255,.4)' : 'rgba(255,255,255,.8)'; g.fillStyle = g.strokeStyle; g.lineWidth = 1.8; g.lineCap = 'round';
   g.beginPath(); g.moveTo(bx - 7, by - 3); g.lineTo(bx - 3, by - 3); g.lineTo(bx + 1, by - 7); g.lineTo(bx + 1, by + 7); g.lineTo(bx - 3, by + 3); g.lineTo(bx - 7, by + 3); g.closePath(); g.fill();
   if (muted) { g.beginPath(); g.moveTo(bx + 4, by - 4); g.lineTo(bx + 10, by + 4); g.moveTo(bx + 10, by - 4); g.lineTo(bx + 4, by + 4); g.stroke(); }
