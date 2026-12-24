@@ -2,17 +2,25 @@
  * 다른 모듈은 상태를 직접 갖지 않고 모두 G 를 읽고 쓴다. */
 import { W0, PI, load } from './util.js';
 import { baseStats } from './data.js';
+import { pixelRatio } from './quality.js';
 
 export const cv = document.getElementById('c');
-export const g = cv.getContext('2d');
+const screen = cv.getContext('2d');
+/** 지금 그리는 곳. 평소엔 화면이고, drawInto 안에서만 다른 판이다 */
+export let g = screen;
 
 /** 화면 지표. S: 월드→화면 배율, VW/VH: 화면이 보여주는 월드 크기, OX: 가로 여백 */
 export const V = { S: 1, VW: 420, VH: 700, OX: 0, DPR: 1 };
 export function resize() {
-  V.DPR = Math.min(window.devicePixelRatio || 1, 2);
   const cw = window.innerWidth, ch = window.innerHeight;
+  V.DPR = pixelRatio(cw, ch);
   cv.width = Math.round(cw * V.DPR); cv.height = Math.round(ch * V.DPR);
   V.S = Math.min(cw / W0, ch / 620); V.VW = cw / V.S; V.VH = ch / V.S; V.OX = (V.VW - W0) / 2;
+}
+/** fn 이 그리는 것을 화면 대신 ctx 에, dpr 의 해상도로 그린다 */
+export function drawInto(ctx, dpr, fn) {
+  const was = V.DPR; g = ctx; V.DPR = dpr;
+  try { ctx.setTransform(dpr * V.S, 0, 0, dpr * V.S, 0, 0); fn(); } finally { g = screen; V.DPR = was; }
 }
 
 /** 한 판(run) 동안만 유지되는 값. newRun() 이 새 객체로 통째로 교체한다 */

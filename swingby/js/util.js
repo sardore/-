@@ -27,7 +27,7 @@ export const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba
  * 모든 기록(별 조각·장비·성도 진행·최고 기록…)은 값 뒤에 서명을 붙여 저장한다. 저장소에서 값을 손으로 고치면 서명이 맞지 않아
  * 그 기록은 없던 것(기본값)이 된다. 서명이 없던 예전 기록은 처음 한 번만 그대로 받아 봉인한다(SEAL_MARK).
  * 디버그 훅(window.__dbg)에 손대면 그 판의 기록은 저장하지 않는다(taint). localStorage 는 막혀 있을 수 있으니 항상 try/catch 로 감싼다 */
-const SEAL_MARK = 'swingby_seal', LOOSE = new Set(['swingby_mute', 'swingby_mode']);   // 소리·모드 설정은 봉인하지 않는다
+const SEAL_MARK = 'swingby_seal', LOOSE = new Set(['swingby_mute', 'swingby_mode', 'swingby_quality']);   // 소리·모드·화질 설정은 봉인하지 않는다
 const SEAL = { off: false, dead: false }, LEGACY_UNTIL = Date.UTC(2027, 0, 15);   // 서명 없는 예전 기록을 받아 주는 마지막 날(그 전에 한 번 열면 봉인된다)
 function sign(key, v) { // cyrb53 변형: 키와 값과 고정된 소금을 섞은 53비트 해시
   const str = '\u2609' + key + '\u00b7' + v + '\u2604swingby', h = [0x9e3779b1, 0x85ebca6b];
