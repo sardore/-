@@ -9,7 +9,8 @@ import { startTutorial, tutoPress } from './tutorial.js';
 import { startOps, MODE, toggleMode } from './ops.js';
 import { pickLayout } from './draw-pick.js';
 import { dailyShown, dailyTap, openDaily, closeDaily } from './draw-daily.js';
-import { MUTE_HIT, rewardShown } from './draw-ui.js';
+import { cornerHit, rewardShown } from './draw-ui.js';
+import { toggleFullscreen } from './fullscreen.js';
 import { openMap, mapDown, mapMove, mapUp, mapWheel, mapKey, closeMap } from './map-ui.js';
 import { opsMapDown, opsMapMove, opsMapUp, opsMapWheel, closeOpsMap } from './ops-map-ui.js';
 import { pressDown, pressMove, pressUp } from './press.js';
@@ -23,9 +24,9 @@ export function pointerDown(px, py, key, id = key ? 'key' : 'pointer') {
   audioUnlock();
   const x = px / V.S, y = py / V.S;
   if (G.tuto && !key && (G.st === 'play' || G.st === 'pick') && tutoPress(x, y)) return;   // 나가기·건너뛰기 버튼
-  const muteHit = !key && x > V.VW - MUTE_HIT && y > V.VH - MUTE_HIT;
-  if (muteHit) { toggleMute(); return; }
-  if (G.st === 'pause') { G.st = 'play'; return; }   // 일시정지: 누르면 이어 간다(이 누름으로는 발사하지 않는다). 음소거 단추는 그대로 음소거
+  const corner = key ? null : cornerHit(x, y);
+  if (corner) { if (corner === 'mute') toggleMute(); else toggleFullscreen(); return; }
+  if (G.st === 'pause') { G.st = 'play'; return; }   // 일시정지: 누르면 이어 간다(이 누름으로는 발사하지 않는다). 우하단 버튼은 그대로 동작한다
   if (G.st === 'play' && G.held) return;
   owners.set(id, G.st);
   if (G.st === 'play') G.held = true;
@@ -94,6 +95,7 @@ export function bindInput() {
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
     if (e.key === 'm' || e.key === 'M') { toggleMute(); return; }
+    if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleFullscreen(); return; }   // 한글 자판에서도 먹게 글자가 아니라 자리로 본다
     if (G.st === 'shop') { if (e.key === 'Escape') closeShop(); return; }
     if (G.st === 'title' && dailyShown() && e.key === 'Escape') { closeDaily(); return; }
     if (G.st === 'map' && e.key === 'Escape') { closeMap(); return; }
