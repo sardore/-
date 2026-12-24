@@ -132,7 +132,9 @@ export class View3 extends View {
   water(c) { if (!this.on3) return super.water(c); c.clearRect(0, 0, this.w, this.h); this.draw3(); }
   boardImg(m, s) { if (!this.on3 || this.boards === null) return super.boardImg(m, s); return this.blank ||= { cv: Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), ox: 0, oy: 0 }; }
   drums(...a) { if (!this.on3) super.drums(...a); } drawTree(...a) { if (!this.on3) super.drawTree(...a); } drawFalls(...a) { if (!this.on3) super.drawFalls(...a); }
-  apply(S, me) { super.apply(S, me); this.dirty = true; if (this.on3 && S.ph === 'intro') { for (const g of this.act.values()) this.world3.remove(g); this.act.clear(); } }
+  // 뼈 텍스처와 즉석에서 만든 도형만 지운다. 모델 파일의 도형(BufferGeometry)은 함께 쓰므로 남긴다
+  drop(g) { g.traverse(o => { o.skeleton?.dispose(); if (o.isMesh && o.geometry.type !== 'BufferGeometry') o.geometry.dispose(); }); g.removeFromParent(); }
+  apply(S, me) { super.apply(S, me); this.dirty = true; if (this.on3 && S.ph === 'intro') { for (const g of this.act.values()) this.drop(g); this.act.clear(); } }
   handle(e) { super.handle(e); if (!this.on3) return; if (e.e === 'hit') for (const i of [e.a, e.b]) { const s = this.W.stones.find(q => q.i === i), g = this.act.get(i); if (g?.mx && s && e.p > 0.12) this.anim(g, s.src === s.o ? '1H_Melee_Attack_Chop' : 'Hit_A', { once: 1, force: 1, sp: 1.8 }); } if (e.e === 'die') { const g = this.act.get(e.i); if (g?.mx) { this.anim(g, 'Death_A', { once: 1, force: 1, sp: 1.5 }); g.dead = 1.3; } } }
   get(id, mk) { let g = this.act.get(id); if (!g) { g = mk(); this.act.set(id, g); this.world3.add(g); g.born = this.t; if (g.k0 === undefined) g.k0 = 1; } g.seen = this.fr; return g; }
   draw3() {
@@ -140,7 +142,7 @@ export class View3 extends View {
     const sea = S?.mode === 'adv' && ['map', 'sail', 'event', 'draft', 'final'].includes(S.ph), none = !S || S.ph === 'lobby'; this.mapG.visible = sea; this.stage.visible = this.world3.visible = !sea && !none;
     if (none) { if (this.built !== 'none') { this.built = 'none'; this.field(() => false); } } else if (sea) this.sea3(dt); else {
       const s = scaleAt(S.lv); this.build(S.map, s); this.actors(dt); this.mapSig = '';
-      for (const [id, g] of this.act) { if (g.mx) g.mx.update(dt); if (g.seen === this.fr) continue; if (g.dead > 0) { g.dead -= dt; if (g.dead < 0.35) g.scale.multiplyScalar(0.86); continue; } this.world3.remove(g); this.act.delete(id); }
+      for (const [id, g] of this.act) { if (g.mx) g.mx.update(dt); if (g.seen === this.fr) continue; if (g.dead > 0) { g.dead -= dt; if (g.dead < 0.35) g.scale.multiplyScalar(0.86); continue; } this.drop(g); this.act.delete(id); }
     }
     const sh = this.shake > 0.3 ? this.shake * 0.7 : 0; this.stage.position.x = this.world3.position.x = (Math.random() - 0.5) * sh; this.R.setClearColor('#0b5a78', 1); this.R.render(this.scene, this.cam); this.perf(dt);
   }
@@ -199,7 +201,7 @@ export class View3 extends View {
         else { add(n.done ? 'tent' : 'building_destroyed', n.done ? 34 : 38, -0.15, -0.15); forest(3, 52); if (!n.done) { const m = this.mon(['crab', 'octo', 'turt', 'crab'][n.b % 4]); m.mx.update(0.4 + i); m.scale.setScalar(r * 0.37); m.position.set(r * 0.25, 2, r * 0.35); g.add(m); } }
         if (n.done && n.t !== 'start') add('flag_yellow', 50, 0.55, 0.3); G.add(g);
       });
-      const b = this.boat3 ||= (() => { const s = this.ship(); s.crew = []; return s; })(); b.crew.forEach(h => b.remove(h)); b.crew = S.players.map((_, o) => { const h = this.hero(o); h.scale.setScalar(13); h.position.set(-42 + o * 84 / Math.max(1, S.players.length - 1 || 1), 7, (o % 2 ? 6 : 12)); h.rotation.y = 0.3; b.add(h); return h; }); G.add(b);
+      const b = this.boat3 ||= (() => { const s = this.ship(); s.crew = []; return s; })(); b.crew.forEach(h => this.drop(h)); b.crew = S.players.map((_, o) => { const h = this.hero(o); h.scale.setScalar(13); h.position.set(-42 + o * 84 / Math.max(1, S.players.length - 1 || 1), 7, (o % 2 ? 6 : 12)); h.rotation.y = 0.3; b.add(h); return h; }); G.add(b);
     }
     for (const i in this.clouds) { const c = this.clouds[i]; c.children.forEach((q, j) => { q.position.x = q.x0 + Math.sin(this.t * 0.5 + j + +i) * 5; }); if (c.gone !== undefined) { c.gone += dt * 1.3; c.traverse(m => { if (m.isMesh) m.material.opacity = Math.max(0, 0.96 * (1 - c.gone)); }); c.scale.setScalar(1 + c.gone * 0.6); if (c.gone > 1) { G.remove(c); delete this.clouds[i]; } } }
     G.traverse(o => { if (o.orb) o.position.y = r * 1.15 + Math.sin(this.t * 2) * 4; }); const b = this.boat3, T0 = at(S.sea[S.cur]); let x = T0[0] + r * 0.95, y = T0[1] + r * 0.75, a = 0; if (S.ph === 'sail' && S.sea[S.from]) { this.sailT = (this.sailT || 0) + dt; const q = Math.min(1, this.sailT / 1.4), e = q * q * (3 - 2 * q), f = at(S.sea[S.from]), x0 = f[0] + r * 0.95, y0 = f[1] + r * 0.75; a = Math.atan2(-(y - y0), x - x0) * 0.6; x = x0 + (x - x0) * e; y = y0 + (y - y0) * e; if (Math.random() < 0.35) this.fx.push({ k: 'wave', x, y, r: 24, t: 0, life: 0.9 }); }
