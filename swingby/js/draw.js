@@ -1,5 +1,6 @@
 /* 한 프레임 그리기 순서: 배경 → 월드(줌/흔들림 적용) → 화면 효과 → UI → 오버레이 */
-import { G, V, g, hereZone } from './state.js';
+import { G, V, g, hereZone, drawInto } from './state.js';
+import { quality } from './quality.js';
 import { rnd } from './util.js';
 import { drawBackdrop2, drawWalls2 } from './draw-backdrop2.js';
 import { BIOMES } from './data.js';
@@ -26,7 +27,7 @@ import { drawSkillWorld } from './skill-art.js';
 const bl = [0, 1, 2].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d') }; });
 let bloomMs = 0, bloomN = 0, bloomOn = true;
 function bloom() {
-  if (!bloomOn) return;
+  if (!bloomOn || !quality().bloom) return;
   const t0 = performance.now(), cv = g.canvas; let src = cv, w = cv.width, h = cv.height;
   for (const L of bl) {
     w = Math.max(1, w >> 1); h = Math.max(1, h >> 1);
@@ -39,10 +40,22 @@ function bloom() {
   if (++bloomN === 30) { if (bloomMs / 30 > 4) bloomOn = false; bloomMs = 0; bloomN = 0; }
 }
 
+/** 배경. 화질 단계가 낮으면 낮은 해상도의 판에 every 프레임마다 그려 두고 늘려 얹는다(배경은 부드럽고 천천히 흘러 차이가 작다) */
+const back = { c: null, x: null, n: 0, st: '' };
+function drawBack() {
+  const q = quality(); if (!q.back) { back.c = null; drawBackdrop2(); return; }
+  const dpr = V.DPR / q.res * q.back, w = Math.ceil(V.VW * V.S * dpr), h = Math.ceil(V.VH * V.S * dpr);
+  if (!back.c) { back.c = document.createElement('canvas'); back.x = back.c.getContext('2d', { alpha: false }); back.n = 0; }
+  if (back.c.width !== w || back.c.height !== h) { back.c.width = w; back.c.height = h; back.n = 0; }
+  if (back.st !== G.st) { back.st = G.st; back.n = 0; }   // 화면이 바뀌면 바로 새로 그린다
+  if (back.n-- <= 0) { back.n = q.every - 1; drawInto(back.x, dpr, drawBackdrop2); }
+  g.drawImage(back.c, 0, 0, w / (dpr * V.S), h / (dpr * V.S));
+}
+
 export function draw() {
   const { VW, VH, S, DPR } = V;
   g.setTransform(DPR * S, 0, 0, DPR * S, 0, 0);
-  drawBackdrop2();
+  drawBack();
   if (G.st === 'shop') { drawShop(); drawCornerButtons(); drawTaps(); return; }   // 상점은 배경 위에 화면 전체를 덮는다
   if (G.st === 'map') { drawMap(); drawCornerButtons(); drawTaps(); return; }     // 성도도 화면 전체를 덮는다
   if (G.st === 'opsmap') { drawOpsMap(); drawCornerButtons(); drawTaps(); return; }   // 블랙쉽 작전 지도

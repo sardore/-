@@ -642,6 +642,7 @@ GitHub Pages 는 파일을 몇 분간 캐시하고, `index.html` 의 `?v=` 는 `
 | `binary.js` · `draw-binary.js` | 쌍성의 춤 장치(쌍성 행성과 V1309 의 패턴이 같이 쓴다) · 빛 꼬리·조석 다리 그림 |
 | `draw-theme-deep.js` | 하늘 연출: 쌍성의 춤 · 무한 모드의 심연(깊이에 따른 하늘색 `abyssLook`) |
 | `ops-walls.js` · `ops-junk-art.js` · `ops-mook.js` · `ops-mook-ai.js` · `ops-knock.js` · `ops-mook-art.js` · `ops-gimmick.js` · `ops-planet-art.js` · `ops-draw.js` · `draw-backdrop-ops.js` | 벽 · 소형함 · 거대 행성 기믹 · 신규 행성 그림 · HUD/결과 화면 · 지역별 배경 |
+| `quality.js` | 화질 단계: 프레임 간격을 재서 느린 기기만 화면·배경 해상도를 낮춘다(빠른 기기는 원래 화질). 화면 픽셀은 2560×1440 어치를 넘지 않는다. 절전 모드처럼 낮춰도 빨라지지 않으면 되돌린다 |
 | `input.js` · `fullscreen.js` | 터치/마우스/키보드 → 누름/뗌 (상점은 탭·드래그·휠) · PC 전체 화면 |
 | `debug.js` | `window.__dbg` + 테스트용 봇 |
 | `util.js` · `gfx.js` | 공용 수학(`clamp`·`smooth`·`lerp`·`frac`·`mod`·`h01`·`dist`·`hexA`…) · 캔버스 도우미(`hsl`·`circlePath`·`disc`·`ring`·`line`·`dashed`·`solid`·`txt`…). 같은 도우미를 파일마다 새로 만들지 말고 여기서 가져다 쓴다 |
