@@ -1,3 +1,8 @@
+## 🦆 [퐁당 PONGDANG — 지금 플레이](https://raw.githack.com/sardore/-/main/pongdang/index.html)
+
+최대 6명이 함께하는 온라인 협동 탐험. 알이 되어 안개 낀 바다의 섬을 골라 다니며 몬스터를 튕겨 빠뜨리고, 석상 퍼즐을 풀고, 여의주 3개를 모아 이무기를 물리친다. 모두가 동시에 조준하고 동시에 발사한다. 방 코드·초대 링크, 봇 동료, 서로 밀어내는 난투 모드. PC·모바일.
+[기획서](pongdang/DESIGN.md) · [소스](pongdang/)
+
 ## 🏔️ [사계령 — 지금 플레이](https://raw.githack.com/sardore/-/main/sagyeryeong/index.html)
 
 고개 하나를 넘는 동안 사계절이 지나는 3D 검술 액션. 벚꽃 골짜기, 여름 숲, 노을 진 억새밭, 달밤 설산을 걸으며 쳐내고 자세를 무너뜨려 끝낸다. 우두머리 4명, 이길 때마다 커지는 검기, 산마루의 해돋이. PC·모바일·게임패드.
