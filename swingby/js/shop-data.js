@@ -72,6 +72,8 @@ add({ id: 'trail_ghost', tab: 'fx', slot: 'trail', n: '잔상 분신', d: '비�
   ['star', '오각별', '오각별로 번진다', 900], ['gear', '톱니', '톱니바퀴 모양으로 번진다', 1000], ['flower', '꽃잎', '여덟 꽃잎으로 번진다', 1200],
   ['oct', '팔각', '팔각형으로 번진다', 600], ['clover', '네잎', '네잎 클로버로 번진다', 700], ['burst', '팔방 섬광', '여덟 갈래 섬광이 터진다', 850], ['sun', '태양 광륜', '열여섯 햇살이 겹겹이 번진다', 1500]]
   .forEach(([id, n, d, price]) => add({ id: 'landshape_' + id, tab: 'fx', slot: 'landshape', n: '착지 링: ' + n, d, price, v: { style: id } }));
+/* 기간 한정 장식: until(현지 날짜)까지 이펙트 탭 맨 위에서 공짜로 받는다(daily.js cosGift). 값이 없고 희귀도 g 를 직접 적는다. 상자·티켓·합성에는 나오지 않고 재료로도 쓰이지 않는다 */
+add({ id: 'landshape_xmas', tab: 'fx', slot: 'landshape', n: '착지 링: 크리스마스', d: '리스와 눈꽃이 번지고 눈이 흩날린다', g: 4, until: '2026-12-26', v: { style: 'xmas' } });
 /** 없어진 상품 → 돌려줄 별 조각. 예전 '착지 링 색'(land_*)과 부품별 색 상품 전부 */
 export const LEGACY_REFUND = {};
 OLD_PAL.forEach((id, i) => {
@@ -122,7 +124,7 @@ export const PAINT_PRICE = [30, 80, 140, 240, 400];
 export const isPaint = it => it.slot === 'pt';
 for (const it of LIST) if (isPaint(it)) it.price = PAINT_PRICE[it.g];
 /** 희귀도별 장식 목록 (상자·합성이 뽑는 곳) */
-export const COS_POOL = COS_TIER.concat(0).map((_, gi) => LIST.filter(it => it.g === gi && it.tab === 'fx'));   // 상자·합성은 이펙트만
+export const COS_POOL = COS_TIER.concat(0).map((_, gi) => LIST.filter(it => it.g === gi && it.tab === 'fx' && !it.until));   // 상자·합성은 이펙트만(기간 한정 제외)
 /** 목록에 쓰는 짧은 이름 ('충전 링: 육각 응축' → '육각 응축') */
 export const cosShort = it => it.n.split(': ').pop();
 export const COS_BOX = { k: 'deco', cos: true, n: '이펙트 상자', d: '꼬리 · 착지 링 · 충전 링', price: 120, ten: 1080, w: [45, 28, 17, 8, 2, 0], c: '#4a3566', band: '#ff8ad8' };
