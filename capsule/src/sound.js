@@ -1,0 +1,16 @@
+// ─── 소리: 전부 코드로 만들어요 ───
+const Snd={c:null,loop:null,
+ on(){if(!M.vol)return null;try{this.c=this.c||new(window.AudioContext||window.webkitAudioContext)();if(this.c.state==='suspended')this.c.resume()}catch(e){}return this.c},
+ tone(f,d=.1,type='sine',g=.2,at=0,to=0){const c=this.on();if(!c)return;const t=c.currentTime+at,o=c.createOscillator(),v=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g*M.vol,t+.008);v.gain.exponentialRampToValueAtTime(.0006,t+d);o.connect(v).connect(c.destination);o.start(t);o.stop(t+d+.03)},
+ buf(){if(!this.nb){const c=this.c,b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;this.nb=b}return this.nb},
+ noise(d,fr,q,g,at=0,type='bandpass'){const c=this.on();if(!c)return;const t=c.currentTime+at,s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain();s.buffer=this.buf();f.type=type;f.frequency.value=fr;f.Q.value=q;v.gain.setValueAtTime(g*M.vol,t);v.gain.exponentialRampToValueAtTime(.0006,t+d);s.connect(f).connect(v).connect(c.destination);s.start(t,Math.random());s.stop(t+d+.02)},
+ sizzle(m){const c=this.on();if(!c)return;this.hush();const P={grill:[5200,.7,.05],fry:[3600,.6,.075],boil:[520,1.6,.13],stir:[4600,.7,.055],steam:[2600,.5,.035],mix:[900,2,.02],oven:[240,1,.1]}[m],s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain(),l=c.createOscillator(),lg=c.createGain();s.buffer=this.buf();s.loop=true;f.type='bandpass';f.frequency.value=P[0];f.Q.value=P[1];v.gain.value=0;v.gain.linearRampToValueAtTime(P[2]*M.vol,c.currentTime+.5);l.frequency.value=m==='boil'?7:11;lg.gain.value=P[2]*M.vol*.35;l.connect(lg).connect(v.gain);s.connect(f).connect(v).connect(c.destination);s.start();l.start();this.loop={s,l,v}},
+ hush(){if(!this.loop)return;const {s,l,v}=this.loop,t=this.c.currentTime;v.gain.cancelScheduledValues(t);v.gain.setTargetAtTime(0,t,.09);s.stop(t+.5);l.stop(t+.5);this.loop=null},
+ tap(){this.tone(620,.05,'triangle',.12,0,480)},plop(){this.tone(300,.12,'sine',.22,0,130);this.noise(.09,1800,1,.1)},
+ crank(){for(let i=0;i<6;i++)this.noise(.05,1400,5,.35,i*.09);this.tone(90,.5,'triangle',.14,.05,60)},roll(){this.tone(210+Math.random()*60,.07,'triangle',.18);this.noise(.05,900,2,.12)},
+ pop(r){this.noise(.06,1100,1,.3);this.tone(420,.12,'triangle',.2,0,760);const s=[[],[784],[784,988],[784,988,1175,1568]][r];s.forEach((f,i)=>this.tone(f,.35+r*.1,'sine',.13,.06+i*.075))},
+ hit(q){if(q===2){this.tone(1047,.18,'triangle',.16);this.tone(1568,.24,'sine',.1,.03)}else if(q===1)this.tone(784,.12,'triangle',.14);else this.tone(180,.16,'sawtooth',.07,0,120);this.noise(.16,3800,.8,.14)},
+ bell(){this.tone(1319,.5,'sine',.12);this.tone(1760,.6,'sine',.07,.09)},tick(){this.tone(880,.03,'square',.03)},
+ good(s){(s>=90?[523,659,784,1047,1319]:s>=75?[523,659,784,1047]:s>=60?[523,659,784]:s>=40?[440,440]:[247,208,165]).forEach((f,i)=>this.tone(f,.32,s<40?'triangle':'sine',.17,i*.1))},
+ coin(i=0){this.tone(1245,.07,'square',.045,i*.06);this.tone(1661,.14,'square',.04,i*.06+.05)},win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>this.tone(f,.4,'triangle',.16,i*.14))},lose(){[392,330,262,196].forEach((f,i)=>this.tone(f,.5,'triangle',.15,i*.22))}
+};

@@ -1,0 +1,2 @@
+import fs from 'fs';import vm from 'vm';
+export const load=()=>{const src=fs.readFileSync('src/data.js','utf8')+fs.readFileSync('src/rules.js','utf8')+'\n;({I,RECIPES,RID,GUESTS,GOALS,EVENTS,UPGRADES,METHODS,MIDS,RENTS,STARTERS,judge,finish,payOf,serve,dawn,dusk,newRun,guestOf,capOf,ovenOf,rollMany,rerollCost,mk,beats,matchRecipe,findRecipe,perk,fits,sayCond,TRAITS,freshOf})';return vm.runInThisContext(src)};
