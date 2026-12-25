@@ -1,7 +1,7 @@
-## ⚖️ [백네 근 — 지금 플레이](https://raw.githack.com/sardore/-/main/104/index.html)
+## 🎮 [요괴 성문 — 지금 플레이](https://raw.githack.com/sardore/-/main/yokai/index.html)
 
-거짓말을 해도 되는 고을, 단 숫자로만. 보자기에 싼 물건을 놓고 값을 부르고 추로 의심하는 심리전 10판과, 그 판들이 그대로 사건이 되는 소설 10장(약 6.0만 자). 상대마다 거짓말하는 버릇이 달라서 장부를 읽어 찾아내야 한다. PC·모바일.
-[소설](104/novel/) · [소스](104/)
+성벽 위의 닌자를 움직여 몰려오는 요괴를 쏘아 막는 도트 디펜스 슈팅. 웨이브 20개와 우두머리 넷, 강화 13가지, 성벽 동료 넷, 두루마리 셋. 휴대폰은 끌기, PC는 마우스나 A·D와 1·2·3.
+[기획서](yokai/DESIGN.md) · [소스](yokai/)
 
 ## 🏔️ [사계령 — 지금 플레이](https://raw.githack.com/sardore/-/main/sagyeryeong/index.html)
 
@@ -37,11 +37,6 @@
 
 한 번 밀면 벽까지 미끄러지는 무한 스크롤 미로 로그라이트. 아래에서 글리치가 올라오고, 스킬은 돌아가야 닿는 장소에 있다.
 [기획서](glitchslide/DESIGN.md) · [소스](glitchslide/)
-
-## 🎮 [요괴 성문 — 지금 플레이](https://raw.githack.com/sardore/-/main/yokai/index.html)
-
-성벽 위의 닌자를 움직여 몰려오는 요괴를 쏘아 막는 도트 디펜스 슈팅. 웨이브 20개와 우두머리 넷, 강화 13가지, 성벽 동료 넷, 두루마리 셋. 휴대폰은 끌기, PC는 마우스나 A·D와 1·2·3.
-[기획서](yokai/DESIGN.md) · [소스](yokai/)
 
 ## 🎮 [스윙바이 SWINGBY — 지금 플레이](https://raw.githack.com/sardore/-/main/swingby/index.html)
 
