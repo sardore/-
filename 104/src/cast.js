@@ -12,7 +12,7 @@ const SKIN = { fair: '#f6d3b3', warm: '#efc096', tan: '#dba070', deep: '#c98a5c'
 /* 얼굴 윤곽: 먼 쪽(왼쪽)은 눈두덩이 들어가고 광대가 나온다. 가까운 쪽(오른쪽)은 턱이 귀로 이어진다. */
 function headPath(f) {
   const { jaw = 0, chin = 0, cheek = 0, wide = 0 } = f, L = 145 - wide, R = 256 + wide, b = 254 + chin;
-  return `M200 84C166 84 ${L + 1} 106 ${L} 138C${L} 150 ${L + 5} 157 ${L + 3} 165C${L - 3 - cheek} 176 ${L - 2 - cheek} 189 ${L + 3 - cheek * .6} 201C${L + 7 - jaw} 220 ${166 - jaw} 240 ${178 - jaw * .4} ${b - 5}C186 ${b + 2} 201 ${b + 2} 211 ${b - 4}C${231 + jaw} ${b - 15} ${247 + jaw} 226 ${R - 3 + jaw * .5} 198C${R + 6} 170 ${R + 5} 128 ${R - 7} 110C${R - 20} 92 224 84 200 84Z`;
+  return `M200 84C166 84 ${L + 1} 106 ${L} 138C${L} 150 ${L + 5} 157 ${L + 3} 165C${L - 3 - cheek} 176 ${L - 2 - cheek} 189 ${L + 3 - cheek * .6} 201C${L + 7 - jaw} ${220 + chin * .5} ${163 - jaw} ${b - 18} ${177 - jaw * .4} ${b - 6}C${186 - jaw * .2} ${b + 2} 200 ${b + 2.5} 212 ${b - 3}C${231 + jaw} ${b - 15} ${247 + jaw} 226 ${R - 3 + jaw * .5} 198C${R + 6} 170 ${R + 5} 128 ${R - 7} 110C${R - 20} 92 224 84 200 84Z`;
 }
 
 function eye(x, y, w, h, side, o) {
@@ -37,7 +37,7 @@ function closedEye(x, y, w, side, c, happy) {
 }
 function brow(x, y, w, side, o) {
   const s = side, t = o.browW ?? 5, inX = x - s * w / 2, outX = x + s * w / 2, inY = y + (o.browIn ?? 0), outY = y + (o.browOut ?? 2), arch = o.arch ?? 5;
-  return path(`M${inX} ${inY + t * .45}C${inX + s * 1} ${inY - t * .6} ${inX + s * w * .3} ${Math.min(inY, outY) - arch - t * .5} ${x + s * w * .16} ${Math.min(inY, outY) - arch * .9 - t * .3}C${x + s * w * .36} ${outY - arch * .7} ${outX - s * 3} ${outY - 2} ${outX} ${outY}C${outX - s * w * .3} ${outY - arch * .3 + t * .2} ${x} ${inY - arch * .5 + t * .75} ${inX} ${inY + t * .45}Z`, o.browC);
+  return path(`M${inX + s * w * .08} ${inY + t * .6}C${inX - s * 1.5} ${inY + t * .5} ${inX - s * 1.5} ${inY - t * .5} ${inX + s * w * .1} ${inY - t * .5}C${inX + s * w * .42} ${inY - t * .5 - arch} ${outX - s * w * .3} ${outY - arch * .9 - t * .2} ${outX} ${outY}C${outX - s * w * .3} ${outY - arch * .7 + t * .5} ${inX + s * w * .46} ${inY + t * .55 - arch * .72} ${inX + s * w * .08} ${inY + t * .6}Z`, o.browC);
 }
 function nose(o, sk, sd) {
   const n = o.nose ?? 1, w = o.noseW ?? 1, y = 192 + (n - 1) * 14, tip = 164 - (n - 1) * 9;
@@ -94,7 +94,7 @@ const tiedHair = (c, band = '#241b28') => path('M146 140C140 104 164 74 204 74C2
 const wrinkles = (sd, n = 3) => [line('M160 128C172 124 192 124 210 129', 1.6, sd), line('M158 137C172 133 194 133 214 138', 1.6, sd), line('M228 168c6-1 10 0 14 3M228 174c5 1 9 3 11 6', 1.5, sd), line('M152 196C156 206 156 212 154 218M198 200C206 210 208 220 204 230', 1.8, sd)].slice(0, n + 1).join('');
 
 const people = {
-  dalgeum: { skin: 'warm', face: { jaw: -1, chin: -8, cheek: 4 }, eyes: { color: '#8a4d22', tilt: 3, wing: 5, fold: 3.6, iris: .86 }, eh: 15.5, ew: 1.04, mouthY: 218, browW: 5.4, browC: '#33201f', arch: 5, nose: .82, noseW: .6, blush: .5, lip: '#cf6257',
+  dalgeum: { noEar: true, skin: 'warm', face: { jaw: -1, chin: -7, cheek: 2 }, eyes: { color: '#8a4d22', tilt: 3, wing: 5, fold: 3.6, iris: .86 }, eh: 15.5, ew: 1.04, mouthY: 218, browW: 5.4, browC: '#33201f', arch: 5, nose: .82, noseW: .6, blush: .5, lip: '#cf6257',
     cloth: { main: '#e8a33c', band: '#a83a3a', tie: '#a83a3a' },
     back: () => path('M262 96C292 120 290 190 276 238C284 262 294 300 286 356C284 384 292 404 284 428L262 424C254 400 262 380 262 352C262 300 250 268 244 236Z', '#2b1d25', `stroke="${INK}" stroke-width="2.6"`),
     front: () => {
@@ -102,7 +102,7 @@ const people = {
       return path('M150 152C143 108 158 66 206 64C258 62 284 100 276 160C274 176 268 190 262 198C262 180 262 168 256 154C246 128 216 112 180 96C166 108 154 126 150 152Z', h, `stroke="${INK}" stroke-width="2.4"`)
         + path('M150 152C146 126 156 104 180 96C172 112 160 128 157 146C156 152 153 156 150 152Z', '#3a2830')
         + line('M184 92C214 98 244 116 260 146M192 80C228 84 258 104 268 142M204 72C236 74 262 92 272 124', 2, g, 'opacity=".8"') + line('M176 96C164 106 156 122 153 140', 1.8, g, 'opacity=".8"')
-        + path('M200 74C224 72 248 84 258 100C240 92 218 88 196 88Z', '#86616a', 'opacity=".5"')
+        + line('M196 82C220 79 244 88 257 106', 8, '#86616a', 'opacity=".42"') + line('M206 92C224 94 238 100 248 110', 3, '#a98089', 'opacity=".4"')
         + line('M160 124C154 134 151 146 152 158M256 156C260 172 258 188 252 202', 2.2, h) + line('M166 102c-9 4-15 13-17 22', 1.6, h)
         + path('M271 150c10 4 14 14 12 24c-8 2-14-4-16-12Z', '#c9403c', `stroke="${INK}" stroke-width="2"`);
     },
@@ -178,11 +178,11 @@ export function portrait(id, mood, flip) {
   for (const k of ['browIn', 'browOut', 'lid', 'squint']) if (mm[k] != null) o[k] = Math.min(k === 'lid' || k === 'squint' ? .62 : 99, (o[k] || 0) + mm[k]);
   for (const k of ['iris', 'look', 'arch', 'lookY']) if (mm[k] != null) o[k] = mm[k];
   const hp = headPath(p.face), eh = p.eh, ew = p.ew ?? 1, face = path(hp, sk, `stroke="${INK}" stroke-width="2.8"`);
-  const shade = `<clipPath id="${cid}"><path d="${hp}"/></clipPath><g clip-path="url(#${cid})">${path('M236 80C246 120 246 160 234 190C224 216 206 236 186 262L270 270L286 80Z', sd, 'opacity=".34"')}${path('M130 90L290 90L290 126C246 112 176 112 130 146Z', sd, 'opacity=".5"')}${path('M148 156C156 150 168 150 174 158C168 164 156 168 148 166ZM186 157C198 148 222 150 230 160C218 166 200 168 186 164Z', sd, 'opacity=".28"')}<radialGradient id="b${cid}"><stop offset="0" stop-color="#e0503c" stop-opacity="${.62 * (p.blush ?? .15)}"/><stop offset=".55" stop-color="#e0503c" stop-opacity="${.3 * (p.blush ?? .15)}"/><stop offset="1" stop-color="#e0503c" stop-opacity="0"/></radialGradient><ellipse cx="157" cy="195" rx="17" ry="13" fill="url(#b${cid})"/><ellipse cx="224" cy="197" rx="29" ry="18" fill="url(#b${cid})"/>${path('M150 176C148 186 150 194 154 200C160 196 162 186 158 178Z', light(sk, .5), 'opacity=".5"')}</g>`;
+  const shade = `<clipPath id="${cid}"><path d="${hp}"/></clipPath><g clip-path="url(#${cid})">${path('M236 80C246 120 246 160 234 190C224 216 206 236 186 262L270 270L286 80Z', sd, 'opacity=".34"')}${path('M130 90L290 90L290 126C246 112 176 112 130 146Z', sd, 'opacity=".5"')}${path('M148 156C156 150 168 150 174 158C168 164 156 168 148 166ZM186 157C198 148 222 150 230 160C218 166 200 168 186 164Z', sd, 'opacity=".28"')}<radialGradient id="b${cid}"><stop offset="0" stop-color="#e0503c" stop-opacity="${.62 * (p.blush ?? .15)}"/><stop offset=".55" stop-color="#e0503c" stop-opacity="${.3 * (p.blush ?? .15)}"/><stop offset="1" stop-color="#e0503c" stop-opacity="0"/></radialGradient><ellipse cx="157" cy="195" rx="17" ry="13" fill="url(#b${cid})"/><ellipse cx="224" cy="197" rx="29" ry="18" fill="url(#b${cid})"/>${path('M150 176C148 186 150 194 154 200C160 196 162 186 158 178Z', light(sk, .5), 'opacity=".28"')}</g>`;
   const eyes = m === 'closed' ? closedEye(163, 170, 21 * ew, -1, sd) + closedEye(207, 171, 33 * ew, 1, sd) : eye(163, 169, 21 * ew, eh * .95, -1, o) + eye(207, 170, 34 * ew, eh, 1, o);
   const brows = brow(162, 148, 25 * ew, -1, o) + brow(208, 147, 40 * ew, 1, o), hat = p.hat?.() || { front: '' };
   const earRed = p.earRed ? `<ellipse class="ear" cx="262" cy="172" rx="13" ry="22" fill="#e0382c" opacity="${m === 'calm' || m === 'closed' ? 0 : .5}"/>` : '';
   const H = 'transform="translate(205 262) scale(1.12) translate(-205 -262)"', shoulder = p.cloth.wide > 20 ? -26 : -34;
-  return `<svg class="bust${flip ? ' flip' : ''}" viewBox="0 0 400 424" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><g class="head"><g ${H}>${p.back?.() || ''}</g></g>${neck(sk, sd, (p.face.jaw || 0) > 8 ? 13 : 4)}<g class="body" transform="translate(0 ${shoulder})">${clothes(p.cloth, p, flip)}${p.long ? line('M206 372C228 382 252 392 262 412', 3, '#d9b45c') + `<circle cx="222" cy="380" r="5" fill="#d9b45c" stroke="${INK}" stroke-width="1.6"/><circle cx="254" cy="400" r="5" fill="#d9b45c" stroke="${INK}" stroke-width="1.6"/>` : ''}</g><g class="head"><g ${H}>${ear(sk, sd)}${earRed}${face}${shade}${p.old ? wrinkles(dark(sd, .1), 3) : ''}${nose(p, sk, sd)}<g class="mouth">${mouth(m, p, sd)}</g>${p.beard?.(sd) || ''}${p.scar?.() || ''}${eyes}${p.chin && p.id !== 'yun' && id !== 'yun' ? p.chin(sd) : ''}${p.front?.() || ''}${brows}${p.glasses?.() || ''}${hat.front}${p.string?.() || ''}</g></g>${id === 'yun' ? `<g transform="${flip ? 'translate(414 -30) scale(-1 1)' : 'translate(0 -30)'}">${p.chin()}</g>` : ''}<g transform="translate(6 -20)">${p.over?.() || ''}</g></svg>`;
+  return `<svg class="bust${flip ? ' flip' : ''}" viewBox="0 0 400 424" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><g class="head"><g ${H}>${p.back?.() || ''}</g></g>${neck(sk, sd, (p.face.jaw || 0) > 8 ? 13 : 4)}<g class="body" transform="translate(0 ${shoulder})">${clothes(p.cloth, p, flip)}${p.long ? line('M206 372C228 382 252 392 262 412', 3, '#d9b45c') + `<circle cx="222" cy="380" r="5" fill="#d9b45c" stroke="${INK}" stroke-width="1.6"/><circle cx="254" cy="400" r="5" fill="#d9b45c" stroke="${INK}" stroke-width="1.6"/>` : ''}</g><g class="head"><g ${H}>${p.noEar ? '' : ear(sk, sd)}${earRed}${face}${shade}${p.old ? wrinkles(dark(sd, .1), 3) : ''}${nose(p, sk, sd)}<g class="mouth">${mouth(m, p, sd)}</g>${p.beard?.(sd) || ''}${p.scar?.() || ''}${eyes}${p.chin && p.id !== 'yun' && id !== 'yun' ? p.chin(sd) : ''}${p.front?.() || ''}${brows}${p.glasses?.() || ''}${hat.front}${p.string?.() || ''}</g></g>${id === 'yun' ? `<g transform="${flip ? 'translate(414 -30) scale(-1 1)' : 'translate(0 -30)'}">${p.chin()}</g>` : ''}<g transform="translate(6 -20)">${p.over?.() || ''}</g></svg>`;
 }
 export const CAST = Object.keys(people);
