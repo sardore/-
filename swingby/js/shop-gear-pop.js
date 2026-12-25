@@ -181,9 +181,21 @@ function ticketSpec() {
     ]
   };
 }
+/** 기간 한정 이펙트의 창: 하나뿐이라 합성·분해가 없다 */
+function limitedSpec(it) {
+  const gr = GEAR_GRADES[it.g], on = equipped(it);
+  return {
+    c: gr.c, tag: '한정', kind: SLOTS.find(q => q.k === it.slot).n, on: on ? { t: '장착중', c: '#7dffaa' } : null, spark: 8,
+    glow: (x, y) => gradeGlow(x, y, 92, it.g), icon: (x, y) => drawCosIcon(it, x, y, 3.6),
+    name: cosShort(it), lv: 1, cap: 1, lvL: '보유', mark: 0, mainL: '희귀도', mainV: gr.n,
+    rowsT: '설명', rows: [{ lock: it.d, lc: 'rgba(255,255,255,.8)' }],
+    btns: [{ top: on ? '해제' : '장착', ok: true, main: !on, act: () => { if (on) unequip(it); else equip(it); beep(700, .06); } }]
+  };
+}
 /** 이펙트 창 명세(장비 창과 같은 틀 · 같은 자리): 큰 아이콘 · 이름 · 합성 막대(같은 희귀도 여분 / 필요 수) · 보유 · 설명과 합성 안내 · 장착/합성. 합성은 장비처럼 이 창에서 한다 */
 export function openCosDetail(it) { W = { k: 'cos', it }; openT = G.T; beep(640, .05); }
 function cosSpec(it) {
+  if (it.until) return limitedSpec(it);
   const gr = GEAR_GRADES[it.g], n = SHOP.own[it.id] || 0, sp = cosSpares(it.g), top = it.g >= COS_TOP, on = equipped(it), sl = SLOTS.find(q => q.k === it.slot), nx = GEAR_GRADES[it.g + 1];
   return {
     c: gr.c, tag: gr.n, kind: sl ? sl.n : '이펙트', on: on ? { t: '장착중', c: '#7dffaa' } : null, spark: it.g >= 5 ? 12 : it.g >= 4 ? 8 : it.g >= 3 ? 6 : 0,
@@ -209,6 +221,7 @@ function spec() {
   if (W.k === 'up') return upSpec(W.up);
   const { it, count, received } = W;
   const S = W.k === 'item' ? gearSpec(it) : cosSpec(it);
+  if (it.until) return S;
   const { cos, max, unit } = salvageInfo(it);
   if (!count) {
     S.btns.push({ top: '분해', tone: '#ff9482', ok: max > 0,

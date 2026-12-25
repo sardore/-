@@ -27,7 +27,7 @@ import { drawLock } from './map-ui.js';
 import { beep } from './audio.js';
 import { pushed } from './press.js';
 import { drawDailyIcon, drawDailyBadge } from './draw-daily.js';
-import { freeAny } from './daily.js';
+import { freeAny, cosGift, claimCosGift } from './daily.js';
 
 const PW = 372, ROW = 52, TK_H = 70, UP_H = 108, HEAD = 40, DEV = 34, GOLD = '#ffe27a';
 
@@ -35,7 +35,7 @@ const PW = 372, ROW = 52, TK_H = 70, UP_H = 108, HEAD = 40, DEV = 34, GOLD = '#f
 const P = { tab: TABS[0].k, view: 'bag', target: 'hull', sc: newScroll(), sel: null, msg: '', msgT: 0, parts: [], fxr: [], last: 0, nextRing: 0, nextStar: 0, starOff: 0 };
 
 /* ---------- 열기·닫기 ---------- */
-export function openShop() { closePop(); gearReset(); BAG.shop = false; Object.assign(P, { tab: TABS[0].k, target: 'hull', sc: newScroll(), sel: null, msg: '', parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
+export function openShop() { closePop(); gearReset(); BAG.shop = false; Object.assign(P, { tab: cosGift() ? 'fx' : TABS[0].k, target: 'hull', sc: newScroll(), sel: null, msg: '', parts: [], fxr: [], last: G.T, nextRing: 0, nextStar: 0 }); G.st = 'shop'; beep(520, .08); }
 /** 디버그/테스트: 상점을 열고 그 상품을 골라 미리보기 한다 */
 export function previewItem(id, target) { const it = ITEMS[id]; if (!it) return; openShop(); P.tab = it.tab; P.sel = id; if (target) P.target = target; if (it.up) openUpgrade(it.up); }
 /** 닫으면 시작화면으로: 새 판을 만들어 장착한 장비를 반영한다 */
@@ -55,6 +55,7 @@ const inRect = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y +
 function rows() {
   const out = []; let y = 0;
   const push = (r, h) => { r.y = y; r.h = h; y += h; out.push(r); };
+  const gift = P.tab === 'fx' && cosGift(); if (gift) push({ gift }, TK_H + 8);   // 기간 한정 장식: 받을 때까지 맨 위에
   push({ seg: 1 }, SEG_H);
   if (!BAG.shop) { // 가방: (이펙트) 글로우 강화 카드 · 가진 장식 칸 (합성은 이펙트 창에서, 장비처럼)
     LIST.filter(it => it.up && it.tab === P.tab).forEach(it => push({ it }, UP_H));
@@ -68,6 +69,16 @@ function rows() {
     TICKETS.forEach((t, i) => push({ tk: i }, TK_H + 6));
   }
   return { out, total: y + 8 };
+}
+/** 기간 한정 장식 행: 그림 · 이름 · 받을 수 있는 마지막 날 · [무료 받기] */
+const giftBtn = r => ({ x: PW - 108, y: r.y + TK_H / 2 - 20, w: 96, h: 40 });
+function drawGiftRow(r) {
+  const it = r.gift, gr = GEAR_GRADES[it.g], cy = r.y + TK_H / 2, [, m, d] = it.until.split('-');
+  panel(0, r.y, PW, TK_H, 12, { tone: gr.c, glow: '50', edge: gr.c, lw: 1.6 });
+  socket(38, cy, 22, gr.c); drawCosIcon(it, 38, cy, 1.25);
+  txt(it.n, 76, r.y + 27, 14, '#fff', 'left', 900);
+  txt(+m + '월 ' + +d + '일까지', 76, r.y + 47, 10.5, gr.c, 'left', 700);
+  button(giftBtn(r), 'main', '무료 받기', { size: 15 });
 }
 /** 티켓 행: 티켓 그림 · 이름 · 첫 강화 확률 · 가진 수 · [구매 | 사용] */
 const tkBtns = r => ({ buy: { x: PW - 196, y: r.y + TK_H / 2 - 20, w: 92, h: 40 }, use: { x: PW - 96, y: r.y + TK_H / 2 - 20, w: 84, h: 40 } });
@@ -140,7 +151,8 @@ export function shopUp(x, y) {
     const lx = x - L.list.x, ly = y - L.list.y + P.sc.pos, r = rows().out.find(q => ly >= q.y && ly < q.y + q.h);
     if (!r) return;
     if (r.seg) { if (bagSegTap(PW, lx, ly, r.y)) { P.sc = newScroll(); beep(480, .05); } return; }
-    if (r.box) boxCardTap(boxCard(r), r.box, lx, ly);
+    if (r.gift) { if (inRect(giftBtn(r), lx, ly)) { const it = claimCosGift(); if (it) { beep(880, .1); beep(1180, .12); P.sel = it.id; openCosDetail(it); } } }
+    else if (r.box) boxCardTap(boxCard(r), r.box, lx, ly);
     else if (r.tk != null) { const B = tkBtns(r); if (inRect(B.buy, lx, ly) && buyTicket(r.tk) === 'ok') { beep(880, .1); beep(1180, .12); } else if (inRect(B.use, lx, ly)) { const u = ticketUse(r.tk); if (u === 'run' || (u === 'start' && startTicket(r.tk))) openTicket(); } }
     else if (r.run) { if (inRect(runBtn(r), lx, ly)) openTicket(); }
     else if (r.bag) { const its = bagItems(), i = bagIndex(PW, its.length, lx, ly, r.y); if (i >= 0) { P.sel = its[i].id; if (isPaint(its[i])) beep(640, .04); else openCosDetail(its[i]); } }   // 이펙트는 장비처럼 창(장착·합성)
@@ -207,6 +219,7 @@ function drawList(L) {
   for (const r of out) {
     if (r.y + r.h < pos || r.y > pos + R.h) continue;
     if (r.box) { drawBoxCard(boxCard(r), r.box); continue; }
+    if (r.gift) { drawGiftRow(r); continue; }
     if (r.bag) { drawBag(r); continue; }
     if (r.tk != null) { drawTicketRow(r); continue; }
     if (r.run) { drawRunRow(r); continue; }
@@ -396,7 +409,7 @@ export function drawTitleMenu() {
     if (m.k === 'shop') shard(r.x + r.w / 2, r.y + r.h / 2 - 1, 11); else if (m.k === 'daily') drawDailyIcon(r.x + r.w / 2, r.y + r.h / 2 + 1); else drawOpsIcon(r.x + r.w / 2, r.y + r.h / 2);
     g.globalAlpha = 1;
     if (locked) drawLock(r.x + r.w - 6, r.y + 6, '#c9d4e7');
-    if (m.k === 'daily') drawDailyBadge(r.x + r.w - 2, r.y + 2); else if (m.k === 'shop') drawDailyBadge(r.x + r.w - 2, r.y + 2, freeAny()); });   // 상점: 무료 열기가 남았다(오늘 1회·화물 캡슐·기간 한정 선물)
+    if (m.k === 'daily') drawDailyBadge(r.x + r.w - 2, r.y + 2); else if (m.k === 'shop') drawDailyBadge(r.x + r.w - 2, r.y + 2, freeAny() || !!cosGift()); });   // 상점: 무료로 받을 것이 남았다(오늘 1회·화물 캡슐·기간 한정 선물)
     txt(m.n, r.x + r.w / 2, r.y + r.h + 13, 11, on || hover ? '#ffe8b0' : '#c9d4e7', 'center', 700);
     if (on) { cut(r.x + r.w - 20, r.y - 6, 26, 14, 7); g.fillStyle = '#e6dcc0'; g.fill(); txt('ON', r.x + r.w - 7, r.y + 5, 10, '#14110a', 'center', 900); }
   });
