@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>릴레이 지연 측정</title>
+<style>body{margin:0;background:#14181f;color:#eee;font:17px/1.5 system-ui,sans-serif;padding:20px;max-width:560px;margin:auto}h1{font-size:22px;margin:0 0 6px}p{color:#aab;margin:0 0 14px}button{width:100%;padding:15px;font:inherit;font-weight:700;border:0;border-radius:10px;background:#ffd23f;color:#222}button:disabled{opacity:.5}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{padding:8px 4px;border-bottom:1px solid #333b48;text-align:right;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}canvas{width:100%;height:120px;background:#0d1015;border-radius:8px}#v{font-size:18px;font-weight:700}small{color:#8a94a6}</style></head><body>
+<h1>릴레이 지연 측정</h1><p>이 기기에서 방장과 손님을 동시에 접속시켜 약 20초 동안 잽니다. 와이파이와 데이터로 각각 해 보세요.</p>
+<button id="b">측정 시작</button><p id="s" style="margin-top:12px"></p><canvas id="c" width="1040" height="240"></canvas><table id="t"></table><div id="v"></div><small id="n"></small>
+<script>
+const URL_='wss://cp32-online-relay.onrender.com/online',PROTO='cp32-online-relay-v1',$=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const id=()=>'lat-'+Math.random().toString(36).slice(2,12);
+function link(){const L={pid:id(),on:{},w:[]};const ws=L.ws=new WebSocket(URL_);L.raw=o=>ws.readyState===1&&ws.send(JSON.stringify({protocol:PROTO,playerId:L.pid,...o}));L.wait=(types,ms=15000)=>new Promise((ok,no)=>{const x={types,ok};L.w.push(x);setTimeout(()=>no(new Error('응답 없음: '+types[0])),ms)});
+ws.onopen=()=>L.raw({type:'relay.hello'});ws.onclose=e=>{L.closed=true;if(!L.token)L.fail&&L.fail(new Error('서버 연결이 막혔습니다 (코드 '+e.code+'). 앱 미리보기 말고 크롬에서 열어 주세요'))};
+ws.onmessage=e=>{const at=performance.now(),m=JSON.parse(e.data);if(m.type==='session.commit')L.token=m.sessionToken;if(m.type==='heartbeat.ack')L.hb&&L.hb(m,at);if(m.type==='relay.message')L.msg&&L.msg(m.payload,at);L.w=L.w.filter(x=>x.types.includes(m.type)?(x.ok(m),false):true)};
+L.send=p=>L.raw({type:'relay.message',sessionToken:L.token,payload:p});return L}
+const st=a=>{const s=[...a].sort((x,y)=>x-y),q=p=>s[Math.min(s.length-1,Math.floor(s.length*p))];return{n:s.length,min:s[0],med:q(.5),p95:q(.95),p99:q(.99),max:s[s.length-1],over:a.filter(x=>x>q(.5)+60).length}};
+async function run(){const t0=performance.now(),A=link(),B=link();await Promise.race([Promise.all([A.wait(['relay.ready'],60000),B.wait(['relay.ready'],60000)]),new Promise((_,no)=>{A.fail=B.fail=no})]);const conn=performance.now()-t0;
+const AB='ABCDEFGHJKLMNPQRSTUVWXYZ',code='P'+Array.from({length:4},()=>AB[Math.random()*24|0]).join('')+'2';
+const ra=A.wait(['room.hosting','session.failed']);A.raw({type:'room.create',mode:'PVP',roomCode:code});const r=await ra;if(r.type!=='room.hosting')throw new Error('방 만들기 실패');
+const ca=A.wait(['session.commit']),cb=B.wait(['session.commit','session.failed']);B.raw({type:'room.join',mode:'PVP',roomCode:code});await Promise.all([ca,cb]);await wait(400);
+const srv=[],one=[],act=[],snap=[],gap=[];let sent=0,sn=0,last=0;
+B.hb=A.hb=(m,at)=>srv.push(at-m.echo);
+// 손님 B: 0.1초마다 이동 입력. 방장 A: 바로 판정 답장 + 초당 15번 상태 전송(약 600바이트)
+A.msg=(p,at)=>{if(p.k==='in'){one.push(at-p.t);A.send({k:'ack',t:p.t})}};
+B.msg=(p,at)=>{if(p.k==='ack')act.push(at-p.t);if(p.k==='st'){snap.push(at-p.t);if(last)gap.push(at-last);last=at}};
+const pad=Array.from({length:12},(_,i)=>({i,x:i*7,y:i*5,h:100,d:2}));
+const i1=setInterval(()=>{sent++;B.send({k:'in',t:performance.now(),d:1})},100),i2=setInterval(()=>{sn++;A.send({k:'st',t:performance.now(),e:pad})},1000/15),i3=setInterval(()=>B.raw({type:'heartbeat',at:performance.now()}),500);
+for(let i=20;i>0;i--){$('s').textContent='재는 중… '+i+'초';draw(act);await wait(1000)}
+[i1,i2,i3].forEach(clearInterval);await wait(1500);draw(act);for(const L of[A,B]){L.raw({type:'session.leave',reason:'left'});L.ws.close()}
+return{conn,srv:st(srv),one:st(one),act:st(act),snap:st(snap),gap:st(gap),lost:sent-act.length,sent,snLost:sn-snap.length,sn}}
+function draw(a){const c=$('c').getContext('2d');c.clearRect(0,0,1040,240);const M=Math.max(300,...a);c.fillStyle='#5b6577';for(let y=100;y<M;y+=100)c.fillRect(0,240-y/M*230,1040,1);a.forEach((v,i)=>{c.fillStyle=v<200?'#6fd08c':v<350?'#ffd23f':'#ff6b5b';c.fillRect(i*5.1,240-v/M*230,4,v/M*230)})}
+$('b').onclick=async()=>{$('b').disabled=true;$('t').innerHTML=$('v').textContent=$('n').textContent='';$('s').textContent='서버에 연결 중… (서버가 자고 있으면 1분까지 걸립니다)';
+try{const r=window.result=await run(),f=x=>Math.round(x),row=(n,s)=>`<tr><td>${n}</td><td>${f(s.med)}</td><td>${f(s.p95)}</td><td>${f(s.max)}</td></tr>`;$('s').textContent='끝. 단위는 ms (1000이 1초)';
+$('t').innerHTML='<tr><th></th><th>보통</th><th>느릴 때</th><th>최악</th></tr>'+row('기기 ↔ 서버 왕복',r.srv)+row('상대에게 도착',r.one)+row('방장 판정이 돌아옴',r.act)+row('상태 받는 간격',r.gap);
+const m=r.act.p95;$('v').textContent=m<200?'쾌적: 그대로 만들어도 됨':m<350?'가능: 내 이동은 바로 보여 주고 공격 예고를 0.7초 이상으로':'빡빡함: 서버 지역을 옮기는 게 좋음';$('n').textContent=`연결 ${f(r.conn)}ms · 입력 ${r.sent}개 중 ${r.lost}개 유실 · 상태 ${r.sn}개 중 ${r.snLost}개 유실`}catch(e){window.result={err:e.message};$('s').textContent='실패: '+e.message}$('b').disabled=false};
+</script></body></html>
