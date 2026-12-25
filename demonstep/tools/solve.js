@@ -3,14 +3,15 @@
 //   node tools/solve.js spice      가시를 새로 채워 js/spice.js 와 js/demo.js 를 쓴다
 import { LEVEL as L, PARTS, RHYTHM, STARTS } from '../js/level.js'; import { step, clone, HZ } from '../js/sim.js'; import { writeFileSync } from 'node:fs';
 const RS = new Map(), RX = []; for (const x of RHYTHM) RX.push(x); const barOf = x => { let i = STARTS.length - 1; while (i && STARTS[i] > x) i--; return i; };
-const LN = new Map(), lane = (x, y) => { const c = Math.floor(x), k = c * 100 + Math.floor(y * 2); let r = LN.get(k); if (!r) { let lo = 0, hi = 10; for (const o of L.objs) if (o.x >= c - 1 && o.x <= c + 1 && '#^v,'.includes(o.k)) { if (o.y + 0.5 < y) lo = Math.max(lo, o.y + (o.k === ',' ? 0.5 : 1)); else hi = Math.min(hi, o.y); } LN.set(k, r = [lo, hi]); } return r; };
+const LN = new Map(), lane = (x, y) => { const c = Math.floor(x), k = c * 100 + Math.floor(y * 2); let r = LN.get(k); if (!r) { let lo = 0, hi = 10; for (const o of L.objs) if (o.x >= c - 1 && o.x <= c + 1 && '#^v,'.includes(o.k)) { if (o.y + 0.5 < y) lo = Math.max(lo, o.y + (o.k === ',' ? 0.5 : 1)); else hi = Math.min(hi, o.y); } const h = L.hall(x); if (h) { lo = Math.max(lo, h[0]); hi = Math.min(hi, h[1]); } LN.set(k, r = [lo, hi]); } return r; };
 export function solve(want = 7, T = 4, cap = 2500) {
   let layer = [{ p: L.start(), c: 0, h: null, lp: -9 }], ri = 0; const reach = new Set();
   for (let n = 0; n < L.steps; n += T) { const x = layer[0].p.x; let miss = null; while (ri < RX.length && RX[ri] + 0.8 < x) miss = RX[ri++];
     const next = new Map(); for (const a of layer) { reach.add(Math.floor(a.p.x) + ',' + Math.floor(a.p.y)); if (miss !== null && Math.abs(a.lp - miss) > 1) a.c += 6; }
     let nr = 99; for (let i = Math.max(0, ri - 2); i < Math.min(RX.length, ri + 3); i++) nr = Math.min(nr, Math.abs(RX[i] - x));
     for (const a of layer) for (const hold of [false, true]) { const p = clone(a.p), ch = hold !== p.hold; let c = a.c, lp = a.lp; if (ch) { if (p.m === 'ship') c += 0.6; else if (p.m === 'wave') ; else if (hold) { c += 0.6 + Math.min(3, nr) * 2.5; lp = x; } } if (p.m === 'ship') { const [lo, hi] = lane(p.x + 0.3, p.y), e = p.y - (lo + hi) / 2; c += Math.abs(p.v) * 0.003 + e * e * 0.03; } else if (hold) c += 0.02;
-      let E = 0; for (let i = 0; i < T && !p.dead; i++) { step(L, p, hold); E |= p.ev; } if (p.dead) continue; if (p.m === 'cube' || p.m === 'ball') { if (ch && hold) { if (!(E & 263)) c += 5; } else if (hold && E & 1) c += 9; } if (p.m === 'wave') { const h = L.hall(p.x); if (ch) c += 0.35; if (h) { const e = p.y - (h[0] + h[1]) / 2; c += e * e * 0.12; } } const q = p.m === 'ship' ? 6 : 16, k = `${Math.round(p.y * q)},${Math.round(p.v * (p.m === 'ship' ? 0.7 : 1))},${p.s}${p.on ? 1 : 0}${hold ? 1 : 0}${p.buf ? 1 : 0},${p.m === 'cube' ? p.orb : ''},${p.coins & want}`; const o = next.get(k); if (!o || c < o.c) next.set(k, { p, c, lp, h: ch ? { n, hold, prev: a.h } : a.h }); }
+      let E = 0; for (let i = 0; i < T && !p.dead; i++) { step(L, p, hold); E |= p.ev; } if (p.dead) continue; if (p.m === 'cube' || p.m === 'ball') { if (ch && hold) { if (!(E & 263)) c += 5; } else if (hold && E & 1) c += 9; } if (p.m === 'wave') { const h = L.hall(p.x); if (ch) c += 0.35; if (h) { if (h[1] - h[0] > 11) { if (L.isle(p.x, p.y, 1.2)) c += 0.25; if (p.y < 1.2 || p.y > 10.8) c += 0.2; } else { const e = p.y - (h[0] + h[1]) / 2; c += e * e * 0.12; } } } const q = p.m === 'ship' ? 6 : 16, k = `${Math.round(p.y * q)},${Math.round(p.v * (p.m === 'ship' ? 0.7 : 1))},${p.s}${p.on ? 1 : 0}${hold ? 1 : 0}${p.buf ? 1 : 0},${p.m === 'cube' ? p.orb : ''},${p.coins & want}`; const o = next.get(k); if (!o || c < o.c) next.set(k, { p, c, lp, h: ch ? { n, hold, prev: a.h } : a.h }); }
+    for (const o of L.objs) if (o.k === 'C' && (want >> o.n & 1) && x > o.x + 2 && x <= o.x + 3) for (const [k, q] of next) if (!(q.p.coins >> o.n & 1)) next.delete(k); // 별을 놓친 길은 버린다
     if (!next.size) return { fail: layer[0].p.x, layer, reach }; layer = [...next.values()]; if (layer.length > cap) { layer.sort((a, b) => a.c - b.c); layer.length = cap; } }
   layer = layer.filter(a => (a.p.coins & want) === want); if (!layer.length) return { fail: -1, reach }; layer.sort((a, b) => a.c - b.c); const ev = []; for (let h = layer[0].h; h; h = h.prev) ev.unshift([h.n, h.hold ? 1 : 0]); return { ev, cost: layer[0].c, coins: layer[0].p.coins };
 }
@@ -27,7 +28,7 @@ export function centre(ev, want = 12) {
   return ev;
 }
 // 지나가는 자리를 빼고 바닥과 천장을 가시로 채운다. 누름마다 앞뒤 여유(걸음)는 남긴다.
-const MARGIN = { 들머리: 9, 굴러라: 8, 어둠: 8, 톱니: 6, 심장: 7 }; const partOf = x => PARTS.filter(p => p.x <= x + 0.01).pop();
+const MARGIN = { 들머리: 9, 굴러라: 8, 어둠: 11, 톱니: 6, 심장: 10 }; const partOf = x => PARTS.filter(p => p.x <= x + 0.01).pop();
 export function spice(ev, W) {
   const paths = [], S = snaps(ev); const rec = e0 => { const [e, f, to] = e0; run(e, to, f, p => { if (p.n % 2 === 0) paths.push([p.x, p.y, p.m]); }); }; rec([ev, L.start(), L.steps]);
   for (const w of W) { const m = MARGIN[partOf(w.x).name] ?? 8; let a = w.a, b = w.b; const mid = (a + b) / 2, lo = Math.max(a, Math.round(Math.max(-m, Math.min(mid, 0) - m))), hi = Math.min(b, Math.round(Math.min(m, Math.max(mid, 0) + m))); for (const d of [lo, hi, lo >> 1, hi >> 1]) if (d) { const n2 = ev[w.i + 2]?.[0] ?? L.steps; rec([shift(ev, w.i, d), from(S, w.n), Math.min(L.steps, n2 + 4)]); } }

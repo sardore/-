@@ -10,6 +10,9 @@ export class Level {
   // 웨이브 길: seg = [x0, x1, 아래0, 아래1, 위0, 위1]
   waves(W) { this.wv = W; this.wc = []; W.forEach((w, i) => { for (let c = Math.floor(w[0]); c <= Math.floor(w[1]); c++) (this.wc[c] ||= []).push(w); }); }
   hall(x) { const A = this.wc?.[Math.floor(x)]; if (A) for (const w of A) if (x >= w[0] && x < w[1]) { const k = (x - w[0]) / (w[1] - w[0]); return [w[2] + (w[3] - w[2]) * k, w[4] + (w[5] - w[4]) * k]; } return null; }
+  // 방 안의 마름모 섬 [x, y, 반지름]
+  islands(I) { this.isl = I; this.ic = []; for (const q of I) for (let c = Math.floor(q[0] - q[2] - 1); c <= q[0] + q[2] + 1; c++) (this.ic[c] ||= []).push(q); }
+  isle(x, y, m) { const A = this.ic?.[Math.floor(x)]; if (A) for (const q of A) if (Math.abs(x - q[0]) + Math.abs(y - q[1]) < q[2] + m) return true; return false; }
   start() { return { n: 0, x: 0, k: 1, y: 0.5, v: 0, s: 1, m: 'cube', on: true, buf: false, hold: false, orb: -1, pad: -1, pi: 0, lo: 0, hi: 0, dead: false, ev: 0, coins: 0 }; }
 }
 const clone = s => ({ ...s }); export { clone };
@@ -20,6 +23,7 @@ export function step(L, p, hold) {
   const m = p.m; let s = p.s;
   if (m === 'wave') { p.buf = false; p.v = (hold ? 1 : -1) * s * SPEED * p.k; p.y += p.v * DT; p.on = false; if (p.y < p.lo + 0.3) p.y = p.lo + 0.3; if (p.hi && p.y > p.hi - 0.3) p.y = p.hi - 0.3;
     for (const d of [-0.16, 0.16]) { const h = L.hall(x + d); if (h && (p.y - 0.19 < h[0] || p.y + 0.19 > h[1])) { p.dead = true; return p; } }
+    if (L.isle(x, p.y, 0.25)) { p.dead = true; return p; }
     const A = L.cols[Math.floor(x)]; if (A) for (const o of A) { const dx = Math.abs(x - o.x - 0.5), dy = Math.abs(p.y - o.y - 0.5); if (o.k === 'C' && dx < 0.95 && dy < 0.95 && !(p.coins >> o.n & 1)) { p.coins |= 1 << o.n; p.ev |= 128; } if (o.k === '*' && dx * dx + dy * dy < 1.1) { p.dead = true; return p; } } return p; }
   // 발로 누르는 것
   if (m === 'cube') { if (p.on && hold) { p.v = JUMP * s; p.on = false; p.buf = false; p.ev |= 1; } }
@@ -31,6 +35,7 @@ export function step(L, p, hold) {
   p.on = false; const slide = m !== 'cube';
   if (p.y < p.lo + 0.5 && p.v <= 0) { p.y = p.lo + 0.5; p.v = 0; if (s > 0) p.on = true; }
   if (p.hi && p.y > p.hi - 0.5 && p.v >= 0) { p.y = p.hi - 0.5; p.v = 0; if (s < 0) p.on = true; }
+  if (m === 'ship') for (const d of [-0.3, 0.3]) { const h = L.hall(x + d); if (h && (p.y - 0.33 < h[0] || p.y + 0.33 > h[1])) { p.dead = true; return p; } }
   if (p.y > 16) { p.dead = true; return p; }
   const c0 = Math.floor(x - 0.5 + 1e-6), c1 = Math.floor(x + 0.5 - 1e-6), C = L.cols;
   for (let c = c0; c <= c1; c++) { const A = C[c]; if (!A) continue; for (let i = 0; i < A.length; i++) { const o = A[i], k = o.k; if (k !== '#' && k !== '-' && k !== 'M') continue; const y1 = o.y + 1, y0 = k === '-' ? o.y + 0.5 : o.y; if (p.y - 0.5 >= y1 - 1e-9 && !(p.y - 0.5 < y1 + 1e-6 && s > 0) || p.y + 0.5 <= y0 + 1e-9 && !(p.y + 0.5 > y0 - 1e-6 && s < 0)) continue;
