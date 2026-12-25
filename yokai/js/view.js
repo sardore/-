@@ -1,8 +1,9 @@
 // 화면. 작은 캔버스에 도트 그대로 그린 뒤 정수배로 키운다. 들판 x 0~176, 성벽 y 270 아래.
 import { ART } from './atlas.js';
+import { PNG } from './art.js';
 import { FW, WALL, HERO, SLOT, BOSS } from './data.js';
 const T = 16, TAU = Math.PI * 2; let IMG;
-export const loadArt = () => new Promise((ok, no) => { IMG = new Image(); IMG.onload = ok; IMG.onerror = no; IMG.src = 'img/art.png'; });
+export const loadArt = () => new Promise((ok, no) => { IMG = new Image(); IMG.onload = ok; IMG.onerror = no; IMG.src = PNG; });
 const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const cut = (c, id, sx, sy, w, h, x, y) => { const a = ART[id]; c.drawImage(IMG, a[0] + sx, a[1] + sy, w, h, Math.round(x), Math.round(y), w, h); };
 const spr = (c, id, x, y) => { const a = ART[id]; c.drawImage(IMG, a[0], a[1], a[2], a[3], Math.round(x - a[2] / 2), Math.round(y - a[3]), a[2], a[3]); };
