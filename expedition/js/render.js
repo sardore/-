@@ -1,6 +1,7 @@
 // 화면. 한 칸 = 16도트. 작은 화면에 도트 그대로 그린 뒤 정수배로 키운다.
 import { W, H, key, ROOM } from './dungeon.js';
 import { ART } from './atlas.js';
+import { PNG } from './art.js';
 import { HERO, MOB } from './game.js';
 const T = 16, Q = 8, WQ = W * Q, HQ = H * Q; // 빛은 2도트 단위
 const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -8,7 +9,7 @@ export const COL = ['#ffd23f', '#6fd3ff', '#ff9d6c', '#a5e887'];
 // 방 종류 → [바닥 무늬 (열, 행), 벽 색 (열, 행)]
 const FL = { cream: [0, 0], sand: [11, 0], brick: [0, 6], green: [11, 6], cobble: [0, 12], dark: [11, 12] }, WL = { cream: [0, 0], orange: [5, 0], brown: [0, 6], green: [5, 6] };
 const LOOK = { hall: ['green', 'green'], side: ['green', 'green'], entry: ['green', 'green'], throne: ['sand', 'brown'], chapel: ['green', 'green'], vault: ['cobble', 'brown'], dining: ['brick', 'brown'], kitchen: ['cream', 'orange'], barracks: ['brick', 'brown'], armory: ['dark', 'green'], library: ['brick', 'orange'], prison: ['dark', 'green'], cellar: ['dark', 'brown'], study: ['cream', 'orange'], storage: ['dark', 'brown'], guard: ['sand', 'brown'], guest: ['cream', 'orange'], ruin: ['dark', 'green'] };
-let IMG; export const loadArt = () => new Promise((ok, no) => { IMG = new Image(); IMG.onload = ok; IMG.onerror = no; IMG.src = 'img/art.png'; });
+let IMG; export const loadArt = () => new Promise((ok, no) => { IMG = new Image(); IMG.onload = ok; IMG.onerror = no; IMG.src = PNG; });
 const cut = (c, id, sx, sy, w, h, x, y) => { const a = ART[id]; c.drawImage(IMG, a[0] + sx, a[1] + sy, w, h, Math.round(x), Math.round(y), w, h); };
 const spr = (c, id, x, y) => { const a = ART[id]; c.drawImage(IMG, a[0], a[1], a[2], a[3], Math.round(x - a[2] / 2), Math.round(y - a[3]), a[2], a[3]); }; // 아래 가운데
 const DC = [0, 3, 1, 2], BO = { idle: ['Idle', 6, 7, 44], run: ['Walk', 6, 9, 46], hit: ['Hit', 4, 12, 45], atk: ['Attack', 4, 11, 81], wind: ['Charge', 3, 5, 77] }, CY = { idle: ['Idle', 5, 6], run: ['Walk', 6, 9], hit: ['Hit', 3, 10], atk: ['Walk', 6, 14], wind: ['Hit', 3, 4] };

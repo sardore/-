@@ -39,4 +39,5 @@ for n in sorted(S, key=lambda n: (-S[n].height, n)):
 o = Image.new('RGBA', (max(p[0] + p[2] for p in pos.values()), max(p[1] + p[3] for p in pos.values())))
 for n, (x, y, *_) in pos.items(): o.paste(S[n], (x, y))
 o.save(os.path.join(HERE, 'img/art.png'), optimize=True)
+import base64; open(os.path.join(HERE, 'js/art.js'), 'w').write("// tools/atlas.py 가 만든 파일. img/art.png 를 그대로 담았다. 따로 받으면 다른 주소로 넘기는 곳(githack)에서 브라우저가 아이콘 만들기를 막는다.\nexport const PNG = 'data:image/png;base64," + base64.b64encode(open(os.path.join(HERE, 'img/art.png'), 'rb').read()).decode() + "';\n")
 open(os.path.join(HERE, 'js/atlas.js'), 'w').write('// tools/atlas.py 가 만든 파일. 이름: [x, y, 너비, 높이]\nexport const ART = ' + json.dumps(pos, separators=(',', ':')) + ';\n'); print(o.size, len(pos))
