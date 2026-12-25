@@ -1,0 +1,16 @@
+let ac, out, nb, on = localStorage.getItem('keep.mute') !== '1';
+export const isOn = () => on;
+export function unlock() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createDynamicsCompressor(); const g = ac.createGain(); g.gain.value = 0.55; out.connect(g); g.connect(ac.destination); nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (on && ac.state === 'suspended') ac.resume(); }
+export function toggle() { on = !on; localStorage.setItem('keep.mute', on ? '0' : '1'); if (on) unlock(); else ac?.suspend(); return on; }
+const tone = (f, d, v = 0.3, to = f, type = 'sine', at = 0) => { const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d); };
+const noise = (d, f, v = 0.3, to = f, q = 1, at = 0, type = 'bandpass') => { const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(b); b.connect(g); g.connect(out); s.start(t, Math.random() * 0.4, d); };
+const FX = {
+  step: () => noise(0.05, 260 + Math.random() * 120, 0.13, 120, 1), swing: () => noise(0.14, 900, 0.28, 2600, 1.4), bolt: () => { tone(720, 0.16, 0.14, 240, 'triangle'); noise(0.12, 1800, 0.16, 700); },
+  hit: () => { noise(0.07, 2100, 0.5, 700, 1.2); tone(210, 0.09, 0.38, 80); }, die: () => { for (let i = 0; i < 5; i++) noise(0.05, 1400 + Math.random() * 1600, 0.3, 900, 5, i * 0.045); tone(160, 0.25, 0.3, 50); },
+  hurt: () => { tone(330, 0.2, 0.3, 120, 'sawtooth'); noise(0.12, 700, 0.4, 200); }, down: () => tone(300, 0.8, 0.35, 50, 'sawtooth'), boom: () => { noise(0.25, 500, 0.5, 80, 0.7, 0, 'lowpass'); tone(100, 0.22, 0.45, 38); },
+  door: () => { noise(0.3, 380, 0.3, 190, 5); tone(120, 0.12, 0.25, 80, 'triangle', 0.22); }, chest: () => { noise(0.12, 600, 0.3, 300, 3); [659, 784, 988].forEach((f, i) => tone(f, 0.18, 0.16, f, 'triangle', 0.1 + i * 0.07)); },
+  got: () => { tone(880, 0.09, 0.2, 880, 'triangle'); tone(1320, 0.2, 0.2, 1320, 'triangle', 0.07); }, crack: () => { for (let i = 0; i < 3; i++) noise(0.09, 500 + Math.random() * 500, 0.5, 200, 1.5, i * 0.05); }, dash: () => noise(0.16, 500, 0.25, 1900, 1),
+  wake: () => { tone(190, 0.18, 0.15, 260, 'square'); noise(0.1, 2600, 0.12, 1600, 6); }, rev: () => [523, 659, 784].forEach((f, i) => tone(f, 0.22, 0.2, f, 'triangle', i * 0.08)), win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.35, 0.2, f, 'triangle', i * 0.12)),
+};
+export const play = n => { if (on && ac?.state === 'running') try { FX[n]?.(); } catch {} };
+document.addEventListener('visibilitychange', () => { if (ac && on) document.hidden ? ac.suspend() : ac.resume(); });
