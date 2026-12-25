@@ -1,6 +1,6 @@
 # 깊은 성채
 
-최대 4명이 함께하는 2D 격자 실시간 협동 로그라이크. 빌드 없이 정적 파일로 돌아간다.
+최대 4명이 함께하는 도트 2D 격자 실시간 협동 로그라이크. 빌드 없이 정적 파일로 돌아간다.
 
 - 층마다 건물 한 채를 새로 설계한다. 현관 → 대회랑 → 왕좌의 방, 양옆 별관에는 용도가 있는 방(연회장, 감옥, 서고 …)이 벽을 맞댄다. `js/dungeon.js`
 - 열쇠를 찾아 왕좌의 방을 열고, 성주를 쓰러뜨리고, 세 층을 내려가면 이긴다. 금 간 벽 뒤에는 숨은 금고가 있다.
@@ -10,4 +10,5 @@
 
 검사: `npm test` · 로컬 실행: `python3 -m http.server`
 
-그림: KayKit (Kay Lousberg, CC0) 3D 모델을 비스듬히 구운 것. 글꼴: Jua (OFL, `fonts/OFL.txt`).
+그림: [Ninja Adventure Asset Pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack) (Pixel-Boy, AAA. CC0). 16도트 그림을 `tools/atlas.py` 로 한 장에 모았다. 침대만 직접 찍었다.
+글꼴: Galmuri11 (OFL, `fonts/OFL.txt`), 한글 2350자만 남긴 것.

@@ -5,11 +5,11 @@ export const HERO = {
   knight: { n: '기사', d: '앞 세 칸을 벤다', hp: 7, cd: 0.42, dmg: 2, cells: (x, y, d) => { const [i, j] = DIR[d]; return [[x + i, y + j], [x + i + j, y + j + i], [x + i - j, y + j - i]]; } },
   barbarian: { n: '야만전사', d: '둘레 여덟 칸을 휩쓴다', hp: 8, cd: 0.72, dmg: 2, cells: (x, y) => [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]].map(([i, j]) => [x + i, y + j]) },
   mage: { n: '마법사', d: '다섯 칸을 꿰뚫는다', hp: 5, cd: 0.62, dmg: 2, line: 5, pierce: 1 },
-  ranger: { n: '석궁수', d: '여덟 칸까지 쏜다', hp: 5, cd: 0.5, dmg: 2, line: 8 },
+  ranger: { n: '궁수', d: '여덟 칸까지 쏜다', hp: 5, cd: 0.5, dmg: 2, line: 8 },
 };
 export const MOB = {
-  minion: { n: '해골 병사', f: 'minion', hp: 5, step: 0.44, s: 1 }, smage: { n: '해골 마법사', f: 'smage', hp: 4, step: 0.6, s: 1 },
-  elite: { n: '해골 문지기', f: 'warrior', hp: 16, step: 0.5, s: 1.25 }, boss: { n: '성주의 망령', f: 'warrior', hp: 60, step: 0.55, s: 1.8 },
+  minion: { n: '해골 병사', f: 'skel', hp: 5, step: 0.44, s: 1 }, smage: { n: '불타는 해골', f: 'skull', hp: 4, step: 0.6, s: 1 },
+  elite: { n: '외눈 문지기', f: 'cy', hp: 16, step: 0.5, s: 2 }, boss: { n: '붉은 성주', f: 'bo', hp: 60, step: 0.55, s: 2.4 },
 };
 export const ITEM = { heart: '체력 +3', atk: '공격력 +1', max: '최대 체력 +2', key: '왕좌의 방 열쇠' };
 const MOVE = 0.19, now = () => performance.now() / 1000;
@@ -64,7 +64,8 @@ export class Game {
     if (!near) this.reviving = null; else if (!this.reviving || this.reviving.i !== near.i) this.reviving = { i: near.i, t0: T }; else if (T - this.reviving.t0 > 4) { this.reviving = { i: near.i, t0: T + 99 }; this.act({ t: 'r', i: near.i }); }
   }
   arrive() { const p = this.self; for (const it of this.items.values()) if (it.x === p.x && it.y === p.y) this.act({ t: 'k', k: it.id }); }
-  attack(p) { const T = this.t, h = HERO[p.hero]; p.cd = T + h.cd; p.atkT = T + Math.min(0.36, h.cd); p.root = T + 0.13; p.aq++; p.an = ''; const cells = this.heroCells(p), S = new Set(cells.map(([x, y]) => key(x, y))), ids = []; for (const m of this.mobs.values()) if (S.has(key(m.x, m.y)) || S.has(key(Math.round(m.vx), Math.round(m.vy)))) ids.push(m.id); const cr = cells.map(([x, y]) => this.doorAt[key(x, y)]).find(d => d >= 0 && this.m.doors[d].kind === 'crack' && !this.m.doors[d].open);
+  // 덩치 큰 적은 보이는 만큼 넓게 맞는다
+  attack(p) { const T = this.t, h = HERO[p.hero]; p.cd = T + h.cd; p.atkT = T + Math.min(0.36, h.cd); p.root = T + 0.13; p.aq++; p.an = ''; const cells = this.heroCells(p), S = new Set(cells.map(([x, y]) => key(x, y))), ids = []; for (const m of this.mobs.values()) { const z = MOB[m.k].s > 1 ? 1 : 0; let on = false; for (let j = -z; j <= 0 && !on; j++) for (let i = -z; i <= z && !on; i++) on = S.has(key(m.x + i, m.y + j)) || S.has(key(Math.round(m.vx) + i, Math.round(m.vy) + j)); if (on) ids.push(m.id); } const cr = cells.map(([x, y]) => this.doorAt[key(x, y)]).find(d => d >= 0 && this.m.doors[d].kind === 'crack' && !this.m.doors[d].open);
     this.fx('swing', p, cells); for (const id of ids) this.fx('tick', this.mobs.get(id)); this.tell(); if (ids.length || cr >= 0) this.act({ t: 'h', ids, dmg: h.dmg + p.atk, cr: cr ?? -1 }); }
   act(m) { if (this.host) this.hostAct(this.me, m); else this.up(m); }
 
