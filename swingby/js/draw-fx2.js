@@ -1,6 +1,8 @@
 /* 효과 그리기 v2: 빛이 번지는 꼬리·링·파티클(가산 합성)과 반짝이는 별. 예전 렌더러는 draw-world.js 에 그대로 있다 */
 import { G, V, g } from './state.js';
 import { TAU, clamp, easeOut } from './util.js';
+import { drawNewYear } from './newyear-fx.js';
+import { quality } from './quality.js';
 import { ringPath } from './land-fx.js';
 import { cfg, shipDef, colorAt, isDuo } from './cos.js';
 import { SOLIDS, rotMat, drawMesh } from './geo3d.js';
@@ -311,6 +313,7 @@ export function drawFxLayers2(fxr = G.fxr, parts = G.parts) {
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round';
   for (const f of fxr) {
     if (f.t < 0) continue;   // 지연 중인 링
+    if (f.shape === 'newyear') { drawNewYear(g, f, reducedMotion(), !quality().bloom); continue; }
     const k = f.t / f.dur, r = f.r0 + (f.r1 - f.r0) * easeOut(k), lw = f.w * (1 - k * .6);
     g.strokeStyle = f.c; ringPath(g, f, r);
     if (f.fill) { g.globalAlpha = (1 - k) * f.fill; g.fillStyle = f.c; g.fill(); }

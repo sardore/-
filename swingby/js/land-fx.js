@@ -1,6 +1,7 @@
-/* 착지 링: 행성에 붙을 때 번지는 링. 색은 늘 기체 색이고, 모양만 상점 상품('landshape' 칸, shop-data.js)으로 바뀐다.
+/* 착지 링: 행성에 붙을 때 번지는 링. 색과 모양은 상점 상품('landshape' 칸, shop-data.js)으로 바뀐다.
  * 링 하나는 fx 목록의 항목({x,y,c,r0,r1,t,dur,w})이고, shape 가 있으면 원 대신 그 모양으로 그려진다. */
 import { TAU } from './util.js';
+import { drawNewYearIcon, newYearRing } from './newyear-fx.js';
 
 /** 모양 정의: poly 정다각형 · star 안쪽 꼭짓점이 있는 별 · lobe 둘레가 물결치는 꽃 · dots 둘레에 놓인 방울(k 크기) · flake 가지 달린 눈꽃 */
 const SHAPES = {
@@ -70,6 +71,7 @@ const PEAKS = { hex: 6, diamond: 4, tri: 3, star: 5, cross: 4, gear: 12, flower:
 /** 착지 링을 list 에(입자는 parts 에) 더한다. R 은 행성 반지름, cap 은 포획 범위, hue 는 기체 색상, shape 는 상품 값({style}) 또는 null(기본 원) */
 export function spawnLand(list, parts, x, y, R, cap, hue, shape) {
   const col = (l, a) => 'hsla(' + hue + ',90%,' + l + '%,' + a + ')', st = shape && shape.style, def = st && LAYERS[st];
+  if (st === 'newyear') { list.push(newYearRing(x, y, R, cap)); return; }
   if (!def) { list.push({ x, y, c: col(75, .9), r0: R, r1: cap * .9, t: 0, dur: .5, w: 3 }); return; }
   const rot = Math.random() * TAU, dir = Math.random() < .5 ? -1 : 1;
   for (const [s, m, dur, w, spin, delay, opt, own, turn = 0] of def.L) {
@@ -89,6 +91,7 @@ export function spawnLand(list, parts, x, y, R, cap, hue, shape) {
 
 /** 상점 목록용 작은 그림: 모양 두 겹. 제 색이 있는 모양(xmas)은 그 층들을 그대로 겹친다 */
 export function drawShapeIcon(g, x, y, style, hue) {
+  if (style === 'newyear') { drawNewYearIcon(g, x, y); return; }
   if (LAYERS[style].L.some(q => q[7])) {
     g.save(); g.lineJoin = g.lineCap = 'round';
     for (const [s, m, , w, , , opt, own = '#fff', turn = 0] of LAYERS[style].L) {
