@@ -74,6 +74,7 @@ add({ id: 'trail_ghost', tab: 'fx', slot: 'trail', n: '잔상 분신', d: '비�
   .forEach(([id, n, d, price]) => add({ id: 'landshape_' + id, tab: 'fx', slot: 'landshape', n: '착지 링: ' + n, d, price, v: { style: id } }));
 /* 기간 한정 장식: until(현지 날짜)까지 이펙트 탭 맨 위에서 공짜로 받는다(daily.js cosGift). 값이 없고 희귀도 g 를 직접 적는다. 상자·티켓·합성에는 나오지 않고 재료로도 쓰이지 않는다 */
 add({ id: 'landshape_xmas', tab: 'fx', slot: 'landshape', n: '착지 링: 크리스마스', d: '리스와 눈꽃이 번지고 눈이 흩날린다', g: 4, until: '2026-12-26', v: { style: 'xmas' } });
+add({ id: 'landshape_newyear', tab: 'fx', slot: 'landshape', n: '착지 링: 새해', d: '금빛 시계가 자정을 가리키면 불꽃이 터진다', g: 4, until: '2027-01-02', v: { style: 'newyear' } });
 /** 없어진 상품 → 돌려줄 별 조각. 예전 '착지 링 색'(land_*)과 부품별 색 상품 전부 */
 export const LEGACY_REFUND = {};
 OLD_PAL.forEach((id, i) => {
